@@ -10,7 +10,13 @@ sonrakiler 30 dakika sürer.
 
 ---
 
-## 1. Karakterleri sabitle (15 dk)
+## 1. Karakterler hazır ✓
+
+Karakterler belirlendi ve sahneler üretildi:
+- Ana görsel: `assets/characters/minik-fil-civciv.png`
+- Sahneler: `assets/scenes/01-hook-harita.png`, `02-kirmizi-elma.png`, `03-mavi-top.png`, `04-sari-hazine.png`
+
+CapCut'ta direkt bu 4 sahneyi kullan. Yeni sahne gerekirse aynı ana görseli referans al.
 
 Her sahnede aynı Fil ve Civciv görünmeli. Bir kere üret, hep onu kullan.
 

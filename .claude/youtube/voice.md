@@ -10,6 +10,9 @@ Neşeli, yavaş, kısa cümleler. Her fikirde dur, çocuğa sor, cevap için
 bekle. Aynı kelimeyi tekrarla: "Kırmızı! Kırmızı elma!"
 Kamera önünde değil, karakterler konuşuyor: Minik Fil (ağır, sevimli)
 ve Civciv (minik, meraklı).
+Karakterler: `assets/characters/minik-fil-civciv.png`
+- Minik Fil: gri, mavi kapüşonlu kazak, pembe kulaklar
+- Civciv: sarı, sarı şapka, sarı çanta
 
 ## Words I never use
 Uzun ve soyut kelimeler, korkutucu kelimeler, "unlock", "game-changer",
