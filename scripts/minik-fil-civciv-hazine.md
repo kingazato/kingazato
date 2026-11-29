@@ -1,5 +1,7 @@
 # Minik Fil ve Civciv: Hazine Avında — Shorts Senaryosu (45 sn, 3-5 yaş, Türkçe)
 
+**Durum: SHIPPED ✓** — kullanıcı onayladı, çekime hazır. Yayınlama kullanıcı tarafından yapılır.
+
 **Fikir:** Minik Fil ve Civciv hazine avında — renkler ve küçük bilmece
 **Format:** Dikey Shorts, 45 saniye, giriş yok, abone çağrısı yok
 **Ses profili:** `.claude/youtube/voice.md`
