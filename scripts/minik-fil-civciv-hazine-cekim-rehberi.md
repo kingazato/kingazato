@@ -1,0 +1,122 @@
+# Minik Fil ve Civciv: Hazine Avında — Videoya Dönüştürme Rehberi
+
+**Video:** Shorts, 45 sn, dikey 9:16 (1080x1920), 3-5 yaş, Türkçe
+**Senaryo:** `scripts/minik-fil-civciv-hazine.md`
+**Açıklama:** `scripts/minik-fil-civciv-hazine-aciklama.md`
+
+En kolay yol: **Telefondan + CapCut + yapay zekâ görselleri.**
+Kamera, mikrofon, kurgu programı bilmene gerek yok. İlk video 1-2 saat,
+sonrakiler 30 dakika sürer.
+
+---
+
+## 1. Karakterleri sabitle (15 dk)
+
+Her sahnede aynı Fil ve Civciv görünmeli. Bir kere üret, hep onu kullan.
+
+Ücretsiz görsel üretimi: Leonardo AI, Bing Image Creator, Canva AI —
+hepsi Türkçe prompt anlar ama İngilizce daha iyi sonuç verir.
+
+**Minik Fil promptu (kopyala):**
+```
+cute baby elephant cartoon character for preschool kids, Pixar style,
+big ears, happy smile, light grey, white background, full body,
+simple, friendly, no text
+```
+
+**Civciv promptu (kopyala):**
+```
+cute baby chick cartoon character for preschool kids, Pixar style,
+small yellow chick, happy smile, white background, full body,
+simple, friendly, no text
+```
+
+İpucu: Beğendiğin görseli kaydet. Her sahnede aynı görseli kullan,
+sadece arka planı değiştir (elma sahnesi, top sahnesi, güneş sahnesi).
+Karakter değişirse çocuk dikkatini kaybeder.
+
+## 2. Sesi hazırla (20 dk)
+
+İki yol var, ikisi de olur:
+
+**Yol A — Kendi sesin (önerilen):**
+Telefondan sessiz bir odada oku. Heyecanlı, yavaş, gülümseyerek.
+Her sorudan sonra 2 saniye sus — çocuk cevap versin diye.
+Ses kaydını telefondan CapCut'a at.
+
+**Yol B — Yapay zekâ sesi:**
+CapCut > Metin > Seslendirme > Türkçe seç, aşağıdaki metni yapıştır.
+Her beat'i ayrı ayrı seslendir (duraklamaları kontrol edersin).
+
+**Seslendirme metni (sadece konuşulanlar):**
+```
+3 renk, 1 bilmece, 1 hazine. Hazır mısın?
+Minik Fil ve Civciv hazineyi arıyor. Sen de bizimle ara! Bak, harita burada!
+Bak! Kırmızı ne var? Kırmızı elma! Bir! Kırmızı, kırmızı elma!
+Şimdi mavi! Mavi top! İki! Mavi, mavi top!
+Bilmece! Sarı, parlıyor, gökte! Nedir? Güneş! Sarı güneş!
+Bulduk! Hazine burada! Yıldızlar! Bak, bak, bak!
+Aferin sana! Sıradaki renk ne olsun?
+```
+
+## 3. Müzik (5 dk)
+
+YouTube Studio > Ses Kütüphanesi'nden "çocuk, neşeli, enstrümantal"
+ara. Telifsizdir, direkt kullan. Sesini videonun %20'sine kıs —
+konuşma net duyulsun.
+
+## 4. Kurgu — CapCut'ta (30-45 dk)
+
+CapCut'u telefondan veya bilgisayardan aç, **9:16 dikey** proje oluştur.
+
+| Zaman | Ekranda ne var | Ses |
+|-------|---------------|-----|
+| 0:00-0:03 | Fil + Civciv, "3 RENK 1 HAZİNE" yazısı | Hook |
+| 0:03-0:10 | Harita, kırmızı nokta | Turn |
+| 0:10-0:20 | Kırmızı elma büyüyor, "KIRMIZI" | Kırmızı elma |
+| 0:20-0:30 | Mavi top yuvarlanıyor, "MAVİ" | Mavi top |
+| 0:30-0:40 | Sarı güneş, "SARI" | Bilmece |
+| 0:40-0:43 | Hazine sandığı açılıyor, yıldızlar | Bulduk! |
+| 0:43-0:45 | Fil + Civciv el sallıyor, "Sıradaki renk?" | Aferin sana! |
+
+Adımlar:
+1. Görselleri sırayla diz, her biri 5-10 saniye ekranda kalsın.
+2. Ses kaydını altına koy, görsellerle hizala.
+3. Müziği en alta koy, sesini kıs.
+4. Yazıları ekle: büyük, kalın, tek kelime (KIRMIZI / MAVİ / SARI).
+   CapCut'ta Metin > Kalın font, sarı veya beyaz, siyah kenarlık.
+5. Otomatik altyazı: CapCut > Metin > Otomatik Altyazı > Türkçe.
+   Altyazıyı büyük yap, yanlış yazılanı düzelt.
+6. Geçişler: sade "Kes" kullan. 3-5 yaş için yumuşak geçiş dikkat dağıtır.
+7. Dışa aktar: 1080x1920, 30 fps.
+
+## 5. Yükle (10 dk)
+
+1. YouTube Studio > Yükle > Shorts olarak yükle.
+2. Başlık: `Minik Fil ve Civciv Hazine Avında 🐘🐥 | Renkleri Öğreniyoruz`
+3. Açıklamayı yapıştır: `scripts/minik-fil-civciv-hazine-aciklama.md`
+4. Etiketleri yapıştır (aynı dosyada).
+5. **"Evet, bu içerik çocuklar için"** işaretle (Made for Kids).
+   Yorumlar otomatik kapanır, bu normaldir.
+6. Herkese açık yap.
+
+## 6. Yayın sonrası
+
+İlk 24 saatte bak: kaç kişi ilk 3 saniyede kaldı?
+İzlenme düştüyse sorun hook'tadır — bir sonraki videoda hook'u değiştir,
+senaryonun geri kalanı aynı kalsın. `/yt-retention` becerisiyle
+izlenme grafiğini okuyabiliriz.
+
+---
+
+## Alternatif: Oyuncakla çekmek
+
+Evde Fil ve Civciv oyuncağın varsa, telefondan dikey çek.
+Arka plan sade olsun (beyaz duvar). Her sahneyi ayrı çek, CapCut'ta
+birleştir. Bu yol daha sıcak durur ama ışık ve ses kalitesi değişken olur.
+İlk videoda yapay zekâ görseli daha kolaydır.
+
+## Maliyet
+
+0 TL. CapCut ücretsiz, Ses Kütüphanesi ücretsiz, görsel üretimi
+ücretsiz katman yeterli. Kamera ve mikrofon gerekmez.
