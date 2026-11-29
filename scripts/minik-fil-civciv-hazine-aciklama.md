@@ -1,5 +1,7 @@
 # Minik Fil ve Civciv: Hazine Avında — Açıklama (yt-seo)
 
+**Durum: SHIPPED ✓** — kullanıcı onayladı. Yayınlama kullanıcı tarafından yapılır.
+
 **Video:** Shorts, 45 sn, 3-5 yaş, Türkçe
 **Başlık:** Minik Fil ve Civciv Hazine Avında 🐘🐥 | Renkleri Öğreniyoruz
 **Ses profili:** `.claude/youtube/voice.md`
