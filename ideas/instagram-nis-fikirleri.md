@@ -1,5 +1,8 @@
 # Instagram Niş Fikirleri — Kasım 2026 (Türkiye, yüz göstermeden)
 
+**DURUM: SHIPPED ✓ (29 Kas 2026) — Karar: Niş #1, Minik Fil ve Civciv Instagram'a taşınıyor.**
+Sonraki adım (onay bekliyor): 30 sn'lik Reels kesiti + biyografi + ilk 9 gönderi planı.
+
 Kriter: popülerlik büyümesi × rekabet × para kazanma kolaylığı × mevcut pipeline'a uyum.
 
 ## 🥇 1. Çocuk eğitimi + anne-baba nişinin KOMBOSU — "Minik Fil ve Civciv"
