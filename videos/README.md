@@ -5,6 +5,9 @@ AI Türkçe seslendirme + hafif pentatonik fon müziği + renk bannerları dahil
 Yeniden üretmek için: `.venv/bin/python scripts/make_video.py` (sesler `build/audio/` altında).
 CapCut'ta üzerine kendi müziğini/altyazını eklemek istersen ham sesler: `build/audio/b1-b7.wav`.
 
+`minik-fil-civciv-reels30.mp4` — Instagram/TikTok için 31 sn'lik kesit
+(hook → kırmızı → mavi → güneş/hazine → final sorusu).
+
 ## DURUM: SHIPPED ✓ (29 Kas 2026)
 
 Paket tamamlandı:
