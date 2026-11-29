@@ -10,6 +10,31 @@ sonrakiler 30 dakika sürer.
 
 ---
 
+## TEK OTURUM PLANI — 90 dakikada bitir ☕
+
+Başla, mola vermeden bitir. Her adimin yaninda sure ve asagidaki
+adim numarasi var; detay o baslikta.
+
+| # | Sure | Adim | Ne yapacaksin |
+|---|------|------|----------------|
+| 1 | 5 dk | Hazirlik | 4 sahneyi (`assets/scenes/`) telefondan/bilgisayardan ac. CapCut > Yeni Proje > 9:16. |
+| 2 | 10 dk | Ses (Bolum 2) | Yol A: sessiz odada 7 satiri oku, kaydet. Yol B: CapCut > Metin > Seslendirme > Turkce, metni yapistir. |
+| 3 | 25 dk | Kurgu (Bolum 4) | Sahne tablosuna gore diz: 01 harita (0-10 sn), 02 elma (10-20), 03 top (20-30), 04 gunes+hazine (30-45). Ses kaydini alta koy, hizala. |
+| 4 | 10 dk | Yazilar (Bolum 4) | KIRMIZI / MAVI / SARI tek kelime, buyuk kalin font, siyah kenarlik. Son kare: "Siradaki renk?" |
+| 5 | 5 dk | Altyazi (Bolum 4) | CapCut > Otomatik Altyazi > Turkce. Yanlislari elle duzelt. |
+| 6 | 5 dk | Musiki (Bolum 3) | Ses Kutuphanesi > neşeli cocuk musikisi > sesi %20'ye kis. Gecis: sade "Kes". |
+| 7 | 5 dk | Aktar | 1080x1920, 30 fps, telefondan ciktisi. |
+| 8 | 10 dk | Yukle (Bolum 5) | Baslik + aciklama + etiketleri dosyadan kopyala. "Cocuklar icin" ISARETLE. Herkese ac. |
+| 9 | 5 dk | Kontrol | Videoyu kendi telefonunda ses acik izle: ilk 3 sn'de renk gorunuyor mu? Ses net mi? |
+
+Toplam: ~85 dk. Ilk seferde uzun gelebilir, ikinci videoda 30 dk'ya duser.
+
+**Oturumu bolme tuzaqlari:** sahne sayisini artirma (4 yeterli), gecis
+animasyonlariyla oynama, yazi fontu aramada 20 dk harcama. Tablodaki
+degerler sabit — uy, gecenin icine dusme.
+
+---
+
 ## 1. Karakterler hazır ✓
 
 Karakterler belirlendi ve sahneler üretildi:
