@@ -3,3 +3,9 @@ __pycache__/
 .DS_Store
 build/
 build/
+
+# what-if studio (Remotion)
+what-if-studio/node_modules/
+what-if-studio/out/
+.env
+what-if-studio/build/
