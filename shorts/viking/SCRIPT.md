@@ -38,7 +38,7 @@ Kanca → Ortam → Tırmanış (3 adım) → Kırılma → "Neyse ki / Ne yazı
 | 8 Kapanış | 0:56 | Halvdan'a ne olduğunu bilmiyoruz. Belki uzun bir ayinde sıkılan sıradan bir muhafızdı. | Galeriye dönüş: Halvdan esniyor, bıçağı çıkarıyor. |
 | | 1:02 | Ama adı bin yıldır orada. Bir dahaki sefere yanından geçme. | 9. yüzyıldan bugüne geçiş; aynı çizikler; kamera geri çekilir → kanca karesine döner (döngü). |
 
-**Toplam:** ~150 kelime, Türkçe konuşma hızıyla ~65 sn. Kesin süre ses kaydından sonra `words.json` ile belirlenir.
+**Toplam:** 129 kelime; sakin Türkçe anlatımla (~2,2–2,4 kelime/sn) duraklarla birlikte ~55–60 sn. Kesin süre ses kaydından sonra `words.json` ile belirlenir.
 
 ## Notlar
 - Videoda yazı/etiket yok (skill kuralı). Kapak yazısı "HALVDAN BURADAYDI" sadece kapak görselinde.
