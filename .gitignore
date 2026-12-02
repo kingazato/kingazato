@@ -1,3 +1,5 @@
 node_modules/
 pieces/*/frames/
-pieces/*/renders/
+pieces/*/review/
+pieces/*/renders/*.wav
+pieces/*/renders/final.mp4
