@@ -1,0 +1,1264 @@
+<!doctype html><html><head><meta charset="utf-8"><title>thumbv</title></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+const BRAND_W = 1080, BRAND_H = 1920;
+// brand stills: one frame each, drawn with the Drakkar props in crosshatch ink. W/H come from BRAND_W/BRAND_H.
+const FPS = 24, W = BRAND_W, H = BRAND_H, DURATION = 1, NFRAMES = 24, LOOP_T = 1;
+const BPM = 120, BEAT = 0.5, E8 = 0.25, E16 = 0.125;
+const SAFE = { top: 0, bottom: 0, right: 0 };
+const HAND = '"Comic Neue", "Comic Sans MS", cursive';
+const CX = W / 2;
+const SHIP = [500, 1010];
+const ERA_LIST = [[0, 1, () => brandScene()]];
+const SHOT_LIST = [[0, 'brand', 'none']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, duration: 1, frames: 24, loop: 1, safe: SAFE, format: 'still',
+  shots: [{ id: 1, key: 'brand', era: 0, t0: 0, t1: 1, title: 'brand' }], cuts: [], morphs: [],
+  cues: { board: 0, sail: 0, oars: 0, sailAway: 99, serpent: -1, hush: 99, strike: 99, ravenGo: 99, fogOpen: 99, kara: 99, beach: 99, fire: 0, title: 0 },
+  acts: [], board: [], narration: [],
+};
+window.TIMELINE = TIMELINE;
+const BRIDGES = [];
+function pieceCam() { return null; }
+const ERA_BG = ['#f4ecd9'];
+// a big hand-lettered word on a hatched paper card
+function bigCard(str, x, y, size, o = {}) {
+  ctx.save(); ctx.font = `700 ${size}px ${HAND}`; const w = ctx.measureText(str).width + size * 0.9, h = size * 1.35; ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.03);
+  pc(rp(-w / 2, -h / 2, w, h, 14), o.fill ?? PAL.paper, { key: 'bc' + str, crayon: o.crayon });
+  ctx.font = `700 ${size}px ${HAND}`; ctx.fillStyle = o.color ?? PAL.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, size * 0.05);
+  ctx.restore();
+}
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, B), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  styles/crosshatch/kit.js — sketchy ink on warm paper. The drawing primitives live in kit/core.js
+//  (ink, paint with hatch / cross / pencil / stipple textures, wobble on the boil, grain, monoText, handwrite,
+//  drawPencil, irisHole, hexGrid, construct); this file adds the look's surfaces, props, hero, captions and STYLE.
+//  Needs from the piece head: HAND (font stack), CX (caption centre x).
+//  Shade with density functions (dens(x, y) -> 0..1), never flat fills; world-anchor textures when the camera pans.
+// =====================================================================
+const HANDF = HAND;
+function handText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  const R = RNG('ht', o.key ?? str, B);
+  ctx.translate(x + R.n(0.7), y + R.n(0.7)); ctx.rotate((o.rot ?? 0) + R.n(0.006));
+  ctx.font = `${o.weight ?? 400} ${size}px ${HANDF}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width, frac = clamp(o.frac ?? 1);
+  if (frac <= 0) { ctx.restore(); return w; }
+  if (frac < 1) { ctx.beginPath(); ctx.rect(-4, -size * 1.2, w * frac + 4, size * 1.7); ctx.clip(); }
+  ctx.globalAlpha = o.al ?? 1; ctx.fillText(str, 0, 0);
+  ctx.restore();
+  return w;
+}
+function handW(str, size, weight = 400) { ctx.save(); ctx.font = `${weight} ${size}px ${HANDF}`; const w = ctx.measureText(str).width; ctx.restore(); return w; }
+const box = (x, y, w, h) => resample([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true, 30);   // dense, so trace() keeps the corners
+
+// ---- surfaces: a full-bleed world in ink (paper, wood, cloth, the dark "inside the machine")
+function paperSheet(key = 'sheet', o = {}) {   // warm paper with faint ruled lines
+  paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: o.fill || C.paper, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.45, per: 700, a: -0.6 }] });
+  if (o.ruled !== false) { ctx.save(); ctx.strokeStyle = C.paperLine; ctx.lineWidth = 1.4; ctx.beginPath(); for (let y = 260; y < H; y += 64) { ctx.moveTo(0, y); ctx.lineTo(W, y + RNG('rl', key, y).n(2)); } ctx.stroke(); ctx.restore(); }
+}
+function woodSurface(x0, y0, x1, y1, key, o = {}) {
+  const S = RNG('woodS', key), R = RNG('woodR', key, B);
+  paint(box(x0, y0, x1 - x0, y1 - y0), {
+    raw: true, line: false, fill: o.fill || C.wood, key,
+    tex: [{ k: 'pencil', c: C.woodL, al: 0.32, a: 0.02, len: 46, per: 900 }, { k: 'pencil', c: C.woodD, al: 0.16, a: -0.03, len: 30, per: 1400 }],
+  });
+  ctx.beginPath();
+  for (let y = y0; y < y1; y += S.r(11, 24)) {
+    const f = S.r(0.002, 0.006), ph = S.r(0, TAU), A = S.r(1, 5);
+    let down = S.f() < 0.8, left = S.r(40, 420);
+    for (let x = x0; x <= x1; x += 22) {
+      const yy = y + Math.sin(x * f + ph) * A + R.n(0.5);
+      if (down) ctx.lineTo(x, yy); else ctx.moveTo(x, yy);
+      left -= 22;
+      if (left <= 0) { down = !down; left = down ? S.r(60, 480) : S.r(10, 70); if (down) ctx.moveTo(x, yy); }
+    }
+  }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = o.gw ?? 1.3; ctx.globalAlpha = o.gal ?? 0.42; ctx.stroke(); ctx.globalAlpha = 1;
+}
+function darkWorld(key, o = {}) {   // navy, dust specks and tiny crosses: inside the computer
+  fillAll(o.fill || C.navy);
+  const R = RNG('dust', key), J = RNG('dustj', key, B);
+  ctx.save(); screen();
+  ctx.fillStyle = 'rgba(150,160,220,0.28)'; ctx.beginPath();
+  for (let i = 0; i < (o.dust ?? 260); i++) ctx.rect(R.r(0, W) + J.n(0.6), R.r(0, H) + J.n(0.6), R.r(1, 2.4), R.r(1, 2.4));
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(40,44,90,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 70; i++) { const x = R.r(0, W), y = R.r(0, H); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); }
+  ctx.stroke(); ctx.restore();
+}
+function stripedCloth(key, o = {}) {
+  paint(box(-600, -600, 2300, 2300 + H), { raw: true, line: false, fill: o.base || C.cream, key: key + 'b', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.5, per: 500, a: -0.8 }] });
+  for (let k = -12; k < 12; k++) {
+    const x = k * 190, P = [[x, -600], [x + 95, -600], [x + 95 + 2300, 1700 + H], [x + 2300, 1700 + H]];
+    paint(P, { raw: true, line: false, fill: o.stripe || 'rgba(240,205,120,0.45)', key: key + 's' + k, tex: [{ k: 'hatch', a: Math.atan2(2300, 2300), gap: 4, c: o.hatchC || '#d9a441', al: 0.35, w: 1, dash: [30, 140] }] });
+  }
+}
+
+// ---- props
+function inkMug(x, y, r, key = 'mug', o = {}) {   // a mug seen from above; the coffee is a good bridge object
+  paint(ellipsePts(x + 16, y + 20, r, r, 0, 40), { fill: 'rgba(92,55,28,0.25)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.4 }] });
+  paint(rrectPts(x + r * 0.7, y - 20, r * 0.75, 40, 18), { fill: '#f2ede2', key: key + 'h', w: 3 });
+  paint(ellipsePts(x, y, r, r, 0, 44), { fill: '#f2ede2', key: key + 'b', w: 3.2, tex: [{ k: 'pencil', c: '#d9cdb8', al: 0.6, per: 60 }, { k: 'hatch', gap: 4, a: 0.7, al: 0.3, dash: [8, 24], dens: (px, py) => clamp((px - x + py - y) / r) }] });
+  ink(ellipsePts(x, y, r * 0.84, r * 0.84, 0, 40), { closed: true, w: 2, key: key + 'rim' });
+  paint(ellipsePts(x, y, r * 0.78, r * 0.78, 0, 40), { fill: '#6e4128', key: key + 'c', w: 1.6, tex: [{ k: 'cross', c: '#2e170b', al: 0.35, gap: 5 }] });
+  if (o.steam !== false) for (let i = 0; i < 3; i++) { const P = []; for (let k = 0; k <= 10; k++) P.push([x - 30 + i * 30 + Math.sin(k * 0.8 + TT * 3 + i) * 10, y - r - 20 - k * 14]); ink(P, { w: 2.4, color: 'rgba(58,36,23,0.45)', key: key + 'st' + i }); }
+}
+function toolPill(label, arg, x, y, t, o = {}) {   // a hand-painted tool-call tag: Read(notes.md). Keep them true.
+  const size = o.size ?? 30, cw = monoW(size), text = label + '(' + arg + ')';
+  const w = 70 + cw * text.length, h = size * 1.75, pop = EZ.back(seg(TT, t, t + 0.12));
+  if (pop <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop); ctx.rotate(o.rot ?? -0.02);
+  paint(rrectPts(4, 6, w, h, 14), { fill: 'rgba(58,36,23,0.35)', line: false, key: 'pillsh' + label });
+  paint(rrectPts(0, 0, w, h, 14), { fill: C.paper, key: 'pill' + label, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.6, per: 90 }] });
+  ctx.beginPath(); ctx.arc(30, h / 2, 9, 0, TAU); ctx.fillStyle = o.dot || C.green; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.stroke();
+  monoText(label, 50, h / 2 + size * 0.36, size, C.ink, { key: 'pl' + label });
+  monoText('(' + arg + ')', 50 + cw * label.length, h / 2 + size * 0.36, size, '#8a5a3a', { key: 'pa' + label, weight: 400 });
+  ctx.restore();
+}
+function planInk(P, o = {}) {   // the plan: red pencil dashes, written on
+  if ((o.frac ?? 1) <= 0) return;
+  ctx.save(); ctx.setLineDash(o.dash ?? [16, 11]);
+  ink(P, { closed: o.closed, color: o.c ?? 'rgba(212,56,44,0.92)', w: o.w ?? 3.4, amt: o.amt ?? 2.2, key: o.key ?? 'plan', frac: o.frac, alpha: o.al ?? 1 });
+  ctx.restore();
+}
+
+// ---- the hero: a terracotta dot with a cream asterisk and a pair of eyes; works on paper and on navy
+function dotHero(x, y, r, o = {}) {
+  const key = o.key ?? 'hero', dark = !!o.dark;
+  y += Math.sin(TT * TAU * 0.9 + key.length) * r * 0.04;                  // idle bob
+  SPARK_AT = toScreen(x, y);
+  if (!dark && o.shadow !== false) paint(ellipsePts(x + r * 0.55, y + r * 0.75, r * 1.08, r, 0, 28), { fill: 'rgba(58,36,23,0.3)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.6 }] });
+  const P = ellipsePts(x, y, r, r, 0, 30);
+  if (dark) { ink(P, { closed: true, color: 'rgba(240,150,110,0.18)', w: r * 0.7, key: key + 'g' }); ink(P, { closed: true, color: 'rgba(200,208,240,0.2)', w: 16, key: key + 'g2' }); }
+  paint(P, {
+    fill: C.terra, key, line: dark ? C.peri : C.ink, w: dark ? 5 : Math.max(3, r * 0.08),
+    tex: [{ k: 'cross', c: C.orangeD, al: 0.5, gap: 5 }, { k: 'pencil', c: C.orangeL, al: 0.35, per: 60, dens: (px, py) => clamp((x - px + y - py) / r) }],
+  });
+  asterisk(x, y - r * 0.38, r * 0.06, r * 0.26, 8, o.spin ?? TT * 0.5, C.cream, Math.max(2, r * 0.06));
+  const blink = (B + key.length * 7) % 41 < 2, ey = y + r * 0.08;
+  for (const s of [-1, 1]) {
+    if (blink) ink([[x + s * r * 0.28 - r * 0.08, ey], [x + s * r * 0.28 + r * 0.08, ey]], { w: r * 0.06, color: C.ink, key: key + 'bl' + s, amt: 0.3 });
+    else { ctx.fillStyle = C.ink; ctx.beginPath(); ctx.ellipse(x + s * r * 0.28, ey, r * 0.075, r * (o.mood === 'wow' ? 0.12 : 0.1), 0, 0, TAU); ctx.fill(); }
+  }
+  if (o.mood === 'happy') ink(arcPts(x, y + r * 0.3, r * 0.2, Math.PI * 0.15, Math.PI * 0.85, 10), { w: r * 0.06, color: C.ink, key: key + 'm', amt: 0.4 });
+  return P;
+}
+
+// ---- captions: a paper card with an ink outline, drawn after the camera (DEFER)
+function inkCard(str, x, y, size, o = {}) {
+  const w = handW(str, size) + size * 0.9, h = size * 1.45, s = o.s ?? 1; if (s <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? -0.02); ctx.scale(s, s);
+  paint(rrectPts(-w / 2 + 6, -h / 2 + 8, w, h, 10), { fill: 'rgba(58,36,23,0.3)', line: false, key: 'cardsh' + str, tex: [{ k: 'hatch', a: 0.8, gap: 4, al: 0.5 }] });
+  paint(rrectPts(-w / 2, -h / 2, w, h, 10), { fill: C.paper, key: 'card' + str, w: 3, tex: [{ k: 'pencil', c: '#e8d6b0', al: 0.5, per: 90 }] });
+  handText(str, -w / 2 + size * 0.45, size * 0.36, size, o.color ?? C.ink, { key: 'cardt' + str, frac: o.frac });
+  ctx.restore();
+}
+const inkTag = (str) => { const f = () => inkCard(str, 70 + (handW(str, 80) + 72) / 2, 330, 80, { rot: -0.04, s: popS(E0 + 0.2) }); if (DEFER) DEFER.push(f); else f(); };
+const inkCaption = (str) => { const f = () => inkCard(str, CX, 1440, 50, { rot: 0.012, frac: ev(E0 + 0.45, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+
+// =====================================================================
+//  STYLE — the renderer's hooks (see styles/cut-paper/kit.js for the contract)
+// =====================================================================
+const STYLE = {
+  name: 'crosshatch',
+  paper: C.paper,
+  backdrop(c) { paint(box(-40, -40, W + 80, H + 80), { raw: true, line: false, fill: c, key: 'backdrop', tex: [{ k: 'pencil', c: '#fffaf0', al: 0.35, per: 700, a: -0.6 }] }); },
+  window(P, key, src) {   // the world seen through an inked hole with a hatched shadow
+    const Q = wobble(P, true, 2.5, key, 9);
+    ctx.save(); ctx.translate(10, 14); trace(Q, true); ctx.clip(); hatch(bbox(Q, 20), { key: key + 'sh', a: 0.8, gap: 5, al: 0.45 }); ctx.restore();
+    ctx.save(); trace(Q, true); ctx.clip(); ctx.drawImage(src, 0, 0); ctx.restore();
+    ink(P, { closed: true, w: 4.5, key: key + 'rim', double: true });
+  },
+  blob(P, c, key) { paint(P, { fill: c, key, w: 4, tex: [{ k: 'hatch', a: 0.8, gap: 6, al: 0.35 }, { k: 'pencil', c: '#fff6e0', al: 0.3, per: 80 }] }); },
+  hero(x, y, r, o) { dotHero(x, y, r * 0.6, { ...o, key: o.key }); },
+  heroColor: C.terra,
+  heroPts: (x, y, r) => ellipsePts(x, y, r * 0.6, r * 0.6, 0, 96),
+  post() { grain({ n: 2600 }); },
+};
+// MEDIUM (shared by ink and riso): the cut-paper palette names the piece uses, capsules, a face built from the medium's primitives
+const PAL = {
+  ink: '#2a1d18', paper: '#fbf6ea', cream: '#f3ead6', navy: '#26315f', night: '#141c40',
+  wood: '#c08048', woodD: '#97582b', woodL: '#dba26a', mustard: '#d9a441', orange: '#ec7a4f', orangeD: '#c4542e',
+  yellow: '#f6cf55', teal: '#3f9f9a', mint: '#a9d9c6', pink: '#f3a3bf', pinkL: '#f8c3d4', sky: '#cfe2ee', snow: '#f6fafc', ice: '#a9c8dc',
+  purple: '#8c7ad8', blue: '#4c6fb5', green: '#5aa05a', greenD: '#3d7c46', skin1: '#efc19e', grey: '#8a8590', charcoal: '#4a4550',
+};
+function capsulePts(x1, y1, x2, y2, w, n = 8) {
+  const a = Math.atan2(y2 - y1, x2 - x1), r = w / 2, P = [];
+  for (let i = 0; i <= n; i++) { const t = a - Math.PI / 2 + Math.PI * i / n; P.push([x2 + Math.cos(t) * r, y2 + Math.sin(t) * r]); }
+  for (let i = 0; i <= n; i++) { const t = a + Math.PI / 2 + Math.PI * i / n; P.push([x1 + Math.cos(t) * r, y1 + Math.sin(t) * r]); }
+  return P;
+}
+const rp = (x, y, w, h, r = 4) => rrectPts(x, y, w, h, r);
+const PT = { stripes: (c, w, gap, a = 0) => ({ k: 'stripes', c, w, gap, a }), dots: (c, r, gap) => ({ k: 'dots', c, r, gap }), lines: (c, gap, y0 = 0) => ({ k: 'lines', c, gap, y0 }) };
+function pface(x, y, s, mood = 'smile') {
+  const I = PAL.ink;
+  for (const ex of [x - 16 * s, x + 16 * s]) {
+    if (mood === 'happy') sk(arcPts(ex, y + 5 * s, 8 * s, Math.PI * 1.15, Math.PI * 1.85, 8), { w: 3.6 * s, color: I, amt: 0.2, key: 'fe' + ex });
+    else if (mood === 'focus') sk([[ex - 7 * s, y], [ex + 7 * s, y]], { w: 3.6 * s, color: I, amt: 0.2, key: 'ff' + ex });
+    else { pdot(ex, y, (mood === 'wow' ? 7.5 : 6) * s, I); pdot(ex + 2 * s, y - 2.4 * s, 2 * s, PAL.paper); }
+  }
+  pc(ellipsePts(x - 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 12), '#f08c94', { key: 'bl1', shadow: false, line: false });
+  pc(ellipsePts(x + 27 * s, y + 11 * s, 7 * s, 4.5 * s, 0, 12), '#f08c94', { key: 'bl2', shadow: false, line: false });
+  if (mood === 'sad') sk(arcPts(x, y + 22 * s, 8 * s, Math.PI * 1.2, Math.PI * 1.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fms' });
+  else if (mood === 'wow') pc(ellipsePts(x, y + 16 * s, 5 * s, 7 * s, 0, 12), I, { key: 'fmw', shadow: false, line: false });
+  else if (mood === 'happy') pc(arcPts(x, y + 10 * s, 10 * s, 0, Math.PI, 10), I, { key: 'fmh', shadow: false, line: false });
+  else sk(arcPts(x, y + 8 * s, 8 * s, Math.PI * 0.2, Math.PI * 0.8, 8), { w: 3.2 * s, color: I, amt: 0.2, key: 'fm' });
+}
+const star4Pts = (x, y, s) => { const P = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 4 === 0 ? 1 : i % 2 ? 0.28 : 0.4; P.push([x + Math.cos(a) * s * k, y + Math.sin(a) * s * k]); } return P; };
+const psparkle = (x, y, s, c = '#fff8dc') => pc(star4Pts(x, y, s), c, { key: 'spk', shadow: false, line: false, grain: false });
+function pburst(cx, cy, r0, r1, o = {}) { const R = RNG('bur', o.key ?? 'b'), n = o.n ?? 12; for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.15); sk([[cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], [cx + Math.cos(a) * r1 * R.r(0.8, 1.1), cy + Math.sin(a) * r1 * R.r(0.8, 1.1)]], { w: o.w ?? 6, color: o.c ?? PAL.ink, key: (o.key ?? 'b') + i }); } }
+// MEDIUM: crosshatch ink. Every shape is paint(): fill, hatching shaded from the top-left, an ink line that boils.
+// Loads after media/common.js. Uses kit/core.js (ink, paint, hatch, pencil) and styles/crosshatch/kit.js (inkCard, handText).
+function inkPat(d) {
+  if (!d) return null;
+  return {
+    k: 'fn', fn: (bb) => {
+      ctx.save();
+      if (d.k === 'stripes') { const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, R = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 10; ctx.translate(cx, cy); ctx.rotate(d.a); ctx.fillStyle = d.c; for (let x = -R; x < R; x += d.gap) ctx.fillRect(x, -R, d.w, 2 * R); }
+      else if (d.k === 'dots') { ctx.fillStyle = d.c; ctx.beginPath(); let row = 0; for (let y = bb.y0; y < bb.y1 + d.gap; y += d.gap, row++) for (let x = bb.x0 + (row % 2) * d.gap / 2; x < bb.x1 + d.gap; x += d.gap) { ctx.moveTo(x + d.r, y); ctx.arc(x, y, d.r, 0, TAU); } ctx.fill(); }
+      else { ctx.strokeStyle = d.c; ctx.lineWidth = 2; ctx.beginPath(); for (let y = bb.y0 + d.y0; y < bb.y1; y += d.gap) { ctx.moveTo(bb.x0, y); ctx.lineTo(bb.x1, y); } ctx.stroke(); }
+      ctx.restore();
+    },
+  };
+}
+const alphaOf = (c) => { const m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c); return m ? Number(m[1]) : 1; };
+function pc(P, fill, o = {}) {
+  const key = o.key ?? 'pc', bb = bbox(P), w = Math.max(1, bb.x1 - bb.x0), h = Math.max(1, bb.y1 - bb.y0);
+  const wallLike = o.shadow === false && o.tear === 0, see = alphaOf(fill) < 0.95, big = w * h > 9000;
+  if (o.shadow !== false && !see && big) paint(P.map(([x, y]) => [x + 7, y + 11]), { fill: 'rgba(58,36,23,0.16)', line: false, key: key + 'sh', tex: [{ k: 'hatch', a: 0.8, gap: 5, al: 0.45 }] });
+  const dens = (x, y) => clamp(0.15 + 0.85 * ((x - bb.x0) / w * 0.5 + (y - bb.y0) / h * 0.5));
+  const tex = [];
+  const pp = inkPat(o.pat); if (pp) tex.push(pp);
+  if (wallLike) tex.push({ k: 'pencil', c: '#fffaf0', al: 0.3, per: 600, a: -0.6 });
+  else if (!see) {
+    tex.push({ k: 'hatch', a: 0.75, gap: big ? 7 : 5, al: 0.42, dens });
+    if (big) tex.push({ k: 'hatch', a: 2.0, gap: 8, al: 0.3, dens: (x, y) => dens(x, y) ** 2.5 });
+    if (o.crayon) tex.push({ k: 'pencil', c: o.crayon, al: 0.35, per: 70 });
+  }
+  const line = o.line === false || wallLike ? false : see ? 'rgba(58,36,23,0.35)' : (o.line ?? C.ink);
+  return paint(P, { fill, key, tex, line, w: o.lw ?? (big ? 3.6 : 2.6), amt: 1.4 });
+}
+const sk = (P, o = {}) => ink(P, { ...o, amt: Math.max(0.6, o.amt ?? 1.2) });
+const pdot = (x, y, r, c = PAL.ink) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+const capAt = (str, t) => { if (TT < t - 1e-6) return; const f = () => inkCard(str, CX, H - SAFE.bottom - 60, 52, { rot: 0.012, frac: ev(t, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+const tagAt = (str, t) => { const f = () => inkCard(str, 70 + (handW(str, 74) + 66) / 2, SAFE.top + 90, 74, { rot: -0.04, s: popS(t) }); if (DEFER) DEFER.push(f); else f(); };
+const titleAt = (str, t) => { const f = () => { const w = handW(str, 150, 700); handText(str, W / 2 - w / 2, 400, 150, C.ink, { weight: 700, frac: ev(t, 0.9), key: 'title' }); }; if (DEFER) DEFER.push(f); else f(); };
+// =====================================================================
+//  PROPS — the drakkar (the hero, with a dragon head that has a face), the raven, sea strips, gulls, clouds.
+//  World coords 1080x1920. Deterministic: RNG keys and TT only.
+// =====================================================================
+const VK = {
+  red: '#c8443c', redD: '#9c2f2a', sail: '#f7efdc', steel: '#9aa3ad', steelD: '#6d7680',
+  sea: '#2f6f9e', seaD: '#1f4f78', seaL: '#5c97bf', foam: '#eef5f6', slate: '#5b6b85', slateD: '#3f4c66',
+  raven: '#1d1a22', ravenL: '#3a3542', fog: '#c9c6cf', fogD: '#a7a3b0', serp: '#2f7d6b', serpL: '#8fd0b4',
+  turf: '#6f9a4a', hearth: '#ec7a4f', flame: '#f6cf55',
+};
+const longShot = () => { const e = ERA_LIST.find(([a]) => Math.abs(a - E0) < 1e-6); return !!e && e[1] - e[0] >= 1 - 1e-6; };
+const wall = (c, key, p, wide = 0) => pc(rp(-400, -400, W + 800 + wide, H + 800, 0), c, { key, shadow: false, tear: 0, shade: false, pat: p });
+
+// a band of sea: a wavy top edge at y, scrolling with TT (speed px/s), filled down past the frame
+function seaBand(y, c, o = {}) {
+  const amp = o.amp ?? 18, len = o.len ?? 160, sp = o.speed ?? 60, x0 = o.x0 ?? -300, x1 = o.x1 ?? W + 300, ph = o.ph ?? 0;
+  const P = [];
+  for (let x = x0; x <= x1; x += 20) P.push([x, y + Math.sin((x + TT * sp) / len * TAU + ph) * amp]);
+  P.push([x1, H + 400], [x0, H + 400]);
+  pc(P, c, { key: o.key ?? 'sea' + y, tear: 0.6, sy: o.sy ?? -5, sb: 10, pat: o.pat, grain: 0.7 });
+  if (o.foam) for (let x = x0 + 40; x <= x1; x += len) {
+    const xx = x - mod(TT * sp, len), yy = y + Math.sin((xx + TT * sp) / len * TAU + ph) * amp;
+    pc(ellipsePts(xx, yy - 2, 34, 9, 0, 14), VK.foam, { key: o.key + 'f' + x, shadow: false, tear: 0.8, grain: 0.4 });
+  }
+}
+function cloud(x, y, s, c = '#ffffff', key = 'cl') {
+  [[-60, 10, 70, 40], [10, -14, 80, 55], [80, 12, 60, 36]].forEach(([dx, dy, rx, ry], i) => pc(ellipsePts(x + dx * s, y + dy * s, rx * s, ry * s, 0, 22), c, { key: key + i, sb: 8, sy: 5 }));
+}
+function gull(x, y, s, key = 'g') {   // a flapping gull, two strokes
+  const f = Math.sin(TT * 9 + key.length) * 0.5;
+  sk([[x - 34 * s, y - 6 * s + f * 16 * s], [x - 14 * s, y - 14 * s], [x, y]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'a' });
+  sk([[x, y], [x + 14 * s, y - 14 * s], [x + 34 * s, y - 6 * s + f * 16 * s]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'b' });
+}
+// ---- THE RAVEN: black, one hard-edged identity (a yellow eye-ring). perched or flying
+function raven(x, y, s, o = {}) {
+  const key = o.key ?? 'rv';
+  ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1);
+  if (o.fly) {
+    const f = Math.sin(TT * 10) * 0.9;
+    pc([[-10 * s, -6 * s], [-70 * s, (-50 - f * 40) * s], [-120 * s, (-20 - f * 60) * s], [-30 * s, 10 * s]], VK.ravenL, { key: key + 'w1', sb: 4, tear: 0.6 });
+  }
+  pc([[-62 * s, 4 * s], [-96 * s, -4 * s], [-100 * s, 18 * s], [-60 * s, 20 * s]], VK.raven, { key: key + 't', sb: 4, tear: 0.5 });
+  pc(ellipsePts(-14 * s, 6 * s, 52 * s, 26 * s, -0.12, 22), VK.raven, { key: key + 'b', sb: 6, tear: 0.6 });
+  pc(ellipsePts(34 * s, -16 * s, 24 * s, 22 * s, 0, 18), VK.raven, { key: key + 'h', sb: 4, tear: 0.5 });
+  pc([[52 * s, -22 * s], [86 * s, -10 * s], [52 * s, -6 * s]], '#3d3a35', { key: key + 'k', shadow: false, tear: 0.3 });
+  pdot(40 * s, -22 * s, 7 * s, PAL.yellow); pdot(41 * s, -22 * s, 4 * s, PAL.ink); pdot(42.5 * s, -23.5 * s, 1.6 * s, '#fff');
+  if (o.fly) {
+    const f = Math.sin(TT * 10 + 0.6) * 0.9;
+    pc([[-14 * s, 0], [-40 * s, (-70 - f * 50) * s], [-92 * s, (-90 - f * 70) * s], [-50 * s, 12 * s]], VK.raven, { key: key + 'w2', sb: 6, tear: 0.6 });
+  } else {
+    pc(ellipsePts(-20 * s, 8 * s, 34 * s, 16 * s, -0.25, 16), VK.ravenL, { key: key + 'wf', shadow: false, tear: 0.4 });
+    sk([[-6 * s, 30 * s], [-4 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l1' });
+    sk([[8 * s, 30 * s], [10 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l2' });
+  }
+  ctx.restore();
+}
+// a viking head peeking over the gunwale: round helmet with a nose guard, a beard
+function viking(x, y, s, beard, key, o = {}) {
+  const bob = Math.sin(TT * 5 + key.length * 2) * 4 * s + (o.cheer ? -Math.abs(Math.sin(TT * 9 + key.length)) * 22 * s : 0);
+  y += bob;
+  pc(ellipsePts(x, y, 30 * s, 32 * s, 0, 20), PAL.skin1, { key: key + 'f', sb: 4 });
+  pc([[x - 32 * s, y + 4 * s], [x - 26 * s, y + 36 * s], [x, y + 52 * s], [x + 26 * s, y + 36 * s], [x + 32 * s, y + 4 * s], [x + 14 * s, y + 18 * s], [x - 14 * s, y + 18 * s]], beard, { key: key + 'bd', shadow: false, tear: 0.6 });
+  pc(ellipsePts(x, y - 12 * s, 34 * s, 28 * s, 0, 22, Math.PI, TAU), VK.steel, { key: key + 'hm', sb: 4, pat: PT.stripes('rgba(255,255,255,0.25)', 5, 1000) });
+  pc(rp(x - 4 * s, y - 14 * s, 8 * s, 26 * s, 2), VK.steelD, { key: key + 'ng', shadow: false });
+  pdot(x - 12 * s, y + 2 * s, 4 * s); pdot(x + 12 * s, y + 2 * s, 4 * s);
+  if (o.cheer) { const a = -1.2 + Math.sin(TT * 9 + key.length) * 0.3; pc(capsulePts(x + 26 * s, y + 20 * s, x + 26 * s + Math.cos(a) * 70 * s, y + 20 * s + Math.sin(a) * 70 * s, 20 * s), PAL.skin1, { key: key + 'arm', sb: 4 }); }
+}
+// ---- THE DRAKKAR. (x, y) = the waterline centre. o: s, mood, sail (0..1 unfurled), oars (0..1), crew, raven ('perch' | false), torn, cheer, rock
+function drakkar(x, y, o = {}) {
+  const s = o.s ?? 1, key = o.key ?? 'dk', rock = (o.rock ?? 1) * Math.sin(TT * TAU * 0.5) * 0.025;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rock); ctx.scale(s, s);
+  SPARK_AT = toScreen(0, -120);
+  // mast, yard, sail
+  pc(rp(-10, -520, 20, 500, 6), PAL.woodD, { key: key + 'mast', sb: 6 });
+  const sl = o.sail ?? 1;
+  if (sl > 0.02) {
+    const top = -470, bot = top + 330 * EZ.o2(sl), belly = 26 * sl;
+    let P = [[-195, top], [195, top], [210, bot], [0, bot + belly], [-210, bot]];
+    if (o.torn) P = [[-195, top], [195, top], [205, bot - 60], [120, bot - 10], [70, bot + 20], [0, bot - 40], [-210, bot]];
+    pc(P, VK.sail, { key: key + 'sail' + (o.torn ? 't' : ''), sb: 10, pat: PT.stripes(VK.red, 40, 80), crayon: VK.redD, crAl: 0.25, tear: 1.2 });
+  } else {   // furled on the yard
+    pc(capsulePts(-185, -455, 185, -455, 34), VK.sail, { key: key + 'furl', sb: 6, pat: PT.stripes(VK.red, 26, 60, 0.6) });
+  }
+  pc(capsulePts(-215, -474, 215, -474, 18), PAL.wood, { key: key + 'yard', sb: 6 });
+  sk([[0, -515], [-300, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope1' });
+  sk([[0, -515], [290, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope2' });
+  if (o.raven === 'perch') raven(4, -562, 0.85, { key: key + 'rv' });
+  // crew behind the shields
+  const crew = o.crew ?? 4, beards = [PAL.mustard, '#a0522d', '#e2c27a', '#6b4226'];
+  [-190, -60, 70, 190].slice(0, crew).forEach((cx, i) => viking(cx, -92, 0.95, beards[i], key + 'v' + i, { cheer: o.cheer && i % 2 === 0 }));
+  // oars (behind the hull), rowing
+  const oa = o.oars ?? 0;
+  if (oa > 0) for (let i = 0; i < 6; i++) {
+    const ox = -240 + i * 90, sw = Math.sin(TT * TAU * 1.0 + i * 0.15) * 0.35;
+    const L = 170 * EZ.o2(oa), a = 1.95 + sw;
+    pc(capsulePts(ox, -20, ox + Math.cos(a) * L, -20 + Math.sin(a) * L, 12), PAL.woodL, { key: key + 'oar' + i, sb: 4, tear: 0.4 });
+  }
+  // stern post with a curl
+  pc(capsulePts(-300, -30, -372, -200, 40), PAL.woodD, { key: key + 'stern', sb: 6 });
+  pc(ellipsePts(-352, -222, 34, 34, 0, 20), PAL.woodD, { key: key + 'curl', sb: 6 });
+  pc(ellipsePts(-346, -220, 15, 15, 0, 14), PAL.woodL, { key: key + 'curl2', shadow: false });
+  // the dragon neck and head (the face of the ship)
+  pc(capsulePts(300, -30, 372, -205, 50), PAL.woodD, { key: key + 'neck', sb: 6 });
+  [0, 1, 2, 3].forEach((i) => { const t = 0.2 + i * 0.2, px = lerp(300, 372, t) - 30, py = lerp(-30, -205, t); pc([[px, py], [px - 34, py - 10], [px - 4, py - 30]], PAL.mustard, { key: key + 'sp' + i, sb: 3, tear: 0.4 }); });
+  pc(ellipsePts(396, -232, 66, 46, -0.15, 26), PAL.woodD, { key: key + 'head', sb: 8, crayon: '#6e3c1a', crAl: 0.3 });
+  pc(ellipsePts(452, -214, 36, 26, -0.1, 20), PAL.woodD, { key: key + 'snout', sb: 4 });
+  pc([[360, -268], [338, -318], [384, -276]], PAL.mustard, { key: key + 'horn', sb: 3 });
+  pdot(476, -222, 4, PAL.ink);
+  pface(396, -238, 0.95, o.mood ?? 'smile');
+  // the hull, planks and shields on top
+  pc([[-330, -50], [338, -50], [290, 28], [150, 70], [-150, 70], [-290, 28]], PAL.wood, { key: key + 'hull', sb: 14, sy: 9, pat: PT.lines('rgba(90,45,15,0.35)', 22, 8), crayon: PAL.woodD, crAl: 0.25 });
+  pc(capsulePts(-320, -48, 330, -48, 16), PAL.woodD, { key: key + 'gun', shadow: false });
+  const SH = [PAL.yellow, PAL.teal, VK.sail, PAL.blue];
+  for (let i = 0; i < 7; i++) {
+    const sx = -246 + i * 82;
+    pc(ellipsePts(sx, -40, 34, 34, 0, 22), SH[i % 4], { key: key + 'sh' + i, sb: 5, pat: i % 2 ? null : PT.stripes('rgba(160,40,40,0.35)', 8, 999) });
+    pdot(sx, -40, 8, PAL.steelD ?? '#6d7680');
+  }
+  ctx.restore();
+}
+// the hearth fire: the only orange in the piece (home)
+function hearth(x, y, k, key = 'fire') {
+  if (k <= 0) return;
+  [[-34, 6], [34, 6], [0, 14]].forEach(([dx, dy], i) => pc(capsulePts(x + dx - 30, y + dy + 10, x + dx + 30, y + dy - 4, 20), PAL.woodD, { key: key + 'log' + i, sb: 4 }));
+  const fl = (i) => 1 + Math.sin(TT * 14 + i * 2) * 0.12;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  pc([[-56, 0], [-30, -90 * fl(1)], [-8, -40], [6, -140 * fl(2)], [26, -50], [46, -96 * fl(3)], [58, 0]], VK.hearth, { key: key + 'f1', sb: 14, shc: 'rgba(236,122,79,0.6)', crayon: PAL.orangeD, crAl: 0.4 });
+  pc([[-28, 0], [-10, -60 * fl(4)], [6, -30], [20, -74 * fl(5)], [32, 0]], VK.flame, { key: key + 'f2', shadow: false, tear: 0.6 });
+  ctx.restore();
+  for (let i = 0; i < 3; i++) { const P = []; for (let j = 0; j <= 10; j++) P.push([x + 10 + Math.sin(j * 0.8 + i + TT * 3) * 14 + j * 4, y - 150 * k - j * 16 - i * 30]); sk(P, { w: 7, color: 'rgba(240,235,230,0.7)', amt: 0.6, key: key + 'sm' + i }); }
+}
+// =====================================================================
+//  SCENES — one function per world. The ship's waterline sits at SHIP in every journey world,
+//  so it holds its screen spot across the cuts (TIMELINE.anchor).
+// =====================================================================
+
+// the fjord, wide; ship moored at SHORE_SHIP (scale 0.82). home = the same framing on the new shore
+const SHORE_SHIP = [560, 1060];
+const shipXAt = (t) => SHORE_SHIP[0] + 1700 * EZ.i2(seg(t, TIMELINE.cues.sailAway, 7.0));
+function mountains(snow, key) {
+  const R = RNG('mt', key);
+  for (let i = -1; i < 9; i++) {
+    const x = i * 330 + R.r(-40, 40), h = R.r(330, 470), y = 1000;
+    const c = snow ? (i % 2 ? VK.slate : VK.slateD) : (i % 2 ? PAL.green : PAL.greenD);
+    pc([[x - 260, y], [x - 30, y - h], [x + 40, y - h + 20], [x + 270, y]], c, { key: key + 'm' + i, sb: 10, crayon: snow ? '#2c3650' : '#2f6038', crAl: 0.25 });
+    if (snow) pc([[x - 96, y - h + 150], [x - 30, y - h], [x + 40, y - h + 20], [x + 104, y - h + 160], [x + 50, y - h + 120], [x, y - h + 160], [x - 40, y - h + 120]], PAL.snow, { key: key + 's' + i, sb: 4 });
+  }
+}
+function longhouse(x, y, key) {
+  pc(rp(x - 120, y - 110, 240, 120, 6), PAL.woodD, { key: key + 'w', pat: PT.stripes('rgba(60,30,10,0.3)', 4, 26) });
+  pc([[x - 150, y - 100], [x - 60, y - 210], [x + 60, y - 210], [x + 150, y - 100]], VK.turf, { key: key + 'r', crayon: '#4b6e2e', crAl: 0.4, pat: PT.dots('rgba(255,255,255,0.15)', 4, 30) });
+  pc(rp(x - 24, y - 70, 48, 80, 20), '#4a2e18', { key: key + 'd', shadow: false });
+}
+function sceneShore(home) {
+  const t = TT, k = home ? 'H' : 'F';
+  if (home) wall(PAL.sky, 'skyH', PT.stripes('rgba(255,255,255,0.20)', 26, 90));
+  else wall(PAL.pinkL, 'skyF', PT.stripes('rgba(255,255,255,0.22)', 26, 90), 2600);
+  const sunY = home ? 380 : 820 - 140 * ev(0, 7);
+  pc(ellipsePts(home ? 820 : 760, sunY, 90, 90, 0, 36), home ? PAL.yellow : '#f8dc8a', { key: 'sun' + k, crayon: '#e6b23a', crAl: 0.3 });
+  cloud(240 + t * 6, 420, 0.9, '#ffffff', 'cl1' + k); cloud(1500 + t * 6, 360, 1.0, '#ffffff', 'cl2' + k);
+  mountains(!home, k);
+  gull(300 + mod(t * 40, 400), 560, 1, 'g1' + k); gull(1300 + mod(t * 30, 300), 620, 0.8, 'g2' + k);
+  // water
+  seaBand(1000, home ? PAL.teal : VK.seaL, { key: 'w1' + k, amp: 6, len: 220, speed: 20, x1: 3400, sy: -3 });
+  // the shore and the longhouse (left)
+  pc([[-400, 960], [120, 930], [330, 990], [300, 1180], [-400, 1200]], home ? PAL.green : PAL.snow, { key: 'land' + k, sb: 10, pat: home ? PT.stripes('rgba(255,255,255,0.14)', 4, 24, 0.3) : PT.dots('rgba(160,190,210,0.35)', 3, 26) });
+  longhouse(110, 960, 'lh' + k);
+  if (home) {
+    pc(ellipsePts(1500, 980, 500, 90, 0, 30), PAL.green, { key: 'hillH', sb: 8 });
+    [[880, 935, 0.8], [960, 955, 0.65]].forEach(([x, y, s], i) => { pc(ellipsePts(x, y, 44 * s, 28 * s, 0, 18), '#ffffff', { key: 'sheep' + i, sb: 4, pat: PT.dots('rgba(0,0,0,0.06)', 6, 14) }); pc(ellipsePts(x + 40 * s, y - 6 * s, 16 * s, 14 * s, 0, 12), PAL.charcoal, { key: 'sheeph' + i, shadow: false }); });
+    hearth(150, 1080, popS(TIMELINE.cues.fire), 'fire');
+  } else {
+    pc(ellipsePts(860, 1120, 60, 26, 0, 18), PAL.grey, { key: 'rock', sb: 6 });
+    pc(ellipsePts(870, 1090, 34, 22, 0, 16), '#8a7f76', { key: 'seal', sb: 4 }); pdot(892, 1084, 4);
+  }
+  // the ship
+  const sx = home ? SHORE_SHIP[0] : shipXAt(t), cu = TIMELINE.cues;
+  const crew = home ? 4 : [0, 1, 2, 3].filter((i) => t >= cu.board + i * 0.2).length;
+  const mood = home ? 'happy' : t < cu.sail ? 'smile' : t < cu.sail + 1 ? 'wow' : 'happy';
+  drakkar(sx, SHORE_SHIP[1], { s: 0.82, key: 'dk', mood, sail: home ? 0 : ev(cu.sail, 0.8), oars: home ? 0 : ev(cu.oars, 0.5), crew, raven: 'perch', cheer: home, rock: 0.5 });
+  seaBand(1130, home ? '#2f8f8a' : VK.sea, { key: 'w2' + k, amp: 10, len: 200, speed: 40, x1: 3400, foam: true });
+  // ripples in the water: small life
+  for (let i = 0; i < 3; i++) { const rr = mod(t * 30 + i * 30, 90); sk(ellipsePts(700 + i * 600, 1300 + i * 60, 40 + rr, 10 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'rip' + k + i }); }
+  if (home) { titleAt('Drakkar', cu.title); capAt('Kuzgun yolu gösterir', cu.title + 0.6); }
+  else { tagAt('Kuzey, şafak', 0.3); capAt('Drakkar yola çıkar', cu.board); }
+}
+// ---- the journey worlds: the ship always at SHIP
+const shipJ = (o = {}) => drakkar(SHIP[0], SHIP[1], Object.assign({ mood: 'wow', sail: 1, oars: 1, crew: 4, raven: 'perch' }, o));
+function sceneWaves() {
+  wall(PAL.sky, 'skyW', PT.stripes('rgba(255,255,255,0.25)', 30, 100));
+  pc(ellipsePts(820, 420, 100, 100, 0, 36), PAL.yellow, { key: 'sunW', crayon: '#e6b23a' });
+  cloud(200 + TT * 20, 360, 1, '#fff', 'wc1'); cloud(620, 560, 0.7, '#fff', 'wc2');
+  gull(260, 640, 1.1, 'wg1'); gull(380, 700, 0.8, 'wg2');
+  seaBand(900, VK.seaL, { key: 'ww1', amp: 14, len: 180, speed: 70 });
+  // a fish jumping
+  const fj = mod(TT, 1), fx = 840 + fj * 120, fy = 940 - Math.sin(fj * Math.PI) * 120;
+  pc(ellipsePts(fx, fy, 30, 14, -0.6 + fj * 1.2, 16), PAL.mint, { key: 'fish', sb: 4 }); pdot(fx + 14, fy - 4, 3);
+  shipJ({ mood: 'happy' });
+  seaBand(1090, VK.sea, { key: 'ww2', amp: 22, len: 200, speed: 110, foam: true });
+  seaBand(1300, VK.seaD, { key: 'ww3', amp: 26, len: 240, speed: 150, foam: true });
+  if (longShot()) tagAt('Açık deniz', E0 + 0.1);
+}
+function sceneIce() {
+  wall('#dceaf2', 'skyI', PT.dots('rgba(255,255,255,0.7)', 4, 60));
+  for (let i = 0; i < 26; i++) { const R = RNG('snow', i); const x = mod(R.r(0, W) + TT * 30, W), y = mod(R.r(0, H) + TT * 120, 1400); pdot(x, y, R.r(4, 8), '#ffffff'); }
+  [[150, 900, 220, 380], [880, 900, 200, 300], [640, 900, 120, 170]].forEach(([x, y, w, h], i) => {
+    pc([[x - w, y], [x - w * 0.4, y - h], [x + w * 0.1, y - h * 0.8], [x + w * 0.5, y - h * 1.05], [x + w, y]], PAL.snow, { key: 'berg' + i, sb: 12, pat: PT.stripes('rgba(169,200,220,0.45)', 10, 50, 0.5) });
+  });
+  // a polar bear on the big berg
+  const bx = 150, by = 590; pc(ellipsePts(bx, by, 70, 40, 0, 22), '#fbf8ef', { key: 'bear', sb: 6 }); pc(ellipsePts(bx + 66, by - 24, 30, 26, 0, 18), '#fbf8ef', { key: 'bearh', sb: 4 }); pdot(bx + 78, by - 30, 4); pdot(bx + 94, by - 22, 5);
+  seaBand(900, PAL.ice, { key: 'iw1', amp: 10, len: 200, speed: 50 });
+  shipJ({ mood: 'wow' });
+  seaBand(1090, '#5c8fb0', { key: 'iw2', amp: 18, len: 220, speed: 90, foam: true });
+  seaBand(1300, '#3f6f93', { key: 'iw3', amp: 22, len: 260, speed: 130, foam: true });
+  if (longShot()) tagAt('Buz denizi', E0 + 0.1);
+}
+function sceneAurora() {
+  wall(PAL.night, 'skyA', PT.dots('rgba(255,240,200,0.10)', 3, 60));
+  const R = RNG('st'); for (let i = 0; i < 40; i++) psparkle(R.r(0, W), R.r(200, 900), R.r(4, 9) * (0.6 + 0.4 * ((B + i) % 2)));
+  [[PAL.mint, 360, 0], ['#7ad866', 480, 1.3], [PAL.purple, 600, 2.4]].forEach(([c, y, ph], i) => {
+    const P = []; for (let x = -100; x <= W + 100; x += 40) P.push([x, y + Math.sin(x / 260 + TT * 1.4 + ph) * 70]);
+    for (let x = W + 100; x >= -100; x -= 40) P.push([x, y + 110 + Math.sin(x / 260 + TT * 1.4 + ph + 0.5) * 70]);
+    pc(P, c, { key: 'aur' + i, shadow: false, tear: 1.6, crayon: '#ffffff', crAl: 0.3 });
+  });
+  pc(ellipsePts(860, 260, 50, 50, 0, 30), '#f6ecc8', { key: 'moonA' });
+  seaBand(900, VK.slateD, { key: 'aw1', amp: 10, len: 200, speed: 50 });
+  shipJ({ mood: 'wow' });
+  seaBand(1090, '#26315f', { key: 'aw2', amp: 18, len: 220, speed: 90, foam: true });
+  seaBand(1300, '#1a2148', { key: 'aw3', amp: 22, len: 260, speed: 130, foam: true });
+}
+function sceneWhale() {
+  wall(PAL.mint, 'skyWh', PT.stripes('rgba(255,255,255,0.18)', 30, 90));
+  cloud(780, 380, 0.9, '#fff', 'whc');
+  seaBand(900, PAL.teal, { key: 'hw1', amp: 12, len: 200, speed: 60 });
+  // the whale's back and spout, right of the ship
+  pc(ellipsePts(860, 960, 200, 80, 0, 30, Math.PI, TAU), PAL.blue, { key: 'whale', sb: 8, pat: PT.stripes('rgba(255,255,255,0.15)', 6, 30) }); pdot(760, 930, 7);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.3, L = 90 + 40 * Math.sin(TT * 8 + i); pc(capsulePts(900, 880, 900 + Math.cos(a) * L, 880 + Math.sin(a) * L, 18), '#ffffff', { key: 'spout' + i, sb: 3 }); }
+  shipJ({ mood: 'happy' });
+  seaBand(1090, '#2f8f8a', { key: 'hw2', amp: 20, len: 220, speed: 90, foam: true });
+  seaBand(1300, '#1f6f6a', { key: 'hw3', amp: 24, len: 260, speed: 130, foam: true });
+}
+// =====================================================================
+//  SCENES (2) — fog, storm and the serpent, the lightning, the calm, the land.
+// =====================================================================
+function mist(y, c, sp, key, amp = 30) {
+  const P = []; for (let x = -300; x <= W + 300; x += 40) P.push([x + mod(TT * sp, 160), y + Math.sin(x / 180 + TT) * amp]);
+  for (let x = W + 300; x >= -300; x -= 40) P.push([x + mod(TT * sp, 160), y + 90 + Math.sin(x / 200 + TT + 1) * amp]);
+  pc(P, c, { key, shadow: false, tear: 1.8, grain: 0.6 });
+}
+function sceneFog() {
+  wall(VK.fog, 'skyFg', PT.stripes('rgba(255,255,255,0.18)', 30, 100));
+  seaBand(900, VK.fogD, { key: 'fw1', amp: 8, len: 220, speed: 30 });
+  mist(700, 'rgba(240,238,244,0.85)', 40, 'mi1');
+  shipJ({ mood: 'sad', oars: 0.6 });
+  mist(980, 'rgba(240,238,244,0.75)', -50, 'mi2');
+  seaBand(1090, '#7d8696', { key: 'fw2', amp: 14, len: 220, speed: 60, foam: true });
+  seaBand(1300, '#636c7c', { key: 'fw3', amp: 18, len: 260, speed: 80 });
+  mist(1180, 'rgba(240,238,244,0.6)', 60, 'mi3', 20);
+  tagAt('Sis', E0 + 0.1);
+}
+// the sea serpent: coils out of the water, a head with yellow eyes
+const SERP = [850, 540];
+function serpent(rise, key = 'sp', o = {}) {
+  if (rise <= 0) return;
+  const hx = SERP[0], hy = SERP[1] + (1 - rise) * 700, sway = Math.sin(TT * 2) * 20;
+  pc(ellipsePts(560, 960, 90, 70 * rise, 0, 24, Math.PI, TAU), VK.serp, { key: key + 'c1', sb: 8, pat: PT.dots('rgba(255,255,255,0.12)', 6, 30) });
+  const P = []; for (let i = 0; i <= 14; i++) { const u = i / 14; P.push([lerp(900, hx + sway, u) + Math.sin(u * 5) * 50, lerp(1000, hy + 60, u)]); }
+  const L = [], Rr = []; P.forEach(([x, y], i) => { const w = lerp(70, 44, i / 14); L.push([x - w, y]); Rr.unshift([x + w, y]); });
+  pc(L.concat(Rr), VK.serp, { key: key + 'neck', sb: 10, pat: PT.stripes('rgba(143,208,180,0.45)', 14, 44, 0.4) });
+  for (let i = 2; i < 13; i += 2) { const [x, y] = P[i]; pc([[x + 40, y - 10], [x + 90, y - 30], [x + 44, y + 20]], PAL.mustard, { key: key + 'fin' + i, sb: 3, tear: 0.5 }); }
+  const X = hx + sway, Y = hy;
+  pc(ellipsePts(X - 40, Y, 120, 74, -0.15, 28), VK.serp, { key: key + 'head', sb: 12, crayon: '#1d5a4c', crAl: 0.3 });
+  pc(ellipsePts(X - 140, Y + 30, 60, 34, -0.1, 20), VK.serp, { key: key + 'jaw', sb: 6 });
+  pc(ellipsePts(X - 140, Y + 50, 50, 12, 0, 16), VK.serpL, { key: key + 'belly', shadow: false });
+  for (let i = 0; i < 4; i++) pc([[X - 180 + i * 24, Y + 44], [X - 170 + i * 24, Y + 66], [X - 160 + i * 24, Y + 44]], '#ffffff', { key: key + 'tooth' + i, shadow: false, tear: 0.2 });
+  [[X - 70, Y - 34], [X + 10, Y - 40]].forEach(([ex, ey], i) => {
+    pc(ellipsePts(ex, ey, 26, 22, 0, 18), PAL.yellow, { key: key + 'eye' + i, sb: 4 });
+    pc(ellipsePts(ex - 4, ey, 7, 18, 0, 12), PAL.ink, { key: key + 'pup' + i, shadow: false, tear: 0.2 });
+    sk([[ex - 30, ey - 30], [ex + 26, ey - 22]], { w: 7, color: '#1d3f36', amt: 0.3, key: key + 'brow' + i });
+  });
+  for (let i = 0; i < 3; i++) pc([[X + 40 + i * 30, Y - 60], [X + 70 + i * 34, Y - 120 + i * 10], [X + 80 + i * 30, Y - 50]], PAL.mustard, { key: key + 'crest' + i, sb: 3 });
+}
+function rain(c, n, sp, key) { const R = RNG(key); for (let i = 0; i < n; i++) { const x = mod(R.r(0, W + 400) - TT * sp * 0.4, W + 400) - 200, y = mod(R.r(0, H) + TT * sp, H); sk([[x, y], [x - 16, y + 60]], { w: 4, color: c, amt: 0.2, key: key + i }); } }
+function sceneStorm() {
+  const cu = TIMELINE.cues, hush = TT >= cu.hush;
+  wall('#2b2f45', 'skyS', PT.stripes('rgba(255,255,255,0.05)', 30, 90, 0.3));
+  [[200, 330, 1.6], [760, 280, 1.8], [480, 450, 1.3]].forEach(([x, y, s], i) => cloud(x + Math.sin(TT + i) * 30, y, s, i % 2 ? '#454a66' : '#3a3e58', 'sc' + i));
+  seaBand(880, '#263a5a', { key: 'sw1', amp: 40, len: 260, speed: hush ? 10 : 120 });
+  serpent(EZ.o2(seg(TT, cu.serpent, cu.serpent + 0.6)), 'sp');
+  shipJ({ mood: TT < cu.serpent + 0.3 ? 'sad' : 'wow', sail: 1, oars: 0, rock: hush ? 0.3 : 3 });
+  seaBand(1080, '#1f3550', { key: 'sw2', amp: 46, len: 280, speed: hush ? 15 : 200, foam: true });
+  seaBand(1300, '#152740', { key: 'sw3', amp: 50, len: 320, speed: hush ? 20 : 260, foam: true });
+  if (!hush) rain('rgba(200,215,235,0.55)', 40, 900, 'rn');
+  if (!hush) tagAt('Fırtına!', E0 + 0.15);
+}
+// the slam: one flash frame-set, the world in silhouette under a lightning bolt
+function sceneStrike() {
+  wall(PAL.paper, 'skyX', PT.stripes('rgba(246,207,85,0.35)', 40, 90, -0.5));
+  const bolt = [[700, -40], [600, 300], [690, 320], [560, 640], [650, 650], [520, 900], [740, 560], [640, 550], [780, 280], [700, 270], [820, -40]];
+  pc(bolt, PAL.yellow, { key: 'bolt', sb: 20, shc: 'rgba(246,207,85,0.8)', line: PAL.ink, lw: 6, tear: 0.6 });
+  ctx.save(); ctx.translate(SERP[0], SERP[1]); ctx.rotate(0.12); ctx.translate(-SERP[0] - 30, -SERP[1] + 60); serpent(1, 'spX'); ctx.restore();
+  seaBand(1080, '#1f3550', { key: 'xw', amp: 46, len: 280, speed: 0, foam: true });
+  drakkar(SHIP[0], SHIP[1], { mood: 'wow', sail: 1, oars: 0, crew: 4, raven: 'perch', rock: 0 });
+  seaBand(1300, '#152740', { key: 'xw2', amp: 50, len: 320, speed: 0, foam: true });
+  pburst(SERP[0] - 20, SERP[1] - 40, 150, 330, { n: 12, c: PAL.ink, w: 8, key: 'bx' });
+}
+function sceneCalm() {
+  const cu = TIMELINE.cues, go = TT >= cu.ravenGo;
+  wall('#b9b6c0', 'skyC', PT.stripes('rgba(255,255,255,0.15)', 30, 100));
+  seaBand(900, '#9a97a6', { key: 'cw1', amp: 4, len: 260, speed: 10 });
+  mist(760, 'rgba(235,233,240,0.8)', 15, 'cm1');
+  // floating debris: a shield drifting
+  pc(ellipsePts(860, 1180 + Math.sin(TT * 2) * 6, 34, 34, 0, 20), PAL.teal, { key: 'drift', sb: 4 });
+  shipJ({ mood: 'sad', sail: 1, torn: true, oars: 0, raven: go ? false : 'perch', rock: 0.4 });
+  if (go) { const u = seg(TT, cu.ravenGo, cu.ravenGo + 1.4); raven(lerp(SHIP[0] + 4, 860, u), lerp(SHIP[1] - 562, 360, EZ.o2(u)), 0.95, { fly: true, key: 'rvF' }); }
+  seaBand(1090, '#868393', { key: 'cw2', amp: 8, len: 260, speed: 20, foam: true });
+  seaBand(1300, '#6f6c7c', { key: 'cw3', amp: 10, len: 300, speed: 30 });
+  for (let i = 0; i < 2; i++) { const rr = mod(TT * 40 + i * 45, 90); sk(ellipsePts(250 + i * 520, 1250, 30 + rr, 8 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'crip' + i }); }
+  capAt('Kayıp...', TIMELINE.cues.strike + 0.7);
+}
+function sceneLand() {
+  const cu = TIMELINE.cues, op = EZ.io(seg(TT, cu.fogOpen, cu.fogOpen + 1.2)), near = EZ.io(seg(TT, 17.0, cu.beach));
+  wall(PAL.sky, 'skyL', PT.stripes('rgba(255,255,255,0.22)', 30, 100));
+  pc(ellipsePts(780, 520 - op * 120, 110, 110, 0, 36), PAL.yellow, { key: 'sunL', crayon: '#e6b23a' });
+  // the coast grows as the ship comes in
+  const s = lerp(0.55, 1.15, near), gy = lerp(900, 980, near);
+  pc([[-300, gy + 10], [lerp(250, 80, near), gy - 160 * s], [lerp(520, 420, near), gy - 220 * s], [lerp(800, 900, near), gy - 120 * s], [1400, gy], [1400, gy + 300], [-300, gy + 300]], PAL.green, { key: 'coast', sb: 10, pat: PT.stripes('rgba(255,255,255,0.12)', 4, 24, 0.3), crayon: PAL.greenD, crAl: 0.25 });
+  [[lerp(200, 120, near), gy - 150 * s], [lerp(640, 760, near), gy - 160 * s]].forEach(([x, y], i) => { pc(rp(x - 8 * s, y - 10, 16 * s, 70 * s, 4), PAL.woodD, { key: 'tr' + i }); pc(ellipsePts(x, y - 50 * s, 60 * s, 70 * s, 0, 22), PAL.greenD, { key: 'trc' + i, sb: 6 }); });
+  gull(300, 560, 1, 'lg1'); gull(420, 620, 0.8, 'lg2');
+  seaBand(lerp(940, 1000, near), PAL.teal, { key: 'lw1', amp: 8, len: 220, speed: 30 });
+  // the beach right under the ship once it lands
+  if (near > 0.8) pc(ellipsePts(SHIP[0], SHIP[1] + 40, 520, 70, 0, 30), '#ead9a6', { key: 'sand', sb: 6, pat: PT.dots('rgba(150,120,60,0.25)', 3, 18) });
+  shipJ({ mood: TT < cu.kara ? 'wow' : 'happy', sail: 1, oars: near < 1 ? 1 : 0, raven: false, cheer: TT >= cu.kara, rock: near < 1 ? 1 : 0.2 });
+  raven(lerp(820, 860, ev(17, 2)), 380 + Math.sin(TT * 3) * 20, 0.9, { fly: true, key: 'rvL' });
+  seaBand(1100, '#2f8f8a', { key: 'lw2', amp: 14, len: 220, speed: near < 1 ? 70 : 15, foam: true });
+  seaBand(1300, '#1f6f6a', { key: 'lw3', amp: 16, len: 260, speed: near < 1 ? 100 : 20 });
+  // the fog parts left and right
+  if (op < 1) { const dx = op * 900; ctx.save(); ctx.translate(-dx, 0); mist(500, 'rgba(235,233,240,0.95)', 0, 'lm1', 60); mist(800, 'rgba(235,233,240,0.95)', 0, 'lm2', 60); ctx.restore(); ctx.save(); ctx.translate(dx, 0); mist(650, 'rgba(235,233,240,0.95)', 0, 'lm3', 60); mist(1150, 'rgba(235,233,240,0.9)', 0, 'lm4', 40); ctx.restore(); }
+  if (TT >= cu.kara) tagAt('Kara!', cu.kara);
+}
+function brandScene() {
+  // vertical Shorts cover: the storm frame, the serpent over the ship, the raven, one word
+  pc(rp(-400, -400, 2000, 3000, 0), '#2b2f45', { key: 'vw', shadow: false, tear: 0, pat: PT.stripes('rgba(255,255,255,0.06)', 30, 90, 0.3) });
+  [[200, 380, 1.6], [760, 330, 1.8], [480, 520, 1.3]].forEach(([x, y, s], i) => cloud(x, y, s, i % 2 ? '#454a66' : '#3a3e58', 'vc' + i));
+  seaBand(900, '#263a5a', { key: 'vs1', amp: 40, len: 260, speed: 0 });
+  serpent(1, 'vsp');
+  drakkar(SHIP[0], SHIP[1] + 80, { mood: 'wow', sail: 1, oars: 0, crew: 4, raven: false, rock: 0 });
+  seaBand(1160, '#1f3550', { key: 'vs2', amp: 46, len: 280, speed: 0, foam: true });
+  seaBand(1380, '#152740', { key: 'vs3', amp: 50, len: 320, speed: 0, foam: true });
+  rain('rgba(200,215,235,0.5)', 40, 0, 'vrn');
+  ctx.save(); ctx.translate(300, 640); ctx.scale(1.4, 1.4); raven(0, 0, 1, { fly: true, key: 'vfly' }); ctx.restore();
+  bigCard('KAYBOLDULAR', 500, 300, 110, { rot: -0.04, fill: PAL.yellow });
+}
+
+// =====================================================================
+//  kit/morph.js — the renderer for pieces built from ERAS (scenes) joined by SHAPE MORPHS.
+//
+//  At each bridge time tc:
+//    shrink [tc-d, tc-m]      the old era is seen through a window shaped like the bridge object (STYLE.window),
+//                             shrinking onto the object while the backdrop fades to blank paper
+//    morph  [tc-m, tc+m]      on blank paper, the object's outline blends into its counterpart's
+//                             (both resampled by angle around their centroids; colour lerped). Hero-to-hero
+//                             bridges draw the hero itself with blended position, size and ray count.
+//    grow   [tc+m, tc+d]      the new era opens out of a window shaped like the counterpart
+//    d = the bridge's half-length (default 0.6s, so a bridge costs 1.2s), m = the morph's half (default 0.2s, or d/3 when d is set).
+//    Short pieces: { tc, d: 0.4 } (0.8s) or fewer bridges — see craft.md -> Transitions.
+//  Era boundaries WITHOUT a bridge are hard cuts (keep at most one: the slam).
+//
+//  The piece defines (in its head / src):
+//    ERA_LIST = [[t0, t1, () => drawScene()], ...]      scenes draw in world coords, call yearTag()/capStrip()
+//    ERA_BG   = ['#hex', ...]                          each era's dominant colour (for the fade to paper)
+//    BRIDGES  = [{ tc, A: () => shape, B: () => shape, d?, m? }]   shape = { P: points, c: '#hex' } or SP(x, y, r, rays)
+//    function pieceCam(era, t) { return null | CAM }   optional; use push() / bump() below
+//  Shapes are in each era's world coords; the bridge object must be in frame at tc (pull push-ins back first).
+//  The look comes from the style kit's STYLE hooks (paper, backdrop, window, blob, hero, post, ones):
+//  this file draws nothing itself, so the same piece structure works in any style.
+// =====================================================================
+// ---- cameras: CAM = { z, tx, ty }; camOf({ z, p, to }) puts world point p on screen point to
+const CAM0 = { z: 1, tx: 0, ty: 0 };
+const camOf = (c) => ({ z: c.z, tx: c.to[0] - c.z * c.p[0], ty: c.to[1] - c.z * c.p[1] });
+const camMix = (a, b, u) => ({ z: lerp(a.z, b.z, u), tx: lerp(a.tx, b.tx, u), ty: lerp(a.ty, b.ty, u) });
+// an eased push-in over [a, b] to cam, optionally pulled back over [oa, ob]
+function push(t, a, b, cam, oa, ob) { let u = EZ.io(seg(t, a, b)); if (oa != null) u *= 1 - EZ.io(seg(t, oa, ob)); return u > 0 ? camMix(CAM0, camOf(cam), u) : null; }
+// a zoom bump on every beat from t0, centred on point p (the hero keeps its screen spot)
+function bump(t, t0, p, amt = 0.3, every = 0.5) { return camOf({ z: 1 + amt * Math.exp(-mod(t - t0, every) * 7), p, to: p }); }
+function camAt(era, t) { return (typeof pieceCam === 'function' && pieceCam(era, t)) || CAM0; }
+const camPts = (P, c) => P.map(([x, y]) => [c.z * x + c.tx, c.z * y + c.ty]);
+// ---- bridge shapes
+function starPts(x, y, r, n, r0 = -Math.PI / 2, m = 96) {
+  const P = []; for (let i = 0; i < m; i++) { const a = i / m * TAU, k = 0.42 + 0.58 * (0.5 + 0.5 * Math.cos(n * (a - r0))) ** 3; P.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]); }
+  return P;
+}
+const SP = (x, y, r, n) => ({ spark: [x, y, r, n] });
+const shapeOf = (s) => (s.spark ? { P: (STYLE.heroPts || starPts)(...s.spark), c: STYLE.heroColor, spark: s.spark } : s);
+function byAngle(P, m = 96) {   // resample a closed outline to m points by angle around its centroid
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]), Q = resample(P, true, 4), out = [];
+  for (let i = 0; i < m; i++) {
+    const a = -Math.PI + i / m * TAU; let best = null, bd = 1e9;
+    for (const q of Q) { let d = Math.atan2(q[1] - c[1], q[0] - c[0]) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); const r = Math.hypot(q[0] - c[0], q[1] - c[1]); if (d < bd - 1e-4 || (Math.abs(d - bd) < 1e-4 && r > best[2])) { bd = d; best = [q[0], q[1], r]; } }
+    out.push([best[0], best[1]]);
+  }
+  return { P: out, c };
+}
+const mixHex = (a, b, u) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], u))).join(',')})`; };
+function maskK(P) {   // how far the window must scale about its centroid to cover the frame
+  const c = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]);
+  const rmin = Math.max(8, Math.min(...byAngle(P, 48).P.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+  const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((q) => Math.hypot(q[0] - c[0], q[1] - c[1])));
+  return { c, kmax: far / rmin * 1.1 };
+}
+const scaled = (P, c, k) => P.map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k]);
+// ---- layers and windows
+const LAYER = [];
+function layer(i) { if (!LAYER[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; LAYER[i] = c; } return LAYER[i]; }
+function renderEra(e, target) {   // draws era e into target; returns its overlay queue (year tag, caption)
+  const saved = ctx; ctx = target.getContext('2d');
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.setLineDash([]);
+  ctx.fillStyle = STYLE.paper; ctx.fillRect(0, 0, W, H);   // a clean sheet every frame: nothing carries over between frames
+  const cam = camAt(e, TT); ctx.setTransform(cam.z, 0, 0, cam.z, cam.tx, cam.ty);
+  DEFER = []; ERA_LIST[e][2](); const q = DEFER; DEFER = null;
+  ctx.restore(); ctx = saved;
+  return q;
+}
+function flush(q, e) { const keep = E0; E0 = ERA_LIST[e][0]; ctx.setTransform(1, 0, 0, 1, 0, 0); q.forEach((f) => f()); E0 = keep; }
+function shotAtFrame(fr) {
+  for (const s of TIMELINE.shots) if (fr >= Math.round(s.t0 * FPS) && fr < Math.round(s.t1 * FPS)) return s;
+  return TIMELINE.shots[TIMELINE.shots.length - 1];
+}
+const eraAt = (t) => ERA_LIST.findIndex(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+// renderFrame(t, canvas, sub): sub = true draws the exact time t between frames (motion blur sub-frames, styles on 1s)
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c');
+  ctx = cv.getContext('2d');
+  F = ((Math.floor(sub ? t * FPS + 1e-6 : Math.round(t * FPS)) % NFRAMES) + NFRAMES) % NFRAMES;
+  B = Math.floor(F / 2);
+  TT = (STYLE.ones ? (sub ? F + (t * FPS - Math.floor(t * FPS + 1e-6)) : F) : B * 2) / FPS;
+  // the era is picked by the real frame, so a cut on an odd frame (a 16th at 24fps) lands on that frame;
+  // on its first frame the new era is drawn at its own start time (motion stays on 2s inside it)
+  const s = shotAtFrame(F), e = Math.max(0, eraAt(F / FPS));
+  E0 = ERA_LIST[e][0];
+  if (TT < E0 - 1e-6) TT = E0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]); ctx.filter = 'none';
+  SPARK_AT = null;
+  const bd = (r) => r.d ?? 0.6, bm = (r) => r.m ?? (r.d != null ? r.d / 3 : 0.2);
+  const tr = BRIDGES.find((r) => TT >= r.tc - bd(r) - 1e-6 && TT < r.tc + bd(r) - 1e-6);
+  if (!tr) {
+    const q = renderEra(e, layer(0)); ctx.drawImage(layer(0), 0, 0); flush(q, e);
+  } else {
+    const ea = eraAt(tr.tc - 0.01), eb = eraAt(tr.tc + 0.01);
+    const sa = shapeOf(tr.A()), sb = shapeOf(tr.B());
+    const PA = camPts(sa.P, camAt(ea, TT)), PB = camPts(sb.P, camAt(eb, TT));
+    const D = bd(tr), M = bm(tr);
+    if (TT < tr.tc - M) {
+      const u = EZ.i2(seg(TT, tr.tc - D, tr.tc - M)), { c, kmax } = maskK(PA), k = Math.exp(lerp(Math.log(kmax), 0, u));
+      STYLE.backdrop(mixHex(ERA_BG[ea], STYLE.paper, 0.5 + u * 0.5), { eraA: ea, eraB: eb, u, phase: 'shrink' });
+      const q = renderEra(ea, layer(0));
+      STYLE.window(scaled(PA, c, k), 'mA' + tr.tc, layer(0), { c: sa.c, u, phase: 'shrink', eraA: ea, eraB: eb });
+      flush(q, ea);
+    } else if (TT < tr.tc + M) {
+      const u = EZ.io(seg(TT, tr.tc - M, tr.tc + M));
+      STYLE.backdrop(STYLE.paper, { eraA: ea, eraB: eb, u, phase: 'morph' });
+      if (sa.spark && sb.spark) {
+        const ca = camAt(ea, TT), cb = camAt(eb, TT), [ax, ay] = camPts([sa.spark.slice(0, 2)], ca)[0], [bx, by] = camPts([sb.spark.slice(0, 2)], cb)[0];
+        STYLE.hero(lerp(ax, bx, u), lerp(ay, by, u), lerp(sa.spark[2] * ca.z, sb.spark[2] * cb.z, u), { rays: Math.round(lerp(sa.spark[3], sb.spark[3], u)), mood: 'wow', key: 'morphspark' });
+      } else {
+        const A2 = byAngle(PA), B2 = byAngle(PB), M = A2.P.map((p, i) => [lerp(p[0], B2.P[i][0], u), lerp(p[1], B2.P[i][1], u)]);
+        STYLE.blob(M, mixHex(sa.c, sb.c, u), 'morph' + tr.tc, u, { eraA: ea, eraB: eb, phase: 'morph' });
+        if (sb.spark && u > 0.6) STYLE.hero(...camPts([sb.spark.slice(0, 2)], camAt(eb, TT))[0], sb.spark[2] * clamp((u - 0.6) / 0.4), { rays: sb.spark[3], mood: 'wow', key: 'morphspark2' });
+      }
+    } else {
+      const u = EZ.o2(seg(TT, tr.tc + M, tr.tc + D)), { c, kmax } = maskK(PB), k = Math.exp(lerp(0, Math.log(kmax), u));
+      STYLE.backdrop(mixHex(STYLE.paper, ERA_BG[eb], u * 0.5), { eraA: ea, eraB: eb, u, phase: 'grow' });
+      const q = renderEra(eb, layer(0));
+      STYLE.window(scaled(PB, c, k), 'mB' + tr.tc, layer(0), { c: sb.c, u, phase: 'grow', eraA: ea, eraB: eb });
+      flush(q, eb);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE.post) STYLE.post();
+  ctx.restore();
+  return s.id;
+}
+window.renderFrame = renderFrame;
+window.anchorAt = () => (SPARK_AT ? { x: SPARK_AT[0], y: SPARK_AT[1] } : null);
+
+</script>
+</body>
+</html>
