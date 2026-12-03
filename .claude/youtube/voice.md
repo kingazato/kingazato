@@ -1,0 +1,19 @@
+# voice.md: Kuzgun Defteri
+
+## Who I am talking to
+One person: someone scrolling Shorts in Turkish who stops for a 20-30 second story that looks hand-drawn. Not a child-only audience, not a history buff; someone who likes a small adventure with a warm ending.
+
+## How I actually talk
+No narration. The channel speaks only through on-screen captions (2-3 words, hand-lettered), titles and descriptions. Short, warm, a little epic. Example captions: "Kuzey, şafak", "Drakkar yola çıkar", "Kayıp...", "Kara!", "Kuzgun yolu gösterir".
+
+## Words I never use
+Clickbait superlatives: "inanılmaz", "şok", "efsane gibi" (as hype), "kesinlikle izle", "son ana kadar bekle". No all-caps sentences (one caps word on a thumbnail is the limit).
+
+## Words I do use
+"kuzgun", "yol", "destan", "hikâye", "yolculuk", "kıyı", "fırtına". The raven shows the way, in every story.
+
+## What I will not claim
+No historical facts, dates or "first" without a source; legends are called legends. No claim that the art is hand-drawn (it is drawn in code, in a hand-drawn look). No view counts or results we do not have.
+
+## My format
+YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and quiet, a journey that speeds up, a silence before the turn, the loudest hit on the turn, ends on the opening image changed. In-video text avoids the letters ğ and İ (the font lacks them).
