@@ -1,0 +1,39 @@
+{
+  "name": "drakkar-riso",
+  "title": "Drakkar (riso)",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 23.5,
+    "frames": 564
+  },
+  "storyFormat": "F5 fixed-hero journey (beat-cut, the ship holds its screen spot while worlds cut around it)",
+  "style": "riso",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "../drakkar/src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/riso.js",
+    "../drakkar/src/props.js",
+    "../drakkar/src/scenes.js",
+    "../drakkar/src/scenes2.js",
+    "../media/riso-wrap.js",
+    "../drakkar/src/bridges.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "../drakkar/src/score.js",
+    "kit/score-tail.js"
+  ]
+}

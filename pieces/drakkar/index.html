@@ -833,6 +833,19 @@ const STYLE = {
   heroColor: PAL.orange,
   post() { grain({ n: 3000 }); },
 };
+// MEDIUM: cut paper. Maps the piece's neutral drawing calls onto styles/cut-paper/kit.js.
+const rp = (x, y, w, h, r = 4) => rrectPts(x, y, w, h, r);
+const PT = { stripes: (c, w, gap, a = 0) => ({ k: 'stripes', c, w, gap, a }), dots: (c, r, gap) => ({ k: 'dots', c, r, gap }), lines: (c, gap, y0 = 0) => ({ k: 'lines', c, gap, y0 }) };
+const patFn = (d) => (!d ? undefined : d.k === 'stripes' ? pat.stripes(d.c, d.w, d.gap, d.a) : d.k === 'dots' ? pat.dots(d.c, d.r, d.gap) : pat.lines(d.c, d.gap, d.y0));
+const pc = (P, f, o = {}) => cut(P, f, { ...o, pat: patFn(o.pat) });
+const sk = (P, o) => ink(P, o);
+const pdot = (x, y, r, c) => dot(x, y, r, c);
+const pface = (x, y, s, mood) => face(x, y, s, mood);
+const psparkle = (x, y, s, c) => sparkle(x, y, s, c);
+const pburst = (cx, cy, r0, r1, o) => burst(cx, cy, r0, r1, o);
+const capAt = (str, t) => { if (TT < t - 1e-6) return; const f = () => tag(str, CX, H - SAFE.bottom - 60, 54, { rot: 0.012, tape: false, frac: ev(t, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
+const tagAt = (str, t) => { const f = () => tag(str, 70 + (handW(str, 76) + 68) / 2, SAFE.top + 90, 76, { rot: -0.04, s: popS(t) }); if (DEFER) DEFER.push(f); else f(); };
+const titleAt = (str, t) => { const f = () => { const w = handW(str, 150, 700); handText(str, W / 2 - w / 2, 400, 150, PAL.ink, { weight: 700, frac: ev(t, 0.9), key: 'title' }); }; if (DEFER) DEFER.push(f); else f(); };
 // =====================================================================
 //  PROPS — the drakkar (the hero, with a dragon head that has a face), the raven, sea strips, gulls, clouds.
 //  World coords 1080x1920. Deterministic: RNG keys and TT only.
@@ -844,7 +857,7 @@ const VK = {
   turf: '#6f9a4a', hearth: '#ec7a4f', flame: '#f6cf55',
 };
 const longShot = () => { const e = ERA_LIST.find(([a]) => Math.abs(a - E0) < 1e-6); return !!e && e[1] - e[0] >= 1 - 1e-6; };
-const wall = (c, key, p, wide = 0) => cut(rect(-400, -400, W + 800 + wide, H + 800, 0), c, { key, shadow: false, tear: 0, shade: false, pat: p });
+const wall = (c, key, p, wide = 0) => pc(rp(-400, -400, W + 800 + wide, H + 800, 0), c, { key, shadow: false, tear: 0, shade: false, pat: p });
 
 // a band of sea: a wavy top edge at y, scrolling with TT (speed px/s), filled down past the frame
 function seaBand(y, c, o = {}) {
@@ -852,19 +865,19 @@ function seaBand(y, c, o = {}) {
   const P = [];
   for (let x = x0; x <= x1; x += 20) P.push([x, y + Math.sin((x + TT * sp) / len * TAU + ph) * amp]);
   P.push([x1, H + 400], [x0, H + 400]);
-  cut(P, c, { key: o.key ?? 'sea' + y, tear: 0.6, sy: o.sy ?? -5, sb: 10, pat: o.pat, grain: 0.7 });
+  pc(P, c, { key: o.key ?? 'sea' + y, tear: 0.6, sy: o.sy ?? -5, sb: 10, pat: o.pat, grain: 0.7 });
   if (o.foam) for (let x = x0 + 40; x <= x1; x += len) {
     const xx = x - mod(TT * sp, len), yy = y + Math.sin((xx + TT * sp) / len * TAU + ph) * amp;
-    cut(ellipsePts(xx, yy - 2, 34, 9, 0, 14), VK.foam, { key: o.key + 'f' + x, shadow: false, tear: 0.8, grain: 0.4 });
+    pc(ellipsePts(xx, yy - 2, 34, 9, 0, 14), VK.foam, { key: o.key + 'f' + x, shadow: false, tear: 0.8, grain: 0.4 });
   }
 }
 function cloud(x, y, s, c = '#ffffff', key = 'cl') {
-  [[-60, 10, 70, 40], [10, -14, 80, 55], [80, 12, 60, 36]].forEach(([dx, dy, rx, ry], i) => cut(ellipsePts(x + dx * s, y + dy * s, rx * s, ry * s, 0, 22), c, { key: key + i, sb: 8, sy: 5 }));
+  [[-60, 10, 70, 40], [10, -14, 80, 55], [80, 12, 60, 36]].forEach(([dx, dy, rx, ry], i) => pc(ellipsePts(x + dx * s, y + dy * s, rx * s, ry * s, 0, 22), c, { key: key + i, sb: 8, sy: 5 }));
 }
 function gull(x, y, s, key = 'g') {   // a flapping gull, two strokes
   const f = Math.sin(TT * 9 + key.length) * 0.5;
-  ink([[x - 34 * s, y - 6 * s + f * 16 * s], [x - 14 * s, y - 14 * s], [x, y]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'a' });
-  ink([[x, y], [x + 14 * s, y - 14 * s], [x + 34 * s, y - 6 * s + f * 16 * s]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'b' });
+  sk([[x - 34 * s, y - 6 * s + f * 16 * s], [x - 14 * s, y - 14 * s], [x, y]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'a' });
+  sk([[x, y], [x + 14 * s, y - 14 * s], [x + 34 * s, y - 6 * s + f * 16 * s]], { w: 6 * s, color: PAL.ink, amt: 0.3, key: key + 'b' });
 }
 // ---- THE RAVEN: black, one hard-edged identity (a yellow eye-ring). perched or flying
 function raven(x, y, s, o = {}) {
@@ -872,20 +885,20 @@ function raven(x, y, s, o = {}) {
   ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1);
   if (o.fly) {
     const f = Math.sin(TT * 10) * 0.9;
-    cut([[-10 * s, -6 * s], [-70 * s, (-50 - f * 40) * s], [-120 * s, (-20 - f * 60) * s], [-30 * s, 10 * s]], VK.ravenL, { key: key + 'w1', sb: 4, tear: 0.6 });
+    pc([[-10 * s, -6 * s], [-70 * s, (-50 - f * 40) * s], [-120 * s, (-20 - f * 60) * s], [-30 * s, 10 * s]], VK.ravenL, { key: key + 'w1', sb: 4, tear: 0.6 });
   }
-  cut([[-62 * s, 4 * s], [-96 * s, -4 * s], [-100 * s, 18 * s], [-60 * s, 20 * s]], VK.raven, { key: key + 't', sb: 4, tear: 0.5 });
-  cut(ellipsePts(-14 * s, 6 * s, 52 * s, 26 * s, -0.12, 22), VK.raven, { key: key + 'b', sb: 6, tear: 0.6 });
-  cut(ellipsePts(34 * s, -16 * s, 24 * s, 22 * s, 0, 18), VK.raven, { key: key + 'h', sb: 4, tear: 0.5 });
-  cut([[52 * s, -22 * s], [86 * s, -10 * s], [52 * s, -6 * s]], '#3d3a35', { key: key + 'k', shadow: false, tear: 0.3 });
-  dot(40 * s, -22 * s, 7 * s, PAL.yellow); dot(41 * s, -22 * s, 4 * s, PAL.ink); dot(42.5 * s, -23.5 * s, 1.6 * s, '#fff');
+  pc([[-62 * s, 4 * s], [-96 * s, -4 * s], [-100 * s, 18 * s], [-60 * s, 20 * s]], VK.raven, { key: key + 't', sb: 4, tear: 0.5 });
+  pc(ellipsePts(-14 * s, 6 * s, 52 * s, 26 * s, -0.12, 22), VK.raven, { key: key + 'b', sb: 6, tear: 0.6 });
+  pc(ellipsePts(34 * s, -16 * s, 24 * s, 22 * s, 0, 18), VK.raven, { key: key + 'h', sb: 4, tear: 0.5 });
+  pc([[52 * s, -22 * s], [86 * s, -10 * s], [52 * s, -6 * s]], '#3d3a35', { key: key + 'k', shadow: false, tear: 0.3 });
+  pdot(40 * s, -22 * s, 7 * s, PAL.yellow); pdot(41 * s, -22 * s, 4 * s, PAL.ink); pdot(42.5 * s, -23.5 * s, 1.6 * s, '#fff');
   if (o.fly) {
     const f = Math.sin(TT * 10 + 0.6) * 0.9;
-    cut([[-14 * s, 0], [-40 * s, (-70 - f * 50) * s], [-92 * s, (-90 - f * 70) * s], [-50 * s, 12 * s]], VK.raven, { key: key + 'w2', sb: 6, tear: 0.6 });
+    pc([[-14 * s, 0], [-40 * s, (-70 - f * 50) * s], [-92 * s, (-90 - f * 70) * s], [-50 * s, 12 * s]], VK.raven, { key: key + 'w2', sb: 6, tear: 0.6 });
   } else {
-    cut(ellipsePts(-20 * s, 8 * s, 34 * s, 16 * s, -0.25, 16), VK.ravenL, { key: key + 'wf', shadow: false, tear: 0.4 });
-    ink([[-6 * s, 30 * s], [-4 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l1' });
-    ink([[8 * s, 30 * s], [10 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l2' });
+    pc(ellipsePts(-20 * s, 8 * s, 34 * s, 16 * s, -0.25, 16), VK.ravenL, { key: key + 'wf', shadow: false, tear: 0.4 });
+    sk([[-6 * s, 30 * s], [-4 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l1' });
+    sk([[8 * s, 30 * s], [10 * s, 46 * s]], { w: 4 * s, color: '#3d3a35', amt: 0.2, key: key + 'l2' });
   }
   ctx.restore();
 }
@@ -893,12 +906,12 @@ function raven(x, y, s, o = {}) {
 function viking(x, y, s, beard, key, o = {}) {
   const bob = Math.sin(TT * 5 + key.length * 2) * 4 * s + (o.cheer ? -Math.abs(Math.sin(TT * 9 + key.length)) * 22 * s : 0);
   y += bob;
-  cut(ellipsePts(x, y, 30 * s, 32 * s, 0, 20), PAL.skin1, { key: key + 'f', sb: 4 });
-  cut([[x - 32 * s, y + 4 * s], [x - 26 * s, y + 36 * s], [x, y + 52 * s], [x + 26 * s, y + 36 * s], [x + 32 * s, y + 4 * s], [x + 14 * s, y + 18 * s], [x - 14 * s, y + 18 * s]], beard, { key: key + 'bd', shadow: false, tear: 0.6 });
-  cut(ellipsePts(x, y - 12 * s, 34 * s, 28 * s, 0, 22, Math.PI, TAU), VK.steel, { key: key + 'hm', sb: 4, pat: pat.stripes('rgba(255,255,255,0.25)', 5, 1000) });
-  cut(rect(x - 4 * s, y - 14 * s, 8 * s, 26 * s, 2), VK.steelD, { key: key + 'ng', shadow: false });
-  dot(x - 12 * s, y + 2 * s, 4 * s); dot(x + 12 * s, y + 2 * s, 4 * s);
-  if (o.cheer) { const a = -1.2 + Math.sin(TT * 9 + key.length) * 0.3; cut(capsulePts(x + 26 * s, y + 20 * s, x + 26 * s + Math.cos(a) * 70 * s, y + 20 * s + Math.sin(a) * 70 * s, 20 * s), PAL.skin1, { key: key + 'arm', sb: 4 }); }
+  pc(ellipsePts(x, y, 30 * s, 32 * s, 0, 20), PAL.skin1, { key: key + 'f', sb: 4 });
+  pc([[x - 32 * s, y + 4 * s], [x - 26 * s, y + 36 * s], [x, y + 52 * s], [x + 26 * s, y + 36 * s], [x + 32 * s, y + 4 * s], [x + 14 * s, y + 18 * s], [x - 14 * s, y + 18 * s]], beard, { key: key + 'bd', shadow: false, tear: 0.6 });
+  pc(ellipsePts(x, y - 12 * s, 34 * s, 28 * s, 0, 22, Math.PI, TAU), VK.steel, { key: key + 'hm', sb: 4, pat: PT.stripes('rgba(255,255,255,0.25)', 5, 1000) });
+  pc(rp(x - 4 * s, y - 14 * s, 8 * s, 26 * s, 2), VK.steelD, { key: key + 'ng', shadow: false });
+  pdot(x - 12 * s, y + 2 * s, 4 * s); pdot(x + 12 * s, y + 2 * s, 4 * s);
+  if (o.cheer) { const a = -1.2 + Math.sin(TT * 9 + key.length) * 0.3; pc(capsulePts(x + 26 * s, y + 20 * s, x + 26 * s + Math.cos(a) * 70 * s, y + 20 * s + Math.sin(a) * 70 * s, 20 * s), PAL.skin1, { key: key + 'arm', sb: 4 }); }
 }
 // ---- THE DRAKKAR. (x, y) = the waterline centre. o: s, mood, sail (0..1 unfurled), oars (0..1), crew, raven ('perch' | false), torn, cheer, rock
 function drakkar(x, y, o = {}) {
@@ -906,19 +919,19 @@ function drakkar(x, y, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rock); ctx.scale(s, s);
   SPARK_AT = toScreen(0, -120);
   // mast, yard, sail
-  cut(rect(-10, -520, 20, 500, 6), PAL.woodD, { key: key + 'mast', sb: 6 });
+  pc(rp(-10, -520, 20, 500, 6), PAL.woodD, { key: key + 'mast', sb: 6 });
   const sl = o.sail ?? 1;
   if (sl > 0.02) {
     const top = -470, bot = top + 330 * EZ.o2(sl), belly = 26 * sl;
     let P = [[-195, top], [195, top], [210, bot], [0, bot + belly], [-210, bot]];
     if (o.torn) P = [[-195, top], [195, top], [205, bot - 60], [120, bot - 10], [70, bot + 20], [0, bot - 40], [-210, bot]];
-    cut(P, VK.sail, { key: key + 'sail' + (o.torn ? 't' : ''), sb: 10, pat: pat.stripes(VK.red, 40, 80), crayon: VK.redD, crAl: 0.25, tear: 1.2 });
+    pc(P, VK.sail, { key: key + 'sail' + (o.torn ? 't' : ''), sb: 10, pat: PT.stripes(VK.red, 40, 80), crayon: VK.redD, crAl: 0.25, tear: 1.2 });
   } else {   // furled on the yard
-    cut(capsulePts(-185, -455, 185, -455, 34), VK.sail, { key: key + 'furl', sb: 6, pat: pat.stripes(VK.red, 26, 60, 0.6) });
+    pc(capsulePts(-185, -455, 185, -455, 34), VK.sail, { key: key + 'furl', sb: 6, pat: PT.stripes(VK.red, 26, 60, 0.6) });
   }
-  cut(capsulePts(-215, -474, 215, -474, 18), PAL.wood, { key: key + 'yard', sb: 6 });
-  ink([[0, -515], [-300, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope1' });
-  ink([[0, -515], [290, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope2' });
+  pc(capsulePts(-215, -474, 215, -474, 18), PAL.wood, { key: key + 'yard', sb: 6 });
+  sk([[0, -515], [-300, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope1' });
+  sk([[0, -515], [290, -60]], { w: 3, color: 'rgba(60,40,25,0.7)', amt: 0.4, key: key + 'rope2' });
   if (o.raven === 'perch') raven(4, -562, 0.85, { key: key + 'rv' });
   // crew behind the shields
   const crew = o.crew ?? 4, beards = [PAL.mustard, '#a0522d', '#e2c27a', '#6b4226'];
@@ -928,49 +941,46 @@ function drakkar(x, y, o = {}) {
   if (oa > 0) for (let i = 0; i < 6; i++) {
     const ox = -240 + i * 90, sw = Math.sin(TT * TAU * 1.0 + i * 0.15) * 0.35;
     const L = 170 * EZ.o2(oa), a = 1.95 + sw;
-    cut(capsulePts(ox, -20, ox + Math.cos(a) * L, -20 + Math.sin(a) * L, 12), PAL.woodL, { key: key + 'oar' + i, sb: 4, tear: 0.4 });
+    pc(capsulePts(ox, -20, ox + Math.cos(a) * L, -20 + Math.sin(a) * L, 12), PAL.woodL, { key: key + 'oar' + i, sb: 4, tear: 0.4 });
   }
   // stern post with a curl
-  cut(capsulePts(-300, -30, -372, -200, 40), PAL.woodD, { key: key + 'stern', sb: 6 });
-  cut(ellipsePts(-352, -222, 34, 34, 0, 20), PAL.woodD, { key: key + 'curl', sb: 6 });
-  cut(ellipsePts(-346, -220, 15, 15, 0, 14), PAL.woodL, { key: key + 'curl2', shadow: false });
+  pc(capsulePts(-300, -30, -372, -200, 40), PAL.woodD, { key: key + 'stern', sb: 6 });
+  pc(ellipsePts(-352, -222, 34, 34, 0, 20), PAL.woodD, { key: key + 'curl', sb: 6 });
+  pc(ellipsePts(-346, -220, 15, 15, 0, 14), PAL.woodL, { key: key + 'curl2', shadow: false });
   // the dragon neck and head (the face of the ship)
-  cut(capsulePts(300, -30, 372, -205, 50), PAL.woodD, { key: key + 'neck', sb: 6 });
-  [0, 1, 2, 3].forEach((i) => { const t = 0.2 + i * 0.2, px = lerp(300, 372, t) - 30, py = lerp(-30, -205, t); cut([[px, py], [px - 34, py - 10], [px - 4, py - 30]], PAL.mustard, { key: key + 'sp' + i, sb: 3, tear: 0.4 }); });
-  cut(ellipsePts(396, -232, 66, 46, -0.15, 26), PAL.woodD, { key: key + 'head', sb: 8, crayon: '#6e3c1a', crAl: 0.3 });
-  cut(ellipsePts(452, -214, 36, 26, -0.1, 20), PAL.woodD, { key: key + 'snout', sb: 4 });
-  cut([[360, -268], [338, -318], [384, -276]], PAL.mustard, { key: key + 'horn', sb: 3 });
-  dot(476, -222, 4, PAL.ink);
-  face(396, -238, 0.95, o.mood ?? 'smile');
+  pc(capsulePts(300, -30, 372, -205, 50), PAL.woodD, { key: key + 'neck', sb: 6 });
+  [0, 1, 2, 3].forEach((i) => { const t = 0.2 + i * 0.2, px = lerp(300, 372, t) - 30, py = lerp(-30, -205, t); pc([[px, py], [px - 34, py - 10], [px - 4, py - 30]], PAL.mustard, { key: key + 'sp' + i, sb: 3, tear: 0.4 }); });
+  pc(ellipsePts(396, -232, 66, 46, -0.15, 26), PAL.woodD, { key: key + 'head', sb: 8, crayon: '#6e3c1a', crAl: 0.3 });
+  pc(ellipsePts(452, -214, 36, 26, -0.1, 20), PAL.woodD, { key: key + 'snout', sb: 4 });
+  pc([[360, -268], [338, -318], [384, -276]], PAL.mustard, { key: key + 'horn', sb: 3 });
+  pdot(476, -222, 4, PAL.ink);
+  pface(396, -238, 0.95, o.mood ?? 'smile');
   // the hull, planks and shields on top
-  cut([[-330, -50], [338, -50], [290, 28], [150, 70], [-150, 70], [-290, 28]], PAL.wood, { key: key + 'hull', sb: 14, sy: 9, pat: pat.lines('rgba(90,45,15,0.35)', 22, 8), crayon: PAL.woodD, crAl: 0.25 });
-  cut(capsulePts(-320, -48, 330, -48, 16), PAL.woodD, { key: key + 'gun', shadow: false });
+  pc([[-330, -50], [338, -50], [290, 28], [150, 70], [-150, 70], [-290, 28]], PAL.wood, { key: key + 'hull', sb: 14, sy: 9, pat: PT.lines('rgba(90,45,15,0.35)', 22, 8), crayon: PAL.woodD, crAl: 0.25 });
+  pc(capsulePts(-320, -48, 330, -48, 16), PAL.woodD, { key: key + 'gun', shadow: false });
   const SH = [PAL.yellow, PAL.teal, VK.sail, PAL.blue];
   for (let i = 0; i < 7; i++) {
     const sx = -246 + i * 82;
-    cut(ellipsePts(sx, -40, 34, 34, 0, 22), SH[i % 4], { key: key + 'sh' + i, sb: 5, pat: i % 2 ? pat.stripes('rgba(255,255,255,0.0)', 1, 999) : (bb) => { ctx.fillStyle = 'rgba(160,40,40,0.35)'; ctx.fillRect(sx - 4, bb.y0, 8, bb.y1 - bb.y0); } });
-    dot(sx, -40, 8, PAL.steelD ?? '#6d7680');
+    pc(ellipsePts(sx, -40, 34, 34, 0, 22), SH[i % 4], { key: key + 'sh' + i, sb: 5, pat: i % 2 ? null : PT.stripes('rgba(160,40,40,0.35)', 8, 999) });
+    pdot(sx, -40, 8, PAL.steelD ?? '#6d7680');
   }
   ctx.restore();
 }
 // the hearth fire: the only orange in the piece (home)
 function hearth(x, y, k, key = 'fire') {
   if (k <= 0) return;
-  [[-34, 6], [34, 6], [0, 14]].forEach(([dx, dy], i) => cut(capsulePts(x + dx - 30, y + dy + 10, x + dx + 30, y + dy - 4, 20), PAL.woodD, { key: key + 'log' + i, sb: 4 }));
+  [[-34, 6], [34, 6], [0, 14]].forEach(([dx, dy], i) => pc(capsulePts(x + dx - 30, y + dy + 10, x + dx + 30, y + dy - 4, 20), PAL.woodD, { key: key + 'log' + i, sb: 4 }));
   const fl = (i) => 1 + Math.sin(TT * 14 + i * 2) * 0.12;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  cut([[-56, 0], [-30, -90 * fl(1)], [-8, -40], [6, -140 * fl(2)], [26, -50], [46, -96 * fl(3)], [58, 0]], VK.hearth, { key: key + 'f1', sb: 14, shc: 'rgba(236,122,79,0.6)', crayon: PAL.orangeD, crAl: 0.4 });
-  cut([[-28, 0], [-10, -60 * fl(4)], [6, -30], [20, -74 * fl(5)], [32, 0]], VK.flame, { key: key + 'f2', shadow: false, tear: 0.6 });
+  pc([[-56, 0], [-30, -90 * fl(1)], [-8, -40], [6, -140 * fl(2)], [26, -50], [46, -96 * fl(3)], [58, 0]], VK.hearth, { key: key + 'f1', sb: 14, shc: 'rgba(236,122,79,0.6)', crayon: PAL.orangeD, crAl: 0.4 });
+  pc([[-28, 0], [-10, -60 * fl(4)], [6, -30], [20, -74 * fl(5)], [32, 0]], VK.flame, { key: key + 'f2', shadow: false, tear: 0.6 });
   ctx.restore();
-  for (let i = 0; i < 3; i++) { const P = []; for (let j = 0; j <= 10; j++) P.push([x + 10 + Math.sin(j * 0.8 + i + TT * 3) * 14 + j * 4, y - 150 * k - j * 16 - i * 30]); ink(P, { w: 7, color: 'rgba(240,235,230,0.7)', amt: 0.6, key: key + 'sm' + i }); }
+  for (let i = 0; i < 3; i++) { const P = []; for (let j = 0; j <= 10; j++) P.push([x + 10 + Math.sin(j * 0.8 + i + TT * 3) * 14 + j * 4, y - 150 * k - j * 16 - i * 30]); sk(P, { w: 7, color: 'rgba(240,235,230,0.7)', amt: 0.6, key: key + 'sm' + i }); }
 }
 // =====================================================================
 //  SCENES — one function per world. The ship's waterline sits at SHIP in every journey world,
 //  so it holds its screen spot across the cuts (TIMELINE.anchor).
 // =====================================================================
-const capAt = (str, t) => { if (TT < t - 1e-6) return; const f = () => tag(str, CX, H - SAFE.bottom - 60, 54, { rot: 0.012, tape: false, frac: ev(t, 0.6) }); if (DEFER) DEFER.push(f); else f(); };
-const tagAt = (str, t) => { const f = () => tag(str, 70 + (handW(str, 76) + 68) / 2, SAFE.top + 90, 76, { rot: -0.04, s: popS(t) }); if (DEFER) DEFER.push(f); else f(); };
-const titleAt = (str, t) => { const f = () => { const w = handW(str, 150, 700); handText(str, W / 2 - w / 2, 400, 150, PAL.ink, { weight: 700, frac: ev(t, 0.9), key: 'title' }); }; if (DEFER) DEFER.push(f); else f(); };
 
 // the fjord, wide; ship moored at SHORE_SHIP (scale 0.82). home = the same framing on the new shore
 const SHORE_SHIP = [560, 1060];
@@ -980,36 +990,36 @@ function mountains(snow, key) {
   for (let i = -1; i < 9; i++) {
     const x = i * 330 + R.r(-40, 40), h = R.r(330, 470), y = 1000;
     const c = snow ? (i % 2 ? VK.slate : VK.slateD) : (i % 2 ? PAL.green : PAL.greenD);
-    cut([[x - 260, y], [x - 30, y - h], [x + 40, y - h + 20], [x + 270, y]], c, { key: key + 'm' + i, sb: 10, crayon: snow ? '#2c3650' : '#2f6038', crAl: 0.25 });
-    if (snow) cut([[x - 96, y - h + 150], [x - 30, y - h], [x + 40, y - h + 20], [x + 104, y - h + 160], [x + 50, y - h + 120], [x, y - h + 160], [x - 40, y - h + 120]], PAL.snow, { key: key + 's' + i, sb: 4 });
+    pc([[x - 260, y], [x - 30, y - h], [x + 40, y - h + 20], [x + 270, y]], c, { key: key + 'm' + i, sb: 10, crayon: snow ? '#2c3650' : '#2f6038', crAl: 0.25 });
+    if (snow) pc([[x - 96, y - h + 150], [x - 30, y - h], [x + 40, y - h + 20], [x + 104, y - h + 160], [x + 50, y - h + 120], [x, y - h + 160], [x - 40, y - h + 120]], PAL.snow, { key: key + 's' + i, sb: 4 });
   }
 }
 function longhouse(x, y, key) {
-  cut(rect(x - 120, y - 110, 240, 120, 6), PAL.woodD, { key: key + 'w', pat: pat.stripes('rgba(60,30,10,0.3)', 4, 26) });
-  cut([[x - 150, y - 100], [x - 60, y - 210], [x + 60, y - 210], [x + 150, y - 100]], VK.turf, { key: key + 'r', crayon: '#4b6e2e', crAl: 0.4, pat: pat.dots('rgba(255,255,255,0.15)', 4, 30) });
-  cut(rect(x - 24, y - 70, 48, 80, 20), '#4a2e18', { key: key + 'd', shadow: false });
+  pc(rp(x - 120, y - 110, 240, 120, 6), PAL.woodD, { key: key + 'w', pat: PT.stripes('rgba(60,30,10,0.3)', 4, 26) });
+  pc([[x - 150, y - 100], [x - 60, y - 210], [x + 60, y - 210], [x + 150, y - 100]], VK.turf, { key: key + 'r', crayon: '#4b6e2e', crAl: 0.4, pat: PT.dots('rgba(255,255,255,0.15)', 4, 30) });
+  pc(rp(x - 24, y - 70, 48, 80, 20), '#4a2e18', { key: key + 'd', shadow: false });
 }
 function sceneShore(home) {
   const t = TT, k = home ? 'H' : 'F';
-  if (home) wall(PAL.sky, 'skyH', pat.stripes('rgba(255,255,255,0.20)', 26, 90));
-  else wall(PAL.pinkL, 'skyF', pat.stripes('rgba(255,255,255,0.22)', 26, 90), 2600);
+  if (home) wall(PAL.sky, 'skyH', PT.stripes('rgba(255,255,255,0.20)', 26, 90));
+  else wall(PAL.pinkL, 'skyF', PT.stripes('rgba(255,255,255,0.22)', 26, 90), 2600);
   const sunY = home ? 380 : 820 - 140 * ev(0, 7);
-  cut(ellipsePts(home ? 820 : 760, sunY, 90, 90, 0, 36), home ? PAL.yellow : '#f8dc8a', { key: 'sun' + k, crayon: '#e6b23a', crAl: 0.3 });
+  pc(ellipsePts(home ? 820 : 760, sunY, 90, 90, 0, 36), home ? PAL.yellow : '#f8dc8a', { key: 'sun' + k, crayon: '#e6b23a', crAl: 0.3 });
   cloud(240 + t * 6, 420, 0.9, '#ffffff', 'cl1' + k); cloud(1500 + t * 6, 360, 1.0, '#ffffff', 'cl2' + k);
   mountains(!home, k);
   gull(300 + mod(t * 40, 400), 560, 1, 'g1' + k); gull(1300 + mod(t * 30, 300), 620, 0.8, 'g2' + k);
   // water
   seaBand(1000, home ? PAL.teal : VK.seaL, { key: 'w1' + k, amp: 6, len: 220, speed: 20, x1: 3400, sy: -3 });
   // the shore and the longhouse (left)
-  cut([[-400, 960], [120, 930], [330, 990], [300, 1180], [-400, 1200]], home ? PAL.green : PAL.snow, { key: 'land' + k, sb: 10, pat: home ? pat.stripes('rgba(255,255,255,0.14)', 4, 24, 0.3) : pat.dots('rgba(160,190,210,0.35)', 3, 26) });
+  pc([[-400, 960], [120, 930], [330, 990], [300, 1180], [-400, 1200]], home ? PAL.green : PAL.snow, { key: 'land' + k, sb: 10, pat: home ? PT.stripes('rgba(255,255,255,0.14)', 4, 24, 0.3) : PT.dots('rgba(160,190,210,0.35)', 3, 26) });
   longhouse(110, 960, 'lh' + k);
   if (home) {
-    cut(ellipsePts(1500, 980, 500, 90, 0, 30), PAL.green, { key: 'hillH', sb: 8 });
-    [[880, 935, 0.8], [960, 955, 0.65]].forEach(([x, y, s], i) => { cut(ellipsePts(x, y, 44 * s, 28 * s, 0, 18), '#ffffff', { key: 'sheep' + i, sb: 4, pat: pat.dots('rgba(0,0,0,0.06)', 6, 14) }); cut(ellipsePts(x + 40 * s, y - 6 * s, 16 * s, 14 * s, 0, 12), PAL.charcoal, { key: 'sheeph' + i, shadow: false }); });
+    pc(ellipsePts(1500, 980, 500, 90, 0, 30), PAL.green, { key: 'hillH', sb: 8 });
+    [[880, 935, 0.8], [960, 955, 0.65]].forEach(([x, y, s], i) => { pc(ellipsePts(x, y, 44 * s, 28 * s, 0, 18), '#ffffff', { key: 'sheep' + i, sb: 4, pat: PT.dots('rgba(0,0,0,0.06)', 6, 14) }); pc(ellipsePts(x + 40 * s, y - 6 * s, 16 * s, 14 * s, 0, 12), PAL.charcoal, { key: 'sheeph' + i, shadow: false }); });
     hearth(150, 1080, popS(TIMELINE.cues.fire), 'fire');
   } else {
-    cut(ellipsePts(860, 1120, 60, 26, 0, 18), PAL.grey, { key: 'rock', sb: 6 });
-    cut(ellipsePts(870, 1090, 34, 22, 0, 16), '#8a7f76', { key: 'seal', sb: 4 }); dot(892, 1084, 4);
+    pc(ellipsePts(860, 1120, 60, 26, 0, 18), PAL.grey, { key: 'rock', sb: 6 });
+    pc(ellipsePts(870, 1090, 34, 22, 0, 16), '#8a7f76', { key: 'seal', sb: 4 }); pdot(892, 1084, 4);
   }
   // the ship
   const sx = home ? SHORE_SHIP[0] : shipXAt(t), cu = TIMELINE.cues;
@@ -1018,34 +1028,34 @@ function sceneShore(home) {
   drakkar(sx, SHORE_SHIP[1], { s: 0.82, key: 'dk', mood, sail: home ? 0 : ev(cu.sail, 0.8), oars: home ? 0 : ev(cu.oars, 0.5), crew, raven: 'perch', cheer: home, rock: 0.5 });
   seaBand(1130, home ? '#2f8f8a' : VK.sea, { key: 'w2' + k, amp: 10, len: 200, speed: 40, x1: 3400, foam: true });
   // ripples in the water: small life
-  for (let i = 0; i < 3; i++) { const rr = mod(t * 30 + i * 30, 90); ink(ellipsePts(700 + i * 600, 1300 + i * 60, 40 + rr, 10 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'rip' + k + i }); }
+  for (let i = 0; i < 3; i++) { const rr = mod(t * 30 + i * 30, 90); sk(ellipsePts(700 + i * 600, 1300 + i * 60, 40 + rr, 10 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'rip' + k + i }); }
   if (home) { titleAt('Drakkar', cu.title); capAt('Kuzgun yolu gösterir', cu.title + 0.6); }
   else { tagAt('Kuzey, şafak', 0.3); capAt('Drakkar yola çıkar', cu.board); }
 }
 // ---- the journey worlds: the ship always at SHIP
 const shipJ = (o = {}) => drakkar(SHIP[0], SHIP[1], Object.assign({ mood: 'wow', sail: 1, oars: 1, crew: 4, raven: 'perch' }, o));
 function sceneWaves() {
-  wall(PAL.sky, 'skyW', pat.stripes('rgba(255,255,255,0.25)', 30, 100));
-  cut(ellipsePts(820, 420, 100, 100, 0, 36), PAL.yellow, { key: 'sunW', crayon: '#e6b23a' });
+  wall(PAL.sky, 'skyW', PT.stripes('rgba(255,255,255,0.25)', 30, 100));
+  pc(ellipsePts(820, 420, 100, 100, 0, 36), PAL.yellow, { key: 'sunW', crayon: '#e6b23a' });
   cloud(200 + TT * 20, 360, 1, '#fff', 'wc1'); cloud(620, 560, 0.7, '#fff', 'wc2');
   gull(260, 640, 1.1, 'wg1'); gull(380, 700, 0.8, 'wg2');
   seaBand(900, VK.seaL, { key: 'ww1', amp: 14, len: 180, speed: 70 });
   // a fish jumping
   const fj = mod(TT, 1), fx = 840 + fj * 120, fy = 940 - Math.sin(fj * Math.PI) * 120;
-  cut(ellipsePts(fx, fy, 30, 14, -0.6 + fj * 1.2, 16), PAL.mint, { key: 'fish', sb: 4 }); dot(fx + 14, fy - 4, 3);
+  pc(ellipsePts(fx, fy, 30, 14, -0.6 + fj * 1.2, 16), PAL.mint, { key: 'fish', sb: 4 }); pdot(fx + 14, fy - 4, 3);
   shipJ({ mood: 'happy' });
   seaBand(1090, VK.sea, { key: 'ww2', amp: 22, len: 200, speed: 110, foam: true });
   seaBand(1300, VK.seaD, { key: 'ww3', amp: 26, len: 240, speed: 150, foam: true });
   if (longShot()) tagAt('Açık deniz', E0 + 0.1);
 }
 function sceneIce() {
-  wall('#dceaf2', 'skyI', pat.dots('rgba(255,255,255,0.7)', 4, 60));
-  for (let i = 0; i < 26; i++) { const R = RNG('snow', i); const x = mod(R.r(0, W) + TT * 30, W), y = mod(R.r(0, H) + TT * 120, 1400); dot(x, y, R.r(4, 8), '#ffffff'); }
+  wall('#dceaf2', 'skyI', PT.dots('rgba(255,255,255,0.7)', 4, 60));
+  for (let i = 0; i < 26; i++) { const R = RNG('snow', i); const x = mod(R.r(0, W) + TT * 30, W), y = mod(R.r(0, H) + TT * 120, 1400); pdot(x, y, R.r(4, 8), '#ffffff'); }
   [[150, 900, 220, 380], [880, 900, 200, 300], [640, 900, 120, 170]].forEach(([x, y, w, h], i) => {
-    cut([[x - w, y], [x - w * 0.4, y - h], [x + w * 0.1, y - h * 0.8], [x + w * 0.5, y - h * 1.05], [x + w, y]], PAL.snow, { key: 'berg' + i, sb: 12, pat: pat.stripes('rgba(169,200,220,0.45)', 10, 50, 0.5) });
+    pc([[x - w, y], [x - w * 0.4, y - h], [x + w * 0.1, y - h * 0.8], [x + w * 0.5, y - h * 1.05], [x + w, y]], PAL.snow, { key: 'berg' + i, sb: 12, pat: PT.stripes('rgba(169,200,220,0.45)', 10, 50, 0.5) });
   });
   // a polar bear on the big berg
-  const bx = 150, by = 590; cut(ellipsePts(bx, by, 70, 40, 0, 22), '#fbf8ef', { key: 'bear', sb: 6 }); cut(ellipsePts(bx + 66, by - 24, 30, 26, 0, 18), '#fbf8ef', { key: 'bearh', sb: 4 }); dot(bx + 78, by - 30, 4); dot(bx + 94, by - 22, 5);
+  const bx = 150, by = 590; pc(ellipsePts(bx, by, 70, 40, 0, 22), '#fbf8ef', { key: 'bear', sb: 6 }); pc(ellipsePts(bx + 66, by - 24, 30, 26, 0, 18), '#fbf8ef', { key: 'bearh', sb: 4 }); pdot(bx + 78, by - 30, 4); pdot(bx + 94, by - 22, 5);
   seaBand(900, PAL.ice, { key: 'iw1', amp: 10, len: 200, speed: 50 });
   shipJ({ mood: 'wow' });
   seaBand(1090, '#5c8fb0', { key: 'iw2', amp: 18, len: 220, speed: 90, foam: true });
@@ -1053,26 +1063,26 @@ function sceneIce() {
   if (longShot()) tagAt('Buz denizi', E0 + 0.1);
 }
 function sceneAurora() {
-  wall(PAL.night, 'skyA', pat.dots('rgba(255,240,200,0.10)', 3, 60));
-  const R = RNG('st'); for (let i = 0; i < 40; i++) sparkle(R.r(0, W), R.r(200, 900), R.r(4, 9) * (0.6 + 0.4 * ((B + i) % 2)));
+  wall(PAL.night, 'skyA', PT.dots('rgba(255,240,200,0.10)', 3, 60));
+  const R = RNG('st'); for (let i = 0; i < 40; i++) psparkle(R.r(0, W), R.r(200, 900), R.r(4, 9) * (0.6 + 0.4 * ((B + i) % 2)));
   [[PAL.mint, 360, 0], ['#7ad866', 480, 1.3], [PAL.purple, 600, 2.4]].forEach(([c, y, ph], i) => {
     const P = []; for (let x = -100; x <= W + 100; x += 40) P.push([x, y + Math.sin(x / 260 + TT * 1.4 + ph) * 70]);
     for (let x = W + 100; x >= -100; x -= 40) P.push([x, y + 110 + Math.sin(x / 260 + TT * 1.4 + ph + 0.5) * 70]);
-    cut(P, c, { key: 'aur' + i, shadow: false, tear: 1.6, crayon: '#ffffff', crAl: 0.3 });
+    pc(P, c, { key: 'aur' + i, shadow: false, tear: 1.6, crayon: '#ffffff', crAl: 0.3 });
   });
-  cut(ellipsePts(860, 260, 50, 50, 0, 30), '#f6ecc8', { key: 'moonA' });
+  pc(ellipsePts(860, 260, 50, 50, 0, 30), '#f6ecc8', { key: 'moonA' });
   seaBand(900, VK.slateD, { key: 'aw1', amp: 10, len: 200, speed: 50 });
   shipJ({ mood: 'wow' });
   seaBand(1090, '#26315f', { key: 'aw2', amp: 18, len: 220, speed: 90, foam: true });
   seaBand(1300, '#1a2148', { key: 'aw3', amp: 22, len: 260, speed: 130, foam: true });
 }
 function sceneWhale() {
-  wall(PAL.mint, 'skyWh', pat.stripes('rgba(255,255,255,0.18)', 30, 90));
+  wall(PAL.mint, 'skyWh', PT.stripes('rgba(255,255,255,0.18)', 30, 90));
   cloud(780, 380, 0.9, '#fff', 'whc');
   seaBand(900, PAL.teal, { key: 'hw1', amp: 12, len: 200, speed: 60 });
   // the whale's back and spout, right of the ship
-  cut(ellipsePts(860, 960, 200, 80, 0, 30, Math.PI, TAU), PAL.blue, { key: 'whale', sb: 8, pat: pat.stripes('rgba(255,255,255,0.15)', 6, 30) }); dot(760, 930, 7);
-  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.3, L = 90 + 40 * Math.sin(TT * 8 + i); cut(capsulePts(900, 880, 900 + Math.cos(a) * L, 880 + Math.sin(a) * L, 18), '#ffffff', { key: 'spout' + i, sb: 3 }); }
+  pc(ellipsePts(860, 960, 200, 80, 0, 30, Math.PI, TAU), PAL.blue, { key: 'whale', sb: 8, pat: PT.stripes('rgba(255,255,255,0.15)', 6, 30) }); pdot(760, 930, 7);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.3, L = 90 + 40 * Math.sin(TT * 8 + i); pc(capsulePts(900, 880, 900 + Math.cos(a) * L, 880 + Math.sin(a) * L, 18), '#ffffff', { key: 'spout' + i, sb: 3 }); }
   shipJ({ mood: 'happy' });
   seaBand(1090, '#2f8f8a', { key: 'hw2', amp: 20, len: 220, speed: 90, foam: true });
   seaBand(1300, '#1f6f6a', { key: 'hw3', amp: 24, len: 260, speed: 130, foam: true });
@@ -1083,10 +1093,10 @@ function sceneWhale() {
 function mist(y, c, sp, key, amp = 30) {
   const P = []; for (let x = -300; x <= W + 300; x += 40) P.push([x + mod(TT * sp, 160), y + Math.sin(x / 180 + TT) * amp]);
   for (let x = W + 300; x >= -300; x -= 40) P.push([x + mod(TT * sp, 160), y + 90 + Math.sin(x / 200 + TT + 1) * amp]);
-  cut(P, c, { key, shadow: false, tear: 1.8, grain: 0.6 });
+  pc(P, c, { key, shadow: false, tear: 1.8, grain: 0.6 });
 }
 function sceneFog() {
-  wall(VK.fog, 'skyFg', pat.stripes('rgba(255,255,255,0.18)', 30, 100));
+  wall(VK.fog, 'skyFg', PT.stripes('rgba(255,255,255,0.18)', 30, 100));
   seaBand(900, VK.fogD, { key: 'fw1', amp: 8, len: 220, speed: 30 });
   mist(700, 'rgba(240,238,244,0.85)', 40, 'mi1');
   shipJ({ mood: 'sad', oars: 0.6 });
@@ -1101,27 +1111,27 @@ const SERP = [850, 540];
 function serpent(rise, key = 'sp', o = {}) {
   if (rise <= 0) return;
   const hx = SERP[0], hy = SERP[1] + (1 - rise) * 700, sway = Math.sin(TT * 2) * 20;
-  cut(ellipsePts(560, 960, 90, 70 * rise, 0, 24, Math.PI, TAU), VK.serp, { key: key + 'c1', sb: 8, pat: pat.dots('rgba(255,255,255,0.12)', 6, 30) });
+  pc(ellipsePts(560, 960, 90, 70 * rise, 0, 24, Math.PI, TAU), VK.serp, { key: key + 'c1', sb: 8, pat: PT.dots('rgba(255,255,255,0.12)', 6, 30) });
   const P = []; for (let i = 0; i <= 14; i++) { const u = i / 14; P.push([lerp(900, hx + sway, u) + Math.sin(u * 5) * 50, lerp(1000, hy + 60, u)]); }
   const L = [], Rr = []; P.forEach(([x, y], i) => { const w = lerp(70, 44, i / 14); L.push([x - w, y]); Rr.unshift([x + w, y]); });
-  cut(L.concat(Rr), VK.serp, { key: key + 'neck', sb: 10, pat: pat.stripes('rgba(143,208,180,0.45)', 14, 44, 0.4) });
-  for (let i = 2; i < 13; i += 2) { const [x, y] = P[i]; cut([[x + 40, y - 10], [x + 90, y - 30], [x + 44, y + 20]], PAL.mustard, { key: key + 'fin' + i, sb: 3, tear: 0.5 }); }
+  pc(L.concat(Rr), VK.serp, { key: key + 'neck', sb: 10, pat: PT.stripes('rgba(143,208,180,0.45)', 14, 44, 0.4) });
+  for (let i = 2; i < 13; i += 2) { const [x, y] = P[i]; pc([[x + 40, y - 10], [x + 90, y - 30], [x + 44, y + 20]], PAL.mustard, { key: key + 'fin' + i, sb: 3, tear: 0.5 }); }
   const X = hx + sway, Y = hy;
-  cut(ellipsePts(X - 40, Y, 120, 74, -0.15, 28), VK.serp, { key: key + 'head', sb: 12, crayon: '#1d5a4c', crAl: 0.3 });
-  cut(ellipsePts(X - 140, Y + 30, 60, 34, -0.1, 20), VK.serp, { key: key + 'jaw', sb: 6 });
-  cut(ellipsePts(X - 140, Y + 50, 50, 12, 0, 16), VK.serpL, { key: key + 'belly', shadow: false });
-  for (let i = 0; i < 4; i++) cut([[X - 180 + i * 24, Y + 44], [X - 170 + i * 24, Y + 66], [X - 160 + i * 24, Y + 44]], '#ffffff', { key: key + 'tooth' + i, shadow: false, tear: 0.2 });
+  pc(ellipsePts(X - 40, Y, 120, 74, -0.15, 28), VK.serp, { key: key + 'head', sb: 12, crayon: '#1d5a4c', crAl: 0.3 });
+  pc(ellipsePts(X - 140, Y + 30, 60, 34, -0.1, 20), VK.serp, { key: key + 'jaw', sb: 6 });
+  pc(ellipsePts(X - 140, Y + 50, 50, 12, 0, 16), VK.serpL, { key: key + 'belly', shadow: false });
+  for (let i = 0; i < 4; i++) pc([[X - 180 + i * 24, Y + 44], [X - 170 + i * 24, Y + 66], [X - 160 + i * 24, Y + 44]], '#ffffff', { key: key + 'tooth' + i, shadow: false, tear: 0.2 });
   [[X - 70, Y - 34], [X + 10, Y - 40]].forEach(([ex, ey], i) => {
-    cut(ellipsePts(ex, ey, 26, 22, 0, 18), PAL.yellow, { key: key + 'eye' + i, sb: 4 });
-    cut(ellipsePts(ex - 4, ey, 7, 18, 0, 12), PAL.ink, { key: key + 'pup' + i, shadow: false, tear: 0.2 });
-    ink([[ex - 30, ey - 30], [ex + 26, ey - 22]], { w: 7, color: '#1d3f36', amt: 0.3, key: key + 'brow' + i });
+    pc(ellipsePts(ex, ey, 26, 22, 0, 18), PAL.yellow, { key: key + 'eye' + i, sb: 4 });
+    pc(ellipsePts(ex - 4, ey, 7, 18, 0, 12), PAL.ink, { key: key + 'pup' + i, shadow: false, tear: 0.2 });
+    sk([[ex - 30, ey - 30], [ex + 26, ey - 22]], { w: 7, color: '#1d3f36', amt: 0.3, key: key + 'brow' + i });
   });
-  for (let i = 0; i < 3; i++) cut([[X + 40 + i * 30, Y - 60], [X + 70 + i * 34, Y - 120 + i * 10], [X + 80 + i * 30, Y - 50]], PAL.mustard, { key: key + 'crest' + i, sb: 3 });
+  for (let i = 0; i < 3; i++) pc([[X + 40 + i * 30, Y - 60], [X + 70 + i * 34, Y - 120 + i * 10], [X + 80 + i * 30, Y - 50]], PAL.mustard, { key: key + 'crest' + i, sb: 3 });
 }
-function rain(c, n, sp, key) { const R = RNG(key); for (let i = 0; i < n; i++) { const x = mod(R.r(0, W + 400) - TT * sp * 0.4, W + 400) - 200, y = mod(R.r(0, H) + TT * sp, H); ink([[x, y], [x - 16, y + 60]], { w: 4, color: c, amt: 0.2, key: key + i }); } }
+function rain(c, n, sp, key) { const R = RNG(key); for (let i = 0; i < n; i++) { const x = mod(R.r(0, W + 400) - TT * sp * 0.4, W + 400) - 200, y = mod(R.r(0, H) + TT * sp, H); sk([[x, y], [x - 16, y + 60]], { w: 4, color: c, amt: 0.2, key: key + i }); } }
 function sceneStorm() {
   const cu = TIMELINE.cues, hush = TT >= cu.hush;
-  wall('#2b2f45', 'skyS', pat.stripes('rgba(255,255,255,0.05)', 30, 90, 0.3));
+  wall('#2b2f45', 'skyS', PT.stripes('rgba(255,255,255,0.05)', 30, 90, 0.3));
   [[200, 330, 1.6], [760, 280, 1.8], [480, 450, 1.3]].forEach(([x, y, s], i) => cloud(x + Math.sin(TT + i) * 30, y, s, i % 2 ? '#454a66' : '#3a3e58', 'sc' + i));
   seaBand(880, '#263a5a', { key: 'sw1', amp: 40, len: 260, speed: hush ? 10 : 120 });
   serpent(EZ.o2(seg(TT, cu.serpent, cu.serpent + 0.6)), 'sp');
@@ -1133,41 +1143,41 @@ function sceneStorm() {
 }
 // the slam: one flash frame-set, the world in silhouette under a lightning bolt
 function sceneStrike() {
-  wall(PAL.paper, 'skyX', pat.stripes('rgba(246,207,85,0.35)', 40, 90, -0.5));
+  wall(PAL.paper, 'skyX', PT.stripes('rgba(246,207,85,0.35)', 40, 90, -0.5));
   const bolt = [[700, -40], [600, 300], [690, 320], [560, 640], [650, 650], [520, 900], [740, 560], [640, 550], [780, 280], [700, 270], [820, -40]];
-  cut(bolt, PAL.yellow, { key: 'bolt', sb: 20, shc: 'rgba(246,207,85,0.8)', line: PAL.ink, lw: 6, tear: 0.6 });
+  pc(bolt, PAL.yellow, { key: 'bolt', sb: 20, shc: 'rgba(246,207,85,0.8)', line: PAL.ink, lw: 6, tear: 0.6 });
   ctx.save(); ctx.translate(SERP[0], SERP[1]); ctx.rotate(0.12); ctx.translate(-SERP[0] - 30, -SERP[1] + 60); serpent(1, 'spX'); ctx.restore();
   seaBand(1080, '#1f3550', { key: 'xw', amp: 46, len: 280, speed: 0, foam: true });
   drakkar(SHIP[0], SHIP[1], { mood: 'wow', sail: 1, oars: 0, crew: 4, raven: 'perch', rock: 0 });
   seaBand(1300, '#152740', { key: 'xw2', amp: 50, len: 320, speed: 0, foam: true });
-  burst(SERP[0] - 20, SERP[1] - 40, 150, 330, { n: 12, c: PAL.ink, w: 8, key: 'bx' });
+  pburst(SERP[0] - 20, SERP[1] - 40, 150, 330, { n: 12, c: PAL.ink, w: 8, key: 'bx' });
 }
 function sceneCalm() {
   const cu = TIMELINE.cues, go = TT >= cu.ravenGo;
-  wall('#b9b6c0', 'skyC', pat.stripes('rgba(255,255,255,0.15)', 30, 100));
+  wall('#b9b6c0', 'skyC', PT.stripes('rgba(255,255,255,0.15)', 30, 100));
   seaBand(900, '#9a97a6', { key: 'cw1', amp: 4, len: 260, speed: 10 });
   mist(760, 'rgba(235,233,240,0.8)', 15, 'cm1');
   // floating debris: a shield drifting
-  cut(ellipsePts(860, 1180 + Math.sin(TT * 2) * 6, 34, 34, 0, 20), PAL.teal, { key: 'drift', sb: 4 });
+  pc(ellipsePts(860, 1180 + Math.sin(TT * 2) * 6, 34, 34, 0, 20), PAL.teal, { key: 'drift', sb: 4 });
   shipJ({ mood: 'sad', sail: 1, torn: true, oars: 0, raven: go ? false : 'perch', rock: 0.4 });
   if (go) { const u = seg(TT, cu.ravenGo, cu.ravenGo + 1.4); raven(lerp(SHIP[0] + 4, 860, u), lerp(SHIP[1] - 562, 360, EZ.o2(u)), 0.95, { fly: true, key: 'rvF' }); }
   seaBand(1090, '#868393', { key: 'cw2', amp: 8, len: 260, speed: 20, foam: true });
   seaBand(1300, '#6f6c7c', { key: 'cw3', amp: 10, len: 300, speed: 30 });
-  for (let i = 0; i < 2; i++) { const rr = mod(TT * 40 + i * 45, 90); ink(ellipsePts(250 + i * 520, 1250, 30 + rr, 8 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'crip' + i }); }
+  for (let i = 0; i < 2; i++) { const rr = mod(TT * 40 + i * 45, 90); sk(ellipsePts(250 + i * 520, 1250, 30 + rr, 8 + rr * 0.2, 0, 24), { w: 3, color: 'rgba(255,255,255,0.5)', amt: 0.3, key: 'crip' + i }); }
   capAt('Kayıp...', TIMELINE.cues.strike + 0.7);
 }
 function sceneLand() {
   const cu = TIMELINE.cues, op = EZ.io(seg(TT, cu.fogOpen, cu.fogOpen + 1.2)), near = EZ.io(seg(TT, 17.0, cu.beach));
-  wall(PAL.sky, 'skyL', pat.stripes('rgba(255,255,255,0.22)', 30, 100));
-  cut(ellipsePts(780, 520 - op * 120, 110, 110, 0, 36), PAL.yellow, { key: 'sunL', crayon: '#e6b23a' });
+  wall(PAL.sky, 'skyL', PT.stripes('rgba(255,255,255,0.22)', 30, 100));
+  pc(ellipsePts(780, 520 - op * 120, 110, 110, 0, 36), PAL.yellow, { key: 'sunL', crayon: '#e6b23a' });
   // the coast grows as the ship comes in
   const s = lerp(0.55, 1.15, near), gy = lerp(900, 980, near);
-  cut([[-300, gy + 10], [lerp(250, 80, near), gy - 160 * s], [lerp(520, 420, near), gy - 220 * s], [lerp(800, 900, near), gy - 120 * s], [1400, gy], [1400, gy + 300], [-300, gy + 300]], PAL.green, { key: 'coast', sb: 10, pat: pat.stripes('rgba(255,255,255,0.12)', 4, 24, 0.3), crayon: PAL.greenD, crAl: 0.25 });
-  [[lerp(200, 120, near), gy - 150 * s], [lerp(640, 760, near), gy - 160 * s]].forEach(([x, y], i) => { cut(rect(x - 8 * s, y - 10, 16 * s, 70 * s, 4), PAL.woodD, { key: 'tr' + i }); cut(ellipsePts(x, y - 50 * s, 60 * s, 70 * s, 0, 22), PAL.greenD, { key: 'trc' + i, sb: 6 }); });
+  pc([[-300, gy + 10], [lerp(250, 80, near), gy - 160 * s], [lerp(520, 420, near), gy - 220 * s], [lerp(800, 900, near), gy - 120 * s], [1400, gy], [1400, gy + 300], [-300, gy + 300]], PAL.green, { key: 'coast', sb: 10, pat: PT.stripes('rgba(255,255,255,0.12)', 4, 24, 0.3), crayon: PAL.greenD, crAl: 0.25 });
+  [[lerp(200, 120, near), gy - 150 * s], [lerp(640, 760, near), gy - 160 * s]].forEach(([x, y], i) => { pc(rp(x - 8 * s, y - 10, 16 * s, 70 * s, 4), PAL.woodD, { key: 'tr' + i }); pc(ellipsePts(x, y - 50 * s, 60 * s, 70 * s, 0, 22), PAL.greenD, { key: 'trc' + i, sb: 6 }); });
   gull(300, 560, 1, 'lg1'); gull(420, 620, 0.8, 'lg2');
   seaBand(lerp(940, 1000, near), PAL.teal, { key: 'lw1', amp: 8, len: 220, speed: 30 });
   // the beach right under the ship once it lands
-  if (near > 0.8) cut(ellipsePts(SHIP[0], SHIP[1] + 40, 520, 70, 0, 30), '#ead9a6', { key: 'sand', sb: 6, pat: pat.dots('rgba(150,120,60,0.25)', 3, 18) });
+  if (near > 0.8) pc(ellipsePts(SHIP[0], SHIP[1] + 40, 520, 70, 0, 30), '#ead9a6', { key: 'sand', sb: 6, pat: PT.dots('rgba(150,120,60,0.25)', 3, 18) });
   shipJ({ mood: TT < cu.kara ? 'wow' : 'happy', sail: 1, oars: near < 1 ? 1 : 0, raven: false, cheer: TT >= cu.kara, rock: near < 1 ? 1 : 0.2 });
   raven(lerp(820, 860, ev(17, 2)), 380 + Math.sin(TT * 3) * 20, 0.9, { fly: true, key: 'rvL' });
   seaBand(1100, '#2f8f8a', { key: 'lw2', amp: 14, len: 220, speed: near < 1 ? 70 : 15, foam: true });
