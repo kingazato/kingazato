@@ -15,3 +15,8 @@ F5 fixed-hero journey, cut paper, 23.5s, 9:16, music only (composed in code, 120
 
 ## Weakest shot
 - land (17-19s): the parting fog reads as flat white strips; torn-paper mist with shadows would sell it better.
+
+## After publishing (YouTube Shorts, first ~270 views)
+- Viewed vs swiped away: 8.6% viewed, 91.4% swiped. The still, quiet 1.5s dawn opening loses the feed.
+- Rule for the next pieces: open on the strongest moment (flash-forward) with motion and sound in frame 1,
+  a caption that raises a question, then rewind into the story. Keep the quiet start to under 1s.
