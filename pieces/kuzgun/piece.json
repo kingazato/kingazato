@@ -1,0 +1,39 @@
+{
+  "name": "kuzgun",
+  "title": "Kuzgun nereden geldi?",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 16.75,
+    "frames": 402
+  },
+  "storyFormat": "flash-forward open + F5 journey through notebook pages, beat-cut",
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/ink.js",
+    "../drakkar/src/props.js",
+    "../drakkar/src/scenes.js",
+    "../drakkar/src/scenes2.js",
+    "src/scenes.js",
+    "src/bridges.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}
