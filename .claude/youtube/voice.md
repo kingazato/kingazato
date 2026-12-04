@@ -17,3 +17,7 @@ No historical facts, dates or "first" without a source; legends are called legen
 
 ## My format
 YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and quiet, a journey that speeds up, a silence before the turn, the loudest hit on the turn, ends on the opening image changed. In-video text avoids the letters ğ and İ (the font lacks them).
+
+## Music (user preference, 2026-12-04)
+- Default: epic / cinematic. A braam + taiko on frame 1, strings ostinato, brass chords, a drum roll into silence, the biggest braam on the payoff, a soft chord at the end.
+- The voice-over test (Edge TTS, Ahmet/Emel) did not land: keep no narration and let the music carry the energy.
