@@ -9,7 +9,7 @@ Dosya: `renders/share.mp4` (16,75 sn, 1080×1920). Kapak: `renders/kapak-dikey.p
 Gece, boş bir sayfa... Bir kalem bir kuzgun çizer ve kuzgun canlanır. Deniz, dağlar, kuzey ışıkları... ve bir mürekkep dalgası.
 Kuzgun Defteri'nin maskotunun kendi hikâyesi: 17 saniyelik kısa animasyon.
 
-Her hafta yeni bir kısa hikâye için abone ol: @KuzgunDefteri
+Her hafta yeni bir kısa hikâye için abone ol: @KuzgundDefteri
 
 #shorts #animasyon #kuzgun
 ```

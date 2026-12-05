@@ -9,7 +9,7 @@ Dosya: `renders/share.mp4` (14 sn, 1080×1920, sonu başa bağlanıyor). Kapak: 
 Efsaneye göre Medusa'nın gözlerine bakan taşa dönüşürdü. Peki İstanbul'daki Yerebatan Sarnıcı'nda bir Medusa başı neden ters duruyor?
 Kimse kesin bilmiyor; en bilinen tahminlerden biri, ona bakanları korumak için. 14 saniyelik kısa animasyon.
 
-Her hafta yeni bir kısa hikâye için abone ol: @KuzgunDefteri
+Her hafta yeni bir kısa hikâye için abone ol: @KuzgundDefteri
 
 #shorts #medusa #yerebatan
 ```

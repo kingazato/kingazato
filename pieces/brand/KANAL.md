@@ -8,7 +8,7 @@ Görünüm: mürekkep tarama (el çizimi görünümlü).
 | | |
 |---|---|
 | Kanal adı | **Kuzgun Defteri** |
-| Kullanıcı adı (handle) | `@KuzgunDefteri`. Doluysa: `@KuzgunDefteriTR`, `@kuzgun.defteri` (müsait olup olmadığını YouTube kurulumunda kontrol et) |
+| Kullanıcı adı (handle) | **`@KuzgundDefteri`** (çift d). `@KuzgunDefteri` başka bir kanal: aynı adlı, gizemli olaylar anlatan bir kanal. Açıklamalarda her zaman çift d'li hali kullan. |
 | Profil resmi | `avatar.png` (800×800, daire kırpmaya uygun) |
 | Banner | `banner.png` (2560×1440; yazı ve kuzgun her cihazda görünen 1546×423 alanın içinde) |
 
@@ -48,7 +48,7 @@ Kapak: `thumb.png` (1280×720). Kapak yazısı: **KAYBOLDULAR**.
 Bir drakkar şafakta fiyorttan yola çıkar. Fırtına, deniz yılanı ve sis... Kaybolan vikinglere yolu bir kuzgun gösterir.
 23 saniyelik kısa bir viking animasyon hikâyesi.
 
-Her hafta yeni bir kısa hikâye için abone ol: @KuzgunDefteri
+Her hafta yeni bir kısa hikâye için abone ol: @KuzgundDefteri
 
 #shorts #viking #animasyon
 ```
