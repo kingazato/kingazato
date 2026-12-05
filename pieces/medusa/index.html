@@ -1095,7 +1095,13 @@ function kmLair(key) {
 // ---------------- shots
 function kmHook() {
   wall(MD.lairD, 'hkw', PT.dots('rgba(246,207,85,0.06)', 3, 40));
+  // the channel's raven in frame 1, bottom right, watching her; her glow rays are clipped around it
+  const RV = [800, 1405];
+  ctx.save(); ctx.beginPath(); ctx.rect(-2000, -2000, 6000, 6000); ctx.ellipse(RV[0], RV[1] - 10, 200, 175, 0, 0, TAU); ctx.clip('evenodd');
   medusa(MF[0], MF[1], 2.0, { glow: 0.6 + 0.4 * Math.sin(TT * 6), key: 'hk' });
+  ctx.restore();
+  pc(ellipsePts(RV[0], RV[1] - 10, 180, 155, 0, 36), 'rgba(246,207,85,0.30)', { key: 'hkrg', shadow: false, line: false });
+  raven(RV[0], RV[1], 1.85, { flip: true, key: 'hkr' });
   { const f = () => inkCard("Türkiye'deki Medusa neden ters?", 480, SAFE.top + 100, 56, { rot: -0.03 }); if (DEFER) DEFER.push(f); else f(); }
 }
 function kmSoldier() {
