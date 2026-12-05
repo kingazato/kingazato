@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medusa</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  TURKIYE'DEKI MEDUSA NEDEN TERS? — 9:16, 14s @ 120 BPM, 24fps. Cold-open question, legend montage, loop.
+//  Frame 1: Medusa's eyes, straight into camera. Those who look turn to stone (cuts on the beat, a 16th rush).
+//  A hero raises a mirror-bright shield; she sees herself; silence; she turns to stone (the loudest hit).
+//  The answer: the dark cistern, her stone head upside down at a column's foot; the raven lands.
+//  The last push turns the head upright into her eyes = the first frame (loop).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 14;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];   // Medusa's face in the close shots
+
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],     // her eyes, the question
+  [1.5,   'soldier', 'none'],     // a soldier looks: stone
+  [2.5,   'dove',    'none'],     // a dove: stone, falls
+  [3.25,  'eyes',    'none'],     // her eyes flash
+  [3.75,  'garden',  'none'],     // a garden of statues
+  [4.75,  'eyes',    'x'],        // 16ths
+  [4.875, 'soldier', 'x'],
+  [5.0,   'eyes',    'x'],
+  [5.125, 'garden',  'x'],
+  [5.25,  'eyes',    'x'],
+  [5.375, 'dove',    'x'],
+  [5.5,   'hero',    'none'],     // the hero raises the shield
+  [6.5,   'shield',  'shield'],   // she sees herself; silence from 7.5
+  [8.5,   'stone',   'stone'],    // SLAM: she turns to stone
+  [10.5,  'cistern', 'none'],     // the answer; the raven; the loop push
+];
+const SCENE = {
+  hook: () => kmHook(), soldier: () => kmSoldier(), dove: () => kmDoveScene(), eyes: () => kmEyes(), garden: () => kmGarden(),
+  hero: () => kmHero(), shield: () => kmShield(), stone: () => kmStone(), cistern: () => kmCistern(),
+};
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 4.75, fastTo: 5.5,
+  morphs: [],
+  cues: { sold: 1.75, dove: 2.75, flash: 3.25, turn: 7.0, hush: 7.5, slam: 8.5, crack: 9.2, place: 10.75, land: 11.0, cap: 11.75, loop: 13.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,  t1: 1.5 },
+    { name: '2 Legend',  role: 'journey', t0: 1.5,  t1: 4.75 },
+    { name: '3 Rush',    role: 'peak',    t0: 4.75, t1: 5.5 },
+    { name: '4 Shield',  role: 'build',   t0: 5.5,  t1: 7.5 },
+    { name: '5 Hush',    role: 'silence', t0: 7.5,  t1: 8.45 },
+    { name: '6 Stone',   role: 'gift',    t0: 8.45, t1: 10.5 },
+    { name: '7 Cistern', role: 'goodbye', t0: 10.5, t1: 14.0 },
+  ],
+  board: [
+    { t: 0.5,  title: "Türkiye'deki Medusa neden ters?", sound: 'braam + drum on frame 1', next: 'cut: a soldier' },
+    { t: 2.2,  title: 'the soldier turns to stone', sound: 'drums, a crack',        next: 'cut: a dove' },
+    { t: 3.0,  title: 'the dove falls',             sound: 'crack',                 next: 'her eyes' },
+    { t: 4.3,  title: 'a garden of statues',        sound: 'strings, drums',        next: 'the rush' },
+    { t: 6.0,  title: 'the hero raises the shield', sound: 'heartbeat, riser',      next: 'cut: the shield' },
+    { t: 7.9,  title: 'she sees herself; silence',  sound: 'nothing',               next: 'slam' },
+    { t: 9.5,  title: 'she turns to stone',         sound: 'the biggest braam',     next: 'cut: the cistern' },
+    { t: 12.0, title: 'Yerebatan Sarnıcı',          sound: 'drips, soft pad, raven', next: 'push into her eyes: loop' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
