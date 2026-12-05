@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drakkar</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  DRAKKAR — 9:16, 23.5s @ 120 BPM, 24fps. F5 fixed-hero journey, cut paper.
+//  A longship leaves the fjord; worlds cut around it on the beat (it holds its screen spot);
+//  a storm and a sea serpent; silence; lightning; lost in the fog, the raven leads it to land.
+//  The end is the start, changed: the same fjord framing, on the new shore, with a hearth fire.
+//  Colour: orange = home / fire (only the hearth at the end). Black = the raven.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 23.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 500;
+const SHIP = [500, 1010];   // the ship's anchor (world = screen in the journey)
+
+// [t0, scene, camera]
+const SHOT_LIST = [
+  [0.0,   'fjord',  'fjord'],    // dawn, board, sail, travel (one camera move)
+  [7.0,   'waves',  'wide'],     // the journey: the ship holds, the world cuts
+  [8.0,   'ice',    'wide'],
+  [9.0,   'aurora', 'wide'],
+  [9.5,   'whale',  'wide'],
+  [10.0,  'waves',  'close'],
+  [10.5,  'ice',    'close'],
+  [11.0,  'aurora', 'close'],
+  [11.25, 'whale',  'close'],
+  [11.5,  'waves',  'xclose'],   // 16ths
+  [11.625,'ice',    'xclose'],
+  [11.75, 'aurora', 'xclose'],
+  [11.875,'whale',  'xclose'],
+  [12.0,  'fog',    'wide'],     // brake
+  [13.0,  'storm',  'storm'],    // the serpent rises; silence from 14.0 on its eye
+  [15.0,  'strike', 'wide'],     // lightning: the loudest hit; at 15.5 the light drops to the grey calm (same framing): alone, the raven flies
+  [17.0,  'land',   'wide'],     // the fog opens, land
+  [21.0,  'home',   'shore'],     // the opening framing, changed
+];
+const SCENE = {
+  fjord: () => sceneShore(false), home: () => sceneShore(true),
+  waves: () => sceneWaves(), ice: () => sceneIce(), aurora: () => sceneAurora(), whale: () => sceneWhale(),
+  fog: () => sceneFog(), storm: () => sceneStorm(), strike: () => (TT < 15.5 - 1e-6 ? sceneStrike() : sceneCalm()), land: () => sceneLand(),
+};
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 11.5, fastTo: 12.0,
+  morphs: [],
+  anchor: { t0: 7.0, t1: 12.0, x: SHIP[0], y: SHIP[1], tolerance: 40 },
+  cues: { board: 1.6, sail: 2.6, oars: 4.0, sailAway: 5.0, serpent: 13.25, hush: 14.0, strike: 15.0, ravenGo: 16.0, fogOpen: 17.4, kara: 18.6, beach: 19.6, fire: 21.3, title: 21.7 },
+  acts: [
+    { name: '1 Dawn',    role: 'build',   t0: 0.0,  t1: 7.0 },
+    { name: '2 Journey', role: 'journey', t0: 7.0,  t1: 11.5 },
+    { name: '3 Rush',    role: 'peak',    t0: 11.5, t1: 13.0 },
+    { name: '4 Storm',   role: 'peak',    t0: 13.0, t1: 14.0 },
+    { name: '5 Hush',    role: 'silence', t0: 14.0, t1: 15.0 },
+    { name: '6 Strike',  role: 'gift',    t0: 15.0, t1: 17.0 },
+    { name: '8 Land',    role: 'journey', t0: 17.0, t1: 21.0 },
+    { name: '9 Home',    role: 'goodbye', t0: 21.0, t1: 23.5 },
+  ],
+  board: [
+    { t: 0.7,  title: 'Kuzey, şafak',       sound: 'a quiet drone, gulls', next: 'push in on the ship' },
+    { t: 3.4,  title: 'the sail opens',      sound: 'a rising pluck line',  next: 'the ship glides out (one move)' },
+    { t: 6.2,  title: 'out of the fjord',    sound: 'drum enters',          next: 'cut on the beat' },
+    { t: 7.5,  title: 'open sea',            sound: 'groove',               next: 'cut: ice' },
+    { t: 8.5,  title: 'ice sea',             sound: 'groove',               next: 'cut: aurora' },
+    { t: 9.2,  title: 'aurora',              sound: 'groove',               next: 'cut: whale' },
+    { t: 9.7,  title: 'whale',               sound: 'groove',               next: 'the rush (16ths)' },
+    { t: 12.5, title: 'fog',                 sound: 'brake, pad',           next: 'cut: storm' },
+    { t: 13.7, title: 'the serpent rises',   sound: 'low drone, thunder',   next: 'push to its eye' },
+    { t: 14.6, title: 'silence',             sound: 'nothing',              next: 'slam' },
+    { t: 15.1, title: 'lightning',           sound: 'the loudest hit',      next: 'cut: calm' },
+    { t: 16.4, title: 'lost; the raven flies', sound: 'one low note',       next: 'cut: the fog opens' },
+    { t: 19.0, title: 'Kara!',               sound: 'warm swell',           next: 'cut: home' },
+    { t: 22.6, title: 'Drakkar',             sound: 'held chord, fading',   next: 'loops' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

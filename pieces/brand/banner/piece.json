@@ -1,0 +1,25 @@
+{
+  "name": "banner",
+  "style": "crosshatch",
+  "format": {
+    "width": 2560,
+    "height": 1440,
+    "fps": 24,
+    "duration": 1,
+    "frames": 24
+  },
+  "build": [
+    "src/size.html",
+    "../head.js",
+    "kit/core.js",
+    "style",
+    "../../media/common.js",
+    "../../media/ink.js",
+    "../../drakkar/src/props.js",
+    "../../drakkar/src/scenes.js",
+    "../../drakkar/src/scenes2.js",
+    "src/scene.js",
+    "kit/morph.js",
+    "../tail.html"
+  ]
+}

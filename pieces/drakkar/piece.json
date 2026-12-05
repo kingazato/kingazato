@@ -1,0 +1,28 @@
+{
+  "name": "drakkar",
+  "title": "Drakkar",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 23.5,
+    "frames": 564
+  },
+  "storyFormat": "F5 fixed-hero journey (beat-cut, the ship holds its screen spot while worlds cut around it)",
+  "style": "cut-paper",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "scenes": [
+    "../media/paper.js",
+    "src/props.js",
+    "src/scenes.js",
+    "src/scenes2.js"
+  ]
+}
