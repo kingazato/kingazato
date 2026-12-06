@@ -69,7 +69,7 @@ GİRİŞ   (kayıt dosyası: 01-intro.m4a)
 ==================================================
 [5:19]  İkinci sırada: Karakoncolos. Zemheri gecelerinin sesi.
 [5:25]  Kışın en sert günleri gelir: zemheri.
-[5:32]  Köylüler gece olunca kimse dışarı çıkmaz.
+[5:32]  Gece olunca köyde kimse dışarı çıkmaz.
 [5:39]  Çünkü karanlıkta bir şey dolaşır: Karakoncolos.
 [5:46]  Kıllı, uzun kollu, kor gibi gözleri olan bir yaratık.
 [5:53]  Gece yolda kalana tanıdık bir sesle seslenir.
@@ -104,6 +104,6 @@ GİRİŞ   (kayıt dosyası: 01-intro.m4a)
 KAPANIŞ   (kayıt dosyası: 07-outro.m4a)
 ==================================================
 [8:35]  Sence en korkuncu hangisi?
-[8:43]  Yorumlara 1'den 5'e bir numara yaz!
+[8:43]  Yorumlara birden beşe bir numara yaz!
 [8:51]  Kuzgun Defteri'nden şimdilik bu kadar. Bir sonraki efsanede görüşürüz!
 
