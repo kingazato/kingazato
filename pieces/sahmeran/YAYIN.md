@@ -14,7 +14,7 @@ Her hafta yeni bir kısa hikâye için abone ol: @KuzgunDefteri
 #shorts #şahmeran #efsane
 ```
 
-**Etiketler:** `şahmeran, şahmeran efsanesi, türk efsaneleri, anadolu efsaneleri, efsane, masal, mardin, kısa animasyon, animasyon hikaye, çizgi film, shorts, Kuzgun Defteri`
+**Etiketler:** `şahmeran, şahmeran efsanesi, türk efsaneleri, anadolu efsaneleri, efsane, masal, mardin, kısa animasyon, animasyon hikaye, çizgi film, shorts, KuzgunDefteri`
 
 **Sabit yorum önerisi:**
 ```
