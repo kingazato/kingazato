@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  MIDAS'IN KULAKLARI NEDEN UZUN? — 9:16, 14s @ 120 BPM, 24fps. Cold-open question, comic legend, loop.
+//  Frame 1: the wind takes the king's Phrygian cap, donkey ears spring up (boing). The contest: Apollo vs Pan,
+//  "Pan is better!"; Apollo's light, the ears grow. Hats (16ths). The barber sees: "tell no one".
+//  He whispers into a hole; silence; reeds burst up and sing the secret (the loudest hit).
+//  The town hears; the king at his window puts the cap back on = the first frame (loop).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 14;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1040];   // the king's face in the close shots
+
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [1.5,   'contest', 'none'],
+  [3.0,   'curse',   'none'],
+  [4.5,   'hats',    'none'],
+  [4.75,  'hats',    'none'],
+  [5.0,   'hats',    'x'],
+  [5.125, 'hats',    'x'],
+  [5.25,  'hats',    'x'],
+  [5.375, 'hats',    'x'],
+  [5.5,   'barber',  'none'],
+  [7.5,   'hole',    'hole'],
+  [8.5,   'reeds',   'reeds'],
+  [10.5,  'town',    'town'],
+];
+const SCENE = {
+  hook: () => mdHook(), contest: () => mdContest(), curse: () => mdCurse(), hats: () => mdHats(), barber: () => mdBarber(),
+  hole: () => mdHole(), reeds: () => mdReeds(), town: () => mdTown(),
+};
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 5.0, fastTo: 5.5,
+  morphs: [],
+  cues: { boing: 0.15, pan: 2.0, flash: 3.25, grow2: 3.9, see: 6.0, shh: 6.5, hush: 7.5, slam: 8.5, words: 8.7, place: 10.75, land: 10.9, cap: 11.75, capOn: 13.0, loop: 13.25 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,  t1: 1.5 },
+    { name: '2 Legend',  role: 'journey', t0: 1.5,  t1: 4.5 },
+    { name: '3 Hats',    role: 'peak',    t0: 4.5,  t1: 5.5 },
+    { name: '4 Barber',  role: 'build',   t0: 5.5,  t1: 7.5 },
+    { name: '5 Hush',    role: 'silence', t0: 7.5,  t1: 8.45 },
+    { name: '6 Reeds',   role: 'gift',    t0: 8.45, t1: 10.5 },
+    { name: '7 Town',    role: 'goodbye', t0: 10.5, t1: 14.0 },
+  ],
+  board: [
+    { t: 0.4,  title: "Midas'ın kulakları neden uzun?", sound: 'braam + boing on frame 1', next: 'cut: the contest' },
+    { t: 2.2,  title: 'Pan daha iyi!',          sound: 'lyre, flute',        next: "Apollo's light" },
+    { t: 3.6,  title: 'the ears grow',          sound: 'boings',             next: 'hats' },
+    { t: 5.2,  title: 'hats (16ths)',           sound: 'drum roll',          next: 'the barber' },
+    { t: 6.8,  title: 'Kimseye söyleme!',       sound: 'tension',            next: 'the hole' },
+    { t: 8.0,  title: 'the hole; silence',      sound: 'nothing',            next: 'slam' },
+    { t: 9.2,  title: 'the reeds sing',         sound: 'the biggest braam',  next: 'cut: the town' },
+    { t: 12.0, title: 'the town hears; Gordion', sound: 'soft chord',        next: 'cap on: loop' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
