@@ -1047,14 +1047,32 @@ function ksCaveBg(key) {
   for (let i = 0; i < 14; i++) { const R = RNG('ksff', i); psparkle(R.r(0, W) + Math.sin(TT * 2 + i) * 20, R.r(300, 1300) + Math.cos(TT * 1.6 + i) * 20, 10 + 4 * Math.sin(TT * 5 + i), '#c8ffe6'); }
 }
 // ---------------- shots
+// a snake head lunging at the lens (the tail's tip), body trailing down
+function ksStrike(x, y, s, open, key) {
+  const P = []; for (let i = 0; i <= 10; i++) { const v = i / 10; P.push([x + Math.sin(v * 4 + TT * 3) * 60 * s * v, y + 40 * s + v * 600 * s]); }
+  const L = [], R = []; for (let i = 0; i <= 10; i++) { const r = lerp(70, 110, i / 10) * s; L.push([P[i][0] - r, P[i][1]]); R.push([P[i][0] + r, P[i][1]]); }
+  pc([...L, ...R.reverse()], SM.tail, { key: key + 'b', sb: 4, pat: PT.dots('rgba(201,217,122,0.45)', 5 * s, 20 * s) });
+  pc(ellipsePts(x, y, 120 * s, 95 * s, 0, 30), SM.tail, { key: key + 'h', sb: 6, pat: PT.dots('rgba(201,217,122,0.45)', 5 * s, 20 * s) });
+  pc([[x - 80 * s, y + 20 * s], [x + 80 * s, y + 20 * s], [x + 60 * s, y + 20 * s + 110 * s * open], [x - 60 * s, y + 20 * s + 110 * s * open]], '#7a2a3a', { key: key + 'm', shadow: false });
+  for (const sd of [-1, 1]) pc([[x + sd * 50 * s, y + 20 * s], [x + sd * 36 * s, y + 20 * s], [x + sd * 43 * s, y + 20 * s + 50 * s * open]], '#fbf6ea', { key: key + 'fg' + sd, shadow: false });
+  const tg = Math.sin(TT * 18) > 0 ? 1 : 0.6;
+  sk([[x, y + 30 * s], [x, y + (30 + 120 * tg) * s], [x - 20 * s, y + (150 + 120 * tg) * s]], { w: 6 * s, color: '#c8443c', key: key + 't1' });
+  sk([[x, y + (30 + 120 * tg) * s], [x + 20 * s, y + (150 + 120 * tg) * s]], { w: 6 * s, color: '#c8443c', key: key + 't2' });
+  for (const sd of [-1, 1]) { pc(ellipsePts(x + sd * 55 * s, y - 30 * s, 26 * s, 22 * s, 0, 14), SM.gold, { key: key + 'e' + sd, shadow: false }); pc(ellipsePts(x + sd * 55 * s, y - 30 * s, 5 * s, 18 * s, 0, 10), '#1d1a22', { key: key + 'p' + sd, shadow: false, line: false }); }
+}
 function ksHook() {
-  wall(SM.cave, 'hkw', PT.dots('rgba(246,207,85,0.06)', 3, 40));
+  // a warm, lit cave
+  wall('#e2bf86', 'hkw', PT.stripes('rgba(255,240,200,0.18)', 40, 140, -0.5));
+  pc([[-100, -100], [260, -100], [140, 500], [60, 1200], [-100, 1400]], '#b98a54', { key: 'hkr1', sb: 8 });
+  pc([[W + 100, -100], [820, -100], [950, 600], [1010, 1300], [W + 100, 1500]], '#b98a54', { key: 'hkr2', sb: 8 });
   const u = EZ.o3(Math.min(1, 0.35 + TT / 0.5));
   sahmeran(SF[0], SF[1], 2.1, { key: 'hk', turn: u, lid: 1 - EZ.o2(Math.min(1, 0.5 + TT / 0.3)), glow: 0.4 + 0.3 * Math.sin(TT * 6) });
-  // the tail sweeps at the lens
-  const sw = clamp(0.25 + TT / 0.7), P = [];
-  for (let i = 0; i <= 14; i++) { const v = i / 14; P.push([lerp(-300, 1400, v), 1650 - 500 * sw + Math.sin(v * 5 + TT * 4) * 120 - 300 * v * sw]); }
-  if (sw < 1) ksTail(P, 360, 140, 'hkt');
+  // the raven on a rock ledge
+  pc([[-100, 1700], [120, 1630], [420, 1650], [460, 1760], [-100, 1800]], '#9a7448', { key: 'hkledge', sb: 6 });
+  raven(230, 1560, 1.9, { key: 'hkrv' });
+  // her tail's snake head lunges at the lens
+  const v = clamp(0.3 + TT / 0.6);
+  if (v < 1) ksStrike(lerp(760, 600, v), lerp(1900, 1450, EZ.o2(v)), lerp(0.9, 2.0, EZ.i2(v)), 0.7, 'hks');
   ksCard("Şahmeran'ı kim ele verdi?", 470, SAFE.top + 110, 76);
 }
 function ksWell() {
@@ -1175,7 +1193,7 @@ function ksWall() {
 // =====================================================================
 //  CAMERAS — hard cuts on the beat (BRIDGES = []).
 // =====================================================================
-const ERA_BG = SHOT_LIST.map(([, sc]) => ({ hook: '#14302f', well: '#4a3e34', garden: '#14302f', meet: '#14302f', city: '#e9a46a', bath: '#e9e4da', arm: '#e9e4da', guards: '#e9e4da', torch: '#06100f', vanish: '#06100f', wall: '#e8dcc4' }[sc]));
+const ERA_BG = SHOT_LIST.map(([, sc]) => ({ hook: '#e2bf86', well: '#4a3e34', garden: '#14302f', meet: '#14302f', city: '#e9a46a', bath: '#e9e4da', arm: '#e9e4da', guards: '#e9e4da', torch: '#06100f', vanish: '#06100f', wall: '#e8dcc4' }[sc]));
 const ksShake = (t0, amt, d = 0.3) => { const u = seg(TT, t0, t0 + d); if (u <= 0 || u >= 1) return [0, 0]; const k = amt * (1 - u); return [Math.sin(TT * 97) * k, Math.cos(TT * 83) * k]; };
 function pieceCam(era, t) {
   const kind = SHOT_LIST[era][2];

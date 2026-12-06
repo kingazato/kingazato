@@ -1,7 +1,7 @@
 // =====================================================================
 //  CAMERAS — hard cuts on the beat (BRIDGES = []).
 // =====================================================================
-const ERA_BG = SHOT_LIST.map(([, sc]) => ({ hook: '#14302f', well: '#4a3e34', garden: '#14302f', meet: '#14302f', city: '#e9a46a', bath: '#e9e4da', arm: '#e9e4da', guards: '#e9e4da', torch: '#06100f', vanish: '#06100f', wall: '#e8dcc4' }[sc]));
+const ERA_BG = SHOT_LIST.map(([, sc]) => ({ hook: '#e2bf86', well: '#4a3e34', garden: '#14302f', meet: '#14302f', city: '#e9a46a', bath: '#e9e4da', arm: '#e9e4da', guards: '#e9e4da', torch: '#06100f', vanish: '#06100f', wall: '#e8dcc4' }[sc]));
 const ksShake = (t0, amt, d = 0.3) => { const u = seg(TT, t0, t0 + d); if (u <= 0 || u >= 1) return [0, 0]; const k = amt * (1 - u); return [Math.sin(TT * 97) * k, Math.cos(TT * 83) * k]; };
 function pieceCam(era, t) {
   const kind = SHOT_LIST[era][2];
