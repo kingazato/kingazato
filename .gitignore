@@ -3,3 +3,7 @@ pieces/*/frames/
 pieces/*/review/
 pieces/*/renders/*.wav
 pieces/*/renders/final.mp4
+# long video renders are too big for GitHub (100 MB limit)
+pieces/canavarlar/*/renders/
+pieces/canavarlar/renders/
+pieces/canavarlar/voice/*.wav
