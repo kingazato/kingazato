@@ -80,6 +80,9 @@ function kkHook() {
   const P = kkWindow(GF[0], GF[1], 760, 'hk');
   kkGirl(GF[0], GF[1] + 20, 2.0, { key: 'hkg', wide: EZ.o2(Math.min(1, 0.4 + TT / 0.4)) });
   kkWindowFrame(P, 'hk');
+  pc(rp(-100, 1665, W + 200, 400, 0), KK.stone, { key: 'low', shadow: false, tear: 0, pat: PT.lines('rgba(90,70,50,0.18)', 70) });
+  pc(rp(110, 1630, 860, 60, 8), KK.stoneD, { key: 'sill', sb: 6 });
+  raven(220, 1545, 1.9, { key: 'sillr' });
   const u = clamp(0.3 + TT / 0.6);
   if (u < 1) kkSnake(lerp(700, 560, u), lerp(1900, 1450, EZ.o2(u)), lerp(0.9, 2.0, EZ.i2(u)), 0.6, 'hks');
   kkCard('Kız neden kuleye kapatıldı?', 470, SAFE.top + 110, 72);
@@ -181,4 +184,7 @@ function kkWin() {
   const P = kkWindow(GF[0], GF[1], 760, 'wn', true);
   kkGirl(GF[0], GF[1] + 20, 2.0, { key: 'wng', wide: 0, closed: TT < 13.85 });
   kkWindowFrame(P, 'wn');
+  pc(rp(-100, 1665, W + 200, 400, 0), KK.stone, { key: 'low', shadow: false, tear: 0, pat: PT.lines('rgba(90,70,50,0.18)', 70) });
+  pc(rp(110, 1630, 860, 60, 8), KK.stoneD, { key: 'sill', sb: 6 });
+  raven(220, 1545, 1.9, { key: 'sillr' });
 }
