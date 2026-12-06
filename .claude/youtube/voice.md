@@ -24,4 +24,4 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 
 ## Delivery (user preference)
 - With every finished video, write the full title, description, tags and pinned comment directly in the chat message (ready to copy on the phone), not only in YAYIN.md.
-- Channel name in tags, descriptions, hashtags and pinned comments: write it as one word, "KuzgunDefteri" (hashtag #KuzgunDefteri), never "Kuzgun Defteri". On-screen text in the videos is not affected.
+- Channel name in tags, descriptions, hashtags and pinned comments: write it as one word, "KuzgundDefteri" (hashtag #KuzgundDefteri), exactly this spelling with "dd" (it is the channel handle), never "Kuzgun Defteri" or "KuzgunDefteri". On-screen text in the videos is not affected.
