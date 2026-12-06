@@ -1,0 +1,37 @@
+{
+  "name": "sahmeran",
+  "title": "\u015eahmeran'\u0131 kim ele verdi?",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 14,
+    "frames": 336
+  },
+  "storyFormat": "cold-open question + legend montage, beat-cut, loop",
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/ink.js",
+    "../drakkar/src/props.js",
+    "src/scenes.js",
+    "src/bridges.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}

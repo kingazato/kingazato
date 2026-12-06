@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şahmeran</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  SAHMERAN'I KIM ELE VERDI? — 9:16, 14s @ 120 BPM, 24fps. Cold-open question, legend montage, loop.
+//  Frame 1: her face snaps to camera, eyes open, her tail sweeps at the lens. A young man falls into a well,
+//  a glowing garden; she shows him the healing herbs: "tell no one". The city, the bath, scales on his arm;
+//  the guards; he points. Torches come down; silence; her eyes glow in the dark and she is gone (the loudest hit).
+//  Her folk painting on a wall; the raven lands; the push into the painted face = the first frame (loop).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 14;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const SF = [540, 980];   // her face in the close shots
+
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],    // she snaps to camera
+  [1.5,   'well',   'none'],    // he falls
+  [2.5,   'garden', 'none'],    // the glowing garden
+  [3.5,   'meet',   'none'],    // the herbs; "tell no one"
+  [5.0,   'city',   'none'],    // the city
+  [5.25,  'bath',   'none'],    // the bath
+  [5.5,   'arm',    'x'],       // scales (16ths from here)
+  [5.625, 'bath',   'x'],
+  [5.75,  'arm',    'x'],
+  [5.875, 'bath',   'x'],
+  [6.0,   'guards', 'none'],    // the guards; he points
+  [7.5,   'torch',  'torch'],   // torches come down; silence
+  [8.5,   'vanish', 'vanish'],  // SLAM: her eyes, gone
+  [10.5,  'wall',   'none'],    // the painting; the raven; the loop push
+];
+const SCENE = {
+  hook: () => ksHook(), well: () => ksWell(), garden: () => ksGarden(), meet: () => ksMeet(), city: () => ksCity(),
+  bath: () => ksBath(), arm: () => ksArm(), guards: () => ksGuards(), torch: () => ksTorch(), vanish: () => ksVanish(), wall: () => ksWall(),
+};
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 5.5, fastTo: 6.0,
+  morphs: [],
+  cues: { fall: 1.5, meet: 3.5, herb: 3.75, promise: 4.25, scales: 5.5, point: 6.75, hush: 7.5, slam: 8.5, place: 10.75, land: 11.0, cap: 11.75, loop: 13.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,  t1: 1.5 },
+    { name: '2 Legend',  role: 'journey', t0: 1.5,  t1: 5.0 },
+    { name: '3 Rush',    role: 'peak',    t0: 5.0,  t1: 6.0 },
+    { name: '4 Guards',  role: 'build',   t0: 6.0,  t1: 7.5 },
+    { name: '5 Hush',    role: 'silence', t0: 7.5,  t1: 8.45 },
+    { name: '6 Vanish',  role: 'gift',    t0: 8.45, t1: 10.5 },
+    { name: '7 Wall',    role: 'goodbye', t0: 10.5, t1: 14.0 },
+  ],
+  board: [
+    { t: 0.4,  title: "Şahmeran'ı kim ele verdi?", sound: 'braam + drum on frame 1', next: 'cut: the well' },
+    { t: 2.0,  title: 'he falls into a well',       sound: 'drums',                  next: 'the garden' },
+    { t: 3.0,  title: 'the glowing garden',         sound: 'strings',                next: 'she appears' },
+    { t: 4.5,  title: 'Kimseye söyleme',            sound: 'melody',                 next: 'the city' },
+    { t: 5.7,  title: 'scales on his arm',          sound: 'drum roll',              next: 'the guards' },
+    { t: 7.0,  title: 'he points',                  sound: 'heartbeat, riser',       next: 'torches' },
+    { t: 8.0,  title: 'torches; silence',           sound: 'nothing',                next: 'slam' },
+    { t: 9.3,  title: 'her eyes; gone',             sound: 'the biggest braam',      next: 'cut: the wall' },
+    { t: 12.2, title: 'the painting; the raven',    sound: 'soft chord',             next: 'push into her face: loop' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
