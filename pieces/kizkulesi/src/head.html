@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kız Kulesi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KIZ NEDEN KULEYE KAPATILDI? — 9:16, 14s @ 120 BPM, 24fps. Cold-open question, legend montage, loop.
+//  Frame 1: the princess's face at the tower window, eyes widening; a snake lunges at the lens.
+//  A fortune teller: a snake in the smoke. The king builds a tower in the sea; the years pass (16ths).
+//  A fruit basket arrives; silence; a snake's eye; it bursts at the lens (the loudest hit, frozen).
+//  The tower at night; the raven lands; the push into the lit window = the first frame (loop).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 14;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const GF = [540, 1000];   // her face in the window shots
+
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],
+  [1.5,   'teller', 'none'],
+  [3.0,   'build',  'none'],
+  [3.75,  'boat',   'none'],
+  [4.5,   'season', 'none'],
+  [4.75,  'season', 'none'],
+  [5.0,   'season', 'x'],
+  [5.125, 'season', 'x'],
+  [5.25,  'season', 'x'],
+  [5.375, 'season', 'x'],
+  [5.5,   'gift',   'none'],
+  [7.5,   'basket', 'basket'],
+  [8.5,   'strike', 'strike'],
+  [10.5,  'night',  'night'],
+  [13.5,  'win',    'none'],
+];
+const SCENE = {
+  hook: () => kkHook(), teller: () => kkTeller(), build: () => kkBuild(), boat: () => kkBoat(), season: () => kkSeason(),
+  gift: () => kkGift(), basket: () => kkBasket(), strike: () => kkStrike(), night: () => kkNight(), win: () => kkWin(),
+};
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 5.0, fastTo: 5.5,
+  morphs: [],
+  cues: { omen: 1.9, boat: 3.75, gift: 5.75, reach: 6.75, hush: 7.5, eye: 8.0, slam: 8.5, place: 10.75, land: 11.0, cap: 11.75, loop: 13.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,  t1: 1.5 },
+    { name: '2 Legend',  role: 'journey', t0: 1.5,  t1: 4.5 },
+    { name: '3 Years',   role: 'peak',    t0: 4.5,  t1: 5.5 },
+    { name: '4 Gift',    role: 'build',   t0: 5.5,  t1: 7.5 },
+    { name: '5 Hush',    role: 'silence', t0: 7.5,  t1: 8.45 },
+    { name: '6 Strike',  role: 'gift',    t0: 8.45, t1: 10.5 },
+    { name: '7 Night',   role: 'goodbye', t0: 10.5, t1: 14.0 },
+  ],
+  board: [
+    { t: 0.4,  title: 'Kız neden kuleye kapatıldı?', sound: 'braam + drum on frame 1', next: 'cut: the teller' },
+    { t: 2.2,  title: 'a snake in the smoke',         sound: 'strings',               next: 'the tower rises' },
+    { t: 3.4,  title: 'the tower rises',              sound: 'drums',                 next: 'the boat' },
+    { t: 4.1,  title: 'to the tower',                 sound: 'drums',                 next: 'the years' },
+    { t: 5.2,  title: 'the years pass',               sound: 'drum roll',             next: 'the gift' },
+    { t: 6.9,  title: 'a fruit basket',               sound: 'rising',                next: 'silence' },
+    { t: 8.2,  title: "a snake's eye",                sound: 'nothing',               next: 'slam' },
+    { t: 9.0,  title: 'the snake strikes (frozen)',   sound: 'the biggest braam',     next: 'cut: night' },
+    { t: 12.0, title: 'the tower at night',           sound: 'soft chord',            next: 'the window: loop' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
