@@ -21,3 +21,6 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 ## Music (user preference, 2026-12-04)
 - Default: epic / cinematic. A braam + taiko on frame 1, strings ostinato, brass chords, a drum roll into silence, the biggest braam on the payoff, a soft chord at the end.
 - The voice-over test (Edge TTS, Ahmet/Emel) did not land: keep no narration and let the music carry the energy.
+
+## Delivery (user preference)
+- With every finished video, write the full title, description, tags and pinned comment directly in the chat message (ready to copy on the phone), not only in YAYIN.md.
