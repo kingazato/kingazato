@@ -103,14 +103,15 @@ function ksHook() {
   wall('#e2bf86', 'hkw', PT.stripes('rgba(255,240,200,0.18)', 40, 140, -0.5));
   pc([[-100, -100], [260, -100], [140, 500], [60, 1200], [-100, 1400]], '#b98a54', { key: 'hkr1', sb: 8 });
   pc([[W + 100, -100], [820, -100], [950, 600], [1010, 1300], [W + 100, 1500]], '#b98a54', { key: 'hkr2', sb: 8 });
-  const u = EZ.o3(Math.min(1, 0.35 + TT / 0.5));
-  sahmeran(SF[0], SF[1], 2.1, { key: 'hk', turn: u, lid: 1 - EZ.o2(Math.min(1, 0.5 + TT / 0.3)), glow: 0.4 + 0.3 * Math.sin(TT * 6) });
+  // frame 1 = the full picture: her eyes already wide open and glowing, the snake already big in the lens
+  const u = EZ.o3(Math.min(1, 0.85 + TT / 0.5));
+  sahmeran(SF[0], SF[1], 2.1, { key: 'hk', turn: u, lid: 0, glow: 0.75 + 0.25 * Math.sin(TT * 6) });
   // the raven on a rock ledge
   pc([[-100, 1700], [120, 1630], [420, 1650], [460, 1760], [-100, 1800]], '#9a7448', { key: 'hkledge', sb: 6 });
   raven(230, 1560, 1.9, { key: 'hkrv' });
   // her tail's snake head lunges at the lens
-  const v = clamp(0.3 + TT / 0.6);
-  if (v < 1) ksStrike(lerp(760, 600, v), lerp(1900, 1450, EZ.o2(v)), lerp(0.9, 2.0, EZ.i2(v)), 0.7, 'hks');
+  const v = clamp(0.62 + TT / 1.4);
+  ksStrike(lerp(760, 600, v) + Math.sin(TT * 9) * 10 * v, lerp(1900, 1450, EZ.o2(v)), lerp(0.9, 2.0, EZ.i2(v)), 0.75 + 0.2 * Math.sin(TT * 12), 'hks');
   ksCard("Şahmeran'ı kim ele verdi?", 470, SAFE.top + 110, 76);
 }
 function ksWell() {

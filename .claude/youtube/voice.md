@@ -25,3 +25,4 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 ## Delivery (user preference)
 - With every finished video, write the full title, description, tags and pinned comment directly in the chat message (ready to copy on the phone), not only in YAYIN.md.
 - Channel name in tags, descriptions, hashtags and pinned comments: write it as one word, "KuzgundDefteri" (hashtag #KuzgundDefteri), exactly this spelling with "dd" (it is the channel handle), never "Kuzgun Defteri" or "KuzgunDefteri". On-screen text in the videos is not affected.
+- Hook rule (from the data): frame 1 must already show the story's most striking image in full (the danger, the ears, the monster), never a build-up to it. Local legends with danger/fear outperform comic or foreign myths (Kız Kulesi 19.5% > Midas 12.9%, Medusa 12.2%).
