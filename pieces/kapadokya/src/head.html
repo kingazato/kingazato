@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kapadokya</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KAPADOKYA — 9:16, 14s. Frame 1: a fairy peeking from a glowing window in a fairy chimney at sunrise, the raven on the ledge.
+//  Fairies and people side by side; a shepherd loves a fairy; shutters slam; the spell; silence; SLAM: doves burst out
+//  of the chimneys; Cappadocia today, balloons and dovecotes; the camera returns to the window = frame 1 (loop).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 14;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],
+  [1.5,   'village','none'],
+  [3.0,   'love',   'none'],
+  [4.5,   'shut',   'none'],
+  [4.75,  'shut',   'none'],
+  [5.0,   'shut',   'x'],
+  [5.125, 'shut',   'x'],
+  [5.25,  'shut',   'x'],
+  [5.375, 'shut',   'x'],
+  [5.5,   'spell',  'none'],
+  [7.5,   'hush',   'hush'],
+  [8.5,   'doves',  'doves'],
+  [10.5,  'town',   'none'],
+];
+const SCENE = { hook: () => kpHook(), village: () => kpVillage(), love: () => kpLove(), shut: () => kpShut(), spell: () => kpSpell(), hush: () => kpHush(), doves: () => kpDoves(), town: () => kpTown() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 5.0, fastTo: 5.5,
+  morphs: [],
+  cues: { love: 3.6, spell: 6.2, hush: 7.5, slam: 8.5, words: 8.8, place: 10.75, cap: 11.5, loop: 13.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,  t1: 1.5 },
+    { name: '2 Legend',  role: 'journey', t0: 1.5,  t1: 4.5 },
+    { name: '3 Shutters',role: 'peak',    t0: 4.5,  t1: 5.5 },
+    { name: '4 Spell',   role: 'build',   t0: 5.5,  t1: 7.5 },
+    { name: '5 Hush',    role: 'silence', t0: 7.5,  t1: 8.45 },
+    { name: '6 Doves',   role: 'gift',    t0: 8.45, t1: 10.5 },
+    { name: '7 Today',   role: 'goodbye', t0: 10.5, t1: 14.0 },
+  ],
+  board: [
+    { t: 0.4, title: 'Peri bacalarında kim yaşardı?', sound: 'harp + braam', next: 'fairies and people' },
+    { t: 2.2, title: 'side by side', sound: 'plucks', next: 'love' },
+    { t: 3.8, title: 'a shepherd and a fairy', sound: 'chime', next: 'shutters' },
+    { t: 5.2, title: 'shutters slam (16ths)', sound: 'roll', next: 'the spell' },
+    { t: 6.8, title: 'Kimse bizi görmesin!', sound: 'rising', next: 'silence' },
+    { t: 8.0, title: 'a glow inside', sound: 'nothing', next: 'doves' },
+    { t: 9.2, title: 'doves burst out', sound: 'the biggest braam', next: 'today' },
+    { t: 12.0, title: 'Kapadokya today', sound: 'soft', next: 'loop' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
