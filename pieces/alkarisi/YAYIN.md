@@ -1,4 +1,4 @@
-# Al Karısı — Gece bu odaya kim girdi? (akşam Short'u, 20:00, sessiz)
+# Al Karısı — Gece bu odaya kim girdi? (akşam Short'u, 20:00, SESLİ — renders/share-sesli.mp4)
 
 **Başlık:** Gece Bu Odaya Kim Girdi? 😱 Al Karısı Efsanesi #shorts
 
@@ -12,4 +12,4 @@ Senin büyüklerin de bu hikâyeyi anlatır mıydı? Yorumlara yaz! 👇
 
 **Etiketler:** KuzgundDefteri, Al Karısı, Albastı, Al karası, lohusa, kırk gün, kırmızı kurdele, Türk efsaneleri, Anadolu efsaneleri, efsaneler, korku, batıl inançlar, animasyon, shorts
 
-**Sabit yorum:** Senin evinde de bebeğe kırmızı kurdele takıldı mı? 🎀 Al Karısı'nın tam hikâyesi uzun videoda: "Anadolu'nun En Korkunç 5 Canavarı" #KuzgundDefteri
+**Sabit yorum:** Senin evinde de bebeğe kırmızı kurdele takıldı mı? 🎀 Evet mi, hayır mı? Yorumlara yaz! Al Karısı'nın tam hikâyesi uzun videoda: "Anadolu'nun En Korkunç 5 Canavarı" #KuzgundDefteri
