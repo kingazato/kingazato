@@ -14,3 +14,4 @@ pieces/krampus/renders/
 pieces/krampus/voice/*.wav
 pieces/krampus/*/export.log
 pieces/krampus/export-all.log
+pieces/*/voice/*.wav

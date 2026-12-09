@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tepegöz</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  TEPEGOZ — 9:16, 34s, voiced. Frame 1: a hidden hero holds a red-hot spit at the giant's terrified single eye.
+//  The Oguz camp; arrows bounce; tribute; glimpses (16ths); the cave; the spit heats; silence; SLAM: the eye;
+//  escape under a ram's skin; the hero revealed: "Onun adi... Basat!"
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 34;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [3.0,   'oguz',    'none'],
+  [6.5,   'arrows',  'none'],
+  [9.0,   'tribute', 'none'],
+  [11.75, 'parts',   'none'],
+  [12.0,  'parts',   'none'],
+  [12.25, 'parts',   'x'],
+  [12.375,'parts',   'x'],
+  [12.5,  'parts',   'x'],
+  [12.625,'parts',   'x'],
+  [12.75, 'cave',    'none'],
+  [15.5,  'spit',    'none'],
+  [18.5,  'hush',    'hush'],
+  [19.5,  'stab',    'stab'],
+  [22.0,  'escape',  'none'],
+  [27.25, 'end',     'end'],
+];
+const SCENE = { hook: () => tpHook(), oguz: () => tpOguz(), arrows: () => tpArrows(), tribute: () => tpTribute(), parts: () => tpParts(), cave: () => tpCave(), spit: () => tpSpit(), hush: () => tpHush(), stab: () => tpStab(), escape: () => tpEscape(), end: () => tpEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 11.75, fastTo: 12.75,
+  morphs: [],
+  cues: { slam: 19.5, words: 19.7, name: 31.9, loop: 34 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 3.0 },
+    { name: '2 Legend',  role: 'journey', t0: 3.0,   t1: 11.75 },
+    { name: '3 Glimpses',role: 'peak',    t0: 11.75, t1: 12.75 },
+    { name: '4 Cave',    role: 'build',   t0: 12.75, t1: 18.5 },
+    { name: '5 Hush',    role: 'silence', t0: 18.5,  t1: 19.45 },
+    { name: '6 Stab',    role: 'gift',    t0: 19.45, t1: 22.0 },
+    { name: '7 Basat',   role: 'goodbye', t0: 22.0,  t1: 34.0 },
+  ],
+  board: [
+    { t: 1.0, title: "Tepegöz'ün gözüne şişi kim soktu?", sound: 'braam + voice', next: 'camp' },
+    { t: 4.5, title: 'the Oguz camp, the giant', sound: 'strings', next: 'arrows' },
+    { t: 8.0, title: 'arrows bounce', sound: 'drums', next: 'tribute' },
+    { t: 10.5, title: '2 men, 500 sheep', sound: 'drums', next: 'glimpses' },
+    { t: 12.3, title: 'club, bones, hand, eye (16ths)', sound: 'roll', next: 'cave' },
+    { t: 14.0, title: 'into the cave', sound: 'heartbeat', next: 'spit' },
+    { t: 17.0, title: 'the spit glows', sound: 'rising', next: 'silence' },
+    { t: 19.0, title: 'tip near the eye', sound: 'nothing', next: 'stab' },
+    { t: 20.5, title: 'the stab', sound: 'the biggest braam', next: 'escape' },
+    { t: 24.0, title: 'ram skin escape', sound: 'march', next: 'name' },
+    { t: 32.0, title: 'BASAT', sound: 'final chord', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
