@@ -39,6 +39,7 @@ const SEGS = {};
 LINES.forEach(([part, sc, cap, v], i) => {
   (SEGS[part] = SEGS[part] || { key: 'D', mood: 'dark', shots: [] }).shots.push(Object.assign({ id: i, d: SDUR[i], v: VDUR[i], sc: sc === 'fact' ? 'fact' : 'kr_' + sc, name: sc, cap: cap || null, fact: sc === 'fact' ? FACT : undefined }, CAM[sc] || {}));
 });
+SEGS.kapak = { key: 'D', mood: 'dark', shots: [{ id: 99, d: 2, sc: 'kr_cover', name: 'cover', cap: null, z: [1, 1] }] };
 const SEG = SEGS[SEGID];
 let _t = 0;
 SEG.shots.forEach((s) => { s.t0 = _t; _t += s.d; s.t1 = _t; });
@@ -1603,7 +1604,7 @@ function kr(x, y, s, o = {}) {
   pc([[hx - 110 * s, hy - 100 * s], [hx + 110 * s, hy - 100 * s], [hx + 100 * s, hy + 40 * s], [hx + 50 * s, hy + 150 * s], [hx - 50 * s, hy + 150 * s], [hx - 100 * s, hy + 40 * s]], KR.furD, { key: key + 'fc', sb: 6, pat: PT.lines('rgba(120,90,70,0.3)', 6 * s, 1.5) });
   pc([[hx - 40 * s, hy + 150 * s], [hx + 40 * s, hy + 150 * s], [hx, hy + 260 * s]], KR.furD, { key: key + 'bd2', sb: 3 });
   const gl = 0.75 + 0.25 * Math.sin(TT * 5);
-  for (const sd of [-1, 1]) { const ex = hx + sd * 52 * s, ey = hy - 20 * s; pc(ellipsePts(ex, ey, 50 * s * gl, 40 * s * gl, 0, 16), 'rgba(255,120,40,0.35)', { key: key + 'eg' + sd, shadow: false, line: false }); pc(ellipsePts(ex, ey, 24 * s, 16 * s, sd * -0.3, 14), KR.eye, { key: key + 'e' + sd, shadow: false }); pdot(ex, ey, 6 * s, '#2a0a0a'); sk([[ex - sd * 30 * s, ey - 34 * s], [ex + sd * 30 * s, ey - 20 * s]], { w: 7 * s, color: '#0a0606', key: key + 'eb' + sd }); }
+  for (const sd of [-1, 1]) { const ex = hx + sd * 52 * s, ey = hy - 20 * s; pc(ellipsePts(ex, ey, 50 * s * gl, 40 * s * gl, 0, 16), 'rgba(255,120,40,0.35)', { key: key + 'eg' + sd, shadow: false, line: false }); pc(ellipsePts(ex, ey, 24 * s, 16 * s, sd * -0.3, 14), KR.eye, { key: key + 'e' + sd, shadow: false }); pdot(ex, ey, 6 * s, '#2a0a0a'); sk([[ex - sd * 30 * s, ey - 20 * s], [ex + sd * 30 * s, ey - 42 * s]], { w: 7 * s, color: '#0a0606', key: key + 'eb' + sd }); }
   pc([[hx - 60 * s, hy + 70 * s], [hx + 60 * s, hy + 70 * s], [hx + 40 * s, hy + 110 * s], [hx - 40 * s, hy + 110 * s]], '#2a0a0a', { key: key + 'm', shadow: false });
   for (let i = 0; i < 4; i++) pc([[hx - 50 * s + i * 30 * s, hy + 70 * s], [hx - 40 * s + i * 30 * s, hy + 90 * s], [hx - 30 * s + i * 30 * s, hy + 70 * s]], '#f3efe4', { key: key + 't' + i, shadow: false });
   if (o.tongue !== false) { const L = o.tongueL ?? 1; ribbon([[hx, hy + 100 * s], [hx + 10 * s + Math.sin(TT * 4) * 14 * s, hy + 180 * s * L], [hx - 20 * s + Math.sin(TT * 4 + 1) * 24 * s, hy + 280 * s * L], [hx + Math.sin(TT * 4 + 2) * 30 * s, hy + 360 * s * L]], 34 * s, 16 * s, KR.tongue, key + 'tg', PT.lines('rgba(120,20,30,0.3)', 8 * s, 1.57)); }
