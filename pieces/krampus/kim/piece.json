@@ -1,0 +1,39 @@
+{
+  "name": "krampus-kim",
+  "title": "Krampus: kim",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "bpm": 120
+  },
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 70,
+      "bottom": 60,
+      "right": 60
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "../lib/lines.js",
+    "../lib/durs.js",
+    "../lib/story.js",
+    "kit/core.js",
+    "style",
+    "../../media/common.js",
+    "../../media/ink.js",
+    "../../drakkar/src/props.js",
+    "../../sahmeran/src/scenes.js",
+    "../../canavarlar/lib/draw.js",
+    "../lib/scenes.js",
+    "../lib/cam.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "../lib/score.js",
+    "kit/score-tail.js"
+  ]
+}

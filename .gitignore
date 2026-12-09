@@ -7,3 +7,10 @@ pieces/*/renders/final.mp4
 pieces/canavarlar/*/renders/
 pieces/canavarlar/renders/
 pieces/canavarlar/voice/*.wav
+pieces/krampus/*/renders/
+pieces/krampus/*/frames/
+pieces/krampus/*/review/
+pieces/krampus/renders/
+pieces/krampus/voice/*.wav
+pieces/krampus/*/export.log
+pieces/krampus/export-all.log
