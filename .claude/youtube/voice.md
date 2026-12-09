@@ -29,3 +29,6 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 
 - Judge a Short's 'stayed' rate at 24h, not the first hour: the first batch is warm and inflates it (Kapadokya 25.7% -> 12%).
 - Even calm/morning stories need motion and the payoff on frame 1 (e.g. the transformation mid-way), not just a pretty face.
+
+- VOICE: voiced Shorts hold 39-48% vs 12-14% silent (Van Gölü, Al Karısı vs Karakoncolos, Kapadokya). Voice every Short by default.
+- Open problem: 0 new subscribers from ~3.5K views on the voiced Shorts. Give a reason to subscribe (series name + spoken closing line).
