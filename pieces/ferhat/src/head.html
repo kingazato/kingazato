@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferhat ile Şirin</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  FERHAT ILE SIRIN — 9:16, 59s, voiced, big word-by-word captions (matching the comparison channel's format).
+//  Frame 1: Ferhat with his pickaxe at the carved mountain, the old woman wailing behind him. Love; the sultan's
+//  condition; years of digging; the sultan sends the old woman; glimpses; she cries out; silence; SLAM "Sirin oldu!";
+//  he dies; Sirin dies; two graves and a thorn; the channel today; spoken subscribe line.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 59;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],
+  [5.25,  'love',   'none'],
+  [11.25, 'sultan', 'none'],
+  [17.0,  'dig',    'none'],
+  [21.75, 'witch',  'none'],
+  [25.5,  'parts',  'none'],
+  [25.75, 'parts',  'none'],
+  [26.0,  'parts',  'x'],
+  [26.125,'parts',  'x'],
+  [26.25, 'parts',  'x'],
+  [26.375,'parts',  'x'],
+  [26.5,  'cry',    'none'],
+  [28.5,  'hush',   'hush'],
+  [29.5,  'slam',   'slam'],
+  [31.5,  'grief',  'none'],
+  [37.0,  'sirin',  'none'],
+  [42.0,  'graves', 'none'],
+  [46.5,  'thorn',  'thorn'],
+  [50.75, 'today',  'none'],
+  [54.75, 'end',    'end'],
+];
+const SCENE = { hook: () => fhHook(), love: () => fhLove(), sultan: () => fhSultan(), dig: () => fhDig(), witch: () => fhWitch(), parts: () => fhParts(), cry: () => fhCry(), hush: () => fhHush(), slam: () => fhSlam(), grief: () => fhGrief(), sirin: () => fhSirin(), graves: () => fhGraves(), thorn: () => fhThorn(), today: () => fhToday(), end: () => fhEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 25.5, fastTo: 26.5,
+  morphs: [],
+  cues: { slam: 29.5, words: 29.55, thorn: 47.8, sub: 57.25, loop: 59 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 5.25 },
+    { name: '2 Legend',  role: 'journey', t0: 5.25,  t1: 25.5 },
+    { name: '3 Glimpses',role: 'peak',    t0: 25.5,  t1: 26.5 },
+    { name: '4 Cry',     role: 'build',   t0: 26.5,  t1: 28.5 },
+    { name: '5 Hush',    role: 'silence', t0: 28.5,  t1: 29.45 },
+    { name: '6 Lie',     role: 'gift',    t0: 29.45, t1: 31.5 },
+    { name: '7 Ending',  role: 'goodbye', t0: 31.5,  t1: 59.0 },
+  ],
+  board: [
+    { t: 1.0, title: 'Ferhat + old woman wailing', sound: 'braam + voice', next: 'love' },
+    { t: 8.0, title: 'Ferhat sees Sirin', sound: 'strings', next: 'sultan' },
+    { t: 14.0, title: 'the condition', sound: 'drums', next: 'dig' },
+    { t: 19.0, title: 'years of digging, day/night', sound: 'anvil', next: 'witch' },
+    { t: 23.5, title: 'the sultan sends the old woman', sound: 'low', next: 'glimpses' },
+    { t: 26.0, title: 'pick, water, eye (16ths)', sound: 'roll', next: 'cry' },
+    { t: 27.5, title: 'she runs, wailing', sound: 'heartbeat', next: 'silence' },
+    { t: 29.0, title: 'his frozen face', sound: 'nothing', next: 'lie' },
+    { t: 30.0, title: 'SIRIN OLDU!', sound: 'the biggest braam', next: 'grief' },
+    { t: 34.0, title: 'the pick falls', sound: 'lament', next: 'sirin' },
+    { t: 39.0, title: 'Sirin beside him', sound: 'lament', next: 'graves' },
+    { t: 44.0, title: 'two graves', sound: 'chimes', next: 'thorn' },
+    { t: 48.5, title: 'the thorn grows', sound: 'low', next: 'today' },
+    { t: 52.5, title: 'the channel today', sound: 'calm', next: 'end' },
+    { t: 56.5, title: 'abone ol', sound: 'final chord', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
