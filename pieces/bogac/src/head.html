@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boğaç Han</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  BOGAC HAN — 9:16, 47s, voiced, continuous narration (closing the gap with the comparison channel).
+//  Frame 1: the father draws a bow at his unaware son's back, the mother screams. The bull; the name;
+//  forty jealous men whisper; glimpses; the hunt; silence; SLAM: the arrow; mother + Hizir; the father taken;
+//  the twist: he rides to save the father who shot him; spoken subscribe line.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 47;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],
+  [5.75,  'bull',   'none'],
+  [12.0,  'name',   'none'],
+  [14.25, 'forty',  'none'],
+  [20.5,  'parts',  'none'],
+  [20.75, 'parts',  'none'],
+  [21.0,  'parts',  'x'],
+  [21.125,'parts',  'x'],
+  [21.25, 'parts',  'x'],
+  [21.375,'parts',  'x'],
+  [21.5,  'hunt',   'none'],
+  [22.5,  'hush',   'hush'],
+  [23.5,  'stab',   'stab'],
+  [25.5,  'mother', 'none'],
+  [32.5,  'drag',   'none'],
+  [38.0,  'rescue', 'none'],
+  [43.0,  'end',    'end'],
+];
+const SCENE = { hook: () => bgHook(), bull: () => bgBull(), name: () => bgName(), forty: () => bgForty(), parts: () => bgParts(), hunt: () => bgHunt(), hush: () => bgHush(), stab: () => bgStab(), mother: () => bgMother(), drag: () => bgDrag(), rescue: () => bgRescue(), end: () => bgEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 20.5, fastTo: 21.5,
+  morphs: [],
+  cues: { slam: 23.5, words: 23.7, twist: 40.4, sub: 43.1, loop: 47 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 5.75 },
+    { name: '2 Legend',  role: 'journey', t0: 5.75,  t1: 20.5 },
+    { name: '3 Glimpses',role: 'peak',    t0: 20.5,  t1: 21.5 },
+    { name: '4 Hunt',    role: 'build',   t0: 21.5,  t1: 22.5 },
+    { name: '5 Hush',    role: 'silence', t0: 22.5,  t1: 23.45 },
+    { name: '6 Arrow',   role: 'gift',    t0: 23.45, t1: 25.5 },
+    { name: '7 Twist',   role: 'goodbye', t0: 25.5,  t1: 47.0 },
+  ],
+  board: [
+    { t: 1.0, title: 'father aims at son, mother screams', sound: 'braam + voice', next: 'bull' },
+    { t: 8.0, title: 'the bull, one punch', sound: 'drums', next: 'name' },
+    { t: 13.0, title: 'Dede Korkut names him', sound: 'chime', next: 'forty' },
+    { t: 17.0, title: 'forty men whisper', sound: 'strings', next: 'glimpses' },
+    { t: 21.0, title: 'bow, arrow, eye (16ths)', sound: 'roll', next: 'hunt' },
+    { t: 22.0, title: 'the hunt', sound: 'heartbeat', next: 'silence' },
+    { t: 23.0, title: 'arrow nocked', sound: 'nothing', next: 'arrow' },
+    { t: 24.0, title: 'the arrow', sound: 'the biggest braam', next: 'mother' },
+    { t: 28.0, title: 'mother + Hizir', sound: 'calm', next: 'drag' },
+    { t: 35.0, title: 'father taken', sound: 'march', next: 'rescue' },
+    { t: 40.0, title: 'he rides to save him', sound: 'rising', next: 'end' },
+    { t: 45.0, title: 'abone ol', sound: 'final chord', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

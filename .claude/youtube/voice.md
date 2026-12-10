@@ -32,3 +32,7 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 
 - VOICE: voiced Shorts hold 39-48% vs 12-14% silent (Van Gölü, Al Karısı vs Karakoncolos, Kapadokya). Voice every Short by default.
 - Open problem: 0 new subscribers from ~3.5K views on the voiced Shorts. Give a reason to subscribe (series name + spoken closing line).
+
+## Rakip kıyası: Duymanız Gerekenler (2026-12-10)
+- Aynı yaşta kanal 241 abone, biz +3. Farklar: 40-60 sn kesintisiz anlatım; ihanet/dönemeç; "ne yaptı biliyor musun?"; hikâyeye bağlı sesli abone cümlesi ("Sırrını tutanlardansan abone ol"); başlık = olay + dönemeç + emoji; günde 1-2 video.
+- İlk deneme: pieces/bogac. Sonuç gelince buraya yaz.
