@@ -50,7 +50,7 @@ def load_bg(path):
     im = Image.open(root / path).convert('RGB')
     SW, SH = int(W * 1.14), int(H * 1.14)
     r = im.width / im.height
-    if r < 1.5:  # dar/dikey fotoğraf: bulanık dolgu + ortada tam görüntü
+    if r < 1.0:  # dar/dikey fotoğraf: bulanık dolgu + ortada tam görüntü
         fill = im.resize((SW, int(SW / r))).crop((0, 0, SW, SH)) if SW / r >= SH else im.resize((int(SH * r), SH))
         fill = fill.resize((SW, SH)).filter(ImageFilter.GaussianBlur(40))
         fill = Image.blend(fill, Image.new('RGB', fill.size, (10, 10, 20)), 0.45)
