@@ -45,8 +45,14 @@
   pad(36.0, cu.twist - 0.05, ['D2', 'A2'], 0.018, { cut: 600, att: 0.3, rel: 0.05, send: 0.2, swellTo: 0.04, swellAt: cu.twist - 0.2 });
   each(36.0, cu.twist - 0.1, BEAT, (t) => { to = 's'; noiseHit(t, 0.05, 'bandpass', 3200, 8, 0.02, 0.2, 0.1); to = 'm'; });
   // the musket
-  to = 's'; noiseHit(cu.twist, 0.5, 'lowpass', 1200, 0.7, 0.3, 0, 0.3); noiseHit(cu.twist, 0.15, 'highpass', 2000, 0.7, 0.2, 0); to = 'm';
-  braam(cu.twist, 2.0, ['D1', 'A1', 'D2', 'F2'], 0.06, 1200); sub(cu.twist, 0.35);
+  // gunshot: crack + boom + mountain echoes, then the braam underneath
+  to = 's';
+  noiseHit(cu.twist, 0.035, 'highpass', 1800, 0.7, 0.55, 0, 0.05);
+  noiseHit(cu.twist, 0.09, 'bandpass', 2600, 0.8, 0.4, 0, 0.1);
+  noiseHit(cu.twist + 0.005, 0.9, 'lowpass', 420, 0.7, 0.5, 0, 0.45, 120);
+  [[0.28, 0.14, -0.5], [0.55, 0.08, 0.5], [0.85, 0.045, -0.3]].forEach(([d, v, pn]) => noiseHit(cu.twist + d, 0.6, 'lowpass', 700, 0.7, v, pn, 0.7, 200));
+  to = 'm'; sub(cu.twist, 0.5);
+  braam(cu.twist + 0.12, 2.0, ['D1', 'A1', 'D2', 'F2'], 0.05, 1200);
   // vanish + end
   pad(40.25, 44.8, ['D3', 'F3', 'A3'], 0.016, { type: 'triangle', cut: 1100, att: 0.4, rel: 0.4, send: 0.5 }); lament(40.5, 0.015);
   each(40.25, 44.8, BEAT, (t, k) => hoof(t, 0.03 * (1 - k / 10)));
