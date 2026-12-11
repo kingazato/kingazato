@@ -1,25 +1,37 @@
-# The City That Sank: Thonis-Heracleion
+# The City That Sank: Thonis-Heracleion (long version)
 
-Narrator: Nyx the owl, Egypt costume. Language: English. Length: about 2.5 minutes.
-Every claim below is from published sources on the excavation (Franck Goddio / IEASM, Herodotus' Histories Book 2, British Museum "Sunken Cities", 2016).
+Narrator: Nyx the owl, Egypt costume. Language: English. Length: about 4.5 minutes.
+Sources: Franck Goddio / IEASM; Herodotus, Histories, Book 2; Decree of Nectanebo I (Naukratis and Thonis-Heracleion stelae); Egyptian Ministry of Tourism and Antiquities, July 2021; Archaeology magazine, 2019.
 
 1. HOOK
 Off the coast of Egypt, beneath about seven metres of water, lies a city the world forgot for more than a thousand years. Its temples, its statues, even its ships went down with it. Hoo knew? Let's fly down and find out.
 
-2. THE LEGEND
-Two and a half thousand years ago, the Greek historian Herodotus wrote about a busy port at the mouth of the Nile, with a great temple of Heracles. He even said that Paris and Helen of Troy were blown off course and landed there. For centuries, historians treated it as little more than a story.
+2. THE GATEWAY OF EGYPT
+Long before Alexandria became famous, ships from Greece and the whole Mediterranean sailed into one harbour at the mouth of the Nile. That harbour was Thonis-Heracleion. In the late period of ancient Egypt, it was the country's main port for foreign trade, and the place where the pharaohs collected their taxes.
 
-3. THE SEARCH
-Then, in the nineteen nineties, the French underwater archaeologist Franck Goddio began mapping the floor of Aboukir Bay, near Alexandria. In two thousand, his team found it: walls, columns and giant statues lying in the mud, about six and a half kilometres from today's shore.
+3. THE LEGEND
+Two and a half thousand years ago, the Greek historian Herodotus wrote about this port and its great temple of Heracles. He even said that Paris and Helen of Troy were blown off course by storms and landed right here, on their way to Troy. For centuries, historians treated it as little more than a story.
 
-4. THE PROOF
-But was this really Heracleion? The answer came from a black granite stone, carved under Pharaoh Nectanebo the First. Its inscription named the city Thonis. The Egyptians called it Thonis, the Greeks called it Heracleion. Two names, one city, and the legend was real.
+4. THE CITY OF THE GODS
+At the heart of the city stood a huge temple to Amun-Gereb, the king of the gods. Every year, during the month of Khoiak, priests carried a statue of Osiris in a ceremonial boat. They sailed it along a canal from Heracleion to his shrine in the nearby city of Canopus. Thousands came to watch the Mysteries of Osiris.
 
-5. THE TREASURES
-The divers kept finding more. A red granite statue of the Nile god Hapi, more than five metres tall. Gold coins, bronze statues, and the largest collection of ancient ships ever found in one place: dozens of wrecks, and hundreds of anchors.
+5. GONE WITHOUT A TRACE
+And then, it was gone. No ruins on the shore. No temple. No harbour. Only a few lines in old books. By the modern age, nobody knew where Heracleion had stood, and many doubted it had ever existed at all.
 
-6. THE DISASTER
-So how does a whole city disappear? Thonis-Heracleion was built on soft, water-soaked clay in the Nile delta. Floods, rising seas and earthquakes shook that ground until it behaved like liquid. Heavy temples simply sank. By the second century before Christ, much of the city had slipped under the waves.
+6. THE SEARCH
+Then, in the nineteen nineties, the French underwater archaeologist Franck Goddio began mapping the floor of Aboukir Bay, near Alexandria, with sonar and magnetic instruments. In two thousand, his team found it: walls, columns and giant statues lying in the mud, about six and a half kilometres from today's shore.
 
-7. ENDING
+7. THE PROOF
+But was this really Heracleion? The answer came from a black granite stone, almost two metres tall. It carried a decree of Pharaoh Nectanebo the First, from the year three hundred and eighty before Christ. It gave the temple of the goddess Neith a tenth of the goods taxed at the port. And it named the city Thonis. The Egyptians called it Thonis, the Greeks called it Heracleion. Two names, one city. The legend was real.
+
+8. THE TREASURES
+The divers kept finding more. A red granite statue of the Nile god Hapi, more than five metres tall. Gold coins, bronze statues of gods, and the largest collection of ancient ships ever found in one place: dozens of wrecks, and hundreds of anchors.
+
+9. THE WARSHIP
+In twenty twenty one, the team announced another surprise. A warship from the time of the Ptolemies, about twenty five metres long, with oars and a large sail. It had been moored in a canal beside the temple of Amun. When the temple collapsed, huge stone blocks fell on it and sent it to the bottom.
+
+10. THE DISASTER
+So how does a whole city disappear? Thonis-Heracleion was built on soft, water-soaked clay in the Nile delta. Floods, rising seas and earthquakes shook that ground until it behaved like liquid. Scientists call this liquefaction. The same thing tipped over whole buildings in Japan in nineteen sixty four. Heavy temples simply sank, and by the second century before Christ, much of the city had slipped under the waves.
+
+11. ENDING
 And here is the strangest part. Goddio estimates that only about five percent of the city has been explored. The rest is still down there, waiting. So what else is hiding under the sea? Hoo knows. Subscribe, and fly with me to the next lost legend.
