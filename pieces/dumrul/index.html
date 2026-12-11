@@ -2206,6 +2206,37 @@ async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
   riser(45.0, 46.05, 0.03);
   braam(cu.sub, 1.4, ['D2', 'A2', 'D3', 'Fs3', 'A3'], 0.05, 1800); chime(cu.sub, [nz('D6'), nz('Fs6'), nz('A6')], 0.03, 0.8);
   whoosh(47.28, 0.22, 0.1);
+  // ---------------- SFX layer (user: "kılıç çekme gibi ses efektleri")
+  const shing = (t, vel) => { to = 's'; noiseHit(t, 0.45, 'bandpass', 2500, 6, vel, 0.15, 0.25, 7000); noiseHit(t + 0.3, 0.9, 'bandpass', 5200, 30, vel * 0.7, 0.15, 0.5); noiseHit(t + 0.3, 0.7, 'bandpass', 3700, 25, vel * 0.5, -0.1, 0.5); to = 'm'; };
+  const thump = (t, vel) => { to = 's'; noiseHit(t, 0.18, 'lowpass', 300, 1, vel, 0, 0.1); noiseHit(t, 0.05, 'bandpass', 1200, 1, vel * 0.5, 0, 0.05); to = 'm'; sub(t, vel * 0.5); };
+  const step = (t, vel, pan) => { to = 's'; noiseHit(t, 0.09, 'lowpass', 600, 1, vel, pan, 0.05); to = 'm'; };
+  const flap = (t, vel) => { to = 's'; noiseHit(t, 0.12, 'bandpass', 700, 1.5, vel, 0.3, 0.1, 1600); to = 'm'; };
+  const caw = (t, vel) => { to = 's'; [0, 0.22].forEach((d) => { noiseHit(t + d, 0.16, 'bandpass', 1150, 9, vel, 0.2, 0.2, 800); noiseHit(t + d, 0.16, 'bandpass', 2300, 9, vel * 0.6, 0.2, 0.2, 1600); }); to = 'm'; };
+  const page = (t, vel) => { to = 's'; noiseHit(t, 0.35, 'highpass', 2500, 0.7, vel, -0.2, 0.15, 6000); to = 'm'; };
+  const click = (t, vel) => { to = 's'; noiseHit(t, 0.03, 'bandpass', 3000, 2, vel, 0, 0.05); noiseHit(t + 0.06, 0.03, 'bandpass', 2000, 2, vel * 0.7, 0, 0.05); to = 'm'; };
+  const glitter = (t0, t1, vel) => each(t0, t1, 0.09, (t, k) => chime(t, [nz(['D7', 'A6', 'Fs7', 'E7'][k % 4])], vel, 0.3));
+  // 0: draws the sword and swings into the clang
+  shing(0.0, 0.16);
+  // walk onto the bridge, coins (already), the beating at 8.65
+  each(4.1, 5.6, BEAT, (t, k) => step(t, 0.07, k % 2 ? 0.2 : -0.2)); thump(8.7, 0.3); thump(9.05, 0.25);
+  // the body falls / mourning
+  thump(10.05, 0.2);
+  // the roar: sword raised
+  shing(12.85, 0.13);
+  // Azrail appears (low whoosh + drone already), Dumrul draws at the sword cue
+  to = 's'; noiseHit(16.35, 1.0, 'lowpass', 200, 1, 0.2, 0, 0.6, 900); to = 'm';
+  shing(cu.sword - 0.15, 0.16);
+  each(18.85, 19.7, 0.11, (t) => flap(t, 0.09));
+  // sits on his chest
+  thump(cu.chest, 0.5);
+  // the parents turn away
+  step(25.4, 0.08, -0.3); step(25.65, 0.07, -0.3); step(26.6, 0.08, 0.3); step(26.85, 0.07, 0.3);
+  // the wife: light glitter
+  glitter(cu.slam + 0.1, cu.slam + 1.2, 0.008);
+  glitter(cu.gift, cu.gift + 1.0, 0.009);
+  page(37.8, 0.14); page(38.15, 0.1);
+  // the raven lands and speaks, the button
+  each(43.8, 44.6, 0.12, (t) => flap(t, 0.08)); caw(44.65, 0.1); click(cu.sub, 0.18);
   // =====================================================================
   //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
   //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
