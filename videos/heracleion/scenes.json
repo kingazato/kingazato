@@ -3,63 +3,140 @@
   "spot": "R",
   "images": [
    {
+    "file": "photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
+    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain"
+   },
+   {
+    "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
+    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
     "file": "photos/ISS006-E-36181-View-of-Egypt.jpg",
     "credit": "The Nile delta from orbit. NASA, public domain"
    },
-   {
-    "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
-    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain"
-   }
-  ]
- },
- {
-  "spot": "L",
-  "images": [
-   {
-    "file": "photos/Herodotos-Met-91.8.jpg",
-    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain"
-   }
-  ]
- },
- {
-  "spot": "R",
-  "images": [
-   {
-    "file": "photos/AbuQirBay.png",
-    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
-   },
-   {
-    "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
-    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain"
-   }
-  ],
-  "shock": 4.5
- },
- {
-  "spot": "L",
-  "images": [
-   {
-    "file": "photos/Herodotos-Met-91.8.jpg",
-    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain"
-   },
-   {
-    "file": "photos/AbuQirBay.png",
-    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
-   }
-  ]
- },
- {
-  "spot": "R",
-  "images": [
    {
     "file": "photos/Charles-Edward-Dixon-HMS-Majestic-Battle-of-the-Nile.jpg",
-    "credit": "Ships in Aboukir Bay, 1798. Charles Dixon, public domain"
+    "credit": "Sailing ships off Aboukir, 1798. Charles Dixon, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Herodotos-Met-91.8.jpg",
+    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain"
+   },
+   {
+    "file": "photos/The-Love-of-Paris-and-Helen-by-Jacques-Louis-David-cropped.jpg",
+    "credit": "The Loves of Paris and Helen, Jacques-Louis David, 1788. Public domain"
+   }
+  ],
+  "shock": 6.0
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Entrance-at-the-Temple-of-Amun-Thebes-David-Roberts-R.A.-LCCN2002718670.jpg",
+    "credit": "A temple of Amun at Thebes, drawn by David Roberts, 1838. Public domain"
+   },
+   {
+    "file": "photos/Statuette-of-Osiris-MET-sfx-609-1.jpg",
+    "credit": "Statuette of Osiris, Metropolitan Museum of Art. CC0"
+   },
+   {
+    "file": "photos/RobertsHaghe-The-hypaethral-Temple-at-Philae-called-the-bed-of-Pharoah.jpg",
+    "credit": "Temple at Philae on the Nile, David Roberts, 1838. Public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Grand-entrance-to-the-Temple-of-Luxor-David-Roberts-R.A.-LCCN2002718698.jpg",
+    "credit": "Luxor temple half buried in sand, David Roberts, 1838. Public domain"
+   },
+   {
+    "file": "photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
    }
   ]
  },
  {
   "spot": "L",
   "images": [
+   {
+    "file": "photos/TBNMS-shipwreck-diver-48766387242.jpg",
+    "credit": "Underwater archaeology at a wreck (USA). NOAA, public domain"
+   },
+   {
+    "file": "photos/FKNMS-diver-over-shipwreck-48770613618.jpg",
+    "credit": "Mapping a wreck on the sea floor (Florida Keys). NOAA, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Portico-of-the-Temple-of-Edfou-upper-Egypt-Novr-23rd-1838-David-Roberts-R.A.-LCCN2002717577.jpg",
+    "credit": "Hieroglyphs at Edfu, David Roberts, 1838. Public domain"
+   },
+   {
+    "file": "photos/Temple-of-Isis-on-the-roof-of-the-great-Temple-of-Dendera-David-Roberts-R.A.-LCCN2002718682.jpg",
+    "credit": "Temple of Isis at Dendera, David Roberts. Public domain"
+   }
+  ]
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Gold-oktadrachm-of-Ptolemy-II-Philadelphos-MET-DP138746.jpg",
+    "credit": "Ptolemaic gold coin, about 250 BC. Metropolitan Museum of Art, CC0"
+   },
+   {
+    "file": "photos/Bronze-statuette-of-Osiris-MET-DP20092.jpg",
+    "credit": "Bronze statuette of Osiris. Metropolitan Museum of Art, CC0"
+   },
+   {
+    "file": "photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
+    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/PMNM-diver-over-shipwreck-50199590386.jpg",
+    "credit": "A diver over a wreck (Papahanaumokuakea). NOAA, public domain"
+   },
+   {
+    "file": "photos/Charles-Edward-Dixon-HMS-Majestic-Battle-of-the-Nile.jpg",
+    "credit": "Sailing ships off Aboukir, 1798. Charles Dixon, public domain"
+   }
+  ],
+  "shock": 12.0
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Liquefaction-at-Niigata.JPG",
+    "credit": "Niigata, Japan, 1964: liquefied ground tipped these buildings. Public domain"
+   },
+   {
+    "file": "photos/Niigata-soil-liquefaction.jpg",
+    "credit": "Niigata, Japan, 1964. Public domain"
+   },
    {
     "file": "photos/ISS006-E-36181-View-of-Egypt.jpg",
     "credit": "The Nile delta from orbit. NASA, public domain"
@@ -70,8 +147,12 @@
   "spot": "R",
   "images": [
    {
-    "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
-    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain"
+    "file": "photos/TBNMS-diver-and-shipwreck-50199043618.jpg",
+    "credit": "A sunken ship in clear water (Thunder Bay, USA). NOAA, public domain"
+   },
+   {
+    "file": "photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
    }
   ]
  }

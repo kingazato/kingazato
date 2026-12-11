@@ -64,9 +64,15 @@ def load_bg(path):
     im = im.resize((w, h), Image.LANCZOS)
     return im.crop(((w - SW) // 2, (h - SH) // 2, (w - SW) // 2 + SW, (h - SH) // 2 + SH))
 
+def ok_img(p):
+    try:
+        Image.open(p).load(); return True
+    except Exception:
+        print('eksik görsel atlandı:', p); return False
+
 shots = []  # her fotoğraf bir çekim
 for k, s in enumerate(timeline):
-    imgs = s['sc']['images']
+    imgs = [im for im in s['sc']['images'] if ok_img(root / im['file'])] or [{'file': 'photos/AbuQirBay.png', 'credit': 'Aboukir Bay. NASA World Wind, public domain'}]
     seg = s['len'] / len(imgs)
     for j, im in enumerate(imgs):
         shots.append({'img': load_bg(im['file']), 'credit': im['credit'], 'start': s['start'] + j * seg, 'len': seg, 'dir': len(shots) % 4})
