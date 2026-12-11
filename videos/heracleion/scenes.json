@@ -1,17 +1,82 @@
 [
- {"spot":"R","images":[
-  {"file":"photos/ISS006-E-34507-View-of-Egypt.jpg","credit":"Egypt from the International Space Station. Photo: NASA, public domain"},
-  {"file":"photos/AbuQirBay.png","credit":"Aboukir Bay, where the city lies today. Image: NASA World Wind, public domain"}]},
- {"spot":"L","images":[
-  {"file":"photos/Aboukir-and-River-Nile-1798-RCIN-735068.jpg","credit":"Aboukir and the River Nile, 1798. Thomas Vivares, public domain"}]},
- {"spot":"R","shock":4.5,"images":[
-  {"file":"photos/ISS006-E-36181-View-of-Egypt.jpg","credit":"The Nile delta coast from orbit. Photo: NASA, public domain"}]},
- {"spot":"L","images":[
-  {"file":"photos/Aboukir-and-River-Nile-1798-RCIN-735068.jpg","credit":"Aboukir and the River Nile, 1798. Thomas Vivares, public domain"}]},
- {"spot":"R","images":[
-  {"file":"photos/Grandiorite-Statue-of-Arsinoe-II-from-Canopus.jpg","credit":"Statue of Arsinoe II, raised from sunken Canopus nearby. Photo: Jean-Pierre Dalbera, CC BY 2.0"}]},
- {"spot":"L","images":[
-  {"file":"photos/Charles-Edward-Dixon-HMS-Majestic-Battle-of-the-Nile.jpg","credit":"Aboukir Bay at war, 1798. Charles Dixon, public domain"}]},
- {"spot":"R","images":[
-  {"file":"photos/AbuQirBay.png","credit":"Aboukir Bay. Image: NASA World Wind, public domain"}]}
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
+    "credit": "Egypt from the International Space Station. NASA, public domain"
+   },
+   {
+    "file": "photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Herodotos-Met-91.8.jpg",
+    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain"
+   },
+   {
+    "file": "photos/Aboukir-and-River-Nile-1798-RCIN-735068.jpg",
+    "credit": "Aboukir and the River Nile, 1798. Thomas Vivares, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
+   },
+   {
+    "file": "photos/ISS006-E-36181-View-of-Egypt.jpg",
+    "credit": "The Nile delta from orbit. NASA, public domain"
+   }
+  ],
+  "shock": 4.5
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Aboukir-and-River-Nile-1798-RCIN-735068.jpg",
+    "credit": "Aboukir and the River Nile, 1798. Thomas Vivares, public domain"
+   },
+   {
+    "file": "photos/Herodotos-Met-91.8.jpg",
+    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Charles-Edward-Dixon-HMS-Majestic-Battle-of-the-Nile.jpg",
+    "credit": "Ships in Aboukir Bay, 1798. Charles Dixon, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/ISS006-E-36181-View-of-Egypt.jpg",
+    "credit": "The Nile delta from orbit. NASA, public domain"
+   }
+  ]
+ },
+ {
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain"
+   }
+  ]
+ }
 ]
