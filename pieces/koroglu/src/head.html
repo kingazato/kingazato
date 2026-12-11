@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Köroğlu</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KÖROĞLU — 9:16, 50s, voiced, big word captions. Bolu Bey blinds his groom Yusuf over an ugly colt; the colt
+//  becomes Kırat, the son becomes Köroğlu; in the end the musket beats him ("delikli demir çıktı, mertlik bozuldu").
+//  Opening rule: 0-2s one big line of text + motion + braam; the shocking fact is the first sentence; backstory from 3.5s.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 50.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,    'hook',     'hook'],
+  [3.5,    'ask',      'none'],
+  [7.625,  'colt',     'none'],
+  [11.25,  'blind',    'blind'],
+  [16.5,   'flee',     'none'],
+  [19.625, 'stable',   'none'],
+  [22.5,   'parts',    'none'],
+  [22.75,  'parts',    'none'],
+  [23.0,   'parts',    'x'],
+  [23.125, 'parts',    'x'],
+  [23.25,  'parts',    'x'],
+  [23.375, 'parts',    'x'],
+  [23.5,   'tip',      'none'],
+  [24.25,  'hush',     'hush'],
+  [25.25,  'slam',     'slam'],
+  [29.125, 'name',     'none'],
+  [31.75,  'camlibel', 'none'],
+  [36.0,   'gun',      'gun'],
+  [40.25,  'vanish',   'none'],
+  [44.875, 'end',      'end'],
+];
+const SCENE = { hook: () => kgHook(), ask: () => kgAsk(), colt: () => kgColt(), blind: () => kgBlind(), flee: () => kgFlee(), stable: () => kgStable(), parts: () => kgParts(), tip: () => kgTip(), hush: () => kgHush(), slam: () => kgSlam(), name: () => kgName(), camlibel: () => kgCamlibel(), gun: () => kgGun(), vanish: () => kgVanish(), end: () => kgEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 22.5, fastTo: 23.5,
+  morphs: [],
+  cues: { hookText: 2.0, mil: 15.61, slam: 25.25, words: 25.3, kirat: 28.52, name: 31.15, twist: 39.6, sub: 47.59, loop: 50.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 3.5 },
+    { name: '2 Story',   role: 'journey', t0: 3.5,   t1: 22.5 },
+    { name: '3 Glimpses',role: 'peak',    t0: 22.5,  t1: 23.5 },
+    { name: '4 Door',    role: 'build',   t0: 23.5,  t1: 24.25 },
+    { name: '5 Hush',    role: 'silence', t0: 24.25, t1: 25.2 },
+    { name: '6 Kırat',   role: 'gift',    t0: 25.2,  t1: 29.125 },
+    { name: '7 Legend',  role: 'goodbye', t0: 29.125, t1: 50.0 },
+  ],
+  board: [
+    { t: 1.0, title: 'GÖZLERİNİ OYDURDU! — the bey points, red-hot rod, groom shields his eyes', sound: 'braam + hit + voice', next: 'ask' },
+    { t: 5.0, title: 'the bey orders the best horse', sound: 'drums', next: 'colt' },
+    { t: 9.0, title: 'an ugly colt, the court laughs', sound: 'strings', next: 'blind' },
+    { t: 13.0, title: 'the rod, white flash, blindfold', sound: 'hit', next: 'flee' },
+    { t: 18.0, title: 'blind father, son and colt to the mountains', sound: 'lament', next: 'stable' },
+    { t: 21.0, title: 'forty days in the dark stable', sound: 'ticking', next: 'glimpses' },
+    { t: 23.0, title: 'blindfold, hoof, lantern, mane (16ths)', sound: 'roll', next: 'door' },
+    { t: 24.0, title: 'hand on the door, light in the crack', sound: 'heartbeat', next: 'silence' },
+    { t: 24.7, title: 'frozen', sound: 'nothing', next: 'slam' },
+    { t: 27.0, title: 'door bursts, KIRAT rears', sound: 'the biggest braam', next: 'name' },
+    { t: 30.0, title: 'KÖROĞLU', sound: 'chimes', next: 'camlibel' },
+    { t: 34.0, title: 'Çamlıbel, the bey trembles', sound: 'brass', next: 'gun' },
+    { t: 39.6, title: 'TÜFEK — musket smoke', sound: 'gunshot + braam', next: 'vanish' },
+    { t: 42.0, title: 'rides into the mist', sound: 'lament', next: 'end' },
+    { t: 48.0, title: 'abone ol', sound: 'final chord', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
