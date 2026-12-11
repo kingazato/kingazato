@@ -1,0 +1,61 @@
+# Video promptu (kullanıcı, 2026-12-11) — BUNDAN SONRAKİ TÜM SHORTS BUNA GÖRE
+Bu kurallar voice.md'deki eski kurallarla çakışırsa bunlar geçerli. Kullanıcı her videoda KONU / YER / EN ŞAŞIRTICI BİLGİ'yi doldurur.
+
+YENİ VİDEO – KuzgundDefteri Shorts
+
+KONU: [efsanenin adı, ör. Van Gölü Canavarı]
+YER: [bağlı olduğu gerçek yer, ör. Van]
+EN ŞAŞIRTICI BİLGİ: [tek cümle, ör. "Hâlâ görenler var"]
+
+FORMAT
+- Dikey 1080x1920, 30-50 saniye, Türkçe anlatıcı sesi
+- Kanalın kağıt kesme tarzı: dokulu kağıt, sıcak renkler, minik kuzgun maskotu her sahnede bir köşede
+- Altyazılar büyük, kalın, ekranın ortasında; ekranda aynı anda en fazla 1 yazı satırı
+
+0-2 SANİYE (EN ÖNEMLİ KISIM)
+- Sakin sahneyle değil, HAREKET veya SESLE başla (kapı vurma, yılan fırlaması, sudan bir şey çıkması, bıçak sesi vb.)
+- İlk cümle EN ŞAŞIRTICI BİLGİ olsun, "Bin yıl önce..." gibi yavaş girişler yok
+- Ekranda tek satır, 3-5 kelimelik büyük yazı (ör. "VAN GÖLÜ'NDE BİR ŞEY VAR")
+- Rozet, tarih etiketi gibi ek yazılar 2. saniyeden sonra gelsin
+
+2-6 SANİYE
+- İzleyiciye vaat: "Peki bu nasıl oldu?" / "Hikâyesi çok daha karanlık..."
+
+ORTA KISIM
+- Hikâyeyi 4-6 kısa sahnede anlat, her 3-4 saniyede görüntü değişsin
+- Her sahnede bir hareket olsun (zoom, karakter hareketi, nesne düşmesi)
+- Videonun %80'inde bir sürpriz ya da dönüş olsun
+
+SON (son 5-7 saniye)
+- Soruyu mutlaka cevapla, hikâyeyi yarım bırakma
+- Bugüne bağla: "Bugün bile..." / "O yer hâlâ orada"
+- İzleyiciye soru sor: "Sen olsan ne yapardın? Yorumlara yaz"
+- Kuzgun maskotu ekrana gelip "Bir sonraki efsane: [SONRAKİ KONU]" desin
+- "Abone ol" butonu ve KuzgundDefteri yazısı
+- Son kare, ilk kareye benzer olsun ki video başa sardığında akıcı dönsün
+
+KAPAK KARESİ (Shorts kapağı için ayrıca 1080x1920 PNG ver)
+- Tek büyük karakter ya da yaratık yüzü, gözler belirgin, duygu net (korku, şaşkınlık)
+- 3-4 kelimelik çok büyük yazı, üst üçte birde
+- Yüksek kontrast: koyu zemin ve parlak yazı (ya da tersi)
+- Köşede minik kuzgun
+
+YAZILI METİNLER (video bitince ver)
+- 3 başlık önerisi, formül: "[Gizemli olay]… [Şaşırtıcı sonuç] [emoji] #shorts"
+  ör. "Van Gölü'nde Ne Yaşıyor? Görenler Hâlâ Anlatıyor 👀 #shorts"
+- 2-3 cümlelik açıklama, sonunda 3-5 hashtag
+- 10 etiket (konu, yer, "türk efsaneleri", "anadolu efsaneleri", "KuzgundDefteri")
+- Sabitlenecek yorum: izleyiciye bir soru
+- Pinterest pin metni: başlık, açıklama, alternatif metin
+
+KONTROL (render'dan önce)
+- İlk karede tek satır yazı mı var?
+- İlk 1 saniyede hareket ya da ses var mı?
+- Son sahnede soru, sonraki efsane ve abone çağrısı var mı?
+- Toplam süre 30-50 saniye arasında mı?
+
+## Eskiden kalan, promptla çakışmayan alışkanlıklar
+- Ses: edge-tts tr-TR-AhmetNeural, rate +10%, pitch -6Hz. Müzik epik/sinematik.
+- Kapak PNG ayrıca verilir VE videonun son 1 sn'sine eklenir (telefondan kapak yüklenemiyor, kare seçiliyor) — kullanıcı onaylarsa; prompt "son kare ilk kareye benzesin" dediği için çakışma olabilir, kullanıcıya sor.
+- Etiketler: telefonda tek tek kutular + masaüstü için tek satır.
+- Kanal adı metinlerde "KuzgundDefteri", ekranda "Kuzgun Defteri".

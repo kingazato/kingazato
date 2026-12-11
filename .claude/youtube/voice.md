@@ -1,5 +1,7 @@
 # voice.md: Kuzgun Defteri
 
+> **ÖNCE OKU:** Bundan sonraki tüm Shorts `.claude/youtube/video-prompt.md` dosyasındaki kullanıcı promptuna göre yapılır; çakışmada o geçerlidir.
+
 ## Who I am talking to
 One person: someone scrolling Shorts in Turkish who stops for a 20-30 second story that looks hand-drawn. Not a child-only audience, not a history buff; someone who likes a small adventure with a warm ending.
 
