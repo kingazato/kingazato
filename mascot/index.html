@@ -207,6 +207,8 @@ const eyes=(e,anim)=>{
   if(e==='shock')return one(205,0,8,30,4)+one(295,0,8,30,4)+lids+`<path d="M166 136 Q205 116 244 138 M256 138 Q295 116 334 136" stroke="${C.ink}" stroke-width="7" stroke-linecap="round" fill="none"/>`+beak+open;
   if(e==='sly')return one(205,11,14,27,5)+one(295,11,14,27,5)+`<path d="M163 200 A42 42 0 0 1 247 200Z M253 200 A42 42 0 0 1 337 200Z" fill="${C.lite}"/><path d="M163 200 H247 M253 200 H337" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><path d="M168 150 L240 160 M260 146 Q296 126 332 142" stroke="${C.ink}" stroke-width="7" stroke-linecap="round" fill="none"/>`+beak;
   if(e==='happy')return `<circle cx="205" cy="200" r="40" fill="${C.face}"/><path d="M178 210 Q205 178 232 210 M268 210 Q295 178 322 210" stroke="${C.ink}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="170" cy="244" r="13" fill="#f29a8a" opacity=".7"/><circle cx="330" cy="244" r="13" fill="#f29a8a" opacity=".7"/>`+beak+open;
+  if(e==='talk')return one(205,0,16,29,6)+one(295,0,16,29,6)+beak+open;
+  if(e==='blink')return `<circle cx="205" cy="200" r="41" fill="${C.lite}"/><circle cx="295" cy="200" r="41" fill="${C.lite}"/><path d="M168 204 Q205 222 242 204 M258 204 Q295 222 332 204" stroke="${C.ink}" stroke-width="5" stroke-linecap="round" fill="none"/>`+beak;
   return one(205,0,16,29,6)+one(295,0,16,29,6)+lids+beak;
 };
 
@@ -218,7 +220,7 @@ function mascotSVG(id,expr='neutral',bg='scene',opt={}){
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"${size} role="img" aria-label="Nyx the owl, ${o.place} costume">`+defs(p);
   if(bg==='scene')s+=o.scene;
   if(bg==='green')s+=`<rect width="500" height="500" fill="#00b140"/>`;
-  s+=`<ellipse cx="250" cy="464" rx="112" ry="12" fill="#000" opacity="${bg==='scene'?.25:.15}"/>`;
+  if(!opt.noShadow)s+=`<ellipse cx="250" cy="464" rx="112" ry="12" fill="#000" opacity="${bg==='scene'?.25:.15}"/>`;
   s+=o.back||'';
   if(o.tufts!==false)s+=`<path d="M160 142 L148 76 L206 112Z M340 142 L352 76 L294 112Z" fill="${C.body}"/>`;
   s+=`<g fill="${C.body}"><circle cx="250" cy="205" r="108"/><ellipse cx="250" cy="330" rx="118" ry="128"/></g>`;
@@ -227,13 +229,15 @@ function mascotSVG(id,expr='neutral',bg='scene',opt={}){
   s+=`<ellipse cx="250" cy="360" rx="80" ry="88" fill="${C.belly}"/><path d="M222 320 l8 7 l8 -7 M262 320 l8 7 l8 -7 M242 345 l8 7 l8 -7 M222 370 l8 7 l8 -7 M262 370 l8 7 l8 -7 M242 395 l8 7 l8 -7" stroke="${C.chev}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   s+=o.neck||'';
   for(const x of [215,285])for(const d of [-12,0,12])s+=`<ellipse cx="${x+d}" cy="456" rx="7" ry="10" fill="${C.beak}"/>`;
-  s+=`<g fill="${wing}"><path d="M142 262 Q98 345 152 432 Q172 380 170 300Z"/><path d="M358 262 Q402 345 348 432 Q328 380 330 300Z"/></g><path d="M134 330 Q140 380 152 410 M366 330 Q360 380 348 410" stroke="${C.shade}" stroke-width="3" fill="none" opacity=".6"/>`;
+  const WP={up:'M170 290 Q110 196 14 132 Q44 176 30 196 Q60 214 46 240 Q96 296 160 342Z',down:'M170 290 Q100 330 18 426 Q60 410 72 424 Q96 404 104 416 Q130 370 160 342Z'};
+  if(opt.pose&&WP[opt.pose]){const d=WP[opt.pose];s+=`<g fill="${wing}"><path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 500 0)"/></g>`}
+  else s+=`<g fill="${wing}"><path d="M142 262 Q98 345 152 432 Q172 380 170 300Z"/><path d="M358 262 Q402 345 348 432 Q328 380 330 300Z"/></g><path d="M134 330 Q140 380 152 410 M366 330 Q360 380 348 410" stroke="${C.shade}" stroke-width="3" fill="none" opacity=".6"/>`;
   s+=o.over||'';
   s+=o.headBack||'';
   s+=`<g fill="${C.face}"><circle cx="205" cy="200" r="58"/><circle cx="295" cy="200" r="58"/></g>`;
   s+=eyes(expr,!!opt.anim);
   s+=o.head||'';
-  s+=o.prop||'';
+  if(!opt.pose)s+=o.prop||'';
   s+='</svg>';
   return s.replaceAll('§',p);
 }
