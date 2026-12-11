@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deli Dumrul</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  DELİ DUMRUL — 9:16, 47.5s, voiced (user brief: .claude/youtube/video-prompt.md). Dede Korkut: Dumrul draws his
+//  sword on Azrail; Azrail flies off as a dove, returns, sits on his chest; "find a life for your life"; parents refuse,
+//  the wife offers hers; Dumrul begs "take both or spare both"; God gives both 140 years. Raven in a corner every scene.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 47.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [2.25,  'promise', 'promise'],
+  [4.0,   'bridge',  'none'],
+  [6.5,   'coins',   'none'],
+  [10.0,  'dead',    'none'],
+  [12.75, 'roar',    'roar'],
+  [16.25, 'dove',    'none'],
+  [19.75, 'chest',   'chest'],
+  [22.5,  'cond',    'none'],
+  [25.25, 'parents', 'none'],
+  [27.75, 'hush',    'hush'],
+  [28.5,  'wife',    'slam'],
+  [31.5,  'pray',    'none'],
+  [34.5,  'gift',    'none'],
+  [37.75, 'today',   'none'],
+  [40.75, 'ask',     'none'],
+  [43.75, 'end',     'end'],
+];
+const SCENE = { hook: () => dmHook(), promise: () => dmPromise(), bridge: () => dmBridge(), coins: () => dmCoins(), dead: () => dmDead(), roar: () => dmRoar(), dove: () => dmDove(), chest: () => dmChest(), cond: () => dmCond(), parents: () => dmParents(), hush: () => dmHush(), wife: () => dmWife(), pray: () => dmPray(), gift: () => dmGift(), today: () => dmToday(), ask: () => dmAsk(), end: () => dmEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 27.75, fastTo: 27.75,
+  morphs: [],
+  cues: { hookText: 2.0, sword: 18.4, chest: 21.94, slam: 28.5, words: 28.5, kurban: 29.84, gift: 36.47, next: 45.24, sub: 46.08, loop: 47.5 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 4.0 },
+    { name: '2 Story',   role: 'journey', t0: 4.0,   t1: 25.25 },
+    { name: '3 Refusals',role: 'peak',    t0: 25.25, t1: 27.0 },
+    { name: '4 Wait',    role: 'build',   t0: 27.0,  t1: 27.75 },
+    { name: '5 Hush',    role: 'silence', t0: 27.75, t1: 28.45 },
+    { name: '6 Wife',    role: 'gift',    t0: 28.45, t1: 37.75 },
+    { name: '7 Today',   role: 'goodbye', t0: 37.75, t1: 47.5 },
+  ],
+  board: [
+    { t: 0.5, title: "AZRAİL'E MEYDAN OKUDU — sword swing at the hooded figure", sound: 'clang + braam', next: 'promise' },
+    { t: 3.0, title: 'the hooded figure looms, badge DEDE KORKUT', sound: 'drone', next: 'bridge' },
+    { t: 5.0, title: 'the bridge over a dry river', sound: 'drums', next: 'coins' },
+    { t: 8.0, title: '33 / 40 akçe, coins fall', sound: 'coins', next: 'dead' },
+    { t: 11.0, title: 'a young man dies', sound: 'lament', next: 'roar' },
+    { t: 14.0, title: 'Dumrul roars', sound: 'brass', next: 'dove' },
+    { t: 18.0, title: 'sword drawn, Azrail becomes a dove', sound: 'whoosh', next: 'chest' },
+    { t: 21.0, title: 'Azrail on his chest', sound: 'thud', next: 'cond' },
+    { t: 24.0, title: 'CANINA CAN BUL', sound: 'drone', next: 'parents' },
+    { t: 26.0, title: 'father and mother turn away', sound: 'strings', next: 'hush' },
+    { t: 28.0, title: 'frozen', sound: 'nothing', next: 'wife' },
+    { t: 30.0, title: 'the wife steps forward', sound: 'the biggest braam', next: 'pray' },
+    { t: 33.0, title: 'take both or spare both', sound: 'choir', next: 'gift' },
+    { t: 36.5, title: '140 YIL', sound: 'chimes', next: 'today' },
+    { t: 39.0, title: 'the Book of Dede Korkut today', sound: 'calm', next: 'ask' },
+    { t: 42.0, title: 'Sen olsan?', sound: 'calm', next: 'end' },
+    { t: 46.0, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
