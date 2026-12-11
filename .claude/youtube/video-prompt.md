@@ -10,6 +10,7 @@ EN ŞAŞIRTICI BİLGİ: [tek cümle, ör. "Hâlâ görenler var"]
 FORMAT
 - Dikey 1080x1920, 30-50 saniye, Türkçe anlatıcı sesi
 - Kanalın kağıt kesme tarzı: dokulu kağıt, sıcak renkler, minik kuzgun maskotu her sahnede bir köşede
+  - KULLANICI DÜZELTMESİ (2026-12-11): ÇİZİM AYNI KALSIN = kanalın mevcut mürekkep tarama (crosshatch) tarzı, Köroğlu/Halfdan/Ferhat gibi. Kağıt kesmeye GEÇME. "Olayımız bu."
 - Altyazılar büyük, kalın, ekranın ortasında; ekranda aynı anda en fazla 1 yazı satırı
 
 0-2 SANİYE (EN ÖNEMLİ KISIM)
