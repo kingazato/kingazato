@@ -12,8 +12,17 @@ For more than a thousand years, Thonis-Heracleion was just a name in old Greek b
 
 0:00 Nyx's Map of Forgotten Legends
 0:20 Arriving in Egypt
-0:40 The City That Sank
-Chapters after this point: copy the times from the final video.
+0:46 The City That Sank
+1:04 The Gateway of Egypt
+1:25 The Legend of Paris and Helen
+1:46 The City of the Gods
+2:09 Gone Without a Trace
+2:29 The Search
+2:52 The Proof
+3:24 The Treasures
+3:43 The Warship
+4:04 The Disaster
+4:34 What's Still Down There
 
 Hoo knows what's next? Subscribe and fly with Nyx to the next lost legend.
 
