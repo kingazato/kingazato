@@ -1,11 +1,59 @@
 [
  {
+  "costume": "plain",
   "spot": "R",
+  "enter": "top",
+  "exit": "dive",
+  "nolabel": true,
+  "lead": 2.0,
+  "tail": 1.8,
   "images": [
    {
-    "file": "photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
-    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain"
-   },
+    "file": "photos/nyx-map.png",
+    "credit": "Nyx's Map of Forgotten Legends (original map from public-domain GLOBE land data)",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.45
+     ],
+     [
+      0.6,
+      1.12,
+      0.5,
+      0.42
+     ],
+     [
+      0.82,
+      2.4,
+      0.5000502008032128,
+      0.35
+     ],
+     [
+      1.0,
+      3.6,
+      0.5000502008032128,
+      0.35
+     ]
+    ],
+    "pin": {
+     "fx": 0.5000502008032128,
+     "fy": 0.35,
+     "at": 17.323458000000002
+    },
+    "native": true
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "costume_before": "plain",
+  "spot": "R",
+  "enter": "top",
+  "nolabel": true,
+  "lead": 1.0,
+  "images": [
    {
     "file": "photos/ISS006-E-34507-View-of-Egypt.jpg",
     "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain"
@@ -13,7 +61,20 @@
   ]
  },
  {
+  "costume": "egypt",
   "spot": "L",
+  "images": [
+   {
+    "file": "photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
+    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain"
+   }
+  ],
+  "title_card": "THE CITY THAT SANK",
+  "nolabel": true
+ },
+ {
+  "costume": "egypt",
+  "spot": "R",
   "images": [
    {
     "file": "photos/ISS006-E-36181-View-of-Egypt.jpg",
@@ -26,7 +87,8 @@
   ]
  },
  {
-  "spot": "R",
+  "costume": "egypt",
+  "spot": "L",
   "images": [
    {
     "file": "photos/Herodotos-Met-91.8.jpg",
@@ -40,7 +102,8 @@
   "shock": 6.0
  },
  {
-  "spot": "L",
+  "costume": "egypt",
+  "spot": "R",
   "images": [
    {
     "file": "photos/Entrance-at-the-Temple-of-Amun-Thebes-David-Roberts-R.A.-LCCN2002718670.jpg",
@@ -57,7 +120,8 @@
   ]
  },
  {
-  "spot": "R",
+  "costume": "egypt",
+  "spot": "L",
   "images": [
    {
     "file": "photos/Grand-entrance-to-the-Temple-of-Luxor-David-Roberts-R.A.-LCCN2002718698.jpg",
@@ -70,7 +134,8 @@
   ]
  },
  {
-  "spot": "L",
+  "costume": "egypt",
+  "spot": "R",
   "images": [
    {
     "file": "photos/TBNMS-shipwreck-diver-48766387242.jpg",
@@ -83,7 +148,8 @@
   ]
  },
  {
-  "spot": "R",
+  "costume": "egypt",
+  "spot": "L",
   "images": [
    {
     "file": "photos/Portico-of-the-Temple-of-Edfou-upper-Egypt-Novr-23rd-1838-David-Roberts-R.A.-LCCN2002717577.jpg",
@@ -96,7 +162,8 @@
   ]
  },
  {
-  "spot": "L",
+  "costume": "egypt",
+  "spot": "R",
   "images": [
    {
     "file": "photos/Gold-oktadrachm-of-Ptolemy-II-Philadelphos-MET-DP138746.jpg",
@@ -113,7 +180,8 @@
   ]
  },
  {
-  "spot": "R",
+  "costume": "egypt",
+  "spot": "L",
   "images": [
    {
     "file": "photos/PMNM-diver-over-shipwreck-50199590386.jpg",
@@ -127,7 +195,8 @@
   "shock": 12.0
  },
  {
-  "spot": "L",
+  "costume": "egypt",
+  "spot": "R",
   "images": [
    {
     "file": "photos/Liquefaction-at-Niigata.JPG",
@@ -144,7 +213,8 @@
   ]
  },
  {
-  "spot": "R",
+  "costume": "egypt",
+  "spot": "L",
   "images": [
    {
     "file": "photos/TBNMS-diver-and-shipwreck-50199043618.jpg",
