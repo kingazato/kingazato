@@ -40,3 +40,4 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 ## Açılış kuralı (kullanıcı, 2026-12-11)
 - İlk 2 sn: tek satır büyük yazı (altyazı/rozet yok), hareketli + sesli açılış (braam, sarsıntı), en şaşırtıcı bilgi ilk cümlede. Arka plan hikâyesi 3. saniyeden sonra. İlk uygulama: pieces/koroglu.
 - Etiketleri mobil için tek tek kutularda ver, masaüstü için bir de tek satır.
+- Telefon uygulamasında özel kapak yüklenemiyor: kapak görselini (yazılarıyla) videonun SON 1 saniyesine ekle, kapak seçerken o kareyi seç. Başa koyma: 2 sn açılış kuralını bozar.
