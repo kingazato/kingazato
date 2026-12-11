@@ -36,3 +36,7 @@ YouTube Shorts, 9:16, 20-30 s, music composed in code, no voice. Opens still and
 ## Rakip kıyası: Duymanız Gerekenler (2026-12-10)
 - Aynı yaşta kanal 241 abone, biz +3. Farklar: 40-60 sn kesintisiz anlatım; ihanet/dönemeç; "ne yaptı biliyor musun?"; hikâyeye bağlı sesli abone cümlesi ("Sırrını tutanlardansan abone ol"); başlık = olay + dönemeç + emoji; günde 1-2 video.
 - İlk deneme: pieces/bogac. Sonuç gelince buraya yaz.
+
+## Açılış kuralı (kullanıcı, 2026-12-11)
+- İlk 2 sn: tek satır büyük yazı (altyazı/rozet yok), hareketli + sesli açılış (braam, sarsıntı), en şaşırtıcı bilgi ilk cümlede. Arka plan hikâyesi 3. saniyeden sonra. İlk uygulama: pieces/koroglu.
+- Etiketleri mobil için tek tek kutularda ver, masaüstü için bir de tek satır.

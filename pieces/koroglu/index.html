@@ -1632,7 +1632,7 @@ function kgWords() {
   if (TT > Math.min(nx, t1 + 0.5)) return;
   const clean = w.replace(/[.,!?:]/g, ''), key = KG_KEY.has(clean.toLocaleLowerCase('tr'));
   const pop = 1 + 0.22 * (1 - EZ.o2(ev(Math.max(t0, kgCu.hookText), 0.12)));
-  kgDefer(() => kgText(clean, 540, 1300, key ? 118 : 104, { fill: key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 900 }));
+  kgDefer(() => kgText(clean, 540, 1470, key ? 118 : 104, { fill: key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 900 }));
 }
 function kgBadge(str, x, y) { kgDefer(() => { ctx.save(); ctx.font = KG_FONT(40, 800); const w = ctx.measureText(str).width + 40; ctx.fillStyle = '#c8282a'; ctx.fillRect(x - w / 2, y - 30, w, 60); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, x, y + 2); ctx.restore(); }); }
 // ---------------- props
@@ -1646,7 +1646,7 @@ function kgYus(x, y, s, o = {}) { const key = o.key ?? 'yus'; hu(x, y, s, { ...K
 function kgHorse(x, y, s, o = {}) {
   const key = o.key ?? 'hs', col = o.col ?? '#c9ccd0', dk = o.dk ?? '#9a9ca4', mane = o.mane ?? '#e8e8ec', th = o.thin ? 0.62 : 1, run = o.run ?? 0;
   if (o.flip) { ctx.save(); ctx.translate(2 * x, 0); ctx.scale(-1, 1); }
-  const rear = o.rear ?? 0; ctx.save(); ctx.translate(x + 120 * s, y + 200 * s); ctx.rotate(-rear * 0.5); ctx.translate(-(x + 120 * s), -(y + 200 * s));
+  const rear = o.rear ?? 0; ctx.save(); ctx.translate(x + 120 * s, y + 200 * s); ctx.rotate(rear * 0.5); ctx.translate(-(x + 120 * s), -(y + 200 * s));
   if (o.glow) pc(ellipsePts(x, y, 300 * s, 320 * s, 0, 28), `rgba(255,248,210,${(0.35 * o.glow).toFixed(2)})`, { key: key + 'gl', shadow: false, line: false });
   const b = Math.sin(TT * 14) * 8 * s * run;
   for (let i = 0; i < 4; i++) { const lx = x - 110 * s + i * 70 * s, sw = Math.sin(TT * 14 + i * 1.6) * 34 * s * run, front = i < 2; const fy = rear && front ? -90 * s * rear : 0; pc(capsulePts(lx, y + 50 * s + b, lx + sw - (rear && front ? 40 * s * rear : 0), y + 200 * s + fy, (o.thin ? 9 : 16) * s), dk, { key: key + 'l' + i, sb: 2 }); }
@@ -1663,7 +1663,7 @@ function kgHorse(x, y, s, o = {}) {
 function kgPalace(key, dark = 0) {
   wall('#c89a5a', key + 'w', PT.dots('rgba(255,230,150,0.22)', 6, 24));
   for (let i = 0; i < 3; i++) { const x = 180 + i * 360; pc(rp(x - 90, 320, 180, 520, 90), '#5a2a1e', { key: key + 'ar' + i, shadow: false }); pc(rp(x - 70, 340, 140, 480, 70), 'rgba(255,220,160,0.25)', { key: key + 'aw' + i, shadow: false, line: false }); }
-  pc(rp(-400, 1180, W + 800, 900, 0), '#7a3a2a', { key: key + 'fl', sb: 3, pat: PT.stripes('rgba(255,200,120,0.12)', 30, 0) });
+  pc(rp(-400, 1180, W + 800, 900, 0), '#7a3a2a', { key: key + 'fl', sb: 3, pat: PT.lines('rgba(255,200,120,0.12)', 30, 0) });
   if (dark) pc(rp(-400, -400, W + 800, H + 800, 0), `rgba(10,6,4,${dark})`, { key: key + 'dk', shadow: false, line: false, tear: 0 });
 }
 function kgRod(x0, y0, x1, y1, key, hot = 1) { sk([[x0, y0], [x1, y1]], { w: 10, color: '#6b6b70', key: key + 'r' }); pc(ellipsePts(x1, y1, 46, 46, 0, 16), `rgba(255,110,30,${(0.5 * hot).toFixed(2)})`, { key: key + 'g', shadow: false, line: false }); pdot(x1, y1, 13, '#ff8a3a'); for (let i = 0; i < 4; i++) { const u = mod(TT * 2.2 + i / 4, 1); pdot(x1 + Math.sin(i * 2.3) * 30 * u, y1 - 90 * u, 5 * (1 - u), '#ffc070'); } }
@@ -1677,13 +1677,12 @@ function kgMusket(x, y, a, s, key) { const c = Math.cos(a), sn = Math.sin(a); pc
 // ---------------- scenes
 function kgHookScene() {
   kgPalace('hk', 0.25);
-  kgHorse(880, 1060, 0.55, { key: 'hkc', thin: true, col: '#8a6a4a', dk: '#6a4a30', mane: '#4a3020' });
-  kgBey(250, 820, 1.2, { key: 'hkb', arms: [1.9, -0.15], mood: 'focus' });
+  kgBey(330, 820, 1.2, { key: 'hkb', arms: [1.9, -0.15], mood: 'focus' });
   const u = EZ.o2(seg(TT, 0, 1.6));
-  kgYus(700, 900, 1.15, { key: 'hky', kneel: true, mood: 'wow', arms: [-1.9, -1.2] });
-  hu(980, 760, 1.0, { ...KG.grd, key: 'hkg', mood: 'focus', arms: [1.9, 2.6] });
-  kgRod(1000, 900, lerp(900, 790, u), lerp(860, 800, u), 'hkr');
-  cvRaven(120, 1180, 1.8, { key: 'hkrv' });
+  kgYus(600, 900, 1.15, { key: 'hky', kneel: true, mood: 'wow', arms: [-1.9, -1.2] });
+  hu(820, 760, 1.0, { ...KG.grd, key: 'hkg', mood: 'focus', arms: [1.9, 2.6] });
+  kgRod(840, 900, lerp(780, 690, u), lerp(860, 800, u), 'hkr');
+  cvRaven(250, 1230, 1.6, { key: 'hkrv' });
 }
 function kgHook() {
   kgHookScene();
@@ -1696,7 +1695,7 @@ function kgAsk() {
   pc(rp(120, 760, 300, 560, 40), '#c8a040', { key: 'akth', sb: 5 });
   kgBey(270, 900, 1.2, { key: 'akb', arms: [1.9, -0.35], mood: 'smile', angry: false });
   kgYus(760, 940, 1.1, { key: 'aky', mood: 'focus', arms: [1.2, 1.9] });
-  if (TT >= 4.6) kgCard('“En iyi atı bul!”', 540, 600, 66, { s: popS(4.6) });
+  if (TT >= 4.6) kgCard('“En iyi atı bul!”', 540, 470, 66, { s: popS(4.6) });
   kgWords();
 }
 function kgColt() {
@@ -1704,20 +1703,20 @@ function kgColt() {
   kgHorse(560, 1050, 0.75, { key: 'clc', thin: true, col: '#8a6a4a', dk: '#6a4a30', mane: '#4a3020' });
   kgYus(860, 880, 1.0, { key: 'cly', mood: 'smile', arms: [2.4, 1.3] });
   for (let i = 0; i < 2; i++) hu(140 + i * 200, 820 + i * 30, 0.85, { key: 'clm' + i, robe: ['#5a6a8a', '#7a4a6a'][i], robeD: '#2a2a3a', hat: 'turban', mood: 'happy', arms: [1.2, -2.0] });
-  for (let i = 0; i < 3; i++) { const u = mod(TT * 0.9 + i / 3, 1); kgText('ha!', 220 + i * 90 + u * 40, 560 - u * 160, 46 + 20 * u, { fill: `rgba(255,255,255,${(1 - u).toFixed(2)})`, lw: 5 }); }
-  if (TT >= 9.4) kgCard('Cılız, çirkin bir tay', 540, 620, 62, { s: popS(9.4) });
+  for (let i = 0; i < 3; i++) { const u = mod(TT * 0.9 + i / 3, 1); kgText('ha!', 180 + i * 110 + u * 40, 760 - u * 140, 46 + 20 * u, { fill: `rgba(255,255,255,${(1 - u).toFixed(2)})`, lw: 5 }); }
+  if (TT >= 9.4) kgCard('Cılız, çirkin bir tay', 540, 470, 62, { s: popS(9.4) });
   kgWords();
 }
 function kgBlind() {
   const after = TT >= kgCu.mil + 0.25;
   kgPalace('bl', after ? 0.55 : 0.2);
   if (!after) {
-    kgBey(230, 860, 1.2, { key: 'blb', arms: [1.9, -0.05], mood: TT < 13.5 ? 'wow' : 'focus' });
+    kgBey(330, 860, 1.2, { key: 'blb', arms: [1.9, -0.05], mood: TT < 13.5 ? 'wow' : 'focus' });
     const u = EZ.io(seg(TT, 13.0, kgCu.mil));
-    kgYus(720, 920, 1.1, { key: 'bly', kneel: true, mood: 'wow', arms: [-1.9, -1.2] });
-    hu(lerp(1040, 960, u), 780, 1.0, { ...KG.grd, key: 'blg', mood: 'focus', arms: [1.9, 2.7] });
-    kgRod(lerp(1050, 960, u), 900, lerp(930, 800, u), lerp(860, 820, u), 'blr');
-    if (TT < 13.0) kgCard('“Bana bu mu layık?”', 540, 600, 64, { s: popS(11.5) });
+    kgYus(600, 920, 1.1, { key: 'bly', kneel: true, mood: 'wow', arms: [-1.9, -1.2] });
+    hu(lerp(880, 820, u), 780, 1.0, { ...KG.grd, key: 'blg', mood: 'focus', arms: [1.9, 2.7] });
+    kgRod(lerp(890, 830, u), 900, lerp(790, 690, u), lerp(860, 820, u), 'blr');
+    if (TT < 13.0) kgCard('“Bana bu mu layık?”', 540, 470, 64, { s: popS(11.5) });
   } else {
     kgYus(540, 900, 1.3, { key: 'bly2', kneel: true, mood: 'sad', arms: [1.9, 1.25], fold: true });
     for (let i = 0; i < 2; i++) { const u = mod(TT * 0.7 + i / 2, 1); pdot(500 + i * 80, 860 + u * 120, 7 * (1 - u * 0.5), '#9ad0f0'); }
@@ -1732,7 +1731,7 @@ function kgFlee() {
   hu(480 + dx, 960, 0.85, { ...KG.son, key: 'fls2', mood: 'sad', arms: [1.9, 0.2] });
   kgYus(260 + dx, 920, 0.95, { key: 'fly', mood: 'sad', arms: [0.4, 1.4], fold: true });
   sk([[260 + dx - 50 * 0.95 + Math.cos(0.4) * 110, 920 + 25 + Math.sin(0.4) * 110 - 80], [260 + dx - 50 * 0.95 + Math.cos(0.4) * 110 + 30, 1240]], { w: 9, color: CV.woodD, key: 'flst' });
-  if (TT >= 17.6) kgCard('Dağlara', 540, 620, 70, { s: popS(17.6) });
+  if (TT >= 17.6) kgCard('Dağlara', 540, 470, 70, { s: popS(17.6) });
   kgWords();
 }
 function kgStable() {
@@ -1786,7 +1785,7 @@ function kgCamlibel() {
   for (let i = 0; i < 4; i++) pc(capsulePts(140 + i * 260, 1220, 140 + i * 260, 1000, 8), '#3a2818', { key: 'cbfl' + i, shadow: false });
   for (let i = 0; i < 4; i++) hu(160 + i * 250, 940 + (i % 2) * 30, 0.8, { key: 'cbm' + i, robe: ['#2f5a3a', '#6a3a2a', '#3f6fa8', '#7a6440'][i], robeD: '#1e1e26', hat: i % 2 ? 'turban' : 'cap', hatC: '#c8282a', mood: 'happy', arms: [1.9, -1.6], item: 'sword' });
   if (TT >= 34.6) { kgBey(860, 1060, 0.75, { key: 'cbb', mood: 'wow', angry: false, arms: [-2.2, -0.9] }); for (let i = 0; i < 3; i++) sk([[920 + i * 20, 900 - i * 10], [940 + i * 20, 880 - i * 10]], { w: 4, key: 'cbsw' + i }); }
-  if (TT >= 32.6) kgCard('Çamlıbel', 540, 620, 72, { s: popS(32.6) });
+  if (TT >= 32.6) kgCard('Çamlıbel', 540, 470, 72, { s: popS(32.6) });
   kgWords();
 }
 function kgGun() {
@@ -1807,15 +1806,15 @@ function kgVanish() {
   const u = seg(TT, 40.25, 44.875), x = lerp(420, 860, u), s = lerp(0.8, 0.45, u);
   kgHorse(x, 1060 - 160 * u, s, { key: 'vnk', col: '#d8dade', dk: '#a8aab0', flip: true, run: 0.6, rider: (hx, hy) => hu(hx - 20 * s, hy + 10 * s, s, { ...KG.kor, key: 'vnr', mood: 'sad', arms: [1.6, 0.6] }) });
   for (let i = 0; i < 4; i++) pc(rp(-400, 820 + i * 140, W + 800, 160, 80), `rgba(235,235,240,${(0.15 + 0.45 * u).toFixed(2)})`, { key: 'vnmist' + i, shadow: false, line: false, tear: 0 });
-  if (TT >= 40.6) kgCard('“Mertlik bozuldu”', 540, 620, 66, { s: popS(40.6) });
+  if (TT >= 40.6) kgCard('“Mertlik bozuldu”', 540, 470, 66, { s: popS(40.6) });
   kgWords();
 }
 function kgEnd() {
   kgMount('en', '#f2a070', '#b87a5a', '#7a5a4a');
   kgHorse(420, 1060, 0.7, { key: 'enk', col: '#d8dade', dk: '#a8aab0', rider: (x, y) => hu(x + 20, y + 10, 0.7, { ...KG.kor, key: 'enr', mood: 'happy', arms: [2.4, -1.2], item: 'sword' }) });
   cvRaven(860, 1080, 2.2, { key: 'enrv', flip: true });
-  if (TT >= 45.0 && TT < kgCu.sub) kgCard('Sen olsan affeder miydin?', 540, 620, 60, { s: popS(45.0) });
-  if (TT >= kgCu.sub) { kgCard('Abone ol', 540, 600, 120, { s: popS(kgCu.sub), bg: '#c8282a', fg: '#fff' }); kgCard('Kuzgun Defteri', 540, 760, 52, { s: popS(kgCu.sub + 0.3) }); }
+  if (TT >= 45.0 && TT < kgCu.sub) kgCard('Sen olsan affeder miydin?', 540, 470, 60, { s: popS(45.0) });
+  if (TT >= kgCu.sub) { kgCard('Abone ol', 540, 470, 120, { s: popS(kgCu.sub), bg: '#c8282a', fg: '#fff' }); kgCard('Kuzgun Defteri', 540, 620, 52, { s: popS(kgCu.sub + 0.3) }); }
   kgWords();
 }
 // =====================================================================
@@ -1824,15 +1823,17 @@ function kgEnd() {
 const ERA_BG = SHOT_LIST.map(([, sc]) => ({ hook: '#c89a5a', ask: '#c89a5a', colt: '#c89a5a', blind: '#c89a5a', flee: '#3a3a5a', stable: '#2a1c14', parts: '#1a1414', tip: '#1e140e', hush: '#1e140e', slam: '#1e140e', name: '#f2a070', camlibel: '#9ab0c8', gun: '#6a6a7a', vanish: '#b8b8c0', end: '#f2a070' }[sc]));
 const kgShake = (t0, amt, d = 0.3) => { const u = seg(TT, t0, t0 + d); if (u <= 0 || u >= 1) return [0, 0]; const k = amt * (1 - u); return [Math.sin(TT * 97) * k, Math.cos(TT * 83) * k]; };
 function pieceCam(era, t) {
-  const kind = SHOT_LIST[era][2], cu = TIMELINE.cues;
-  if (kind === 'hook') { const [dx, dy] = kgShake(0, 22, 0.45); const c = camOf({ z: lerp(1.12, 1.0, EZ.o2(seg(t, 0, 2.0))), p: [640, 900], to: [640, 900] }); c.tx += dx; c.ty += dy; return c; }
-  if (kind === 'blind') { const [dx, dy] = kgShake(cu.mil, 26, 0.4); const c = camOf({ z: lerp(1, 1.12, EZ.io(seg(t, 13.0, cu.mil))), p: [700, 880], to: [700, 880] }); c.tx += dx; c.ty += dy; return c; }
+  const kind = SHOT_LIST[era][2], sc = SHOT_LIST[era][1], cu = TIMELINE.cues;
+  const full = ['parts', 'tip', 'hush', 'slam'].includes(sc);
+  const B = (z = 1.3) => camOf({ z, p: [540, 900], to: [540, 930] });
+  if (kind === 'hook') { const [dx, dy] = kgShake(0, 22, 0.45); const c = B(lerp(1.4, 1.3, EZ.o2(seg(t, 0, 2.0)))); c.tx += dx; c.ty += dy; return c; }
+  if (kind === 'blind') { const [dx, dy] = kgShake(cu.mil, 26, 0.4); const c = B(lerp(1.3, 1.4, EZ.io(seg(t, 13.0, cu.mil)))); c.tx += dx; c.ty += dy; return c; }
   if (kind === 'x') return camOf({ z: 1.2, p: [540, 960], to: [540, 960] });
   if (kind === 'hush') { const u = EZ.io(seg(t, 24.25, 25.2)); return camOf({ z: lerp(1, 1.3, u), p: [540, 960], to: [540, 960] }); }
   if (kind === 'slam') { let [dx, dy] = kgShake(cu.slam, 34, 0.6); const [ex, ey] = kgShake(cu.kirat, 26, 0.5); const c = camOf({ z: 1, p: [540, 960], to: [540, 960] }); c.tx += dx + ex; c.ty += dy + ey; return c; }
-  if (kind === 'gun') { const [dx, dy] = kgShake(cu.twist, 30, 0.5); const c = camOf({ z: 1, p: [540, 960], to: [540, 960] }); c.tx += dx; c.ty += dy; return c; }
-  if (kind === 'end') { const u = EZ.o2(seg(t, cu.sub - 0.1, cu.sub + 0.4)); return camOf({ z: lerp(1, 1.04, u), p: [540, 960], to: [540, 960] }); }
-  return null;
+  if (kind === 'gun') { const [dx, dy] = kgShake(cu.twist, 30, 0.5); const c = B(); c.tx += dx; c.ty += dy; return c; }
+  if (kind === 'end') { const u = EZ.o2(seg(t, cu.sub - 0.1, cu.sub + 0.4)); return B(lerp(1.3, 1.34, u)); }
+  return full ? null : B();
 }
 const BRIDGES = [];
 
