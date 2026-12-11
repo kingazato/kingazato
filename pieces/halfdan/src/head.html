@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halfdan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  HALFDAN — 9:16, 64.5s, voiced, big word captions. A Varangian guard carves his name in runes on a marble
+//  parapet in the upper gallery of Hagia Sophia (9th c.), noticed in 1964, still there under glass.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 64.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',   'hook'],
+  [7.25,  'city',   'none'],
+  [12.0,  'north',  'none'],
+  [17.0,  'guard',  'none'],
+  [22.75, 'mass',   'none'],
+  [29.0,  'bored',  'none'],
+  [33.5,  'parts',  'none'],
+  [33.75, 'parts',  'none'],
+  [34.0,  'parts',  'x'],
+  [34.125,'parts',  'x'],
+  [34.25, 'parts',  'x'],
+  [34.375,'parts',  'x'],
+  [34.5,  'tip',    'none'],
+  [35.5,  'hush',   'hush'],
+  [36.5,  'slam',   'slam'],
+  [38.5,  'runes',  'none'],
+  [43.0,  'years',  'none'],
+  [49.5,  'today',  'none'],
+  [56.75, 'end',    'end'],
+];
+const SCENE = { hook: () => hdHook(), city: () => hdCity(), north: () => hdNorth(), guard: () => hdGuard(), mass: () => hdMass(), bored: () => hdBored(), parts: () => hdParts(), tip: () => hdTip(), hush: () => hdHush(), slam: () => hdSlam(), runes: () => hdRunesSc(), years: () => hdYears(), today: () => hdToday(), end: () => hdEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 33.5, fastTo: 34.5,
+  morphs: [],
+  cues: { slam: 36.5, words: 36.55, name: 41.6, year: 46.9, sub: 62.65, loop: 64.5 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 7.25 },
+    { name: '2 Story',   role: 'journey', t0: 7.25,  t1: 33.5 },
+    { name: '3 Glimpses',role: 'peak',    t0: 33.5,  t1: 34.5 },
+    { name: '4 Tip',     role: 'build',   t0: 34.5,  t1: 35.5 },
+    { name: '5 Hush',    role: 'silence', t0: 35.5,  t1: 36.45 },
+    { name: '6 Carve',   role: 'gift',    t0: 36.45, t1: 38.5 },
+    { name: '7 Still',   role: 'goodbye', t0: 38.5,  t1: 64.5 },
+  ],
+  board: [
+    { t: 1.0, title: 'Viking carving the parapet, official gasps', sound: 'braam + voice', next: 'city' },
+    { t: 9.0, title: 'Constantinople, the emperor', sound: 'strings', next: 'north' },
+    { t: 14.0, title: 'longships from the north', sound: 'drums', next: 'guard' },
+    { t: 19.0, title: 'Varangian guards with axes', sound: 'brass', next: 'mass' },
+    { t: 25.0, title: 'the endless liturgy', sound: 'chant', next: 'bored' },
+    { t: 31.0, title: 'the bored Viking, a knife', sound: 'ticking', next: 'glimpses' },
+    { t: 34.0, title: 'knife, marble, rune (16ths)', sound: 'roll', next: 'tip' },
+    { t: 35.0, title: 'tip to marble', sound: 'heartbeat', next: 'silence' },
+    { t: 36.0, title: 'frozen', sound: 'nothing', next: 'carve' },
+    { t: 37.0, title: 'the runes, sparks', sound: 'the biggest braam', next: 'runes' },
+    { t: 41.0, title: 'HALFDAN', sound: 'chimes', next: 'years' },
+    { t: 46.0, title: 'centuries, 1964', sound: 'ticking', next: 'today' },
+    { t: 53.0, title: 'under glass, tourists', sound: 'calm', next: 'end' },
+    { t: 60.0, title: 'abone ol', sound: 'final chord', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
