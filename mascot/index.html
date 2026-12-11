@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyx maskot stüdyosu</title>
+<meta name="claude:search" content="A mascot studio for a mystery and forgotten-legends history channel. An original cartoon owl named Nyx changes costume by country, from an Egyptian nemes to a Viking helmet, with a matching scene behind it. Pick a country, an expression and a background, read English video ideas, and copy the SVG. Character sheet, costume picker, outfit changer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d1230;--bg2:#2a1c44;--ink:#f6efe6;--mute:#c4b5d9;--acc:#ff6f61;--line:#40305e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header p{color:var(--mute);margin:10px 0 0;max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:24px;align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:var(--bg2);aspect-ratio:1}
+.stage svg{display:block;width:100%;height:100%}
+.stage.tp{background:repeating-conic-gradient(#3a2c55 0 25%,#2a1c44 0 50%) 0 0/28px 28px}
+.stage.gs{background:#00b140}
+.lbl{font-weight:700;margin:20px 0 8px;font-size:15px;color:var(--mute)}
+.lbl:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d1230;font-weight:700}
+.card{background:var(--bg2);border-radius:16px;padding:18px 20px;margin-top:20px}
+.card h3{font-size:22px}
+.card .sub{color:var(--mute);margin:6px 0 10px}
+.card ol{margin:0;padding-left:22px}
+.card li{margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#msg{color:var(--mute);font-size:14px}
+.say{font-family:Cinzel,Georgia,serif;font-size:20px;color:var(--acc);margin-top:12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:20px}
+.gal button{display:block;border-radius:14px;padding:0;overflow:hidden;background:var(--bg2);text-align:left}
+.gal svg{display:block;width:100%;height:auto}
+.gal span{display:block;padding:8px 12px;font-weight:700}
+.gal button[aria-pressed=true] span{color:#1d1230}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:18px}
+.why div{border-top:2px solid var(--line);padding-top:12px}
+.why b{display:block;font-size:18px;margin-bottom:4px}
+.why p{margin:0;color:var(--mute)}
+.glow{animation:fl 1.6s ease-in-out infinite alternate}
+.blink{transform-box:fill-box;transform-origin:center;transform:scaleY(0);animation:bl 5s infinite}
+@keyframes fl{to{opacity:.7}}
+@keyframes bl{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.92);opacity:.4}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.glow,.blink,.pop{animation:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<header>
+<h1>Nyx, unutulmuş efsanelerin baykuşu</h1>
+<p>Kanal İngilizce, maskot tamamen özgün çizim: telif sende. Ülke seç, Nyx o ülkenin kıyafetine bürünsün; ifadeyi ve arka planı thumbnail ya da video için ayarla.</p>
+</header>
+<div class="main">
+<div><div class="stage" id="stage"></div></div>
+<div>
+<div class="lbl">Ülke / kostüm</div>
+<div class="chips" id="countries"></div>
+<div class="lbl">İfade</div>
+<div class="chips" id="exprs"></div>
+<div class="lbl">Arka plan</div>
+<div class="chips" id="bgs"></div>
+<div class="card" id="info"></div>
+<div class="row"><button id="copy">SVG'yi kopyala</button><span id="msg" role="status"></span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--bg2)"><div class="wrap">
+<h2>Tüm gardırop</h2>
+<div class="gal" id="gal"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Neden baykuş?</h2>
+<div class="why">
+<div><b>Gece ve gizem</b><p>Baykuş geceyi, bilgeliği ve sırları çağrıştırır; korku kanalı gibi itici değil, merak uyandırır.</p></div>
+<div><b>Her kültüre uyar</b><p>Tek bir ülkeye ait değil, bu yüzden firavun başlığı da Viking miğferi de üzerinde doğal durur.</p></div>
+<div><b>İngilizce espri hazır</b><p>Baykuş "hoo" diye öter: "Hoo knows what really happened?" kanalın imza cümlesi olur.</p></div>
+<div><b>Telif sorunu yok</b><p>Kod ile sıfırdan çizildi, hazır bir karakterin kopyası değil. Ticari kullanım, değiştirme ve satış serbest.</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const C={body:'#7a5232',shade:'#4f331e',lite:'#a0714a',wing:'#68452a',belly:'#e8cb98',chev:'#c9a46c',face:'#f3e2c2',beak:'#ef8f2a',iris:'#f3a712',ink:'#1b1410'};
+
+const leaves=()=>{let s='';for(let side of [-1,1])for(let i=0;i<7;i++){const a=(200+i*11)*Math.PI/180,x=250+side*Math.cos(a)*-112,y=205+Math.sin(a)*112,r=(side<0?(i*11+110):-(i*11+110));s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="15" ry="6.5" fill="${i%2?'#4f7d2a':'#6fa03e'}" transform="rotate(${r} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}return s};
+const feathers=()=>{const c=['#1e8f5a','#2bb3a3','#d94a2b','#f2c230'];let s='';for(let i=-5;i<=5;i++){s+=`<g transform="rotate(${i*15} 250 205)"><ellipse cx="250" cy="70" rx="17" ry="64" fill="${c[(i+5)%4]}"/><ellipse cx="250" cy="30" rx="9" ry="20" fill="#f6efe6" opacity=".55"/></g>`}return s};
+const beads=()=>{let s='';for(let i=0;i<=10;i++){const t=i/10,x=168+164*t,y=290+46*Math.sin(Math.PI*t);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#2a9d6a" stroke="#14583a" stroke-width="2"/>`}return s+`<circle cx="250" cy="352" r="15" fill="#f2c230" stroke="#9a7420" stroke-width="3"/><circle cx="250" cy="352" r="6" fill="#1e8f5a"/>`};
+const snow=()=>{let s='',k=7;for(let i=0;i<60;i++){k=(k*9301+49297)%233280;const x=k/233280*500;k=(k*9301+49297)%233280;const y=k/233280*430;s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${2+i%3}" fill="#fff" opacity=".8"/>`}return s};
+const stars=(n,h)=>{let s='',k=3;for(let i=0;i<n;i++){k=(k*9301+49297)%233280;const x=k/233280*500;k=(k*9301+49297)%233280;const y=k/233280*h;s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${1+i%2}" fill="#fff" opacity=".75"/>`}return s};
+const sky=(a,b)=>`<defs><linearGradient id="§sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="500" height="500" fill="url(#§sky)"/>`;
+const glow=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd56b" opacity=".18" class="glow"/>`;
+
+const W=[
+{id:'archive',tr:'Arşiv (genel)',place:'The Archive',legend:'Nyx\'in kâşif kıyafeti: ülkeye bağlı olmayan bölümler, listeler ve kanal tanıtımı için.',
+ideas:['The Voynich Manuscript: A Book No One Can Read','The Lost Colony of Roanoke','5 Legends History Tried to Forget'],
+scene:sky('#18264a','#3d4f7a')+stars(40,300)+`<circle cx="400" cy="100" r="44" fill="#f4ecd0"/><circle cx="386" cy="90" r="8" fill="#e2d6b0"/><path d="M0 380 Q90 330 180 370 Q300 320 400 360 Q460 340 500 350 V500 H0Z" fill="#142038"/><rect y="440" width="500" height="60" fill="#0e182c"/>`,
+neck:`<g clip-path="url(#§b)"><path d="M318 268 L338 282 L170 452 L150 440Z" fill="#6b4423"/></g><rect x="118" y="388" width="62" height="52" rx="8" fill="#8a5a2e"/><path d="M118 404 H180" stroke="#6b4423" stroke-width="4"/><rect x="142" y="400" width="14" height="10" rx="2" fill="#d6a93a"/>`,
+head:`<path d="M172 122 Q170 60 250 56 Q330 60 328 122Z" fill="#4a3522"/><path d="M218 62 Q250 80 282 62" stroke="#33231a" stroke-width="5" fill="none"/><path d="M172 104 Q250 114 328 104 L328 122 Q250 132 172 122Z" fill="#9b3b2f"/><path d="M116 130 Q250 102 384 130 Q384 146 250 144 Q116 146 116 130Z" fill="#33231a"/>`,tufts:false,
+prop:`<g transform="translate(392 296)">${glow(0,32,44)}<path d="M-14 0 Q0 -26 14 0" stroke="#2b2b2b" stroke-width="4" fill="none"/><rect x="-20" y="0" width="40" height="8" rx="2" fill="#3b3b3b"/><rect x="-16" y="8" width="32" height="44" rx="4" fill="#ffd56b" class="glow"/><path d="M-16 8 V52 M16 8 V52 M0 8 V52" stroke="#3b3b3b" stroke-width="3"/><rect x="-20" y="52" width="40" height="8" rx="2" fill="#3b3b3b"/></g>`},
+
+{id:'egypt',tr:'Mısır',place:'Egypt',legend:'Nemes başlığı, usekh gerdanlığı ve ankh. Piramitler gün batımında.',
+ideas:['The Curse of Tutankhamun: What Really Happened?','The Lost Labyrinth of Hawara','Why Was Akhenaten Erased From History?'],
+scene:sky('#6b3a6e','#f4a24a')+`<circle cx="250" cy="330" r="90" fill="#ffd27a" opacity=".9"/><path d="M-20 405 L110 250 L240 405Z" fill="#d99a4e"/><path d="M110 250 L240 405 L140 405Z" fill="#b8783a"/><path d="M290 405 L415 270 L540 405Z" fill="#d99a4e"/><path d="M415 270 L540 405 L440 405Z" fill="#b8783a"/><path d="M0 395 Q130 372 260 398 Q380 418 500 388 V500 H0Z" fill="#e8b46a"/>`,
+headBack:`<path d="M138 172 Q138 90 250 86 Q362 90 362 172 L374 302 Q352 314 330 302 L326 205 L174 205 L170 302 Q148 314 126 302Z" fill="url(#§eg)"/>`,
+head:`<path d="M146 152 Q250 118 354 152 L354 138 Q250 104 146 138Z" fill="#e2b33c"/><path d="M243 132 Q250 104 257 132Z" fill="#e2b33c" stroke="#9a7420" stroke-width="2"/><circle cx="250" cy="116" r="3" fill="#1f4fa3"/>`,tufts:false,
+neck:`<path d="M165 288 Q250 350 335 288" stroke="#1f4fa3" stroke-width="13" fill="none"/><path d="M160 300 Q250 366 340 300" stroke="#e2b33c" stroke-width="13" fill="none"/><path d="M156 312 Q250 382 344 312" stroke="#2aa5a0" stroke-width="13" fill="none"/><path d="M154 324 Q250 396 346 324" stroke="#c23b3b" stroke-width="6" stroke-dasharray="4 8" fill="none"/>`,
+prop:`<g transform="translate(392 296)" fill="none" stroke="#e2b33c" stroke-width="9" stroke-linecap="round"><ellipse cx="0" cy="0" rx="12" ry="17"/><path d="M0 17 V78 M-23 24 H23"/></g>`},
+
+{id:'japan',tr:'Japonya',place:'Japan',legend:'Kasa hasır şapka, kimono ve kağıt fener. Arkada Fuji ve torii.',
+ideas:['Yuki-onna: The Snow Woman of Japan','The Yonaguni Monument: Natural or Man-Made?','Kuchisake-onna: Japan\'s Darkest Urban Legend'],
+scene:sky('#2a2350','#e98a8a')+`<circle cx="110" cy="120" r="38" fill="#f6d2c0"/><path d="M40 410 L228 228 Q250 216 272 228 L460 410Z" fill="#4a4f7a"/><path d="M186 270 L228 228 Q250 216 272 228 L314 270 L294 262 L274 278 L250 262 L226 278 L206 262Z" fill="#f2f2f7"/><rect y="405" width="500" height="95" fill="#2d2a4a"/><g fill="#d23a2a"><rect x="428" y="300" width="9" height="110"/><rect x="474" y="300" width="9" height="110"/><path d="M412 292 Q455 300 500 290 L500 282 Q455 292 412 284Z"/><rect x="420" y="310" width="72" height="7"/></g>`,
+wing:'#24315a',
+neck:`<g clip-path="url(#§b)"><rect x="100" y="276" width="300" height="200" fill="#2b3a6b"/><rect x="100" y="388" width="300" height="26" fill="#c23b3b"/></g><path d="M206 284 L250 380 L294 284Z" fill="${C.belly}"/><path d="M194 280 L250 390 L263 381 L210 280Z" fill="#f3ede2"/><path d="M306 280 L250 390 L237 381 L290 280Z" fill="#f3ede2"/>`,
+head:`<path d="M108 140 L250 50 L392 140 Q250 160 108 140Z" fill="#d8b25c"/><path d="M250 50 L168 147 M250 50 L210 152 M250 50 L290 152 M250 50 L332 147" stroke="#b08a3c" stroke-width="3"/>`,tufts:false,
+prop:`<g transform="translate(392 292)">${glow(0,22,44)}<path d="M0 -32 V-8" stroke="#3a2a1a" stroke-width="4"/><rect x="-12" y="-10" width="24" height="6" fill="#222"/><ellipse cx="0" cy="22" rx="24" ry="30" fill="#d8342c" class="glow"/><path d="M-23 10 H23 M-24 22 H24 M-23 34 H23" stroke="#a5221c" stroke-width="2"/><rect x="-12" y="50" width="24" height="6" fill="#222"/></g>`},
+
+{id:'scotland',tr:'İskoçya',place:'Scotland',legend:'Ekose bere ve kuşak, canavar avcısı dürbünü. Sisli göl ve Nessie.',
+ideas:['The First Loch Ness Sighting (565 AD)','The Flannan Isles Lighthouse Mystery','Kelpies: Scotland\'s Deadly Water Horses'],
+scene:sky('#9fb0ac','#e2e8df')+`<path d="M0 300 Q120 230 240 290 Q360 220 500 280 V500 H0Z" fill="#7f998a"/><path d="M0 340 Q150 290 300 340 Q400 300 500 330 V500 H0Z" fill="#56715f"/><rect y="370" width="500" height="130" fill="#5c7a86"/><g fill="#2c3b3a"><path d="M372 392 Q390 360 408 392Z"/><path d="M416 392 Q436 352 456 392Z"/><path d="M450 392 Q452 330 470 318 Q488 314 488 326 L474 330 Q466 350 470 392Z"/></g><rect y="300" width="500" height="40" fill="#fff" opacity=".18"/>`,
+neck:`<g clip-path="url(#§b)"><path d="M148 268 L190 258 L372 432 L330 452Z" fill="url(#§tar)"/></g><circle cx="178" cy="292" r="12" fill="#c9ccd2" stroke="#7d828a" stroke-width="3"/>`,
+head:`<g transform="rotate(-8 240 112)"><ellipse cx="240" cy="112" rx="100" ry="30" fill="url(#§tar)"/></g><path d="M166 128 Q250 142 334 122 L334 134 Q250 154 166 140Z" fill="#1d3b2a"/><circle cx="230" cy="84" r="15" fill="#c8302c"/>`,tufts:false,
+prop:`<g transform="translate(392 322) rotate(-10)"><rect x="-26" y="-22" width="22" height="46" rx="6" fill="#2d2d2d"/><rect x="4" y="-22" width="22" height="46" rx="6" fill="#2d2d2d"/><rect x="-6" y="-6" width="12" height="14" fill="#444"/><circle cx="-15" cy="26" r="9" fill="#7fb4d8"/><circle cx="15" cy="26" r="9" fill="#7fb4d8"/></g>`},
+
+{id:'greece',tr:'Yunanistan',place:'Greece',legend:'Defne tacı, toga ve parşömen. Ege mavisi ve antik sütunlar.',
+ideas:['Atlantis: What Plato Actually Wrote','The Antikythera Mechanism: An Ancient Computer?','The Minotaur and the Palace of Knossos'],
+scene:sky('#3a8fd0','#bfe3f5')+`<circle cx="420" cy="80" r="34" fill="#fff4c2"/><rect y="320" width="500" height="80" fill="#1f6fae"/><rect y="395" width="500" height="105" fill="#e9dcc0"/><g fill="#f6f2e8"><rect x="34" y="250" width="20" height="150"/><rect x="80" y="280" width="20" height="120"/><rect x="26" y="240" width="36" height="12"/><rect x="72" y="270" width="36" height="12"/><rect x="408" y="236" width="20" height="164"/><rect x="452" y="236" width="20" height="164"/><rect x="396" y="220" width="104" height="18"/></g><g fill="#d6cdb8"><rect x="46" y="250" width="8" height="150"/><rect x="92" y="280" width="8" height="120"/><rect x="420" y="236" width="8" height="164"/><rect x="464" y="236" width="8" height="164"/></g>`,
+neck:`<g clip-path="url(#§b)"><path d="M128 262 L200 250 L382 470 L118 470Z" fill="#f4f1ea"/><path d="M170 300 L300 462 M150 342 L238 462" stroke="#d8d2c4" stroke-width="5" fill="none"/><path d="M200 250 L382 470" stroke="#d6a93a" stroke-width="10"/></g>`,
+head:leaves(),tufts:true,
+prop:`<g transform="translate(392 322) rotate(-15)"><rect x="-10" y="-40" width="20" height="80" fill="#efe2bf"/><rect x="-16" y="-46" width="32" height="10" rx="5" fill="#a77a3c"/><rect x="-16" y="36" width="32" height="10" rx="5" fill="#a77a3c"/><path d="M-5 -25 H5 M-5 -12 H5 M-5 1 H5 M-5 14 H5" stroke="#9b8a63" stroke-width="2"/></g>`},
+
+{id:'norway',tr:'Norveç / İskandinav',place:'Norway',legend:'Boynuzsuz (tarihe uygun) Viking miğferi, kürk pelerin, kalkan. Fiyort üstünde kuzey ışıkları.',
+ideas:['The Draugr: Norse Undead','Was Ragnar Lothbrok a Real Person?','The Isdal Woman: Norway\'s Coldest Case'],
+scene:sky('#071a2b','#1d3c4f')+stars(30,200)+`<path d="M-20 150 Q120 60 250 130 T520 100" stroke="#5cf2a8" stroke-width="44" opacity=".3" fill="none"/><path d="M-20 200 Q140 120 270 180 T520 150" stroke="#7af0d6" stroke-width="24" opacity=".25" fill="none"/><path d="M0 400 L70 250 L140 330 L200 230 L270 400Z" fill="#0f2433"/><path d="M240 400 L330 240 L400 320 L450 260 L500 330 V400Z" fill="#0c1e2b"/><rect y="395" width="500" height="105" fill="#12324a"/>`,
+back:`<path d="M118 270 Q96 380 116 472 L384 472 Q404 380 382 270 Q250 238 118 270Z" fill="#5a4a3c"/>`,
+over:`<path d="M146 286 Q250 248 354 286 Q356 308 342 308 L330 296 L318 310 L304 298 L290 312 L276 300 L262 314 L250 300 L238 314 L224 300 L210 312 L196 298 L182 310 L170 296 L158 308 Q144 308 146 286Z" fill="#cfc2ad"/><circle cx="250" cy="300" r="10" fill="#b08d3c"/>`,
+head:`<path d="M156 152 Q156 62 250 60 Q344 62 344 152Z" fill="#8a9099"/><path d="M250 60 Q344 62 344 152 L250 152Z" fill="#6c727b"/><rect x="150" y="140" width="200" height="16" rx="4" fill="#5a5f67"/><path d="M250 62 V150" stroke="#5a5f67" stroke-width="10"/><path d="M245 150 H255 L254 224 Q250 230 246 224Z" fill="#5a5f67"/><circle cx="170" cy="148" r="3" fill="#c9ccd2"/><circle cx="210" cy="148" r="3" fill="#c9ccd2"/><circle cx="290" cy="148" r="3" fill="#c9ccd2"/><circle cx="330" cy="148" r="3" fill="#c9ccd2"/>`,tufts:false,
+prop:`<g transform="translate(398 348)"><circle r="48" fill="#a8452f"/><path d="M0 -46 V46 M-46 0 H46" stroke="#e7d7b0" stroke-width="10"/><circle r="47" fill="none" stroke="#6b6f76" stroke-width="6"/><circle r="12" fill="#8a9099"/></g>`},
+
+{id:'mexico',tr:'Meksika',place:'Mexico',legend:'Tüylü Mezoamerikan başlık, yeşim kolye, güneş taşı. Arkada basamaklı piramit.',
+ideas:['La Llorona: The Weeping Woman','Teotihuacan: Who Built the City of the Gods?','The Island of the Dolls'],
+scene:sky('#e0713a','#f7c25a')+`<g fill="#9a7b4f"><rect x="60" y="390" width="380" height="30"/><rect x="90" y="360" width="320" height="30"/><rect x="120" y="330" width="260" height="30"/><rect x="150" y="300" width="200" height="30"/><rect x="180" y="270" width="140" height="30"/><rect x="215" y="235" width="70" height="35"/></g><g fill="#7a5f3a"><rect x="400" y="390" width="40" height="30"/><rect x="370" y="360" width="40" height="30"/><rect x="340" y="330" width="40" height="30"/><rect x="310" y="300" width="40" height="30"/></g><rect y="420" width="500" height="80" fill="#2f6b3a"/><g fill="#24552e"><circle cx="20" cy="420" r="40"/><circle cx="80" cy="432" r="34"/><circle cx="440" cy="428" r="38"/><circle cx="495" cy="418" r="36"/></g>`,
+back:feathers(),
+head:`<path d="M158 142 Q250 112 342 142 L342 158 Q250 128 158 158Z" fill="#f2c230"/><circle cx="250" cy="128" r="11" fill="#1e8f5a" stroke="#f2c230" stroke-width="3"/>`,tufts:false,
+neck:beads(),
+prop:`<g transform="translate(392 330)"><circle r="40" fill="#b9a27a"/><circle r="38" fill="none" stroke="#7d6a48" stroke-width="4"/><circle r="25" fill="none" stroke="#7d6a48" stroke-width="3"/><circle r="10" fill="#7d6a48"/><g fill="#7d6a48"><path d="M0 -36 L5 -26 H-5Z"/><path d="M0 36 L5 26 H-5Z"/><path d="M-36 0 L-26 5 V-5Z"/><path d="M36 0 L26 5 V-5Z"/></g></g>`},
+
+{id:'romania',tr:'Romanya',place:'Romania',legend:'Yüksek yakalı pelerin, madalyon, mum. Karpatlarda dolunay ve şato.',
+ideas:['Vlad the Impaler vs. Dracula: The Real Story','Strigoi: Romania\'s Original Vampires','Hoia-Baciu: The World\'s Most Haunted Forest?'],
+scene:sky('#1a0f2e','#4a2350')+stars(30,250)+`<circle cx="105" cy="110" r="52" fill="#f1e7c8"/><path d="M330 500 L360 340 L500 320 V500Z" fill="#1f1430"/><g fill="#120a1c"><rect x="390" y="260" width="26" height="90"/><path d="M386 262 L403 226 L420 262Z"/><rect x="430" y="230" width="30" height="120"/><path d="M426 232 L445 186 L464 232Z"/><rect x="470" y="270" width="30" height="80"/><rect x="380" y="300" width="120" height="50"/></g><g fill="#120a1c"><path d="M60 200 q8 -8 16 0 q8 -8 16 0 q-8 2 -16 8 q-8 -6 -16 -8Z"/><path d="M150 160 q6 -6 12 0 q6 -6 12 0 q-6 2 -12 6 q-6 -4 -12 -6Z"/></g><rect y="440" width="500" height="60" fill="#1a1028"/>`,
+back:`<path d="M118 250 Q86 380 106 472 L394 472 Q414 380 382 250Z" fill="#141018"/><path d="M152 262 L104 132 L198 214Z" fill="#8e1b26" stroke="#141018" stroke-width="7" stroke-linejoin="round"/><path d="M348 262 L396 132 L302 214Z" fill="#8e1b26" stroke="#141018" stroke-width="7" stroke-linejoin="round"/>`,
+wing:'#1a141c',
+neck:`<path d="M190 282 Q250 320 310 282" stroke="#b08d3c" stroke-width="4" fill="none"/><circle cx="250" cy="314" r="14" fill="#b08d3c"/><circle cx="250" cy="314" r="7" fill="#c2182b"/>`,
+tufts:true,
+prop:`<g transform="translate(392 322)">${glow(0,-40,30)}<ellipse cx="0" cy="40" rx="22" ry="7" fill="#b08d3c"/><rect x="-4" y="10" width="8" height="30" fill="#b08d3c"/><rect x="-8" y="-30" width="16" height="42" rx="3" fill="#f1ead6"/><path d="M0 -52 Q9 -38 0 -32 Q-9 -38 0 -52Z" fill="#ffb43b" class="glow"/></g>`},
+
+{id:'peru',tr:'Peru',place:'Peru',legend:'Chullo örgü şapka, panço ve kipu düğüm ipleri. And dağları ve teraslar.',
+ideas:['The Nazca Lines: Messages to the Sky?','Paititi: The Lost Inca City of Gold','Quipu: The Inca Knots Nobody Can Read'],
+scene:sky('#8fc9e8','#f2e6c9')+`<ellipse cx="110" cy="90" rx="50" ry="14" fill="#fff" opacity=".8"/><ellipse cx="380" cy="70" rx="40" ry="11" fill="#fff" opacity=".7"/><path d="M0 400 L90 240 L180 330 L240 260 L300 400Z" fill="#6d9670"/><path d="M290 400 L380 300 L420 170 L440 160 L470 230 L500 280 V400Z" fill="#3f6b45"/><path d="M0 420 L500 420 V500 H0Z" fill="#7aa36b"/><path d="M0 400 H300 M20 380 H280 M40 360 H260" stroke="#5d8a5a" stroke-width="4"/>`,
+headBack:`<path d="M162 140 L148 232 L182 232 L184 150Z" fill="#c8302c"/><path d="M338 140 L352 232 L318 232 L316 150Z" fill="#c8302c"/><path d="M165 232 V272 M335 232 V272" stroke="#f2c230" stroke-width="4"/><circle cx="165" cy="276" r="8" fill="#f2c230"/><circle cx="335" cy="276" r="8" fill="#f2c230"/>`,
+head:`<path d="M160 152 Q158 70 250 66 Q342 70 340 152Z" fill="#c8302c"/><path d="M168 108 Q250 94 332 108" stroke="#f2c230" stroke-width="10" fill="none"/><path d="M162 134 Q250 120 338 134" stroke="#1f7a8c" stroke-width="11" fill="none"/><path d="M170 134 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6" stroke="#fff" stroke-width="2" fill="none"/><circle cx="250" cy="62" r="13" fill="#f2c230"/>`,tufts:false,
+over:`<g clip-path="url(#§o)"><path d="M90 280 Q250 254 410 280 L430 440 L70 440Z" fill="#7a2b5a"/><rect x="60" y="318" width="380" height="10" fill="#f2c230"/><rect x="60" y="340" width="380" height="16" fill="#1f7a8c"/><rect x="60" y="370" width="380" height="10" fill="#e86a2c"/><path d="M60 404 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10 l12 -10 l12 10" stroke="#f6efe6" stroke-width="4" fill="none"/></g><path d="M214 280 Q250 300 286 280" stroke="#5a1f42" stroke-width="6" fill="none"/>`,
+prop:`<g transform="translate(400 300)"><path d="M-30 0 H30" stroke="#d9c39a" stroke-width="7" stroke-linecap="round"/><g stroke-width="4" stroke-linecap="round"><path d="M-22 0 V58" stroke="#c8302c"/><path d="M-9 0 V70" stroke="#f2c230"/><path d="M4 0 V52" stroke="#1f7a8c"/><path d="M17 0 V64" stroke="#f6efe6"/><path d="M28 0 V46" stroke="#e86a2c"/></g><g fill="#5a3a22"><circle cx="-22" cy="24" r="5"/><circle cx="-9" cy="40" r="5"/><circle cx="4" cy="20" r="5"/><circle cx="17" cy="34" r="5"/><circle cx="28" cy="28" r="5"/><circle cx="-9" cy="16" r="5"/></g></g>`},
+
+{id:'england',tr:'İngiltere',place:'England',legend:'Avcı şapkası, Inverness pelerini ve büyüteç. Sisli Londra gecesi, gaz lambası.',
+ideas:['The Princes in the Tower','Spring-heeled Jack: Victorian London\'s Phantom','The Green Children of Woolpit'],
+scene:sky('#232a33','#5b6672')+`<g fill="#1a2028"><rect x="48" y="150" width="56" height="300"/><path d="M44 152 L76 80 L108 152Z"/><path d="M0 420 L0 360 L40 360 L40 330 L110 330 L110 370 L170 370 L170 345 L230 345 V420Z"/><path d="M300 420 V350 L360 350 V320 L420 320 V360 L500 360 V420Z"/></g><circle cx="76" cy="200" r="20" fill="#e8dcae"/><path d="M76 200 V188 M76 200 L84 204" stroke="#1a2028" stroke-width="3"/><rect x="452" y="250" width="8" height="200" fill="#111"/><path d="M440 232 H472 L466 254 H446Z" fill="#ffd56b" class="glow"/><path d="M438 226 H474 L456 212Z" fill="#111"/><circle cx="456" cy="240" r="50" fill="#ffd56b" opacity=".15"/><rect y="420" width="500" height="80" fill="#151a21"/><rect y="300" width="500" height="34" fill="#fff" opacity=".1"/><rect y="370" width="500" height="26" fill="#fff" opacity=".1"/>`,
+over:`<path d="M136 280 Q250 250 364 280 L374 362 Q250 388 126 362Z" fill="url(#§hd)"/><path d="M126 362 Q250 388 374 362" stroke="#4a3822" stroke-width="5" fill="none"/>`,
+head:`<path d="M163 142 Q163 64 250 62 Q337 64 337 142Z" fill="url(#§hd)"/><path d="M188 140 Q250 166 312 140 L304 132 Q250 152 196 132Z" fill="#5a442c"/><path d="M166 118 L148 94 L182 92Z" fill="#6b5236"/><path d="M334 118 L352 94 L318 92Z" fill="#6b5236"/><circle cx="250" cy="62" r="7" fill="#5a442c"/>`,tufts:false,
+prop:`<g transform="translate(394 316) rotate(25)"><rect x="-5" y="22" width="10" height="46" rx="4" fill="#5a3a22"/><circle r="27" fill="#bfe1f0" opacity=".6"/><circle r="27" fill="none" stroke="#b08d3c" stroke-width="7"/><path d="M-13 -10 Q-8 -17 0 -19" stroke="#fff" stroke-width="4" fill="none"/></g>`},
+
+{id:'turkey',tr:'Türkiye',place:'Türkiye',legend:'Fes, işlemeli yelek ve meşale. Arkada Göbekli Tepe\'nin T biçimli dikilitaşları.',
+ideas:['Göbekli Tepe: Older Than Stonehenge','Derinkuyu: The Underground City for 20,000 People','The Piri Reis Map (1513)'],
+scene:sky('#2d3a6b','#f0a35e')+stars(20,160)+`<path d="M0 360 Q250 300 500 360 V500 H0Z" fill="#a87a4f"/><g fill="#d9c09a"><rect x="44" y="300" width="22" height="80"/><rect x="30" y="286" width="56" height="18"/><rect x="104" y="316" width="18" height="64"/><rect x="92" y="304" width="44" height="15"/><rect x="420" y="300" width="22" height="80"/><rect x="406" y="286" width="56" height="18"/><rect x="368" y="320" width="16" height="58"/><rect x="358" y="309" width="38" height="13"/></g><g fill="#b39770"><rect x="58" y="300" width="8" height="80"/><rect x="434" y="300" width="8" height="80"/></g><path d="M48 320 h12 M48 330 h12 M424 320 h12" stroke="#8a6f4a" stroke-width="3"/><rect y="420" width="500" height="80" fill="#8f6640"/>`,
+neck:`<g clip-path="url(#§b)"><path d="M128 278 L214 288 L200 472 L118 472Z" fill="#7a1b2a"/><path d="M372 278 L286 288 L300 472 L382 472Z" fill="#7a1b2a"/><path d="M210 298 Q188 360 204 446 M290 298 Q312 360 296 446" stroke="#e2b33c" stroke-width="5" fill="none"/><path d="M170 330 q12 -14 24 0 q-12 14 -24 0Z M306 330 q12 -14 24 0 q-12 14 -24 0Z" fill="#e2b33c"/></g>`,
+head:`<path d="M196 130 L206 62 Q250 52 294 62 L304 130 Q250 142 196 130Z" fill="#b51f2a"/><path d="M206 62 Q250 52 294 62 L300 104 Q250 92 202 104Z" fill="#c8303a"/><ellipse cx="250" cy="60" rx="44" ry="8" fill="#a01a24"/><path d="M250 56 Q290 58 300 100" stroke="#111" stroke-width="4" fill="none"/><path d="M295 96 L305 96 L311 128 L289 128Z" fill="#111"/>`,tufts:true,
+prop:`<g transform="translate(394 312) rotate(12)">${glow(0,-26,40)}<rect x="-6" y="0" width="12" height="72" rx="3" fill="#6b4423"/><path d="M-10 -2 H10 L8 8 H-8Z" fill="#444"/><path d="M0 -52 Q20 -24 10 -4 Q0 4 -10 -4 Q-20 -24 0 -52Z" fill="#ff8a2a" class="glow"/><path d="M0 -32 Q9 -18 4 -6 Q0 -2 -4 -6 Q-9 -18 0 -32Z" fill="#ffd56b"/></g>`},
+
+{id:'russia',tr:'Rusya',place:'Russia',legend:'Uşanka, kalın atkı ve pusula. Karlı Ural gecesi, çam ormanı.',
+ideas:['The Dyatlov Pass Incident','Baba Yaga: The Witch in the Hut on Chicken Legs','The Lost Amber Room'],
+scene:sky('#0d1b2e','#3a5576')+`<path d="M0 380 L120 220 L190 300 L260 200 L380 360 L500 260 V400 H0Z" fill="#cdd9e6"/><path d="M260 200 L380 360 L300 360Z M120 220 L190 300 L150 330Z" fill="#9fb2c7"/><g fill="#1d3a35"><path d="M20 420 L45 330 L70 420Z"/><path d="M60 430 L90 320 L120 430Z"/><path d="M400 430 L430 320 L460 430Z"/><path d="M450 420 L478 340 L506 420Z"/></g><rect y="420" width="500" height="80" fill="#e8eef5"/>`+snow(),
+headBack:`<path d="M150 142 Q130 202 156 252 L184 242 Q172 192 178 146Z" fill="#a8977f"/><path d="M350 142 Q370 202 344 252 L316 242 Q328 192 322 146Z" fill="#a8977f"/>`,
+head:`<path d="M160 146 Q158 72 250 68 Q342 72 340 146Z" fill="#6b5a4a"/><path d="M150 152 Q148 116 250 110 Q352 116 350 152 Q250 138 150 152Z" fill="#a8977f"/><circle cx="250" cy="130" r="9" fill="#b08d3c" stroke="#7d6a48" stroke-width="2"/>`,tufts:false,
+neck:`<path d="M164 288 Q250 328 336 288 L341 314 Q250 354 159 314Z" fill="#c23b3b"/><path d="M170 300 Q250 338 330 300" stroke="#f3ede0" stroke-width="4" stroke-dasharray="10 8" fill="none"/><path d="M288 320 L298 400 L322 394 L312 316Z" fill="#a83030"/><path d="M296 390 l26 -6" stroke="#f3ede0" stroke-width="4"/>`,
+prop:`<g transform="translate(394 330)"><circle cy="-34" r="6" fill="none" stroke="#b08d3c" stroke-width="3"/><circle r="31" fill="#b08d3c"/><circle r="24" fill="#f3ede0"/><path d="M0 -20 L6 0 L-6 0Z" fill="#c23b3b"/><path d="M6 0 L0 20 L-6 0Z" fill="#33414d"/><circle r="3" fill="#33414d"/></g>`}
+];
+
+const eyes=(e,anim)=>{
+  const one=(x,dx,pr,ir,hr)=>`<circle cx="${x}" cy="200" r="40" fill="#fff"/><circle cx="${x+dx}" cy="200" r="${ir}" fill="${C.iris}"/><circle cx="${x+dx}" cy="200" r="${pr}" fill="${C.ink}"/><circle cx="${x+dx+8}" cy="191" r="${hr}" fill="#fff"/>`;
+  const beak=`<path d="M250 228 L235 246 Q250 272 265 246Z" fill="${C.beak}"/>`;
+  const open=`<path d="M238 252 Q250 280 262 252Z" fill="#8c3b14"/>`;
+  const lids=anim?`<g class="blink"><circle cx="205" cy="200" r="41" fill="${C.lite}"/></g><g class="blink"><circle cx="295" cy="200" r="41" fill="${C.lite}"/></g>`:'';
+  if(e==='shock')return one(205,0,8,30,4)+one(295,0,8,30,4)+lids+`<path d="M166 136 Q205 116 244 138 M256 138 Q295 116 334 136" stroke="${C.ink}" stroke-width="7" stroke-linecap="round" fill="none"/>`+beak+open;
+  if(e==='sly')return one(205,11,14,27,5)+one(295,11,14,27,5)+`<path d="M163 200 A42 42 0 0 1 247 200Z M253 200 A42 42 0 0 1 337 200Z" fill="${C.lite}"/><path d="M163 200 H247 M253 200 H337" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><path d="M168 150 L240 160 M260 146 Q296 126 332 142" stroke="${C.ink}" stroke-width="7" stroke-linecap="round" fill="none"/>`+beak;
+  if(e==='happy')return `<circle cx="205" cy="200" r="40" fill="${C.face}"/><path d="M178 210 Q205 178 232 210 M268 210 Q295 178 322 210" stroke="${C.ink}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="170" cy="244" r="13" fill="#f29a8a" opacity=".7"/><circle cx="330" cy="244" r="13" fill="#f29a8a" opacity=".7"/>`+beak+open;
+  return one(205,0,16,29,6)+one(295,0,16,29,6)+lids+beak;
+};
+
+const defs=p=>`<defs><clipPath id="${p}b"><circle cx="250" cy="205" r="108"/><ellipse cx="250" cy="330" rx="118" ry="128"/></clipPath><clipPath id="${p}o"><circle cx="250" cy="205" r="108"/><ellipse cx="250" cy="330" rx="118" ry="128"/><path d="M142 262 Q98 345 152 432 L348 432 Q402 345 358 262Z"/></clipPath><pattern id="${p}eg" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#e2b33c"/><rect width="16" height="8" fill="#1f4fa3"/></pattern><pattern id="${p}tar" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#1f5a3a"/><rect width="40" height="12" y="14" fill="#c8302c" opacity=".85"/><rect height="40" width="12" x="14" fill="#c8302c" opacity=".85"/><rect width="40" height="3" y="6" fill="#f1d36b"/><rect height="40" width="3" x="6" fill="#f1d36b"/><rect width="40" height="8" y="30" fill="#0f2c4a" opacity=".7"/></pattern><pattern id="${p}hd" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#8a6b45"/><rect width="7" height="7" fill="#6b5236"/><rect x="7" y="7" width="7" height="7" fill="#6b5236"/></pattern></defs>`;
+
+function mascotSVG(id,expr='neutral',bg='scene',opt={}){
+  const o=W.find(w=>w.id===id)||W[0],p=opt.prefix||'m',size=opt.size?` width="${opt.size}" height="${opt.size}"`:'';
+  const wing=o.wing||C.wing;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"${size} role="img" aria-label="Nyx the owl, ${o.place} costume">`+defs(p);
+  if(bg==='scene')s+=o.scene;
+  if(bg==='green')s+=`<rect width="500" height="500" fill="#00b140"/>`;
+  s+=`<ellipse cx="250" cy="464" rx="112" ry="12" fill="#000" opacity="${bg==='scene'?.25:.15}"/>`;
+  s+=o.back||'';
+  if(o.tufts!==false)s+=`<path d="M160 142 L148 76 L206 112Z M340 142 L352 76 L294 112Z" fill="${C.body}"/>`;
+  s+=`<g fill="${C.body}"><circle cx="250" cy="205" r="108"/><ellipse cx="250" cy="330" rx="118" ry="128"/></g>`;
+  s+=`<g clip-path="url(#${p}b)"><ellipse cx="350" cy="300" rx="92" ry="190" fill="${C.shade}" opacity=".45"/></g>`;
+  s+=`<path d="M160 162 Q174 114 224 101" stroke="${C.lite}" stroke-width="7" stroke-linecap="round" fill="none"/>`;
+  s+=`<ellipse cx="250" cy="360" rx="80" ry="88" fill="${C.belly}"/><path d="M222 320 l8 7 l8 -7 M262 320 l8 7 l8 -7 M242 345 l8 7 l8 -7 M222 370 l8 7 l8 -7 M262 370 l8 7 l8 -7 M242 395 l8 7 l8 -7" stroke="${C.chev}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  s+=o.neck||'';
+  for(const x of [215,285])for(const d of [-12,0,12])s+=`<ellipse cx="${x+d}" cy="456" rx="7" ry="10" fill="${C.beak}"/>`;
+  s+=`<g fill="${wing}"><path d="M142 262 Q98 345 152 432 Q172 380 170 300Z"/><path d="M358 262 Q402 345 348 432 Q328 380 330 300Z"/></g><path d="M134 330 Q140 380 152 410 M366 330 Q360 380 348 410" stroke="${C.shade}" stroke-width="3" fill="none" opacity=".6"/>`;
+  s+=o.over||'';
+  s+=o.headBack||'';
+  s+=`<g fill="${C.face}"><circle cx="205" cy="200" r="58"/><circle cx="295" cy="200" r="58"/></g>`;
+  s+=eyes(expr,!!opt.anim);
+  s+=o.head||'';
+  s+=o.prop||'';
+  s+='</svg>';
+  return s.replaceAll('§',p);
+}
+window.mascotSVG=mascotSVG;window.NYX=W;
+
+const E=[['neutral','Meraklı'],['shock','Şaşkın'],['sly','Şüpheci'],['happy','Mutlu']];
+const B=[['scene','Sahne'],['none','Şeffaf'],['green','Yeşil perde']];
+let st={c:'egypt',e:'neutral',b:'scene'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('nyx')||'{}'))}catch(_){}
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chips=(list,key)=>list.map(([v,l])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
+
+function draw(){
+  const o=W.find(w=>w.id===st.c)||W[0];
+  const sg=$('stage');sg.className='stage'+(st.b==='none'?' tp':st.b==='green'?' gs':'');
+  sg.innerHTML=mascotSVG(o.id,st.e,st.b,{prefix:'st',anim:true});
+  sg.firstChild.classList.add('pop');
+  $('countries').innerHTML=chips(W.map(w=>[w.id,w.tr]),'c');
+  $('exprs').innerHTML=chips(E,'e');
+  $('bgs').innerHTML=chips(B,'b');
+  $('info').innerHTML=`<h3>${esc(o.place)}</h3><p class="sub">${esc(o.legend)}</p><b>İngilizce video fikirleri</b><ol>${o.ideas.map(i=>`<li>${esc(i)}</li>`).join('')}</ol><div class="say">“Hoo knows what really happened?”</div>`;
+  for(const b of document.querySelectorAll('.gal button'))b.setAttribute('aria-pressed',b.dataset.v===st.c);
+  try{localStorage.setItem('nyx',JSON.stringify(st))}catch(_){}
+}
+
+$('gal').innerHTML=W.map((w,i)=>`<button data-k="c" data-v="${w.id}">${mascotSVG(w.id,'neutral','scene',{prefix:'g'+i})}<span>${w.tr}</span></button>`).join('');
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-k]');if(!b)return;
+  st[b.dataset.k]=b.dataset.v;draw();
+  if(b.closest('#gal'))$('stage').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(mascotSVG(st.c,st.e,st.b,{size:1024}));$('msg').textContent='Kopyalandı: 1024 px SVG.'}
+  catch(_){$('msg').textContent='Pano izni verilmedi; PNG paketini depodan alabilirsin.'}
+});
+draw();
+}
+</script>
+</body>
+</html>
