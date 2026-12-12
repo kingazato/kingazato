@@ -4,3 +4,4 @@
 - Hata önlemi: sahne ve prop adı çakışması (yuCity) yine çıktı → prop yuTown. Tüm kareler takılma testinden geçti.
 - Köşe kuzgunu koyu mağarada görünmüyordu → açık renk daire zemin.
 - Review: cuts/text/dead beats PASS; arc 4/6. Mix -12.9 LUFS, tepe -1.4. Kapaklı sürüm 47.5 sn.
+- Kuzgun sahne içine yerleşti (kaya/heykel/sütun/ocak), uçarak giriyor ve arada sıçrıyor; video yeniden çıkarıldı.
