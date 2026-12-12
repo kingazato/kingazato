@@ -60,4 +60,6 @@ KONTROL (render'dan önce)
 - Kapak PNG ayrıca verilir VE videonun son 1 sn'sine eklenir (telefondan kapak yüklenemiyor, kare seçiliyor) — kullanıcı onaylarsa; prompt "son kare ilk kareye benzesin" dediği için çakışma olabilir, kullanıcıya sor.
 - Etiketler: telefonda tek tek kutular + masaüstü için tek satır.
 - Kanal adı metinlerde "KuzgundDefteri", ekranda "Kuzgun Defteri".
-- Sonraki efsane sözü verildi: Yedi Uyurlar (Deli Dumrul videosunda kuzgun söyledi). Bir sonraki video bu olmalı, kullanıcı başka konu vermezse.
+- Sonraki efsane sözü: Yedi Uyurlar YAPILDI (2026-12-12). Şimdi söz verilen: Battal Gazi (Yedi Uyurlar videosunda kuzgun söyledi).
+- Seri önerisi (kullanıcı henüz onaylamadı): olmayan bölüm numarası UYDURMA; gerçek "Anadolu Efsaneleri" oynatma listesi kurulursa rozet "ANADOLU EFSANELERİ · BÖLÜM N" olur.
+- Uygulama notu: sahne fonksiyonu ile prop adı aynı olmasın (sonsuz özyineleme → kare takılır). Export öncesi tüm kareleri takılma testinden geçir.

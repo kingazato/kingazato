@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yedi Uyurlar</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  YEDİ UYURLAR — 9:16, 46.5s, voiced (user brief: .claude/youtube/video-prompt.md). Seven youths and the dog Kıtmir
+//  flee a tyrant into a cave near Ephesus, sleep 309 years; a 300-year-old coin at the baker gives it away; the cave is still there.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 46.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [4.0,   'promise', 'promise'],
+  [7.25,  'emperor', 'none'],
+  [10.75, 'flee',    'none'],
+  [14.25, 'sleep',   'none'],
+  [16.5,  'wall',    'none'],
+  [19.5,  'wake',    'none'],
+  [23.0,  'city',    'none'],
+  [25.75, 'baker',   'baker'],
+  [28.75, 'hush',    'hush'],
+  [29.5,  'coin',    'slam'],
+  [32.75, 'back',    'none'],
+  [35.5,  'today',   'none'],
+  [39.0,  'ask',     'none'],
+  [42.25, 'end',     'end'],
+];
+const SCENE = { hook: () => yuHook(), promise: () => yuPromise(), emperor: () => yuEmperor(), flee: () => yuFlee(), sleep: () => yuSleep(), wall: () => yuWall(), wake: () => yuWake(), city: () => yuCity(), baker: () => yuBaker(), hush: () => yuHush(), coin: () => yuCoin(), back: () => yuBack(), today: () => yuToday(), ask: () => yuAsk(), end: () => yuEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 28.75, fastTo: 28.75,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, white: 27.86, slam: 29.5, words: 29.5, sleepForever: 34.9, next: 43.85, sub: 44.94, loop: 46.5 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 7.25 },
+    { name: '2 Story',   role: 'journey', t0: 7.25,  t1: 25.75 },
+    { name: '3 Baker',   role: 'peak',    t0: 25.75, t1: 28.0 },
+    { name: '4 Pale',    role: 'build',   t0: 28.0,  t1: 28.75 },
+    { name: '5 Hush',    role: 'silence', t0: 28.75, t1: 29.45 },
+    { name: '6 Coin',    role: 'gift',    t0: 29.45, t1: 35.5 },
+    { name: '7 Today',   role: 'goodbye', t0: 35.5,  t1: 46.5 },
+  ],
+  board: [
+    { t: 0.5, title: '309 YIL UYUDULAR — a sleeper jolts awake, dust falls', sound: 'rumble + crack + braam', next: 'promise' },
+    { t: 5.0, title: 'zoom on the startled youth, badge EFSANE · EFES', sound: 'drone', next: 'emperor' },
+    { t: 9.0, title: 'the tyrant and the idol', sound: 'drums', next: 'flee' },
+    { t: 12.0, title: 'seven youths and Kıtmir run to the cave', sound: 'running', next: 'sleep' },
+    { t: 15.0, title: 'asleep', sound: 'lullaby', next: 'wall' },
+    { t: 18.0, title: 'the mouth walled up', sound: 'stones', next: 'wake' },
+    { t: 21.0, title: 'they wake, stretch', sound: 'birds', next: 'city' },
+    { t: 24.0, title: 'one sneaks into a changed city', sound: 'steps', next: 'baker' },
+    { t: 27.0, title: 'coin to the baker; the baker turns white', sound: 'strings', next: 'hush' },
+    { t: 29.0, title: 'the coin glints', sound: 'nothing', next: 'coin' },
+    { t: 30.0, title: '300 YILLIK PARA!', sound: 'the biggest braam', next: 'back' },
+    { t: 34.0, title: 'back to the cave, the last sleep', sound: 'choir', next: 'today' },
+    { t: 37.0, title: 'the cave at Ephesus today', sound: 'calm', next: 'ask' },
+    { t: 40.5, title: 'Sen olsan?', sound: 'calm', next: 'end' },
+    { t: 45.0, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
