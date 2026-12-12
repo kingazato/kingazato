@@ -1,5 +1,7 @@
 # Nyx'in "kayıp efsaneler haritası": kamu malı kara/deniz maskesinden (GLOBE) özgün çizim.
-# Kullanım: python3 worldmap.py out.png
+# Kullanım: python3 worldmap.py out.png PIN_LAT,PIN_LON [VISITED_LAT,LON ...]
+# Çıktı: pine göre kırpılmış 16:9 harita (5312x2988); pinin fx/fy konumunu yazdırır.
+# Ziyaret edilen bölümler altın noktayla işaretlenir.
 import sys, numpy as np
 from global_land_mask import globe
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -37,9 +39,17 @@ for la_ in range(-60, 81, 20):
     _, y = xy(la_, 0); d.line((0, y, W, y), fill=(255, 255, 255, 22), width=3)
 # gelecek bölümler: soluk noktalar
 future = [(57.3, -4.5), (35.4, 138.7), (37.2, 38.9), (-13.2, -72.5), (60.4, 5.3), (19.7, -98.8), (45.5, 25.4), (51.5, -0.1), (61.8, 59.4), (37.9, 23.7)]
+future = [f for f in future if f != tuple(map(float, sys.argv[2].split(',')))] if len(sys.argv) > 2 else future
 for la_, lo_ in future:
     x, y = xy(la_, lo_)
     d.ellipse((x - 16, y - 16, x + 16, y + 16), fill=(255, 111, 97, 150), outline=(60, 30, 20, 200), width=5)
-im.save(sys.argv[1])
-ex, ey = xy(31.0, 30.2)
-print(f'egypt_px {ex:.0f} {ey:.0f} size {W} {H}')
+pin = tuple(map(float, sys.argv[2].split(','))) if len(sys.argv) > 2 else (31.0, 30.2)
+visited = [tuple(map(float, a.split(','))) for a in sys.argv[3:]]
+for la_, lo_ in visited:
+    x, y = xy(la_, lo_)
+    d.ellipse((x - 20, y - 20, x + 20, y + 20), fill=(242, 199, 92, 255), outline=(90, 60, 15, 255), width=6)
+CW = 5312
+px, py = xy(*pin)
+x0 = int(min(max(px - CW / 2, 0), W - CW))
+im.crop((x0, 0, x0 + CW, H)).save(sys.argv[1])
+print(f'pin fx {(px - x0) / CW:.4f} fy {py / H:.4f}')

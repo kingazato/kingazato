@@ -1,0 +1,232 @@
+[
+ {
+  "costume": "plain",
+  "spot": "R",
+  "enter": "top",
+  "exit": "dive",
+  "nolabel": true,
+  "lead": 2.0,
+  "tail": 1.8,
+  "images": [
+   {
+    "file": "photos/nyx-map.png",
+    "credit": "Nyx's Map of Forgotten Legends (original map from public-domain GLOBE land data)",
+    "native": true,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.45
+     ],
+     [
+      0.55,
+      1.12,
+      0.55,
+      0.4
+     ],
+     [
+      0.8,
+      2.4,
+      0.6863,
+      0.1365
+     ],
+     [
+      1.0,
+      3.6,
+      0.6863,
+      0.1365
+     ]
+    ],
+    "pin": {
+     "fx": 0.6863,
+     "fy": 0.1365,
+     "at": 17.22
+    }
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "costume_before": "plain",
+  "spot": "R",
+  "enter": "top",
+  "nolabel": true,
+  "lead": 1.0,
+  "images": [
+   {
+    "file": "photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "title_card": "THE SKY EXPLODED",
+  "nolabel": true,
+  "shock": 19.4,
+  "images": [
+   {
+    "file": "photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
+   },
+   {
+    "file": "photos/Tunguska-event-effect-areas-3.png",
+    "credit": "Areas of damage around the centre. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Evenk-family-in-the-early-1900s.jpg",
+    "credit": "An Evenk family in the early 1900s. Public domain"
+   },
+   {
+    "file": "photos/Evenki-family-riding-reindeer-1907.jpg",
+    "credit": "Evenki family riding reindeer, 1907. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "tail": 1.4,
+  "shock": 21.8,
+  "images": [
+   {
+    "file": "photos/FMIB-46591-Reindeer-Tonguses-Summer-Tent.jpg",
+    "credit": "A Tungus (Evenki) summer tent. Public domain"
+   },
+   {
+    "file": "photos/1908-07-29-SibirskayaZshizn-135.jpg",
+    "credit": "Report in the newspaper Sibirskaya Zhizn, July 1908. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/1908-07-29-SibirskayaZshizn-135.jpg",
+    "credit": "Report in the newspaper Sibirskaya Zhizn, July 1908. Public domain"
+   },
+   {
+    "file": "photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Evenki-family-riding-reindeer-1907.jpg",
+    "credit": "Evenki family riding reindeer, 1907. Public domain"
+   },
+   {
+    "file": "photos/1908-07-29-SibirskayaZshizn-135.jpg",
+    "credit": "Report in the newspaper Sibirskaya Zhizn, July 1908. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Kulik-Leonid-Alekseevich.jpg",
+    "credit": "Leonid Kulik. Public domain"
+   },
+   {
+    "file": "photos/Тунгус-метеорит-Топи-Тунгуски-до14сент1930-ВС1931.jpg",
+    "credit": "The Tunguska swamps, Kulik expedition, 1930. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "shock": 17.0,
+  "images": [
+   {
+    "file": "photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
+   },
+   {
+    "file": "photos/Tunguska-fallen-trees.jpg",
+    "credit": "Directions of the fallen trees around the centre. CC0"
+   },
+   {
+    "file": "photos/Tunguska-event-effect-areas-3.png",
+    "credit": "Areas of damage around the centre. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Тунгус-метеорит-Картосхема-места-падения-ВС1931.jpg",
+    "credit": "Kulik's survey map of the fall area, 1931. Public domain"
+   },
+   {
+    "file": "photos/1958-CPA-2196.jpg",
+    "credit": "Soviet stamp honouring the Tunguska research, 1958. Public domain"
+   },
+   {
+    "file": "photos/Тунгус-метеорит-Топи-Тунгуски-до14сент1930-ВС1931.jpg",
+    "credit": "The Tunguska swamps, Kulik expedition, 1930. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Meteor-60m-air-burst-pressure-wind-sound-1.png",
+    "credit": "Model of a 60-metre air burst. Public domain"
+   },
+   {
+    "file": "photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "shock": 9.6,
+  "images": [
+   {
+    "file": "photos/Meteor-60m-air-burst-pressure-wind-sound-1.png",
+    "credit": "Model of a 60-metre air burst. Public domain"
+   },
+   {
+    "file": "photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
+   },
+   {
+    "file": "photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
+   }
+  ]
+ }
+]
