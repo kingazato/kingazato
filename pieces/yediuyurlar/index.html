@@ -1618,8 +1618,24 @@ function yuWords() {
   yuDefer(() => yuText(clean, 540, 1470, key ? 124 : 108, { fill: key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 900 }));
 }
 function yuBadge(str) { if (TT < yuCu.hookText || TT >= yuCu.badgeTo) return; yuDefer(() => { ctx.save(); ctx.font = YU_FONT(40, 800); const w = ctx.measureText(str).width + 40, x = 540, y = SAFE.top + 30; ctx.globalAlpha = Math.min(1, ev(yuCu.hookText, 0.2) * 1.5); ctx.fillStyle = '#c8282a'; ctx.fillRect(x - w / 2, y - 30, w, 60); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, x, y + 2); ctx.restore(); }); }
-function yuCorner() { yuDefer(() => { pc(ellipsePts(100, 630, 78, 78, 0, 24), 'rgba(246,239,224,0.85)', { key: 'yucornbg', sb: 3 }); cvRaven(96, 640, 0.75, { key: 'yucorner' }); }); }
-function yuUI(corner = true) { yuBig(); yuBadge('EFSANE · EFES'); yuWords(); if (corner) yuCorner(); }
+// the raven lives IN the scene: perched on something (world space, moves with the camera), flies in on some cuts, hops now and then
+const YU_PERCH = {
+  hook: [770, 860, 1, 0], promise: [770, 860, 1, 0], sleep: [770, 860, 1, 0], wake: [770, 860, 1, 1], back: [770, 860, 1, 0], ask: [770, 860, 1, 0],
+  emperor: [800, 660, 1, 1], flee: [740, 900, 1, 1], wall: [620, 755, 1, 1], city: [750, 640, 1, 1], baker: [740, 505, 1, 1],
+  hush: [780, 1000, 1, 0, 1.25], coin: [820, 1330, 1, 0, 1.3], today: [420, 760, 0, 1],
+};
+function yuLedge(x, y, key) { pc([[x - 110, y + 8], [x - 70, y - 14], [x + 80, y - 18], [x + 120, y + 6], [x + 90, y + 50], [x - 90, y + 46]], '#6a5040', { key: key + 'ldg', sb: 3, pat: PT.lines('rgba(0,0,0,0.2)', 12, 0.6) }); }
+function yuCorner() {
+  const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
+  const [t0, sc] = SHOT_LIST[i], P = YU_PERCH[sc]; if (!P) return;
+  const [px, py, flip, flyIn, rs = 0.85] = P, cave = ['hook', 'promise', 'sleep', 'wake', 'back', 'ask'].includes(sc);
+  if (cave) yuLedge(px, py + 46, 'yupl' + sc);
+  let x = px, y = py, fly = false;
+  if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
+  const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { const h = Math.sin((ph - 2.4) / 0.45 * Math.PI); y -= 70 * h; fly = true; }
+  raven(x, y, rs, { key: 'yuperch', flip: !!flip, fly });
+}
+function yuUI(corner = true) { if (corner) yuCorner(); yuBig(); yuBadge('EFSANE · EFES'); yuWords(); }
 // ---------------- props
 const yuBrows = (x, y, s, key) => { for (const sd of [-1, 1]) sk([[x + sd * 40 * s, y - 104 * s], [x + sd * 8 * s, y - 86 * s]], { w: 7 * s, key: key + 'br' + sd }); };
 function yuLying(x, y, s, o) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); hu(0, 0, s, o); ctx.restore(); }
