@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuh'un Gemisi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  NUH'UN GEMİSİ — 9:16, 45s, voiced (user brief: .claude/youtube/video-prompt.md). A ship-shaped mark on a hill near Ağrı;
+//  Noah warns of the flood, is laughed at, builds the ark, takes the animals; rain, the dove and the olive branch; the ark lands on Ağrı.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 45.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [3.25,  'promise', 'promise'],
+  [6.75,  'warn',    'none'],
+  [10.25, 'laugh',   'none'],
+  [12.25, 'build',   'none'],
+  [13.75, 'animals', 'none'],
+  [16.25, 'rain',    'rain'],
+  [19.25, 'flood',   'none'],
+  [21.75, 'dove',    'none'],
+  [24.75, 'olive',   'olive'],
+  [27.0,  'land',    'none'],
+  [29.25, 'hush',    'hush'],
+  [30.0,  'peak',    'slam'],
+  [32.0,  'rock',    'none'],
+  [34.25, 'today',   'none'],
+  [37.0,  'ask',     'none'],
+  [40.5,  'end',     'end'],
+];
+const SCENE = { hook: () => nhHook(), promise: () => nhPromise(), warn: () => nhWarn(), laugh: () => nhLaugh(), build: () => nhBuild(), animals: () => nhAnimals(), rain: () => nhRain(), flood: () => nhFlood(), dove: () => nhDove(), olive: () => nhOlive(), land: () => nhLand(), hush: () => nhHush(), peak: () => nhPeak(), rock: () => nhRock(), today: () => nhToday(), ask: () => nhAsk(), end: () => nhEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 29.25, fastTo: 29.25,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, laugh: 11.73, hammer: 12.35, rain: 16.87, release: 23.75, back: 24.9, slam: 30.0, words: 30.0, bigTo: 31.8, next: 42.09, sub: 42.81, loop: 45.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 6.75 },
+    { name: '2 Story',   role: 'journey', t0: 6.75,  t1: 24.75 },
+    { name: '3 Olive',   role: 'peak',    t0: 24.75, t1: 27.0 },
+    { name: '4 Land',    role: 'build',   t0: 27.0,  t1: 29.25 },
+    { name: '5 Hush',    role: 'silence', t0: 29.25, t1: 29.95 },
+    { name: '6 Peak',    role: 'gift',    t0: 29.95, t1: 34.25 },
+    { name: '7 Today',   role: 'goodbye', t0: 34.25, t1: 45.0 },
+  ],
+  board: [
+    { t: 0.5, title: 'DAĞDA DEV GEMİ İZİ — the boat-shaped mark under Ağrı, thunder', sound: 'thunder + braam', next: 'promise' },
+    { t: 4.5, title: 'push in on the mark, badge EFSANE · AĞRI', sound: 'drone', next: 'warn' },
+    { t: 8.5, title: 'Nuh warns: a flood is coming', sound: 'drums', next: 'laugh' },
+    { t: 11.0, title: 'people laugh', sound: 'laughs', next: 'build' },
+    { t: 13.0, title: 'he builds the ark', sound: 'hammer', next: 'animals' },
+    { t: 15.0, title: 'pairs of animals walk in', sound: 'steps', next: 'rain' },
+    { t: 17.5, title: 'rain, forty days', sound: 'rain, thunder', next: 'flood' },
+    { t: 20.5, title: 'only the peaks above water', sound: 'waves', next: 'dove' },
+    { t: 23.5, title: 'Nuh lets a dove go', sound: 'flap', next: 'olive' },
+    { t: 25.5, title: 'the dove brings an olive branch', sound: 'chime', next: 'land' },
+    { t: 28.0, title: 'the water drains, the ark settles', sound: 'riser', next: 'hush' },
+    { t: 29.5, title: 'the keel over a snowy peak', sound: 'nothing', next: 'peak' },
+    { t: 30.5, title: 'AĞRI DAĞI!', sound: 'the biggest braam', next: 'rock' },
+    { t: 33.0, title: 'scientists: a natural rock', sound: 'calm', next: 'today' },
+    { t: 35.5, title: 'Doğubayazıt today, visitors', sound: 'calm', next: 'ask' },
+    { t: 38.5, title: 'Sence?', sound: 'calm', next: 'end' },
+    { t: 43.0, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
