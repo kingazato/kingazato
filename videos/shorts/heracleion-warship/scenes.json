@@ -1,0 +1,78 @@
+[
+ {
+  "costume": "egypt",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "CRUSHED BY|A TEMPLE",
+  "images": [
+   {
+    "file": "../../heracleion/photos/PMNM-diver-over-shipwreck-50199590386.jpg",
+    "credit": "A diver over a wreck (Papahanaumokuakea). NOAA, public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/ISS006-E-34507-View-of-Egypt.jpg",
+    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
+    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/Entrance-at-the-Temple-of-Amun-Thebes-David-Roberts-R.A.-LCCN2002718670.jpg",
+    "credit": "A temple of Amun at Thebes, drawn by David Roberts, 1838. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/FKNMS-diver-over-shipwreck-48770613618.jpg",
+    "credit": "Mapping a wreck on the sea floor (Florida Keys). NOAA, public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.8,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/RobertsHaghe-The-hypaethral-Temple-at-Philae-called-the-bed-of-Pharoah.jpg",
+    "credit": "Temple at Philae on the Nile, David Roberts, 1838. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/TBNMS-diver-and-shipwreck-50199043618.jpg",
+    "credit": "A sunken ship in clear water (Thunder Bay, USA). NOAA, public domain",
+    "fx": 0.5
+   }
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+[
+ {
+  "costume": "russia",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "THE SKY|SPLIT IN TWO",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Evenk-family-in-the-early-1900s.jpg",
+    "credit": "An Evenk family in Siberia in the early 1900s. Public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Evenk-family-in-the-early-1900s.jpg",
+    "credit": "An Evenk family in Siberia in the early 1900s. Public domain",
+    "fx": 0.15
+   },
+   {
+    "file": "../../tunguska/photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Evenki-family-riding-reindeer-1907.jpg",
+    "credit": "Evenki family riding reindeer, 1907. Public domain",
+    "fx": 0.6
+   },
+   {
+    "file": "../../tunguska/photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain",
+    "fx": 0.4
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.8,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain",
+    "fx": 0.8
+   },
+   {
+    "file": "../../tunguska/photos/1958-CPA-2196.jpg",
+    "credit": "Soviet stamp honouring the Tunguska research, 1958. Public domain",
+    "fx": 0.3
+   }
+  ]
+ }
+]

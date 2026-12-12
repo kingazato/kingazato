@@ -1,0 +1,78 @@
+[
+ {
+  "costume": "egypt",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "EGYPT'S ATLANTIS|WAS REAL",
+  "images": [
+   {
+    "file": "../../heracleion/photos/Herodotos-Met-91.8.jpg",
+    "credit": "Bust of Herodotus, Metropolitan Museum of Art. Public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/RobertsHaghe-The-hypaethral-Temple-at-Philae-called-the-bed-of-Pharoah.jpg",
+    "credit": "Temple at Philae on the Nile, David Roberts, 1838. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/AbuQirBay.png",
+    "credit": "Aboukir Bay, where the sunken city lies. NASA World Wind, public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/TBNMS-diver-explores-shipwreck-48770940881.jpg",
+    "credit": "A modern shipwreck dive (Thunder Bay, USA). NOAA, public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/Gold-oktadrachm-of-Ptolemy-II-Philadelphos-MET-DP138746.jpg",
+    "credit": "Ptolemaic gold coin, about 250 BC. Metropolitan Museum of Art, CC0",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "egypt",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.8,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../heracleion/photos/Entrance-at-the-Temple-of-Amun-Thebes-David-Roberts-R.A.-LCCN2002718670.jpg",
+    "credit": "A temple of Amun at Thebes, drawn by David Roberts, 1838. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../heracleion/photos/ISS006-E-34507-View-of-Egypt.jpg",
+    "credit": "The coast near Aboukir Bay from the International Space Station. NASA, public domain",
+    "fx": 0.5
+   }
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+[
+ {
+  "costume": "russia",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "THE SKY|EXPLODED",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain",
+    "fx": 0.35
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain",
+    "fx": 0.8
+   },
+   {
+    "file": "../../tunguska/photos/Tunguska-fallen-trees.jpg",
+    "credit": "Directions of the fallen trees around the centre. CC0",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/Тунгус-метеорит-Топи-Тунгуски-до14сент1930-ВС1931.jpg",
+    "credit": "The Tunguska swamps, Kulik expedition, 1930. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../tunguska/photos/Tunguska-Ereignis-1.jpg",
+    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain",
+    "fx": 0.15
+   }
+  ]
+ },
+ {
+  "costume": "russia",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.45,
+  "tail": 0.8,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "../../tunguska/photos/433eros.jpg",
+    "credit": "Asteroid Eros, photographed by NASA's NEAR Shoemaker. NASA, public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "../../tunguska/photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain",
+    "fx": 0.5
+   }
+  ]
+ }
+]
