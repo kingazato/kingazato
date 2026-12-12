@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battal Gazi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  BATTAL GAZİ — 9:16, 44.5s, voiced (user brief: .claude/youtube/video-prompt.md). The Byzantine tekfur's daughter falls for
+//  the disguised Battal; during the siege she throws a stone from the wall without knowing him; it kills him; she dies of grief; twin tombs at Seyitgazi.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 44.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',     'hook'],
+  [3.25,  'promise',  'promise'],
+  [6.0,   'warrior',  'none'],
+  [9.5,   'dragon',   'none'],
+  [12.25, 'disguise', 'none'],
+  [15.5,  'love',     'none'],
+  [18.0,  'siege',    'none'],
+  [22.0,  'throw',    'throw'],
+  [25.0,  'hush',     'hush'],
+  [25.75, 'hit',      'slam'],
+  [28.0,  'grief',    'none'],
+  [31.25, 'tombs',    'none'],
+  [33.75, 'today',    'none'],
+  [36.0,  'ask',      'none'],
+  [39.5,  'end',      'end'],
+];
+const SCENE = { hook: () => btHook(), promise: () => btPromise(), warrior: () => btWarrior(), dragon: () => btDragonFight(), disguise: () => btDisguise(), love: () => btLove(), siege: () => btSiege(), throw: () => btThrow(), hush: () => btHush(), hit: () => btHit(), grief: () => btGrief(), tombs: () => btTombs(), today: () => btToday(), ask: () => btAsk(), end: () => btEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 25.0, fastTo: 25.0,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, sword: 6.3, onWall: 20.66, throw: 24.4, slam: 25.75, words: 25.75, bigTo: 27.6, liesDown: 30.3, next: 41.16, sub: 42.19, loop: 44.5 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 6.0 },
+    { name: '2 Story',   role: 'journey', t0: 6.0,   t1: 22.0 },
+    { name: '3 Throw',   role: 'peak',    t0: 22.0,  t1: 24.4 },
+    { name: '4 Stone',   role: 'build',   t0: 24.4,  t1: 25.0 },
+    { name: '5 Hush',    role: 'silence', t0: 25.0,  t1: 25.7 },
+    { name: '6 Hit',     role: 'gift',    t0: 25.7,  t1: 31.25 },
+    { name: '7 Today',   role: 'goodbye', t0: 31.25, t1: 44.5 },
+  ],
+  board: [
+    { t: 0.5, title: 'ONU SEVEN ÖLDÜRDÜ — the princess hurls a stone from the wall', sound: 'whoosh + thud + braam', next: 'promise' },
+    { t: 4.0, title: 'zoom on the princess, badge EFSANE · SEYİTGAZİ', sound: 'drone', next: 'warrior' },
+    { t: 7.5, title: 'Battal on Aşkar draws his sword', sound: 'sword shing, hooves', next: 'dragon' },
+    { t: 10.5, title: 'Battal against a dragon', sound: 'roar, clang', next: 'disguise' },
+    { t: 13.5, title: 'disguised, he walks through the castle gate', sound: 'steps', next: 'love' },
+    { t: 16.5, title: 'the tekfur\'s daughter sees him; hearts', sound: 'harp', next: 'siege' },
+    { t: 20.0, title: 'the siege; she climbs the wall', sound: 'war drums, horn', next: 'throw' },
+    { t: 23.5, title: 'she raises a stone and throws', sound: 'whoosh', next: 'hush' },
+    { t: 25.3, title: 'the stone falls', sound: 'nothing', next: 'hit' },
+    { t: 26.5, title: 'SEVDİĞİNİ VURDU!', sound: 'the biggest braam', next: 'grief' },
+    { t: 29.5, title: 'she kneels by him, then lies down beside him', sound: 'choir', next: 'tombs' },
+    { t: 32.5, title: 'two tombs side by side', sound: 'calm', next: 'today' },
+    { t: 35.0, title: 'Seyitgazi today', sound: 'calm', next: 'ask' },
+    { t: 37.5, title: 'Sen olsan?', sound: 'calm', next: 'end' },
+    { t: 42.5, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
