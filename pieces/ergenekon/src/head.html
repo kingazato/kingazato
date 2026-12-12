@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ergenekon</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  ERGENEKON — 9:16, 44s, voiced (user brief: .claude/youtube/video-prompt.md). Two families survive a defeat, hide in the valley
+//  of Ergenekon, grow for 400 years, find no way out; a smith sees the mountain is iron; seventy bellows melt it; a grey wolf leads them out; Nevruz.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 44.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0,   'hook',    'hook'],
+  [3.5,   'promise', 'promise'],
+  [6.5,   'defeat',  'none'],
+  [8.5,   'flee',    'none'],
+  [10.25, 'valley',  'none'],
+  [14.25, 'grow',    'none'],
+  [17.25, 'trapped', 'none'],
+  [19.75, 'smith',   'none'],
+  [22.75, 'fire',    'fire'],
+  [26.75, 'hush',    'hush'],
+  [27.5,  'melt',    'slam'],
+  [29.5,  'wolf',    'none'],
+  [31.75, 'spring',  'none'],
+  [33.75, 'today',   'none'],
+  [35.75, 'ask',     'none'],
+  [39.5,  'end',     'end'],
+];
+const SCENE = { hook: () => egHook(), promise: () => egPromise(), defeat: () => egDefeat(), flee: () => egFlee(), valley: () => egValleyScene(), grow: () => egGrow(), trapped: () => egTrapped(), smith: () => egSmith(), fire: () => egFire(), hush: () => egHush(), melt: () => egMelt(), wolf: () => egWolf(), spring: () => egSpring(), today: () => egToday(), ask: () => egAsk(), end: () => egEnd() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 26.75, fastTo: 26.75,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, iron: 21.34, seventy: 24.95, slam: 27.5, words: 27.5, bigTo: 29.3, wolf: 30.55, anvil: 34.47, next: 40.99, sub: 41.79, loop: 44.0 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 6.5 },
+    { name: '2 Story',   role: 'journey', t0: 6.5,   t1: 22.75 },
+    { name: '3 Fire',    role: 'peak',    t0: 22.75, t1: 25.9 },
+    { name: '4 Bellows', role: 'build',   t0: 25.9,  t1: 26.75 },
+    { name: '5 Hush',    role: 'silence', t0: 26.75, t1: 27.45 },
+    { name: '6 Melt',    role: 'gift',    t0: 27.45, t1: 31.75 },
+    { name: '7 Today',   role: 'goodbye', t0: 31.75, t1: 44.0 },
+  ],
+  board: [
+    { t: 0.5, title: 'BİR DAĞI ERİTTİLER — fire at the foot of a dark mountain, the iron glows', sound: 'fire roar + braam', next: 'promise' },
+    { t: 4.5, title: 'push in on the glowing vein, badge EFSANE · ERGENEKON', sound: 'drone', next: 'defeat' },
+    { t: 7.5, title: 'enemy riders, burning tents', sound: 'hooves, horn', next: 'flee' },
+    { t: 9.5, title: 'two families run', sound: 'steps', next: 'valley' },
+    { t: 12.0, title: 'a hidden green valley ringed by mountains', sound: 'wind, birds', next: 'grow' },
+    { t: 15.5, title: 'yurts multiply', sound: 'drums', next: 'trapped' },
+    { t: 18.5, title: 'no way out', sound: 'low', next: 'smith' },
+    { t: 21.0, title: 'the smith strikes: iron!', sound: 'clang', next: 'fire' },
+    { t: 24.5, title: 'wood, coal, seventy bellows', sound: 'bellows, fire', next: 'hush' },
+    { t: 27.0, title: 'the mountain glows', sound: 'nothing', next: 'melt' },
+    { t: 28.0, title: 'DAĞ ERİDİ!', sound: 'the biggest braam', next: 'wolf' },
+    { t: 30.5, title: 'the grey wolf leads them out', sound: 'howl', next: 'spring' },
+    { t: 32.5, title: 'out into spring', sound: 'flute', next: 'today' },
+    { t: 34.5, title: 'Nevruz today: the anvil is struck', sound: 'anvil', next: 'ask' },
+    { t: 37.5, title: 'Sen olsan?', sound: 'calm', next: 'end' },
+    { t: 42.0, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

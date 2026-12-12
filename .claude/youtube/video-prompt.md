@@ -61,6 +61,6 @@ KONTROL (render'dan önce)
 - Kapak PNG ayrıca verilir VE videonun son 1 sn'sine eklenir (telefondan kapak yüklenemiyor, kare seçiliyor) — kullanıcı onaylarsa; prompt "son kare ilk kareye benzesin" dediği için çakışma olabilir, kullanıcıya sor.
 - Etiketler: telefonda tek tek kutular + masaüstü için tek satır.
 - Kanal adı metinlerde "KuzgundDefteri", ekranda "Kuzgun Defteri".
-- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi ve Nuh'un Gemisi YAPILDI (2026-12-12). Şimdi söz verilen: Ergenekon — Nuh'un Gemisi videosunda kuzgun söyledi.
+- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi, Nuh'un Gemisi ve Ergenekon YAPILDI (2026-12-12). Şimdi söz verilen: Truva Atı (Çanakkale) — Ergenekon videosunda kuzgun söyledi.
 - Seri önerisi (kullanıcı henüz onaylamadı): olmayan bölüm numarası UYDURMA; gerçek "Anadolu Efsaneleri" oynatma listesi kurulursa rozet "ANADOLU EFSANELERİ · BÖLÜM N" olur.
 - Uygulama notu: sahne fonksiyonu ile prop adı aynı olmasın (sonsuz özyineleme → kare takılır). Export öncesi tüm kareleri takılma testinden geçir.
