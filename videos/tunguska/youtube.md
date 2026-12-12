@@ -37,7 +37,7 @@ Chelyabinsk meteor, 15 February 2013 (NASA)
 International Asteroid Day, 30 June (United Nations)
 
 IMAGES
-All public domain or CC0, via Wikimedia Commons: photographs from Leonid Kulik's expeditions (1927 to 1930); Leonid Kulik portrait; Evenk families in Siberia (early 1900s and 1907); Sibirskaya Zhizn newspaper, July 1908; Soviet stamp, 1958; Petrograd street photo, July 1917; NASA images of asteroid Eros (NEAR Shoemaker) and night clouds from the International Space Station; NASA Earth Observatory Landsat 8 image of the Tunguska area (2024); fallen-tree direction chart (CC0); air-burst model chart.
+All public domain or CC0, via Wikimedia Commons: photographs from Leonid Kulik's expeditions (1927 to 1930); Leonid Kulik portrait; Evenk families in Siberia (early 1900s and 1907); Sibirskaya Zhizn newspaper, July 1908; Soviet stamp, 1958; Petrograd street photo, July 1917; NASA images of asteroid Eros (NEAR Shoemaker) and night clouds from the International Space Station; NASA Earth Observatory Landsat 8 image of the Tunguska area (2024); fallen-tree direction chart (CC0).
 Map: original, drawn from public-domain GLOBE land data. Mascot: original character.
 Narration voice is AI-generated.
 
