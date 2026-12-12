@@ -2,7 +2,8 @@
 # Usage: python3 commons_dl.py list.txt outdir
 # Tries the original file first (thumbnails are often rate-limited), then a 1920px thumbnail.
 # Large images are scaled down to 2400px wide when saved.
-# A file is kept only if PIL can open it; failures are retried with backoff.
+# A file is kept only if PIL can open it; failed files are retried in later passes.
+# Usage: python3 commons_dl.py list.txt outdir [passes]
 import sys, hashlib, subprocess, time, pathlib, re, urllib.parse
 from PIL import Image
 
@@ -24,24 +25,39 @@ def local(name):
     ext = 'png' if ext.lower() in ('png', 'svg', 'tif', 'tiff') else 'jpg'
     return re.sub(r'[^A-Za-z0-9А-Яа-я]+', '-', stem).strip('-') + '.' + ext
 
+todo = []
 for line in lst.read_text().splitlines():
-    if not line.strip() or line.startswith('#'):
-        continue
-    name, w = line.rsplit('|', 1)
-    dst = out / local(name)
-    if dst.exists():
-        print('have', dst.name); continue
+    if line.strip() and not line.startswith('#'):
+        todo.append(line.rsplit('|', 1))
+
+def fetch(name, w, dst):
     tmp = out / '.part'
-    for k in range(6):
-        subprocess.run(['curl', '-s', '-L', '-A', UA, '-o', str(tmp), url(name, int(w), thumb_ok=k % 2 == 1)])
+    for k in range(2):  # original, then thumbnail
+        subprocess.run(['curl', '-s', '-L', '-A', UA, '-o', str(tmp), url(name, int(w), thumb_ok=k == 1)])
         try:
             im = Image.open(tmp); im.load()
             if im.width > 2400: im = im.resize((2400, round(im.height * 2400 / im.width)), Image.LANCZOS)
             im.convert('RGB').save(dst, quality=93) if dst.suffix == '.jpg' else im.save(dst)
-            print('ok', dst.name); break
+            return True
         except Exception:
-            time.sleep(20 * (k + 1))
-    else:
-        print('FAIL', name)
-    tmp.unlink(missing_ok=True)
-    time.sleep(6)
+            time.sleep(4)
+        finally:
+            tmp.unlink(missing_ok=True)
+    return False
+
+passes = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+for n in range(passes):  # skip files that fail and come back to them in the next pass
+    left = []
+    for name, w in todo:
+        dst = out / local(name)
+        if dst.exists() or fetch(name, w, dst):
+            print('ok', dst.name, flush=True)
+        else:
+            left.append((name, w))
+        time.sleep(5)
+    todo = left
+    if not todo: break
+    print(f'pass {n + 1}: {len(todo)} left, waiting', flush=True)
+    time.sleep(90)
+for name, _ in todo:
+    print('FAIL', name, flush=True)
