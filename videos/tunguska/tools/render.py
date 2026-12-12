@@ -78,7 +78,7 @@ def ok_img(p):
 
 shots = []
 for k, s in enumerate(timeline):
-    imgs = [im for im in s['sc']['images'] if ok_img(root / im['file'])] or [timeline[k - 1]['sc']['images'][-1]]
+    imgs = [im for im in s['sc']['images'] if ok_img(root / im['file'])] or [next(im for j in range(k - 1, -1, -1) for im in reversed(timeline[j]['sc']['images']) if (root / im['file']).exists())]
     seg = s['len'] / len(imgs)
     for j, im in enumerate(imgs):
         shots.append({'img': Image.open(root / im['file']).convert('RGB') if im.get('native') else load_bg(im['file']), 'credit': im['credit'], 'start': s['start'] + j * seg, 'len': seg,
