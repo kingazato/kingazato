@@ -13,7 +13,19 @@ The Tunguska event: in 1908, a giant explosion over Siberia flattened 80 million
 
 Nyx the owl flies in from the Map of Forgotten Legends, puts on its fluffy Siberian explorer hat, and tells the true story: the blue fireball, the man thrown from his porch, the glowing nights over Europe, Leonid Kulik's long search through the swamps, and what scientists now think really happened.
 
-CHAPTERS
+0:00 Nyx's Map of Forgotten Legends
+0:20 Arriving in Siberia
+0:47 The Sky Exploded
+1:15 The Morning of 30 June 1908
+1:35 The Man Thrown From His Porch
+1:59 Felt Around the World
+2:18 Forgotten for 20 Years
+2:35 Kulik's Search
+2:54 The Butterfly With No Crater
+3:15 Comet, Gas or Aliens?
+3:38 What Really Happened
+4:04 It Happened Again: Chelyabinsk
+4:24 Asteroid Day
 
 Hoo knows where Nyx lands next? Subscribe to Nyx Atlas and fly along to the next forgotten legend. Tell me in the comments: comet, asteroid, or something stranger?
 
@@ -25,7 +37,7 @@ Chelyabinsk meteor, 15 February 2013 (NASA)
 International Asteroid Day, 30 June (United Nations)
 
 IMAGES
-IMAGE_CREDITS
+All public domain or CC0, via Wikimedia Commons: photographs from Leonid Kulik's expeditions (1927 to 1930); Leonid Kulik portrait; Evenk families in Siberia (early 1900s and 1907); Sibirskaya Zhizn newspaper, July 1908; Soviet stamp, 1958; NASA Earth Observatory Landsat 8 image of the Tunguska area (2024); fallen-tree direction chart (CC0); air-burst model chart.
 Map: original, drawn from public-domain GLOBE land data. Mascot: original character.
 Narration voice is AI-generated.
 

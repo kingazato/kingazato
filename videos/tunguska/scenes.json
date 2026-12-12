@@ -72,8 +72,8 @@
     "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
    },
    {
-    "file": "photos/Tunguska-event-effect-areas-3.png",
-    "credit": "Areas of damage around the centre. Public domain"
+    "file": "photos/A-Cosmic-Explosion-Over-Siberia-154488-russia-tunguskablast-oli-20240706-lrg.jpg",
+    "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
    }
   ]
  },
@@ -83,7 +83,7 @@
   "images": [
    {
     "file": "photos/Evenk-family-in-the-early-1900s.jpg",
-    "credit": "An Evenk family in the early 1900s. Public domain"
+    "credit": "An Evenk family in Siberia in the early 1900s. Public domain"
    },
    {
     "file": "photos/Evenki-family-riding-reindeer-1907.jpg",
@@ -98,8 +98,8 @@
   "shock": 21.8,
   "images": [
    {
-    "file": "photos/FMIB-46591-Reindeer-Tonguses-Summer-Tent.jpg",
-    "credit": "A Tungus (Evenki) summer tent. Public domain"
+    "file": "photos/Evenk-family-in-the-early-1900s.jpg",
+    "credit": "An Evenk family in Siberia in the early 1900s. Public domain"
    },
    {
     "file": "photos/1908-07-29-SibirskayaZshizn-135.jpg",
@@ -161,10 +161,6 @@
    {
     "file": "photos/Tunguska-fallen-trees.jpg",
     "credit": "Directions of the fallen trees around the centre. CC0"
-   },
-   {
-    "file": "photos/Tunguska-event-effect-areas-3.png",
-    "credit": "Areas of damage around the centre. Public domain"
    }
   ]
  },
@@ -172,10 +168,6 @@
   "costume": "russia",
   "spot": "R",
   "images": [
-   {
-    "file": "photos/Тунгус-метеорит-Картосхема-места-падения-ВС1931.jpg",
-    "credit": "Kulik's survey map of the fall area, 1931. Public domain"
-   },
    {
     "file": "photos/1958-CPA-2196.jpg",
     "credit": "Soviet stamp honouring the Tunguska research, 1958. Public domain"
@@ -224,8 +216,8 @@
     "credit": "The Tunguska area today, seen by Landsat 8. NASA Earth Observatory, public domain"
    },
    {
-    "file": "photos/Tunguska-Ereignis-1.jpg",
-    "credit": "Fallen trees at Tunguska, photographed by Leonid Kulik's expedition, 1927. Public domain"
+    "file": "photos/1958-CPA-2196.jpg",
+    "credit": "Soviet stamp honouring the Tunguska research, 1958. Public domain"
    }
   ]
  }
