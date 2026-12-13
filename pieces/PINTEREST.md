@@ -139,3 +139,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Ergenekon Destanı: Demir Dağı Eriten Türkler | Bozkurt
 - Açıklama: Dağlarla çevrili bir vadide yüzyıllarca mahsur kalan Türkler, yetmiş körükle demir dağı eritti ve bir bozkurt onlara yolu gösterdi. Bu gün bugün hâlâ Nevruz'da örs dövülerek anılıyor. Kısa, çizgi animasyon bir Türk destanı. #ergenekon #bozkurt #türkefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece gökyüzü önünde, içinden turuncu bir çatlak geçen kızıl bir dağın önünde, sarı gözlü gri bir kurdun büyük yüz çizimi; sağ altta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Bir dağı erittiler" başlığı ve Kuzgun Defteri yazısı var.
+
+### 16. Ye'cüc ve Me'cüc: Her Gece Kazıdıkları Demir Duvar | Zülkarneyn Seddi
+- Görsel: `pieces/pinterest/anadolu/16-yecuc.png`
+- Başlık: Ye'cüc ve Me'cüc: Her Gece Kazıdıkları Demir Duvar | Zülkarneyn Seddi
+- Açıklama: Zülkarneyn altın istemedi, sadece demir istedi: iki dağın arasına demir yığdılar, kıpkırmızı kızdırdılar ve üstüne erimiş bakır döktüler. Rivayete göre Ye'cüc ve Me'cüc her gün bu duvarı kazıyor, ertesi sabah duvar yine sapasağlam. Kısa, çizgi animasyon bir efsane. #yecücmecüc #zülkarneyn #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: bakır çizgili tuğla bir duvarın ortasındaki karanlık bir yarıktan bakan, sarı ve kırmızı gözlü, pençeleri yarığın kenarlarını kavrayan gölge bir yaratık; sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Duvarı her gece kazıyorlar" başlığı ve Kuzgun Defteri yazısı var.
