@@ -1,0 +1,126 @@
+[
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "HOW DO OWLS|FLY SILENTLY?",
+  "images": [
+   {
+    "file": "photos/Front-view-of-a-barn-owl-Tyto-alba-in-flight.jpg",
+    "credit": "A barn owl in flight. CC0",
+    "fx": 0.42
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Feather-of-a-snowy-owl-43917139011.jpg",
+    "credit": "Feather of a snowy owl. U.S. Fish and Wildlife Service, public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "photos/Front-view-of-a-barn-owl-Tyto-alba-in-flight.jpg",
+    "credit": "A barn owl in flight. CC0",
+    "fx": 0.42
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Great-horned-owl-feather-at-Seedskadee-National-Wildlife-Refuge-52262870328.jpg",
+    "credit": "Great horned owl feather. U.S. Fish and Wildlife Service, public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "photos/Snowy-Owl-in-flight-28995662737.jpg",
+    "credit": "A snowy owl in flight. Public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Snowy-owl-in-flight-54235258237.jpg",
+    "credit": "A snowy owl gliding low. Public domain",
+    "fx": 0.63,
+    "zoom": [
+     [
+      0,
+      1.3,
+      0.5,
+      0.55
+     ],
+     [
+      1,
+      1.6,
+      0.5,
+      0.55
+     ]
+    ]
+   },
+   {
+    "file": "photos/Snowy-owl-in-flight-54236396094.jpg",
+    "credit": "A snowy owl gliding low. Public domain",
+    "fx": 0.6,
+    "zoom": [
+     [
+      0,
+      1.3,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.6,
+      0.5,
+      0.5
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.9,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Front-view-of-a-barn-owl-Tyto-alba-in-flight.jpg",
+    "credit": "A barn owl in flight. CC0",
+    "fx": 0.42
+   },
+   {
+    "file": "photos/Snowy-Owl-in-flight-28995662737.jpg",
+    "credit": "A snowy owl in flight. Public domain",
+    "fx": 0.5
+   }
+  ]
+ }
+]
