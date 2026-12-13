@@ -1,0 +1,254 @@
+[
+ {
+  "costume": "plain",
+  "spot": "R",
+  "enter": "top",
+  "exit": "dive",
+  "nolabel": true,
+  "lead": 2.0,
+  "tail": 1.8,
+  "images": [
+   {
+    "file": "photos/nyx-map.png",
+    "credit": "Nyx's Map of Forgotten Legends (original map from public-domain GLOBE land data)",
+    "native": true,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.45
+     ],
+     [
+      0.55,
+      1.12,
+      0.55,
+      0.5
+     ],
+     [
+      0.8,
+      2.4,
+      0.7005,
+      0.615
+     ],
+     [
+      1.0,
+      3.6,
+      0.7005,
+      0.615
+     ]
+    ],
+    "pin": {
+     "fx": 0.7005,
+     "fy": 0.615,
+     "at": 16.0
+    }
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "costume_before": "plain",
+  "spot": "R",
+  "enter": "top",
+  "nolabel": true,
+  "lead": 1.0,
+  "images": [
+   {
+    "file": "photos/Indonesia-s-Anak-Krakatau-seen-by-Landsat-8.jpg",
+    "credit": "Anak Krakatau seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "L",
+  "title_card": "THE LOUDEST SOUND EVER",
+  "nolabel": true,
+  "images": [
+   {
+    "file": "photos/Krakatoa-eruption-lithograph.jpg",
+    "credit": "The May 1883 eruption of Krakatoa, lithograph from The Eruption of Krakatoa (Royal Society, 1888). Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "photos/MISSING-Krakatoa-1883-eruption",
+    "credit": "The eruption of Krakatoa, 1883 (Houghton Library). Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/MISSING-Avant-",
+    "credit": "Krakatoa before the explosion of 1883. Public domain"
+   },
+   {
+    "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
+    "credit": "Krakatoa before and after the eruption, Popular Science Monthly, 1884. Public domain",
+    "fx": 0.25
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Krakatoa-eruption-lithograph.jpg",
+    "credit": "The May 1883 eruption of Krakatoa, lithograph from The Eruption of Krakatoa (Royal Society, 1888). Public domain",
+    "fx": 0.5,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.35,
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "file": "photos/MISSING-Plate-VII",
+    "credit": "Krakatoa plate, Royal Society report. Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "shock": 12.6,
+  "tail": 1.5,
+  "images": [
+   {
+    "file": "photos/MISSING-Krakatoa-1883-eruption",
+    "credit": "The eruption of Krakatoa, 1883 (Houghton Library). Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.4,
+      0.5,
+      0.45
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "L",
+  "shock": 16.8,
+  "tail": 1.6,
+  "images": [
+   {
+    "file": "photos/MISSING-Apres-",
+    "credit": "Krakatoa after the explosion of 1883. Public domain"
+   },
+   {
+    "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
+    "credit": "Krakatoa before and after the eruption, Popular Science Monthly, 1884. Public domain",
+    "fx": 0.75
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/MISSING-Plate-VII",
+    "credit": "Krakatoa plate, Royal Society report. Public domain"
+   },
+   {
+    "file": "photos/Indonesia-s-Anak-Krakatau-seen-by-Landsat-8.jpg",
+    "credit": "Anak Krakatau seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Krakatoa-Tsunami-1883.jpg",
+    "credit": "Travel times of the 1883 Krakatoa tsunami. NOAA, public domain"
+   },
+   {
+    "file": "photos/MISSING-Na-de-uitbarsting",
+    "credit": "After the eruption (Nationaal Archief). CC0"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/MISSING-twilight-and-afterglow",
+    "credit": "Krakatoa twilight and afterglow, 1883 (Houghton Library). Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "images": [
+   {
+    "file": "photos/Edvard-Munch-1893-The-Scream-oil-tempera-and-pastel-on-cardboard-91-x-73-cm-National-Gallery-of-Norway.jpg",
+    "credit": "Edvard Munch, The Scream, 1893. National Gallery of Norway. Public domain",
+    "fx": 0.5
+   },
+   {
+    "file": "photos/MISSING-twilight-and-afterglow",
+    "credit": "Krakatoa twilight and afterglow, 1883 (Houghton Library). Public domain"
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "L",
+  "images": [
+   {
+    "file": "photos/Krakatoa-eruption-lithograph.jpg",
+    "credit": "The May 1883 eruption of Krakatoa, lithograph from The Eruption of Krakatoa (Royal Society, 1888). Public domain"
+   },
+   {
+    "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
+    "credit": "Krakatoa before and after the eruption, Popular Science Monthly, 1884. Public domain",
+    "fx": 0.75
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "tail": 2.0,
+  "images": [
+   {
+    "file": "photos/Mount-Anak-Krakatau-continuous-eruption-and-lava-fountain-5-September-2026.jpg",
+    "credit": "Anak Krakatau erupting. Public domain"
+   },
+   {
+    "file": "photos/Sunda-Strait-Tsunami-affected-2018.jpg",
+    "credit": "Areas hit by the 2018 Sunda Strait tsunami (BNPB). Public domain"
+   },
+   {
+    "file": "photos/Indonesia-s-Anak-Krakatau-seen-by-Landsat-8.jpg",
+    "credit": "Anak Krakatau seen by Landsat 8. NASA Earth Observatory, public domain"
+   }
+  ]
+ }
+]
