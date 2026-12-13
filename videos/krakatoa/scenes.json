@@ -72,8 +72,8 @@
     "fx": 0.5
    },
    {
-    "file": "photos/MISSING-Krakatoa-1883-eruption",
-    "credit": "The eruption of Krakatoa, 1883 (Houghton Library). Public domain"
+    "file": "photos/afterglow-1.jpg",
+    "credit": "Twilight and afterglow over Chelsea, London, 26 November 1883 (Royal Society report, Houghton Library). Public domain"
    }
   ]
  },
@@ -82,19 +82,60 @@
   "spot": "R",
   "images": [
    {
-    "file": "photos/MISSING-Avant-",
-    "credit": "Krakatoa before the explosion of 1883. Public domain"
-   },
-   {
     "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
     "credit": "Krakatoa before and after the eruption, Popular Science Monthly, 1884. Public domain",
-    "fx": 0.25
+    "fx": 0.25,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.3,
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "file": "photos/Indonesia-s-Anak-Krakatau-seen-by-Landsat-8.jpg",
+    "credit": "Anak Krakatau seen by Landsat 8. NASA Earth Observatory, public domain"
    }
   ]
  },
  {
   "costume": "indonesia",
   "spot": "L",
+  "images": [
+   {
+    "file": "photos/Houghton-71-1250-Krakatoa-1883-eruption.jpg",
+    "credit": "Krakatoa during the earlier stage of the eruption, May 1883. Royal Society report, 1888 (Houghton Library). Public domain",
+    "fx": 0.5,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.35,
+      0.5,
+      0.45
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "indonesia",
+  "spot": "R",
+  "shock": 12.6,
+  "tail": 1.5,
   "images": [
    {
     "file": "photos/Krakatoa-eruption-lithograph.jpg",
@@ -109,39 +150,9 @@
      ],
      [
       1,
-      1.35,
+      1.45,
       0.5,
-      0.4
-     ]
-    ]
-   },
-   {
-    "file": "photos/MISSING-Plate-VII",
-    "credit": "Krakatoa plate, Royal Society report. Public domain"
-   }
-  ]
- },
- {
-  "costume": "indonesia",
-  "spot": "R",
-  "shock": 12.6,
-  "tail": 1.5,
-  "images": [
-   {
-    "file": "photos/MISSING-Krakatoa-1883-eruption",
-    "credit": "The eruption of Krakatoa, 1883 (Houghton Library). Public domain",
-    "zoom": [
-     [
-      0,
-      1.0,
-      0.5,
-      0.5
-     ],
-     [
-      1,
-      1.4,
-      0.5,
-      0.45
+      0.6
      ]
     ]
    }
@@ -154,13 +165,27 @@
   "tail": 1.6,
   "images": [
    {
-    "file": "photos/MISSING-Apres-",
-    "credit": "Krakatoa after the explosion of 1883. Public domain"
-   },
-   {
     "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
     "credit": "Krakatoa before and after the eruption, Popular Science Monthly, 1884. Public domain",
-    "fx": 0.75
+    "fx": 0.75,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.3,
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "file": "photos/Na-de-uitbarsting-Bestanddeelnr-193-0333.jpg",
+    "credit": "After the eruption (Nationaal Archief). CC0"
    }
   ]
  },
@@ -169,12 +194,23 @@
   "spot": "R",
   "images": [
    {
-    "file": "photos/MISSING-Plate-VII",
-    "credit": "Krakatoa plate, Royal Society report. Public domain"
-   },
-   {
-    "file": "photos/Indonesia-s-Anak-Krakatau-seen-by-Landsat-8.jpg",
-    "credit": "Anak Krakatau seen by Landsat 8. NASA Earth Observatory, public domain"
+    "file": "photos/nyx-map.png",
+    "credit": "Nyx's Map of Forgotten Legends (original map from public-domain GLOBE land data)",
+    "native": true,
+    "zoom": [
+     [
+      0,
+      1.6,
+      0.7005,
+      0.615
+     ],
+     [
+      1,
+      1.0,
+      0.5,
+      0.5
+     ]
+    ]
    }
   ]
  },
@@ -187,7 +223,7 @@
     "credit": "Travel times of the 1883 Krakatoa tsunami. NOAA, public domain"
    },
    {
-    "file": "photos/MISSING-Na-de-uitbarsting",
+    "file": "photos/Na-de-uitbarsting-Bestanddeelnr-193-0333.jpg",
     "credit": "After the eruption (Nationaal Archief). CC0"
    }
   ]
@@ -197,8 +233,12 @@
   "spot": "R",
   "images": [
    {
-    "file": "photos/MISSING-twilight-and-afterglow",
-    "credit": "Krakatoa twilight and afterglow, 1883 (Houghton Library). Public domain"
+    "file": "photos/afterglow-2.jpg",
+    "credit": "Twilight and afterglow over Chelsea, London, 26 November 1883 (Royal Society report, Houghton Library). Public domain"
+   },
+   {
+    "file": "photos/afterglow-3.jpg",
+    "credit": "Twilight and afterglow over Chelsea, London, 26 November 1883 (Royal Society report, Houghton Library). Public domain"
    }
   ]
  },
@@ -212,8 +252,8 @@
     "fx": 0.5
    },
    {
-    "file": "photos/MISSING-twilight-and-afterglow",
-    "credit": "Krakatoa twilight and afterglow, 1883 (Houghton Library). Public domain"
+    "file": "photos/afterglow-1.jpg",
+    "credit": "Twilight and afterglow over Chelsea, London, 26 November 1883 (Royal Society report, Houghton Library). Public domain"
    }
   ]
  },
@@ -222,8 +262,9 @@
   "spot": "L",
   "images": [
    {
-    "file": "photos/Krakatoa-eruption-lithograph.jpg",
-    "credit": "The May 1883 eruption of Krakatoa, lithograph from The Eruption of Krakatoa (Royal Society, 1888). Public domain"
+    "file": "photos/Houghton-71-1250-Krakatoa-1883-eruption.jpg",
+    "credit": "Krakatoa during the earlier stage of the eruption, May 1883. Royal Society report, 1888 (Houghton Library). Public domain",
+    "fx": 0.5
    },
    {
     "file": "photos/PSM-V25-D379-Krakatoa-before-after-eruption-in-august-1883.jpg",
