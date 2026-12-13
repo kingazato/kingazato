@@ -39,7 +39,7 @@ S=[
  {'costume':'indonesia','spot':'R','images':[I('g2'),I('g3')]},
  {'costume':'indonesia','spot':'R','images':[I('scream',fx=.5),I('g1')]},
  {'costume':'indonesia','spot':'L','images':[I('herupt',fx=.5),I('psm',fx=.75)]},
- {'costume':'indonesia','spot':'R','tail':2.0,'images':[I('anak'),I('sunda'),I('landsat')]},
+ {'costume':'indonesia','spot':'R','tail':2.0,'images':[I('landsat'),I('sunda'),I('anak')]},
 ]
 json.dump(S,open('scenes.json','w'),indent=1)
 print([i['file'] for s in S for i in s['images'] if 'MISSING' in i['file']])
