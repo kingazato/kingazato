@@ -1,55 +1,141 @@
-# Kuzgun Defteri — Pinterest pinleri
+# Kuzgun Defteri — Pinterest panoları
 
-## 1. Al Karısı
-- Kapak: pieces/alkarisi/renders/kapak-dikey.png
+Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek için: `python3 pieces/pinterest/make_pins.py`
+
+## Kış Efsaneleri
+
+### 1. Karakoncolos: Zemheri Gecesi Kapıyı Çalan Yaratık | Kış Efsanesi
+- Görsel: `pieces/pinterest/kis/01-karakoncolos.png`
+- Başlık: Karakoncolos: Zemheri Gecesi Kapıyı Çalan Yaratık | Kış Efsanesi
+- Açıklama: Zemheri gecelerinde Anadolu köylerinde kimse dışarı çıkmazdı; çünkü Karakoncolos kapıları çalar, annenin, kardeşinin sesiyle seslenirdi. Cevap vermeyen sabahı görürdü, derler. Kısa, çizgi animasyon bir kış efsanesi. #karakoncolos #zemheri #kışefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: karlı bir gecede pencereden bakan, kırmızı bereli, bıyıklı, korkmuş bir adam; cama kara tüylü, kırmızı gözlü, sivri dişli bir yaratığın pençesi dayanmış, pervazda küçük bir kuzgun. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Sen kapıyı açar mıydın?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 2. Krampus: Noel Baba'nın Karanlık Yoldaşı | Kış Efsanesi
+- Görsel: `pieces/pinterest/kis/02-krampus.png`
+- Başlık: Krampus: Noel Baba'nın Karanlık Yoldaşı | Kış Efsanesi
+- Açıklama: 5 Aralık gecesi Alplerde Noel Baba yalnız gelmezdi: yanında boynuzlu, zincirli Krampus olurdu. Noel Baba'nın aslında Demre'de yaşamış Aziz Nikolaos olduğunu biliyor muydun? Çizgi animasyon bir kış efsanesi. #krampus #noelbaba #kışefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kızıl dolunay önünde uzun boynuzlu, turuncu gözlü, dilini çıkarmış kara bir yaratık; sol altta asalı, beyaz sakallı Noel Baba ve küçük bir kuzgun. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Noel Baba'nın karanlık yoldaşı" başlığı ve Kuzgun Defteri yazısı var.
+
+### 3. Kaybolan Drakkar: Fırtınada Bir Viking Destanı | Kuzey Efsanesi
+- Görsel: `pieces/pinterest/kis/03-drakkar.png`
+- Başlık: Kaybolan Drakkar: Fırtınada Bir Viking Destanı | Kuzey Efsanesi
+- Açıklama: Bir viking gemisi şafakta yola çıkar; fırtına, deniz yılanı ve sis… Kaybolan vikinglere yolu bir kuzgun gösterir. Kısa, çizgi animasyon bir kuzey destanı. #viking #drakkar #kışefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: fırtınalı gece denizinde kırmızı beyaz çizgili yelkenli bir viking gemisi ve kalkanlı savaşçılar; geminin arkasında yükselen yeşil bir deniz yılanı, direğin yanında uçan bir kuzgun. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Fırtınada kaybolan vikingler" başlığı ve Kuzgun Defteri yazısı var.
+
+### 4. Kuzgun Nereden Geldi? | Kuzgun Defteri'nin Hikâyesi
+- Görsel: `pieces/pinterest/kis/04-kuzgun.png`
+- Başlık: Kuzgun Nereden Geldi? | Kuzgun Defteri'nin Hikâyesi
+- Açıklama: Gece, boş bir sayfa… Bir kalem bir kuzgun çizer ve kuzgun canlanır; deniz, dağlar ve kuzey ışıkları boyunca uçar. Kuzgun Defteri maskotunun kısa, çizgi animasyon hikâyesi. #kuzgun #kuzeyışıkları #kışefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: çizgili defter sayfasında lacivert bir mürekkep lekesinden fırlayan siyah bir kuzgun ve etrafa sıçrayan mürekkep damlaları. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Kuzgun nereden geldi?" başlığı ve Kuzgun Defteri yazısı var.
+
+## İstanbul Efsaneleri
+
+### 1. Kız Kulesi Efsanesi: Prenses Neden Kuleye Kapatıldı? | İstanbul
+- Görsel: `pieces/pinterest/istanbul/01-kizkulesi.png`
+- Başlık: Kız Kulesi Efsanesi: Prenses Neden Kuleye Kapatıldı? | İstanbul
+- Açıklama: Bir falcı krala, kızının 18 yaşında bir yılan sokmasıyla öleceğini söyledi. Kral da kızını denizin ortasındaki bir kuleye kapattı… İstanbul'daki Kız Kulesi'nin en bilinen efsanesi, kısa çizgi animasyon. #kızkulesi #istanbul #istanbulefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kemerli bir pencerede, başında küçük taç olan, kahverengi uzun saçlı, korkmuş bir prenses; önünde ağzını açmış yeşil bir yılan, pervazda küçük bir kuzgun. Görselin üstünde "İSTANBUL EFSANELERİ" etiketi, altında büyük harflerle "Kız neden kuleye kapatıldı?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 2. Yerebatan Sarnıcı'ndaki Medusa Neden Ters? | İstanbul Efsanesi
+- Görsel: `pieces/pinterest/istanbul/02-medusa.png`
+- Başlık: Yerebatan Sarnıcı'ndaki Medusa Neden Ters? | İstanbul Efsanesi
+- Açıklama: Efsaneye göre Medusa'nın gözlerine bakan taşa dönerdi. İstanbul'daki Yerebatan Sarnıcı'nda bir sütunun altındaki Medusa başı ise ters duruyor. Neden? Kısa, çizgi animasyon bir İstanbul efsanesi. #medusa #yerebatansarnıcı #istanbulefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: koyu yeşil arka planda, saçları yılanlardan oluşan, altın taçlı, sarı gözlü, yeşil tenli bir Medusa yüzü. Görselin üstünde "İSTANBUL EFSANELERİ" etiketi, altında büyük harflerle "Medusa neden ters duruyor?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 3. Ayasofya'ya Adını Kazıyan Viking: Halfdan | İstanbul Efsanesi
+- Görsel: `pieces/pinterest/istanbul/03-halfdan.png`
+- Başlık: Ayasofya'ya Adını Kazıyan Viking: Halfdan | İstanbul Efsanesi
+- Açıklama: 9. yüzyılda Bizans imparatorunu koruyan Varang muhafızlarından Halfdan, Ayasofya'nın üst galerisindeki mermer korkuluğa rünlerle adını kazıdı. Yazı 1964'te fark edildi ve bugün hâlâ orada. Kısa, çizgi animasyon bir İstanbul hikâyesi. #ayasofya #viking #istanbulefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: mermer korkuluğa bıçakla rün harfleri kazıyan miğferli, kızıl sakallı bir viking muhafızı; arkada kollarını kaldırmış şaşkın bir adam, korkulukta bir kuzgun; kapakta "AYASOFYA'YA ADINI KAZIDI" ve "1100 YILLIK VİKİNG İMZASI" yazıları. Görselin üstünde "İSTANBUL EFSANELERİ" etiketi, altında büyük harflerle "Ayasofya'daki viking imzası" başlığı ve Kuzgun Defteri yazısı var.
+
+## Anadolu Efsaneleri
+
+### 1. Şahmeran'ı Kim Ele Verdi? | Anadolu Efsanesi
+- Görsel: `pieces/pinterest/anadolu/01-sahmeran.png`
+- Başlık: Şahmeran'ı Kim Ele Verdi? | Anadolu Efsanesi
+- Açıklama: Yılanların kraliçesi Şahmeran, kuyuya düşen bir gence sırlarını gösterdi ve tek bir şey istedi: kimseye söyleme. Ama hamamda gencin kolunda pullar belirdi… Kısa, çizgi animasyon bir Anadolu efsanesi. #şahmeran #mardin #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: altın taçlı, siyah uzun saçlı bir kadın yüzü ve altında ağzını açmış yeşil benekli bir yılan gövdesi; solda küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Şahmeran'ı kim ele verdi?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 2. Al Karısı (Albastı): Gece Lohusa Odasına Giren Yaratık | Anadolu Efsanesi
+- Görsel: `pieces/pinterest/anadolu/02-alkarisi.png`
 - Başlık: Al Karısı (Albastı): Gece Lohusa Odasına Giren Yaratık | Anadolu Efsanesi
 - Açıklama: Anadolu'da yeni doğum yapan anne ve bebeği 40 gün yalnız bırakılmazdı, çünkü Al Karısı geceleri lohusa odalarına girerdi. Nineler yastık altına demir koyar, bebeğe kırmızı kurdele takardı. Kısa, çizgi animasyon bir Anadolu efsanesi. #alkarısı #albastı #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Mor duvarlı, ay ışığı vuran bir odada, sarı uzun saçlı, solgun yüzlü ve kırmızı gözlü bir kadının beşikte uyuyan bebeğe uzandığı çizim; önde ellerini yüzüne kapamış korkmuş bir anne, beşiğin kenarında küçük bir kuzgun. Üstte "Gece bu odaya kim girdi?" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: mor duvarlı, ay ışığı vuran bir odada, sarı uzun saçlı, solgun yüzlü ve kırmızı gözlü bir kadının beşikte uyuyan bebeğe uzandığı çizim; önde ellerini yüzüne kapamış korkmuş bir anne, beşiğin kenarında küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Gece bu odaya kim girdi?" başlığı ve Kuzgun Defteri yazısı var.
 
-## 2. Kapadokya (Peri Bacaları)
-- Kapak: pieces/kapadokya/renders/kapak-dikey.png
+### 3. Peri Bacalarında Kim Yaşardı? | Kapadokya Efsanesi
+- Görsel: `pieces/pinterest/anadolu/03-kapadokya.png`
 - Başlık: Peri Bacalarında Kim Yaşardı? | Kapadokya Efsanesi
 - Açıklama: Kapadokya'nın peri bacalarında bir zamanlar periler yaşarmış. Bir çoban bir peri kızına âşık olunca periler saklanmak için güvercine dönüşmüş; kayalardaki yüzlerce güvercinlik bu yüzden varmış. Kısa, çizgi animasyon bir Anadolu efsanesi. #kapadokya #peribacaları #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Kayaya oyulmuş kemerli bir pencerede, kızıl uzun saçlı, sivri kulaklı, başında çiçek tacı olan şaşkın bir peri kızının yüz çizimi; etrafında uçan beyaz güvercinler, pencere pervazında küçük bir kuzgun. Üstte "Peri bacalarında kim yaşardı?" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: kayaya oyulmuş kemerli bir pencerede, kızıl uzun saçlı, sivri kulaklı, başında çiçek tacı olan şaşkın bir peri kızının yüz çizimi; etrafında uçan beyaz güvercinler, pencere pervazında küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Peri bacalarında kim yaşardı?" başlığı ve Kuzgun Defteri yazısı var.
 
-## 3. Van Gölü Canavarı
-- Kapak: pieces/vangolu/renders/kapak-dikey.png
+### 4. Van Gölü'nde Ne Yaşıyor? | Van Gölü Canavarı
+- Görsel: `pieces/pinterest/anadolu/04-vangolu.png`
 - Başlık: Van Gölü'nde Ne Yaşıyor? | Van Gölü Canavarı
 - Açıklama: Van Gölü'nde dev bir yaratık yaşadığına inananlar var; 1990'larda balıkçılar sudan yükselen kocaman bir şey gördüklerini anlattı, 1997'de biri onu kameraya bile çekti. Gerçek mi, değil mi, hâlâ tartışılıyor. Kısa, çizgi animasyon bir Anadolu efsanesi. #vangölü #vangölücanavarı #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Yağmurlu bir günde gölün ortasında, kayığında oturan kırmızı bereli, bıyıklı ve korkudan gözleri büyümüş bir balıkçının çizimi; arkasında sudan yükselen sarı gözlü, sivri dişli yeşil bir deniz canavarı, kayığın kenarında küçük bir kuzgun. Üstte "Van Gölü'nde ne yaşıyor?" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: yağmurlu bir günde gölün ortasında, kayığında oturan kırmızı bereli, bıyıklı ve korkudan gözleri büyümüş bir balıkçının çizimi; arkasında sudan yükselen sarı gözlü, sivri dişli yeşil bir deniz canavarı, kayığın kenarında küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Van Gölü'nde ne yaşıyor?" başlığı ve Kuzgun Defteri yazısı var.
 
-## 4. Köroğlu
-- Kapak: pieces/koroglu/renders/kapak.jpg
+### 5. Kral Midas'ın Eşek Kulakları | Gordion Efsanesi
+- Görsel: `pieces/pinterest/anadolu/05-midas.png`
+- Başlık: Kral Midas'ın Eşek Kulakları | Gordion Efsanesi
+- Açıklama: Kral Midas, Apollon ile Pan'ın müzik yarışmasında "Pan daha iyi!" dedi ve kulakları eşek kulağına döndü. Sırrı bilen berber bir çukura fısıldadı, oradan çıkan sazlıklar sırrı bütün şehre söyledi. Kısa, çizgi animasyon bir Anadolu efsanesi. #midas #gordion #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: mor kaftanlı, sakallı, şaşkın bir kralın başında uzun gri eşek kulakları; yanında küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Midas'ın kulakları neden uzun?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 6. Anadolu'nun En Korkunç 5 Canavarı | Türk Mitolojisi
+- Görsel: `pieces/pinterest/anadolu/06-canavarlar.png`
+- Başlık: Anadolu'nun En Korkunç 5 Canavarı | Türk Mitolojisi
+- Açıklama: Zümrüdüanka, Şahmeran, Tepegöz, Karakoncolos ve Albastı: Anadolu efsanelerinin beş canavarı, hikâyeleri ve korku puanlarıyla tek videoda. Sence en korkuncu hangisi? #anadoluefsaneleri #türkmitolojisi #canavarlar #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece gökyüzü ve dolunay önünde yan yana beş yaratık: kanatlarını açmış yeşil bir kuş, taçlı yılan kadın, tek gözlü dev, boynuzlu kara tüylü yaratık ve sarı saçlı solgun kadın; sol altta bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Anadolu'nun en korkunç 5 canavarı" başlığı ve Kuzgun Defteri yazısı var.
+
+### 7. Tepegöz'ün Tek Gözüne Şişi Kim Soktu? | Dede Korkut Efsanesi
+- Görsel: `pieces/pinterest/anadolu/07-tepegoz.png`
+- Başlık: Tepegöz'ün Tek Gözüne Şişi Kim Soktu? | Dede Korkut Efsanesi
+- Açıklama: Dede Korkut'un en korkunç devi Tepegöz'e ok işlemez, kılıç kesmezdi; her gün iki adam, beş yüz koyun isterdi. Ta ki bir yiğit mağarasına girip tek gözüne kızgın şişi sokana kadar. Kısa, çizgi animasyon bir Türk efsanesi. #tepegöz #dedekorkut #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: tek dev gözlü, sivri dişli bir devin yüzü yakından; önde siluet halinde bir yiğit kızgın bir şişi göze uzatıyor, sağ altta bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Tepegöz'ün gözüne şişi kim soktu?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 8. Boğaç Han: Kendi Babası Onu Okla Vurdu | Dede Korkut Efsanesi
+- Görsel: `pieces/pinterest/anadolu/08-bogac.png`
+- Başlık: Boğaç Han: Kendi Babası Onu Okla Vurdu | Dede Korkut Efsanesi
+- Açıklama: Dirse Han'ın oğlu azgın bir boğayı tek yumrukla yere serdi ve adını kazandı: Boğaç. Ama kırk kıskanç yiğit babasının kulağına zehir fısıldadı ve Dirse Han oğlunu okla vurdu. Dede Korkut Kitabı'ndan kısa, çizgi animasyon bir Türk efsanesi. #boğaçhan #dedekorkut #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: taçlı bir hanın yay gerip ok attığı, okun yeşil kaftanlı bir gence doğru gittiği sahne; önde ellerini kaldırmış başörtülü, korkmuş bir kadın, sağda bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Kendi babası onu okla vurdu" başlığı ve Kuzgun Defteri yazısı var.
+
+### 9. Ferhat ile Şirin: Sevdiği İçin Dağı Deldi | Amasya Efsanesi
+- Görsel: `pieces/pinterest/anadolu/09-ferhat.png`
+- Başlık: Ferhat ile Şirin: Sevdiği İçin Dağı Deldi | Amasya Efsanesi
+- Açıklama: Nakkaş Ferhat, Şirin'e kavuşmak için Amasya'da dağı delip suyu şehre getirmeye çalıştı. Su şehre varmak üzereyken bir kocakarı "Şirin öldü!" diye bağırdı… Kısa, çizgi animasyon bir Anadolu efsanesi. #ferhatileşirin #amasya #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kazmasını kaldırıp kayadan su kanalı açan bir genç ve kayanın öbür yanında kollarını kaldırmış, ağlayan siyah giysili bir kadın; kapakta "SEVDİĞİ İÇİN DAĞI DELDİ" ve "BİR YALAN ONU ÖLDÜRDÜ" yazıları. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Sevdiği için dağı deldi" başlığı ve Kuzgun Defteri yazısı var.
+
+### 10. Köroğlu ve Kırat: Bir Tay İçin Gözleri Oyuldu | Bolu Beyi Efsanesi
+- Görsel: `pieces/pinterest/anadolu/10-koroglu.png`
 - Başlık: Köroğlu ve Kırat: Bir Tay İçin Gözleri Oyuldu | Bolu Beyi Efsanesi
 - Açıklama: Seyis Yusuf, Bolu Beyi'ne cılız bir tay getirdi; bey öfkelenip onun gözlerini oydurdu. O tay efsanevi Kırat oldu, seyisin oğlu da babasının öcünü alan Köroğlu. Kısa, çizgi animasyon bir Anadolu efsanesi. #köroğlu #kırat #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Koyu çerçeve içinde, sarıklı ve bıyıklı öfkeli bir beyin, ellerini kaldırmış beyaz sakallı korkmuş bir yaşlı adamı işaret ettiği çizim; sağda elinde kızgın demir çubuk tutan bir adam, sol altta bir kuzgun. Üstte "BİR TAY İÇİN GÖZLERİNİ OYDURDU", altta "O TAY KIRAT OLDU" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: koyu çerçeve içinde, sarıklı ve bıyıklı öfkeli bir beyin, ellerini kaldırmış beyaz sakallı korkmuş bir yaşlı adamı işaret ettiği çizim; sağda elinde kızgın demir çubuk tutan bir adam, sol altta bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Bir tay için gözlerini oydurdu" başlığı ve Kuzgun Defteri yazısı var.
 
-## 5. Deli Dumrul
-- Kapak: pieces/dumrul/renders/kapak.png
+### 11. Azrail'e Meydan Okuyan Deli Dumrul | Dede Korkut Efsanesi
+- Görsel: `pieces/pinterest/anadolu/11-dumrul.png`
 - Başlık: Azrail'e Meydan Okuyan Deli Dumrul | Dede Korkut Efsanesi
 - Açıklama: Deli Dumrul Azrail'e kılıç çekti; canına can bulması gerekti. Babası ve annesi vermedi, karısı canını verdi. Dede Korkut Kitabı'ndan kısa, çizgi animasyon bir Türk efsanesi. #delidumrul #dedekorkut #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Mor gece göğü önünde, kapüşonlu siyah cüppeli, beyaz sakallı ve parlayan sarı gözlü Azrail figürü; sol alttan uzanan bir kılıç ve köşede küçük bir kuzgun. Üstte büyük harflerle "AZRAİL'E MEYDAN OKUDU" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: mor gece göğü önünde, kapüşonlu siyah cüppeli, beyaz sakallı ve parlayan sarı gözlü Azrail figürü; sol alttan uzanan bir kılıç ve köşede küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Azrail'e meydan okudu" başlığı ve Kuzgun Defteri yazısı var.
 
-## 6. Yedi Uyurlar
-- Kapak: pieces/yediuyurlar/renders/kapak.png
+### 12. Yedi Uyurlar: 309 Yıl Uyuyan Gençler | Efes Efsanesi
+- Görsel: `pieces/pinterest/anadolu/12-yediuyurlar.png`
 - Başlık: Yedi Uyurlar: 309 Yıl Uyuyan Gençler | Efes Efsanesi
 - Açıklama: Zalim bir imparatordan kaçan yedi genç ve köpekleri Kıtmir Efes'te bir mağarada uyuyakaldı; uyandıklarında yüzyıllar geçmişti. Ekmek almak için uzattıkları eski para her şeyi ortaya çıkardı. Kısa, çizgi animasyon bir Anadolu efsanesi. #yediuyurlar #efes #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Karanlık bir mağarada, gözleri kocaman açılmış, ağzı şaşkınlıkla açık bir gencin yakın çizimi; sol altta kahverengi bir köpek, sağ altta küçük bir kuzgun. Üstte büyük harflerle "309 YIL UYUDULAR" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: karanlık bir mağarada, gözleri kocaman açılmış, ağzı şaşkınlıkla açık bir gencin yakın çizimi; sol altta kahverengi bir köpek, sağ altta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "309 yıl uyudular" başlığı ve Kuzgun Defteri yazısı var.
 
-## 7. Battal Gazi
-- Kapak: pieces/battal/renders/kapak.png
+### 13. Battal Gazi ve Bizans Prensesi | Seyitgazi Efsanesi
+- Görsel: `pieces/pinterest/anadolu/13-battal.png`
 - Başlık: Battal Gazi ve Bizans Prensesi | Seyitgazi Efsanesi
 - Açıklama: Bizans'ın korkulu rüyası Battal Gazi'ye tekfurun kızı âşık oldu; ama kuşatmada surlardan attığı taş onun başına isabet etti. İkisi Seyitgazi'de yan yana gömüldü. Kısa, çizgi animasyon bir Anadolu efsanesi. #battalgazi #seyitgazi #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Kırmızı arka planda, taç takmış, gözü yaşlı ve şaşkın bir prensesin büyük yüz çizimi; elinde gri bir taş var, arkasında kale surları, sağ altta küçük bir kuzgun. Üstte büyük harflerle "ONU SEVEN ÖLDÜRDÜ" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: kırmızı arka planda, taç takmış, gözü yaşlı ve şaşkın bir prensesin büyük yüz çizimi; elinde gri bir taş var, arkasında kale surları, sağ altta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Onu seven öldürdü" başlığı ve Kuzgun Defteri yazısı var.
 
-## 8. Nuh'un Gemisi
-- Kapak: pieces/nuh/renders/kapak.png
+### 14. Nuh'un Gemisi Ağrı'da mı? | Ağrı Dağı Efsanesi
+- Görsel: `pieces/pinterest/anadolu/14-nuh.png`
 - Başlık: Nuh'un Gemisi Ağrı'da mı? | Ağrı Dağı Efsanesi
 - Açıklama: Nuh'a herkes güldü ama o dev gemisini yaptı; tufandan sonra gemi Ağrı Dağı'na oturdu. Doğubayazıt'taki gemi şekilli tepe bugün hâlâ ziyaret ediliyor, bilim ise doğal bir kaya diyor. Kısa, çizgi animasyon bir Anadolu efsanesi. #nuhungemisi #ağrıdağı #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Yağmurlu lacivert gökyüzü önünde, beyaz sarıklı, uzun beyaz sakallı, gözleri kocaman açılmış yaşlı bir adamın büyük yüz çizimi; arkasında karlı bir dağın tepesinde ahşap bir gemi, sağ altta küçük bir kuzgun. Üstte büyük harflerle "DAĞDA GEMİ İZİ" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: yağmurlu lacivert gökyüzü önünde, beyaz sarıklı, uzun beyaz sakallı, gözleri kocaman açılmış yaşlı bir adamın büyük yüz çizimi; arkasında karlı bir dağın tepesinde ahşap bir gemi, sağ altta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Dağda dev gemi izi" başlığı ve Kuzgun Defteri yazısı var.
 
-## 9. Ergenekon
-- Kapak: pieces/ergenekon/renders/kapak.png
+### 15. Ergenekon Destanı: Demir Dağı Eriten Türkler | Bozkurt
+- Görsel: `pieces/pinterest/anadolu/15-ergenekon.png`
 - Başlık: Ergenekon Destanı: Demir Dağı Eriten Türkler | Bozkurt
 - Açıklama: Dağlarla çevrili bir vadide yüzyıllarca mahsur kalan Türkler, yetmiş körükle demir dağı eritti ve bir bozkurt onlara yolu gösterdi. Bu gün bugün hâlâ Nevruz'da örs dövülerek anılıyor. Kısa, çizgi animasyon bir Türk destanı. #ergenekon #bozkurt #türkefsaneleri #KuzgundDefteri
-- Alternatif metin: Gece gökyüzü önünde, içinden turuncu bir çatlak geçen kızıl bir dağın önünde, sarı gözlü gri bir kurdun büyük yüz çizimi; sağ altta küçük bir kuzgun. Üstte büyük harflerle "DAĞI ERİTTİLER" yazıyor.
+- Alternatif metin: Kuzgun Defteri pin görseli: gece gökyüzü önünde, içinden turuncu bir çatlak geçen kızıl bir dağın önünde, sarı gözlü gri bir kurdun büyük yüz çizimi; sağ altta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Bir dağı erittiler" başlığı ve Kuzgun Defteri yazısı var.
