@@ -12,7 +12,7 @@ How do polar bears swim? Professor Nyx explains: giant paddle paws, a rudder for
 Follow Nyx Atlas for more. Which animal should Professor Nyx teach next?
 
 Sources: U.S. Geological Survey polar bear tracking study (Beaufort Sea); Stirling and van Meurs, longest recorded polar bear dive (Svalbard); Guinness World Records, longest polar bear swim.
-Images: IMAGE_CREDITS
+Images: NOAA Photo Library and U.S. Fish and Wildlife Service photos, public domain.
 Mascot: original character. Narration voice is AI-generated.
 
 #Shorts #PolarBear #AnimalFacts

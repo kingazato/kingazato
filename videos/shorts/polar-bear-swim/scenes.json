@@ -1,0 +1,107 @@
+[
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "HOW DO POLAR|BEARS SWIM?",
+  "images": [
+   {
+    "file": "photos/Polar-Bear-Family-Swimming.jpg",
+    "credit": "A polar bear mother and cubs swimming. NOAA, public domain",
+    "fx": 0.43
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Anim1865-Flickr-NOAA-Photo-Library.jpg",
+    "credit": "A polar bear at the edge of the sea ice. NOAA, public domain",
+    "fx": 0.45
+   },
+   {
+    "file": "photos/Male-Polar-Bear-on-Pack-Ice-5165200832.jpg",
+    "credit": "Male polar bear on pack ice. U.S. Fish and Wildlife Service, public domain",
+    "fx": 0.4
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Polar-Bear-Family-Swimming.jpg",
+    "credit": "A polar bear mother and cubs swimming. NOAA, public domain",
+    "fx": 0.43,
+    "zoom": [
+     [
+      0,
+      1.15,
+      0.5,
+      0.52
+     ],
+     [
+      1,
+      1.55,
+      0.5,
+      0.52
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Two-polar-bears-52790093427.jpg",
+    "credit": "Polar bears near Kaktovik, Alaska. U.S. Fish and Wildlife Service, public domain",
+    "fx": 0.2
+   },
+   {
+    "file": "photos/Anim1867-Flickr-NOAA-Photo-Library.jpg",
+    "credit": "A polar bear on the sea ice. NOAA, public domain",
+    "fx": 0.47
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.9,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/Polar-Bear-Family-Swimming.jpg",
+    "credit": "A polar bear mother and cubs swimming. NOAA, public domain",
+    "fx": 0.43
+   },
+   {
+    "file": "photos/Male-Polar-Bear-on-Pack-Ice-5165200832.jpg",
+    "credit": "Male polar bear on pack ice. U.S. Fish and Wildlife Service, public domain",
+    "fx": 0.4
+   }
+  ]
+ }
+]
