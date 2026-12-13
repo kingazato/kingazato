@@ -23,3 +23,8 @@ köroğlu, köroğlu destanı, kırat, bolu beyi, köroğlu hikayesi, çamlıbel
 ## Sabit yorum
 Köroğlu'nun son sözü: "Delikli demir çıktı, mertlik bozuldu." 🐎
 Sence haklı mıydı? Sıradaki destanı sen seç, yorumlara yaz; en çok beğenileni çizeceğim. Kuzgun Defteri'ne abone olmayı unutma 🪶
+
+## Pinterest pin
+- Başlık: Köroğlu ve Kırat: Bir Tay İçin Gözleri Oyuldu | Bolu Beyi Efsanesi
+- Açıklama: Seyis Yusuf, Bolu Beyi'ne cılız bir tay getirdi; bey öfkelenip onun gözlerini oydurdu. O tay efsanevi Kırat oldu, seyisin oğlu da babasının öcünü alan Köroğlu. Kısa, çizgi animasyon bir Anadolu efsanesi. #köroğlu #kırat #türkefsaneleri #KuzgundDefteri
+- Alternatif metin: Koyu çerçeve içinde, sarıklı ve bıyıklı öfkeli bir beyin, ellerini kaldırmış beyaz sakallı korkmuş bir yaşlı adamı işaret ettiği çizim; sağda elinde kızgın demir çubuk tutan bir adam, sol altta bir kuzgun. Üstte "BİR TAY İÇİN GÖZLERİNİ OYDURDU", altta "O TAY KIRAT OLDU" yazıyor.
