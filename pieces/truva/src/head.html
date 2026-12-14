@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truva Atı</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  TRUVA ATI — 9:16, 50s, voiced (user brief: .claude/youtube/video-prompt.md). Ten years of siege, the wooden horse,
+//  Laocoon's warning, the hatch opens at midnight, Troy falls; a myth until the ruins were found at Çanakkale; the horse there today.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 50.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [4.25, 'promise', 'promise'],
+  [7.75, 'siege', 'none'],
+  [11.75, 'walls', 'none'],
+  [14.25, 'plan', 'none'],
+  [17.25, 'hide', 'none'],
+  [19.5, 'ships', 'none'],
+  [20.75, 'pull', 'none'],
+  [23.5, 'party', 'none'],
+  [24.5, 'warn', 'none'],
+  [28.0, 'ignore', 'none'],
+  [29.25, 'hush', 'hush'],
+  [30.0, 'open', 'slam'],
+  [32.25, 'fall', 'none'],
+  [34.25, 'burn', 'none'],
+  [36.25, 'ruins', 'none'],
+  [40.25, 'today', 'none'],
+  [43.25, 'ask', 'none'],
+  [46.5, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => TV_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 29.25, fastTo: 29.25,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, gate: 22.9, warn: 26.74, slam: 30.0, words: 30.0, bigTo: 32.3, fire: 34.25, found: 39.0, next: 46.7, sub: 48.75, loop: 50.0 },
+  acts: [
+    { name: '1 Hook',   role: 'journey', t0: 0.0,   t1: 7.75 },
+    { name: '2 Story',  role: 'journey', t0: 7.75,  t1: 24.5 },
+    { name: '3 Warn',   role: 'peak',    t0: 24.5,  t1: 28.0 },
+    { name: '4 Ignore', role: 'build',   t0: 28.0,  t1: 29.25 },
+    { name: '5 Hush',   role: 'silence', t0: 29.25, t1: 30.0 },
+    { name: '6 Fall',   role: 'gift',    t0: 30.0,  t1: 40.25 },
+    { name: '7 Today',  role: 'goodbye', t0: 40.25, t1: 50.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

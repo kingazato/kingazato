@@ -145,3 +145,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Ye'cüc ve Me'cüc: Her Gece Kazıdıkları Demir Duvar | Zülkarneyn Seddi
 - Açıklama: Zülkarneyn altın istemedi, sadece demir istedi: iki dağın arasına demir yığdılar, kıpkırmızı kızdırdılar ve üstüne erimiş bakır döktüler. Rivayete göre Ye'cüc ve Me'cüc her gün bu duvarı kazıyor, ertesi sabah duvar yine sapasağlam. Kısa, çizgi animasyon bir efsane. #yecücmecüc #zülkarneyn #anadoluefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: bakır çizgili tuğla bir duvarın ortasındaki karanlık bir yarıktan bakan, sarı ve kırmızı gözlü, pençeleri yarığın kenarlarını kavrayan gölge bir yaratık; sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Duvarı her gece kazıyorlar" başlığı ve Kuzgun Defteri yazısı var.
+
+### 17. Truva Atı: İçi Askerle Dolu Hediye | On Yılda Düşmeyen Şehir Bir Gecede Düştü
+- Görsel: `pieces/pinterest/anadolu/17-truva.png`
+- Başlık: Truva Atı: İçi Askerle Dolu Hediye | On Yılda Düşmeyen Şehir Bir Gecede Düştü
+- Açıklama: Truva'yı on yıl kuşatıp düşüremeyen Akalar dev bir tahta at yaptı ve gitmiş gibi yaptı. Truvalılar atı hediye sanıp şehre çekti; gece yarısı atın kapağı açıldı ve Truva bir gecede düştü. Kalıntıları bugün Çanakkale'de. Kısa, çizgi animasyon bir efsane. #truvaatı #çanakkale #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, mazgallı taş surların önünde tekerlekli dev bir tahta at; karnındaki açık kapağın karanlığında iki çift parlayan göz. Solda bir meşale, sol altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "İçi asker doluydu" başlığı ve Kuzgun Defteri yazısı var.
