@@ -2498,7 +2498,7 @@ VL_SC.surface = () => {
 VL_SC.rumor = () => {
   vlSky('rm', 'night'); vlLake('rm', 520, VC.lakeN, 10); vlShore('rm', 780, '#5a5a48');
   [[250, 780, 0.9], [620, 800, 0.8], [1500, 790, 0.85]].forEach(([x, y, s], i) => vlHouse(x, y, s, 'rmh' + i));
-  for (let i = 0; i < 4; i++) { const x = 820 + i * 130; vlPerson(x, 660, 0.55, i, 'rmp', { mood: i % 2 ? 'wow' : 'focus', arms: [1.9, 1.25] }); if (mod(TT + i * 0.7, 2.2) < 1.1) egText('...', x + 60, 520, 60, { lw: 8 }); }
+  for (let i = 0; i < 4; i++) { const x = 820 + i * 130; vlPerson(x, 660, 0.55, i, 'rmp', { mood: i % 2 ? 'wow' : 'focus', arms: [1.9, 1.25] }); if (!vlChNow() && mod(TT + i * 0.7, 2.2) < 1.1) egText('...', x + 60, 520, 60, { lw: 8 }); }
   vlUI();
 };
 VL_SC.fishers = () => {

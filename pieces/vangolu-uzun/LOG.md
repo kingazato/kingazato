@@ -6,3 +6,4 @@
 - Kapak: kapak-16x9.png / kapak-youtube.jpg (balıkçı yüzü + canavar + "GÖLDE BİR ŞEY VAR", REC 1997).
 - Tüm kareler takılma testinden geçti.
 - Render: 6792 kare. Mix -13.4 LUFS, tepe -1.4. Teslim dosyası renders/vangolu-uzun.mp4 (2.2 Mbps 2-geçiş, 85 MB; share-sesli 152 MB GitHub sınırını aştığı için yok sayıldı).
+- Review: cuts PASS, dead beats PASS; text checker bir çakışma buldu: 98.0-99.75 sn arası köylülerin '...' baloncukları 'CANAVAR GÖRÜLDÜ' kartının arkasında kalıyor (kart üstte, görünüm etkilenmiyor). Kaynakta düzeltildi; video yeniden render edilmedi. Story arc 1/6 (Shorts müzik sezgisi, uzun video için anlamlı değil).
