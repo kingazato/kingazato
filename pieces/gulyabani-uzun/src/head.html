@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gece Yolda Seni Çağıran 5 Yaratık</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  GECE YOLDA SENİ ÇAĞIRAN 5 YARATIK — long 16:9 list video (~3:29), voiced with edge-tts. Countdown 5→1: hortlak, Su Anası,
+//  Karakoncolos, cinler, and (the centre, the longest chapter) Gulyabani — the traveller tale, then Hüseyin Rahmi's novel. Prefix gu*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 209.25;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'open'],
+  [3.75, 'eyes'],
+  [6.75, 'dont'],
+  [10.5, 'creatures'],
+  [15.0, 'count'],
+  [19.25, 'first'],
+  [24.0, 'lantern'],
+  [28.5, 'hch'],
+  [31.0, 'graves'],
+  [35.25, 'rise'],
+  [39.25, 'door'],
+  [43.25, 'tongue'],
+  [46.75, 'pale'],
+  [52.25, 'sch'],
+  [55.0, 'iye'],
+  [60.25, 'comb'],
+  [62.5, 'comb2'],
+  [64.75, 'pull'],
+  [69.0, 'stone'],
+  [74.75, 'kch'],
+  [77.5, 'zemheri'],
+  [81.75, 'knock'],
+  [84.25, 'knock2'],
+  [86.5, 'opendoor'],
+  [90.75, 'shut'],
+  [95.75, 'cch'],
+  [98.25, 'once'],
+  [103.75, 'twice'],
+  [108.0, 'third'],
+  [111.75, 'whistle'],
+  [118.25, 'gch'],
+  [120.75, 'haunts'],
+  [123.25, 'han'],
+  [125.5, 'tall'],
+  [130.0, 'persian'],
+  [134.75, 'call'],
+  [138.75, 'lost'],
+  [142.5, 'turn'],
+  [146.0, 'hush'],
+  [147.0, 'reveal'],
+  [149.5, 'needle'],
+  [154.25, 'flee'],
+  [158.25, 'rch'],
+  [160.5, 'author'],
+  [165.75, 'novel'],
+  [170.0, 'konak'],
+  [172.75, 'fear'],
+  [177.25, 'twist'],
+  [182.0, 'author2'],
+  [187.5, 'today'],
+  [192.0, 'inner'],
+  [197.75, 'ask'],
+  [203.0, 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => GU_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[28.5, 30.55, '5. HORTLAK'], [52.25, 54.3, '4. SU ANASI'], [74.75, 76.8, '3. KARAKONCOLOS'], [95.75, 97.8, '2. CİNLER'], [118.25, 120.3, '1. GULYABANİ'], [158.25, 160.3, 'GULYABANİ GERÇEK Mİ?']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: { glow: 1.0, dont: 9.32, slam: 147.0, hush: 146.0, found: 179.84, sub: 206.32, next: 203.1, loop: 209.25, hookText: 0, badgeTo: 0, bigTo: 0, storm: 0 },
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 28.5 },
+    { name: '5 Hortlak', role: 'journey', t0: 28.5, t1: 52.25 },
+    { name: '4 Su Anası', role: 'build', t0: 52.25, t1: 74.75 },
+    { name: '3 Karakoncolos', role: 'build', t0: 74.75, t1: 95.75 },
+    { name: '2 Cinler', role: 'build', t0: 95.75, t1: 118.25 },
+    { name: '1 Gulyabani', role: 'peak', t0: 118.25, t1: 158.25 },
+    { name: 'Gerçek mi', role: 'gift', t0: 158.25, t1: 187.5 },
+    { name: 'Bugün', role: 'goodbye', t0: 187.5, t1: 209.25 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

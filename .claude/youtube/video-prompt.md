@@ -75,3 +75,10 @@ Onun düzenlemesindeki izlenme fikirleri alındı, kural ve kalite sorunları at
 - SON: ABONE OL göründükten ~0,6 sn sonra video biter (uzun kuyruk yok); son kare ilk kareye benzer (döngü).
 - KAPAK: ana sürüm kapaksız (döngü bozulmasın); kapaklı sürüm ve PNG yine ayrıca verilir.
 - ÖLÇÜM: 48 saat sonra Studio'da "izlemeye devam edenler / kaydırıp geçenler" ve ortalama izlenme yüzdesi: Truva (yeni tempo) ile Ye'cüc/Ergenekon (eski tempo) karşılaştırılır; kazanan tempo kalır.
+
+## HER KONU = 1 SHORT + 1 UZUN VİDEO (2026-12-14)
+- Kullanıcı uzun videoyu ilgili Short'a bağlıyor; her konunun hem Short'u hem uzun videosu yapılır, ikisi birlikte teslim edilir.
+- Çizim aynı kalır (crosshatch + kuzgun): Short'tan gelen izleyici aynı dünyayı görmeli.
+- Uzun video LİSTE formatında: "… 5 Yaratık/Efsane", geri sayım 5→1, Short'un konusu 1. sırada ve en uzun bölüm (kanal verisi: "En Korkunç 5 Canavar" 126 izlenme, tek konulu uzunlar 2–19).
+- İlk 30 sn tehlikeyle açılır; bölüm kartı her sırada; araya Wikimedia'dan kamu malı gerçek belge/fotoğraf (kâğıt çerçeveli) eklenir.
+- Uzun kapak: büyük yaratık yüzü + en çok 3 kısa satır.
