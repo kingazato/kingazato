@@ -28,6 +28,12 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Açıklama: Gece, boş bir sayfa… Bir kalem bir kuzgun çizer ve kuzgun canlanır; deniz, dağlar ve kuzey ışıkları boyunca uçar. Kuzgun Defteri maskotunun kısa, çizgi animasyon hikâyesi. #kuzgun #kuzeyışıkları #kışefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: çizgili defter sayfasında lacivert bir mürekkep lekesinden fırlayan siyah bir kuzgun ve etrafa sıçrayan mürekkep damlaları. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Kuzgun nereden geldi?" başlığı ve Kuzgun Defteri yazısı var.
 
+### 5. Kocakarı Soğuğu Efsanesi: Marta Kafa Tutan Kocakarı Taşa Döndü
+- Görsel: `pieces/pinterest/kis/05-kocakari.png`
+- Başlık: Kocakarı Soğuğu Efsanesi: Marta Kafa Tutan Kocakarı Taşa Döndü
+- Açıklama: Şubatın son günü güneşe aldanıp "Marttan korkmam!" diyen kocakarıya kızan Mart, kardeşi Şubat'tan soğuğunu ödünç aldı; sabah kocakarı ve keçileri taşa dönmüştü. Mart başındaki sert soğuğun adı buradan gelir. Kısa, çizgi animasyon bir kış efsanesi. #kocakarısoğuğu #kışefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kar fırtınasında karlı bir dağın önünde, yüzünün yarısı taşa dönmüş, kırmızı başörtülü yaşlı bir kadın; yanında taşa dönmüş bir keçi, sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "KIŞ EFSANELERİ" etiketi, altında büyük harflerle "Taşa dönen kocakarı" başlığı ve Kuzgun Defteri yazısı var.
+
 ## İstanbul Efsaneleri
 
 ### 1. Kız Kulesi Efsanesi: Prenses Neden Kuleye Kapatıldı? | İstanbul

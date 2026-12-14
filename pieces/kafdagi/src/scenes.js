@@ -5,7 +5,7 @@
 const kfCu = TIMELINE.cues;
 const KFS = Object.fromEntries(SHOT_LIST.map(([t, n], i) => [n, [t, ERA_LIST[i][1]]]));
 const ksp = (n) => seg(TT, KFS[n][0], KFS[n][1]);
-const KF_BIG = [[0.0, kfCu.hookText, ['DÜNYANIN', 'UCUNDAKİ DAĞ'], '#5ff0a0'], [kfCu.slam, kfCu.bigTo, ['KENDİLERİNİ', 'GÖRDÜLER!'], '#ffd23a']];
+const KF_BIG = [[0.0, kfCu.hookText, ['DÜNYANIN', 'UCUNDAKİ DAĞ'], '#5ff0a0'], [kfCu.slam, kfCu.bigTo, ['KENDİLERİNİ', 'GÖRDÜLER!'], '#ffd23a'], [44.15, 47.5, ['SEN OLSAN', 'ÇIKAR MIYDIN?'], '#ffd23a']];
 const kfBigNow = () => KF_BIG.find(([a, b]) => TT >= a && TT < b);
 function kfBig() {
   const b = kfBigNow(); if (!b) return; const top = b[0] === 0;
@@ -23,7 +23,7 @@ function kfWords() {
 }
 // [x, y, flip, flyIn]
 const KF_PERCH = {
-  hook: [860, 600, 1, 0], promise: [860, 600, 1, 0], ask: [860, 600, 1, 0], ring: [880, 420, 1, 1], sky: [860, 1000, 1, 1], anka: [880, 1050, 1, 0],
+  hook: [860, 600, 1, 0], promise: [860, 600, 1, 0], ask: [880, 980, 1, 0], ring: [880, 420, 1, 1], sky: [860, 1000, 1, 1], anka: [880, 1050, 1, 0],
   flock: [870, 1000, 1, 1], storm: [870, 1000, 1, 0], desert: [870, 1000, 1, 0], dark: [870, 1000, 1, 0], thirty: [880, 520, 1, 1], empty: [880, 560, 1, 0],
   look: [900, 760, 1, 0], mirror: [900, 740, 1, 0], simurg: [880, 1050, 1, 0], crown: [880, 1050, 1, 0], today: [860, 520, 1, 1], book: [870, 560, 1, 1],
 };
@@ -37,7 +37,9 @@ function kfCorner() {
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
   raven(x, y, 0.85, { key: 'kfperch', flip: !!flip, fly });
 }
-function kfUI(corner = true) { if (corner) kfCorner(); kfBig(); egBadge('EFSANE · KAF DAĞI'); kfWords(); }
+// the curiosity question at the top (izlenme planı 2026-12-14): from the end of the hook text, in the channel's red box
+function kfBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
+function kfUI(corner = true) { if (corner) kfCorner(); kfBig(); kfBanner('30 KUŞ ZİRVEDE NE BULDU?', kfCu.hookText, kfCu.badgeTo); kfWords(); }
 // ---------------- props
 const KC = { em: '#2fae6a', emD: '#16764a', emL: '#8ff0b8', gold: '#f2b632', red: '#d8402a', blue: '#3d82b0' };
 const KF_BIRDC = ['#d8402a', '#3d82b0', '#f2b632', '#7a5ab0', '#e07a2a', '#4aa070', '#c84a8a', '#8a6a4a'];
@@ -211,7 +213,7 @@ KF_SC.book = () => {
   for (let i = 0; i < 4; i++) sk([[600, 1120 + i * 22], [880, 1110 + i * 22]], { w: 3, color: 'rgba(80,50,20,0.4)', key: 'bkln' + i });
   kfUI();
 };
-KF_SC.ask = () => { kfHookScene('ask'); for (let i = 0; i < 3; i++) { const u = mod(TT * 0.8 + i / 3, 1); egText('?', 470 + i * 70, 480 - u * 160, 60 + 30 * u, { fill: `rgba(255,255,255,${(1 - u).toFixed(2)})`, lw: 7 }); } kfUI(); };
+KF_SC.ask = () => { kfHookScene('ask'); kfUI(); };
 KF_SC.end = () => {
   kfHookScene('loop');
   const u = EZ.o2(seg(TT, 47.5, 48.4)); egLedge(860, 646, 'kfenl'); raven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'kfenrv', flip: true, fly: TT < 48.4 });

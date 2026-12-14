@@ -61,6 +61,17 @@ KONTROL (render'dan önce)
 - Kapak PNG ayrıca verilir VE videonun son 1 sn'sine eklenir (telefondan kapak yüklenemiyor, kare seçiliyor) — kullanıcı onaylarsa; prompt "son kare ilk kareye benzesin" dediği için çakışma olabilir, kullanıcıya sor.
 - Etiketler: telefonda tek tek kutular + masaüstü için tek satır.
 - Kanal adı metinlerde "KuzgundDefteri", ekranda "Kuzgun Defteri".
-- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi, Nuh'un Gemisi, Ergenekon, Ye'cüc ve Me'cüc (2026-12-13, bir izleyici yorumundan) Truva Atı ve Kaf Dağı (2026-12-14, Short + uzun video) YAPILDI. Şimdi söz verilen: Kocakarı Soğuğu (kış efsanesi) — Kaf Dağı Short'unda kuzgun söyledi. Uzun videoda söz: Al Karısı.
+- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi, Nuh'un Gemisi, Ergenekon, Ye'cüc ve Me'cüc (2026-12-13, bir izleyici yorumundan) Truva Atı ve Kaf Dağı (2026-12-14, Short + uzun video) YAPILDI. Kocakarı Soğuğu da YAPILDI (2026-12-14, yeni izlenme planıyla). Şimdi söz verilen: Ayaz Ata (kış) — Kocakarı Soğuğu Short'unda kuzgun söyledi. Uzun videoda söz: Al Karısı.
 - Seri önerisi (kullanıcı henüz onaylamadı): olmayan bölüm numarası UYDURMA; gerçek "Anadolu Efsaneleri" oynatma listesi kurulursa rozet "ANADOLU EFSANELERİ · BÖLÜM N" olur.
 - Uygulama notu: sahne fonksiyonu ile prop adı aynı olmasın (sonsuz özyineleme → kare takılır). Export öncesi tüm kareleri takılma testinden geçir.
+
+## İZLENME PLANI (2026-12-14) — iki Truva sürümünün karşılaştırmasından; BUNDAN SONRAKİ SHORTS BUNA GÖRE
+Kullanıcı kendi düzenlediği Truva sürümünü yükledi (%12 hızlı, 43,7 sn, üstte merak sorusu, sonda yorum sorusu, kapak yok, 720p).
+Onun düzenlemesindeki izlenme fikirleri alındı, kural ve kalite sorunları atıldı:
+- TEMPO: anlatım + animasyon 1,12x hızlı. Export sonrası `pieces/media/hizlandir.sh` (setpts+atempo, perde aynı, 24 fps, 1080x1920, ses 192k).
+- SÜRE: hızlanmış halde 38-46 sn.
+- MERAK SORUSU: "EFSANE · X" rozeti yerine 2. saniyeden itibaren üstte kanalın kırmızı kutusunda merak sorusu (ör. "TRUVA'YI YIKAN HİLE NEYDİ?"). Türkçe harfler ve kesme işareti doğru; 0-2 sn'de kanca yazısıyla aynı anda GÖRÜNMEZ.
+- SON SORU: izleyiciye sorulan soru, ekranda büyük yazı olarak tek başına çıkar ve seslendirmedeki soruyla AYNI olur (o sırada altyazı yok).
+- SON: ABONE OL göründükten ~0,6 sn sonra video biter (uzun kuyruk yok); son kare ilk kareye benzer (döngü).
+- KAPAK: ana sürüm kapaksız (döngü bozulmasın); kapaklı sürüm ve PNG yine ayrıca verilir.
+- ÖLÇÜM: 48 saat sonra Studio'da "izlemeye devam edenler / kaydırıp geçenler" ve ortalama izlenme yüzdesi: Truva (yeni tempo) ile Ye'cüc/Ergenekon (eski tempo) karşılaştırılır; kazanan tempo kalır.
