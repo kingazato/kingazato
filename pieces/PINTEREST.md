@@ -151,3 +151,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Truva Atı: İçi Askerle Dolu Hediye | On Yılda Düşmeyen Şehir Bir Gecede Düştü
 - Açıklama: Truva'yı on yıl kuşatıp düşüremeyen Akalar dev bir tahta at yaptı ve gitmiş gibi yaptı. Truvalılar atı hediye sanıp şehre çekti; gece yarısı atın kapağı açıldı ve Truva bir gecede düştü. Kalıntıları bugün Çanakkale'de. Kısa, çizgi animasyon bir efsane. #truvaatı #çanakkale #anadoluefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece, mazgallı taş surların önünde tekerlekli dev bir tahta at; karnındaki açık kapağın karanlığında iki çift parlayan göz. Solda bir meşale, sol altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "İçi asker doluydu" başlığı ve Kuzgun Defteri yazısı var.
+
+### 18. Kaf Dağı ve Zümrüdüanka: Dünyanın Ucundaki Zümrüt Dağ | Otuz Kuşun Sırrı
+- Görsel: `pieces/pinterest/anadolu/18-kafdagi.png`
+- Başlık: Kaf Dağı ve Zümrüdüanka: Dünyanın Ucundaki Zümrüt Dağ | Otuz Kuşun Sırrı
+- Açıklama: Eski inanışa göre Kaf Dağı dünyayı bir yüzük gibi çevirir ve zirvesinde kuşların padişahı Zümrüdüanka yaşar. Onu aramaya çıkan binlerce kuştan yalnızca otuzu zirveye ulaştı ve göle bakınca kendilerini gördü: Simurg, "otuz kuş" demek. Kısa, çizgi animasyon bir efsane. #kafdağı #zümrüdüanka #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, yıldızlı bir gökyüzünün altında yeşil zümrüt bir dağ; zirvesinde kanatlarını açmış altın gövdeli, yeşil kanatlı, renkli uzun kuyruklu dev bir kuş. Sol altta yukarı uçan küçük renkli kuşlar, sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Dünyanın ucundaki dağ" başlığı ve Kuzgun Defteri yazısı var.

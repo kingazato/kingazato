@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaf Dağı</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KAF DAĞI — 9:16, 51.5s, voiced. The emerald mountain around the world, the thousand birds seeking the Zümrüdüanka,
+//  thirty reach the summit, a lake, they see themselves: si-murg = thirty birds. Today: "kendini Kaf Dağı'nda sanmak".
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 51.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [3.0, 'promise', 'promise'],
+  [6.5, 'ring', 'none'],
+  [10.0, 'sky', 'none'],
+  [13.25, 'anka', 'none'],
+  [17.0, 'flock', 'none'],
+  [20.25, 'storm', 'none'],
+  [21.5, 'desert', 'none'],
+  [22.75, 'dark', 'none'],
+  [24.0, 'thirty', 'none'],
+  [26.5, 'empty', 'none'],
+  [30.75, 'look', 'hush'],
+  [32.75, 'mirror', 'slam'],
+  [34.25, 'simurg', 'none'],
+  [37.25, 'crown', 'none'],
+  [39.75, 'today', 'none'],
+  [42.0, 'book', 'none'],
+  [44.0, 'ask', 'none'],
+  [47.5, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => KF_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 30.75, fastTo: 30.75,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 3.5, slam: 32.75, words: 32.75, bigTo: 34.3, storm: 20.25, found: 35.6, next: 47.7, sub: 50.0, loop: 51.5 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 6.5 },
+    { name: '2 World',   role: 'journey', t0: 6.5,   t1: 17.0 },
+    { name: '3 Journey', role: 'build',   t0: 17.0,  t1: 26.5 },
+    { name: '4 Empty',   role: 'peak',    t0: 26.5,  t1: 30.75 },
+    { name: '5 Hush',    role: 'silence', t0: 30.75, t1: 32.75 },
+    { name: '6 Mirror',  role: 'gift',    t0: 32.75, t1: 39.75 },
+    { name: '7 Today',   role: 'goodbye', t0: 39.75, t1: 51.5 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
