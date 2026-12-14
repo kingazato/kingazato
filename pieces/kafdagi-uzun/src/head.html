@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaf Dağı</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KAF DAĞI — long 16:9 video (~3:43), voiced with edge-tts. Chapters: intro / the mountain at the end of the world / beyond it /
+//  the Zümrüdüanka (and the Turkish tale of the hero) / the thirty birds (Attar) / where is Kaf? / today. Prefix ku*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 223.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0, 'open'],
+  [5.25, 'nobody'],
+  [10.25, 'masal'],
+  [15.25, 'q'],
+  [17.25, 'qtop'],
+  [19.75, 'qbirds'],
+  [22.25, 'promise'],
+  [25.75, 'flat'],
+  [32.75, 'ring'],
+  [36.75, 'emerald'],
+  [39.5, 'sky'],
+  [43.5, 'roots'],
+  [47.25, 'quake'],
+  [51.75, 'darkland'],
+  [55.75, 'nostars'],
+  [60.0, 'beyond'],
+  [64.25, 'peri'],
+  [67.75, 'dev'],
+  [71.5, 'hero'],
+  [75.5, 'kaftan'],
+  [80.25, 'summit'],
+  [86.75, 'wings'],
+  [90.25, 'feathers'],
+  [94.25, 'wise'],
+  [98.25, 'fall'],
+  [102.75, 'dragon'],
+  [106.5, 'ride'],
+  [110.75, 'meat'],
+  [115.0, 'leg'],
+  [120.0, 'heal'],
+  [125.75, 'attar'],
+  [130.25, 'quill'],
+  [133.5, 'gather'],
+  [139.0, 'hudhud'],
+  [142.75, 'simname'],
+  [145.0, 'journey'],
+  [149.75, 'fear'],
+  [153.25, 'thirty'],
+  [156.75, 'empty'],
+  [161.75, 'look'],
+  [163.0, 'mirror'],
+  [165.25, 'simurg'],
+  [168.25, 'crown'],
+  [172.0, 'map'],
+  [176.5, 'kafkas'],
+  [181.0, 'north'],
+  [185.5, 'elburz'],
+  [188.75, 'nest'],
+  [191.0, 'inner'],
+  [195.25, 'today'],
+  [200.25, 'kibir'],
+  [203.5, 'faraway'],
+  [207.0, 'poem'],
+  [211.0, 'ask'],
+  [216.0, 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => KU_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[25.75, 27.8, 'DÜNYANIN UCUNDAKİ DAĞ'], [60.0, 62.05, 'DAĞIN ARDINDA'], [80.25, 82.3, 'ZÜMRÜDÜANKA'], [125.75, 127.8, 'OTUZ KUŞ'], [172.0, 174.05, 'KAF DAĞI NEREDE?'], [195.25, 197.3, 'BUGÜN']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: { glow: 1.0, quake: 49.0, dragon: 104.8, mirror: 163.16, found: 166.0, sub: 219.4, next: 216.3, loop: 223.0, hookText: 0, badgeTo: 0, slam: 163.16, bigTo: 0, storm: 0 },
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 25.75 },
+    { name: 'Dünyanın ucu', role: 'journey', t0: 25.75, t1: 60.0 },
+    { name: 'Dağın ardı', role: 'build', t0: 60.0, t1: 80.25 },
+    { name: 'Zümrüdüanka', role: 'peak', t0: 80.25, t1: 125.75 },
+    { name: 'Otuz kuş', role: 'gift', t0: 125.75, t1: 172.0 },
+    { name: 'Nerede', role: 'silence', t0: 172.0, t1: 195.25 },
+    { name: 'Bugün', role: 'goodbye', t0: 195.25, t1: 223.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

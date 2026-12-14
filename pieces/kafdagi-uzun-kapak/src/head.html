@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaf Dağı'nün sırları</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VAN GÖLÜ — long 16:9 video (~4:43), voiced with edge-tts. Chapters: intro / the strangest lake / the monster sightings /
+//  the 1997 tape / what science says / the legend of Ah Tamara / the Van cat and today. Prefix vl*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [[0.0, 'cover']];
+const SCENE = { cover: () => kuCoverSc() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const VL_CH = [[25.75, 27.85, 'DÜNYANIN EN TUHAF GÖLÜ'], [97.75, 99.8, 'CANAVAR GÖRÜLDÜ'], [129.25, 131.3, '1997 KAYDI'], [168.75, 170.9, 'BİLİM NE DİYOR?'], [202.5, 204.5, 'AH TAMARA EFSANESİ'], [243.25, 245.2, 'VAN KEDİSİ VE BUGÜN']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: { rise: 3.2, erupt: 43.33, lava: 45.65, rec: 137.97, ah: 234.19, sub: 277.47, next: 274.4, loop: 283.0 },
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 25.75 },
+    { name: 'Göl', role: 'journey', t0: 25.75, t1: 97.75 },
+    { name: 'Canavar', role: 'build', t0: 97.75, t1: 129.25 },
+    { name: '1997', role: 'peak', t0: 129.25, t1: 168.75 },
+    { name: 'Bilim', role: 'silence', t0: 168.75, t1: 202.5 },
+    { name: 'Ah Tamara', role: 'gift', t0: 202.5, t1: 243.25 },
+    { name: 'Bugün', role: 'goodbye', t0: 243.25, t1: 283.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
