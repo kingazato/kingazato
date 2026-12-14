@@ -15,3 +15,6 @@ pieces/krampus/voice/*.wav
 pieces/krampus/*/export.log
 pieces/krampus/export-all.log
 pieces/*/voice/*.wav
+# Van Gölü long video: share renders exceed 100 MB; renders/vangolu-uzun.mp4 is the compressed deliverable
+pieces/vangolu-uzun/renders/share.mp4
+pieces/vangolu-uzun/renders/share-sesli.mp4

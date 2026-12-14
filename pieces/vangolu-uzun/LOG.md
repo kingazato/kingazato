@@ -5,3 +5,4 @@
 - Bilgi doğruluğu: Nemrut'un lavlarının çıkışı kapatması, sodalı su ve sabunsuz çamaşır, tek balık türü inci kefali ve göçü, dipteki dev mikrobiyalitler, 1997 kaydı (üniversite çalışanı; isim verilmedi), Akdamar kilisesi ~1100 yıllık (915-921). Canavarın varlığı kanıtlanmadı diye açıkça söylendi.
 - Kapak: kapak-16x9.png / kapak-youtube.jpg (balıkçı yüzü + canavar + "GÖLDE BİR ŞEY VAR", REC 1997).
 - Tüm kareler takılma testinden geçti.
+- Render: 6792 kare. Mix -13.4 LUFS, tepe -1.4. Teslim dosyası renders/vangolu-uzun.mp4 (2.2 Mbps 2-geçiş, 85 MB; share-sesli 152 MB GitHub sınırını aştığı için yok sayıldı).

@@ -1,6 +1,6 @@
 # Van Gölü'nün Sırları — yayın (uzun video, 4:43, 16:9)
 
-**Yükleme:** Normal video (16:9) · Video: renders/share-sesli.mp4 · Kapak: renders/kapak-youtube.jpg (1280x720)
+**Yükleme:** Normal video (16:9) · Video: renders/vangolu-uzun.mp4 · Kapak: renders/kapak-youtube.jpg (1280x720)
 
 ## 3 başlık önerisi
 1. Van Gölü'nde Ne Yaşıyor? 1997'de Kameraya Çekilen Canavar 👁️
