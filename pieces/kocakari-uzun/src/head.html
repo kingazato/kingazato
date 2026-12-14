@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taşa Dönen 5 Efsane</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  TAŞA DÖNEN 5 EFSANE — long 16:9 list video (~3:32), voiced with edge-tts. Countdown 5→1: Lot's wife, Medusa, Gelin Kayası,
+//  Niobe (Ağlayan Kaya, Manisa) and (the centre, the longest chapter) Kocakarı Soğuğu — March borrows February's cold. Prefix kl*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 212.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'open'],
+  [4.25, 'mom'],
+  [7.5, 'kkstone'],
+  [11.5, 'world'],
+  [16.0, 'count'],
+  [20.25, 'first'],
+  [26.75, 'lch'],
+  [29.5, 'sodom'],
+  [34.5, 'angels'],
+  [37.5, 'angels2'],
+  [40.5, 'fire'],
+  [45.0, 'salt'],
+  [48.25, 'deadsea'],
+  [53.75, 'mch'],
+  [56.5, 'medusa'],
+  [60.5, 'gaze'],
+  [64.25, 'perseus'],
+  [66.75, 'stoneman'],
+  [69.75, 'anatolia'],
+  [73.25, 'cistern'],
+  [79.75, 'why'],
+  [84.0, 'gch'],
+  [86.75, 'villages'],
+  [91.25, 'bride'],
+  [97.75, 'bridestone'],
+  [101.5, 'villagers'],
+  [108.0, 'nch'],
+  [110.25, 'queen'],
+  [114.5, 'leto'],
+  [116.75, 'leto2'],
+  [119.0, 'arrows'],
+  [124.0, 'weep'],
+  [130.5, 'spil'],
+  [134.25, 'kaya'],
+  [137.75, 'kaya2'],
+  [141.0, 'kch'],
+  [143.5, 'winter'],
+  [146.5, 'sun'],
+  [148.75, 'climb'],
+  [151.0, 'mock'],
+  [155.75, 'mart'],
+  [158.0, 'brothers'],
+  [162.25, 'dark'],
+  [165.5, 'hush'],
+  [166.5, 'morning'],
+  [170.25, 'name'],
+  [174.25, 'subat'],
+  [179.5, 'romania'],
+  [184.25, 'dokia'],
+  [189.75, 'today'],
+  [193.75, 'recap'],
+  [200.5, 'ask'],
+  [205.75, 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => KL_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[26.75, 28.8, "5. LUT'UN KARISI"], [53.75, 55.8, '4. MEDUSA'], [84.0, 86.05, '3. GELİN KAYASI'], [108.0, 110.05, '2. NİOBE'], [141.0, 143.05, '1. KOCAKARI']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: { glow: 1.0, salt: 46.75, gaze: 62.9, slam: 166.5, hush: 165.5, stone: 168.9, found: 134.75, sub: 209.07, next: 205.85, loop: 212.0, hookText: 0, badgeTo: 0, bigTo: 0, storm: 162.4 },
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 26.75 },
+    { name: "5 Lut'un karısı", role: 'journey', t0: 26.75, t1: 53.75 },
+    { name: '4 Medusa', role: 'build', t0: 53.75, t1: 84.0 },
+    { name: '3 Gelin Kayası', role: 'build', t0: 84.0, t1: 108.0 },
+    { name: '2 Niobe', role: 'build', t0: 108.0, t1: 141.0 },
+    { name: '1 Kocakarı', role: 'peak', t0: 141.0, t1: 189.75 },
+    { name: 'Bugün', role: 'goodbye', t0: 189.75, t1: 212.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
