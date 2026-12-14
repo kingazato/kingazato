@@ -5,3 +5,5 @@
 - Bükülme: Romenlerin Baba Dokia efsanesi aynı hikâye. Söz: Ayaz Ata.
 - Tırmanma sahnesinde kadın ve keçiler yamaca oturtuldu; tipi ve taş sahnesinde kadın yere indirildi; keçiler büyütüldü.
 - Takılma testi: all frames ok 1212.
+
+- 2026-12-14: Kaf Dağı Short ~250 izlenmede kaldı (yumuşak/masalsı konu). Karanlık konulara geçildi: kuzgunun son sözü "Ayaz Ata" yerine "Gulyabani" olarak yeniden seslendirildi (l14), altyazı güncellendi, video yeniden render edildi.

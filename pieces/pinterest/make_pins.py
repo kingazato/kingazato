@@ -82,6 +82,7 @@ V = [
  ('anadolu', 'truva', 'truva/renders/kapak.png', 'İçi asker doluydu', None),
  ('anadolu', 'kafdagi', 'kafdagi/renders/kapak.png', 'Dünyanın ucundaki dağ', None),
  ('kis', 'kocakari', 'kocakari/renders/kapak.png', 'Taşa dönen kocakarı', None),
+ ('anadolu', 'gulyabani', 'gulyabani/renders/kapak.png', 'Gece adını seslenen dev', None),
 ]
 AV = Image.open(f'{P}/brand/avatar.png').convert('RGBA').resize((96, 96), Image.LANCZOS)
 mask = Image.new('L', (96, 96), 0); ImageDraw.Draw(mask).ellipse((0, 0, 95, 95), fill=255)

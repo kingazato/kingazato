@@ -15,7 +15,7 @@ Not: Efsane yöreden yöreye değişir; kimi anlatıda keçi değil koyun, kimi 
 kocakarı soğuğu, kocakarı soğuğu efsanesi, berdel acuz, mart ayı, şubat, baba dokia, kış efsaneleri, halk takvimi, efsaneler, KuzgundDefteri
 
 ## Sabit yorum
-Sen hiç kocakarı soğuğuna yakalandın mı? ❄️ Senin yöresinde bu hikâye nasıl anlatılıyor, yorumlara yaz. Bir sonraki efsane: Ayaz Ata 🪶
+Sen hiç kocakarı soğuğuna yakalandın mı? ❄️ Senin yöresinde bu hikâye nasıl anlatılıyor, yorumlara yaz. Bir sonraki efsane: Gulyabani 🪶
 
 ## Pinterest pin
 - Başlık: Kocakarı Soğuğu Efsanesi: Marta Kafa Tutan Kocakarı Taşa Döndü
