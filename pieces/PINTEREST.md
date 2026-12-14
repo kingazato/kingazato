@@ -163,3 +163,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Kaf Dağı ve Zümrüdüanka: Dünyanın Ucundaki Zümrüt Dağ | Otuz Kuşun Sırrı
 - Açıklama: Eski inanışa göre Kaf Dağı dünyayı bir yüzük gibi çevirir ve zirvesinde kuşların padişahı Zümrüdüanka yaşar. Onu aramaya çıkan binlerce kuştan yalnızca otuzu zirveye ulaştı ve göle bakınca kendilerini gördü: Simurg, "otuz kuş" demek. Kısa, çizgi animasyon bir efsane. #kafdağı #zümrüdüanka #anadoluefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece, yıldızlı bir gökyüzünün altında yeşil zümrüt bir dağ; zirvesinde kanatlarını açmış altın gövdeli, yeşil kanatlı, renkli uzun kuyruklu dev bir kuş. Sol altta yukarı uçan küçük renkli kuşlar, sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Dünyanın ucundaki dağ" başlığı ve Kuzgun Defteri yazısı var.
+
+### 19. Gulyabani Efsanesi: Gece Adını Seslenen Dev Yaratık
+- Görsel: `pieces/pinterest/anadolu/19-gulyabani.png`
+- Başlık: Gulyabani Efsanesi: Gece Adını Seslenen Dev Yaratık
+- Açıklama: Anadolu'da anlatılır: mezarlıklarda ve ıssız yollarda iki adam boyunda, saçları yerlere kadar, tırnakları bıçak gibi bir yaratık dolaşır ve gece yolda kalanı adıyla çağırır. Demirden korktuğu söylenir. Kısa, çizgi animasyon bir korku efsanesi. #gulyabani #anadoluefsaneleri #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığında sisli bir toprak yolda, uzun saçlı, sıska, yeşil gözlü, ağzı açık dev bir yaratık; uzun pençeli elini fenerli küçük bir yolcunun başına uzatıyor. Sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Gece adını seslenen dev" başlığı ve Kuzgun Defteri yazısı var.

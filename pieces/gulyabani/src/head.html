@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gulyabani</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  GULYABANİ — 9:16, 49.25s raw (exported 1.12x → ~43.4s), voiced. A voice calls your name on a dark road; the giant of graveyards and
+//  lonely roads; a traveller turns, meets it, scares it off with an iron needle; Hüseyin Rahmi's novel: the Gulyabani was a man in disguise.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 49.25;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [5.0, 'promise', 'promise'],
+  [9.25, 'grave', 'none'],
+  [13.0, 'tall', 'none'],
+  [16.0, 'call', 'none'],
+  [19.75, 'turn', 'none'],
+  [23.0, 'hush', 'hush'],
+  [23.75, 'reveal', 'slam'],
+  [26.0, 'needle', 'none'],
+  [30.5, 'flee', 'none'],
+  [33.5, 'novel', 'none'],
+  [37.0, 'twist', 'none'],
+  [42.0, 'ask', 'none'],
+  [45.75, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => GB_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 23.0, fastTo: 23.0,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 6.75, slam: 23.75, words: 23.75, bigTo: 25.75, found: 40.0, ask: 42.0, askTo: 45.7, next: 45.8, sub: 47.93, loop: 49.25 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 9.25 },
+    { name: '2 Creature', role: 'build',  t0: 9.25,  t1: 16.0 },
+    { name: '3 Call',    role: 'peak',    t0: 16.0,  t1: 23.0 },
+    { name: '4 Hush',    role: 'silence', t0: 23.0,  t1: 23.75 },
+    { name: '5 Reveal',  role: 'gift',    t0: 23.75, t1: 33.5 },
+    { name: '6 Novel',   role: 'gift',    t0: 33.5,  t1: 42.0 },
+    { name: '7 Ask',     role: 'goodbye', t0: 42.0,  t1: 49.25 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
