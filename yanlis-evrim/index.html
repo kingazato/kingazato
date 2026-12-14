@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Yanlış Evrim</title>
-<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. Bulunan türler koleksiyonda toplanır. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
+<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. Belirli yemek sıraları gizli tariflerle ejder, kedi gibi özel yaratıklar açar; yaratığa şapka, gözlük, papyon giydirip adını değiştirebilirsin. Bulunan türler koleksiyonda toplanır. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,33 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row button{flex:1;border:0;border-radius:16px;min-height:50px;font:800 16px 'Baloo 2',sans-serif;cursor:pointer}
 .go{background:var(--acc);color:#fff}
 .sec{background:var(--soft);color:var(--ink)}
+.top{align-items:center}
+.top>div{display:flex;flex-direction:column;line-height:1.1}
+.pill{border:0;background:var(--card);color:var(--ink);font:800 15px 'Baloo 2',sans-serif;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--soft)}
+.pill:disabled{opacity:.4}
+h3{font-size:20px;margin:6px 0 2px}
+h3 span{color:var(--mut);font-size:16px}
+.note{margin:0 0 8px;color:var(--mut);font-size:14px}
+.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.sr{background:var(--card);border-radius:14px;padding:8px 10px;font-size:14px;line-height:1.25}
+.sr b{display:block;font-size:16px}
+.sr.lock{opacity:.85;border:2px dashed var(--soft);background:none}
+.sr.lock b{color:var(--mut)}
+#dress{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:15}
+#dress.on{display:flex}
+.sbox{background:var(--bg);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40%)}}
+.shead{display:flex;gap:12px;align-items:center}
+.shead svg{width:120px;flex:none;aspect-ratio:1;background:var(--soft);border-radius:18px}
+.shead div{flex:1}
+.shead label{font-weight:800;display:block}
+#nm{width:100%;font:700 18px 'Baloo 2',sans-serif;padding:8px 12px;border-radius:12px;border:2px solid var(--soft);background:var(--card);color:var(--ink);min-height:48px;user-select:text;-webkit-user-select:text}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:2px solid transparent;background:var(--card);color:var(--ink);font:700 15px 'Baloo 2',sans-serif;border-radius:12px;padding:6px 12px;min-height:44px;cursor:pointer}
+.opts button[aria-pressed=true]{border-color:var(--acc)}
+.opts button:disabled{opacity:.5;cursor:default}
+.opts small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.wide{width:100%;margin-top:14px;border:0;border-radius:16px;min-height:52px;font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -81,16 +108,28 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </div>
  </header>
  <section id="lab">
-  <div class="top"><span id="pname"></span><span id="stage"></span></div>
+  <div class="top"><div><span id="pname"></span><span id="stage"></span></div><button class="pill" id="bDress">Giydir</button></div>
   <div class="pen"><div id="say"></div><svg id="mon" viewBox="0 0 300 300" class="bob" role="img" aria-label="Yaratık"></svg></div>
   <div class="dots" id="dots"></div>
   <div class="foods" id="foods"></div>
  </section>
  <section id="coll" hidden>
+  <h3>Gizli tarifler <span id="sCount"></span></h3>
+  <p class="note">Yemekleri bu sırayla art arda ver, özel bir yaratık çıksın.</p>
+  <div class="slist" id="slist"></div>
+  <h3>Türler</h3>
   <div id="cinfo"></div>
   <div class="bar"><b id="cbar"></b></div>
   <div class="grid" id="cgrid"></div>
  </section>
+</div>
+<div id="dress" role="dialog" aria-modal="true" aria-label="Giydir">
+ <div class="sbox">
+  <div class="shead"><svg id="dMon" viewBox="0 0 300 300"></svg>
+   <div><label for="nm">İsim</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></div></div>
+  <div id="dOpts"></div>
+  <button class="go wide" id="dOk">Tamam</button>
+ </div>
 </div>
 <div id="evo" role="dialog" aria-modal="true">
  <div class="card">
@@ -118,6 +157,32 @@ const F=[
   ic:'<path d="M6 34C6 14 18 6 34 6c0 18-10 28-28 28z" fill="#43b04a"/><path d="M6 34L26 14" stroke="#2a7a30" stroke-width="2.5"/>'}
 ];
 const FM=Object.fromEntries(F.map(f=>[f.id,f]));
+// Gizli tarifler: bu yemekler art arda verilirse özel yaratık çıkar
+const RC=[
+ {id:'ejder',ad:'Ateş Ejderi',seq:['biber','biber','biber','biber'],hint:'Dört kez üst üste ağzın yansın.'},
+ {id:'gokkusagi',ad:'Gökkuşağı Ruhu',seq:['biber','pil','yaprak','balik','mantar','seker'],hint:'Kırmızıdan pembeye, renklerin sırasıyla.'},
+ {id:'yilan',ad:'Elektrik Yılanı',seq:['pil','balik','pil'],hint:'Suya pil atılır mı? Hem de iki kere?'},
+ {id:'fener',ad:'Fenerli Derinlik',seq:['balik','balik','balik','pil'],hint:'Üç balık dibe iner, orada ışık gerekir.'},
+ {id:'orman',ad:'Orman Bekçisi',seq:['yaprak','mantar','yaprak'],hint:'İki yaprağın arasında bir mantar.'},
+ {id:'uzay',ad:'Uzay Mantarı',seq:['mantar','pil','mantar'],hint:'Mantarı şarj et, sonra bir mantar daha.'},
+ {id:'kralice',ad:'Şeker Kraliçesi',seq:['seker','seker','seker','yaprak'],hint:'Üç tatlıdan sonra biraz vicdan azabı.'},
+ {id:'kedi',ad:'Tatlı-Acı Kedi',seq:['seker','biber','seker','biber'],hint:'Tatlı, acı, tatlı, acı.'}
+];
+function findRecipe(h){
+ let best=null,be=1e9;
+ for(const r of RC)for(let i=0;i+r.seq.length<=h.length;i++){
+  if(r.seq.every((x,j)=>h[i+j]===x)){const e=i+r.seq.length;if(e<be||(e===be&&r.seq.length>best.seq.length)){best=r;be=e}break}}
+ return best;
+}
+function nearRecipe(h){
+ return RC.some(r=>{for(let k=Math.min(r.seq.length-1,h.length);k>=2;k--)if(h.slice(-k).join()===r.seq.slice(0,k).join())return true;return false});
+}
+// Kostümler: need = kaç yaratık büyütünce açılır
+const COS={
+ head:{ad:'Şapka',items:[{id:'silindir',ad:'Silindir',need:0},{id:'parti',ad:'Parti şapkası',need:1},{id:'bere',ad:'Bere',need:3},{id:'kovboy',ad:'Kovboy',need:6}]},
+ face:{ad:'Yüz',items:[{id:'gozluk',ad:'Gözlük',need:0},{id:'gunes',ad:'Güneş gözlüğü',need:2},{id:'tek',ad:'Tek gözlük',need:5}]},
+ neck:{ad:'Boyun',items:[{id:'papyon',ad:'Papyon',need:0},{id:'atki',ad:'Atkı',need:4}]}
+};
 const TOTAL=F.length*F.length, NEED=6, KEY='yanlisEvrim_v1';
 const $=s=>document.getElementById(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -178,6 +243,9 @@ function draw(m){
  for(let i=0;i<na;i++){const a=-90+(i-(na-1)/2)*28,b=ep(a,.92),t=[b[0]+(a+90)*1.1,b[1]-58];
   back+=`<path d="M${P(b)}Q${b[0]},${t[1]+20} ${P(t)}" stroke="${line}" stroke-width="4" fill="none"/>`;
   front+=`<circle cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="15" fill="#ffe14d" opacity=".35"/><circle cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="8" fill="#ffe14d" stroke="${line}" stroke-width="3"/>`}
+ // gizli tarif süsleri
+ const rc=findRecipe(m.hist),g={cx,cy,rx,ry,ep,P,line,body};let rf='';
+ if(rc){const X=RX[rc.id](g);back+=X[0]||'';rf=X[1]||''}
  // gövde
  const wob=Math.min(.08+.07*c.mantar,.4);
  let s=back+`<path d="${blob(cx,cy,rx,ry,wob,R(2))}" fill="${body}" stroke="${line}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -208,12 +276,49 @@ function draw(m){
  if(c.seker>=1)s+=`<ellipse cx="${(cx-rx*.55).toFixed(1)}" cy="${(my-6).toFixed(1)}" rx="11" ry="7" fill="#ff6f9e" opacity=".55"/><ellipse cx="${(cx+rx*.55).toFixed(1)}" cy="${(my-6).toFixed(1)}" rx="11" ry="7" fill="#ff6f9e" opacity=".55"/>`;
  if(c.seker>=3){const rk=R(5);for(let i=0;i<5;i++){const x=40+rk()*220,y=40+rk()*80+(i%2)*150,k=6+rk()*6;
   s+=`<path d="M${x.toFixed(0)} ${(y-k).toFixed(0)}Q${x.toFixed(0)} ${y.toFixed(0)} ${(x+k).toFixed(0)} ${y.toFixed(0)}Q${x.toFixed(0)} ${y.toFixed(0)} ${x.toFixed(0)} ${(y+k).toFixed(0)}Q${x.toFixed(0)} ${y.toFixed(0)} ${(x-k).toFixed(0)} ${y.toFixed(0)}Q${x.toFixed(0)} ${y.toFixed(0)} ${x.toFixed(0)} ${(y-k).toFixed(0)}Z" fill="#ffd24d"/>`}}
+ s+=rf+costume(m.cos||{},g);
  return `<ellipse cx="150" cy="${(cy+ry*sc+14).toFixed(0)}" rx="${(rx*sc*.9).toFixed(0)}" ry="10" fill="#0002"/><g transform="translate(150 ${cy}) scale(${sc.toFixed(2)}) translate(-150 -${cy})">${s+front}</g>`;
+}
+// [arka katman, ön katman]
+const RX={
+ ejder:({cx,cy,rx,ry,ep,P,line})=>{let b='';for(const s of[-1,1]){const p=ep(s<0?-140:-40,.85);
+  b+=`<path d="M${P(p)}L${cx+s*(rx+72)},${cy-ry-34}L${cx+s*(rx+52)},${cy-ry+14}L${cx+s*(rx+66)},${cy-ry*.15}L${cx+s*(rx+34)},${cy-ry*.05}L${P(ep(s<0?180:0,.9))}Z" fill="hsl(8,65%,42%)" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>`;
+  const h=ep(s<0?-118:-62,.9);b+=`<path d="M${P([h[0]-8,h[1]+6])}Q${h[0]+s*4},${h[1]-30} ${h[0]+s*14},${h[1]-36}Q${h[0]+s*4},${h[1]-12} ${P([h[0]+9,h[1]+6])}Z" fill="#f3e3c3" stroke="${line}" stroke-width="3"/>`}
+  return[b,`<path d="M${cx+rx*.42},${cy+ry*.35}q16-6 22 4q8-14 22-6q-6 16-22 12q-10 6-22-10z" fill="#ff9a2e" stroke="#e0322a" stroke-width="2.5"/>`]},
+ gokkusagi:({cx,cy,rx,ry})=>{const R=Math.max(rx,ry);return[['#e0322a','#f5c400','#43b04a','#3a8fd8','#9b4ad6','#ff5fa2'].map((c,i)=>{const r=R+30+i*10;return`<path d="M${cx-r},${cy}A${r},${r} 0 0 1 ${cx+r},${cy}" stroke="${c}" stroke-width="9" fill="none"/>`}).join('')]},
+ yilan:({cx,cy,rx,ry})=>{const bolt=(x,y,s)=>`<path d="M${x} ${y}l${-12*s} 22h${14*s}l${-12*s} 26" stroke="#ffd400" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return[`<ellipse cx="${cx}" cy="${cy}" rx="${rx+8}" ry="${ry+8}" fill="none" stroke="#ffe14d" stroke-width="12" opacity=".5"/>`,bolt(cx-rx-14,cy-30,1)+bolt(cx+rx+14,cy-30,-1)+bolt(cx-rx*.5,cy-ry-30,1)]},
+ fener:({cx,cy,rx,ry,ep,P,line})=>{const b=ep(-100,.95),t=[cx+rx*1.05,cy-ry*.45];
+  return['',`<path d="M${P(b)}C${cx-20},${cy-ry-90} ${cx+rx*1.2},${cy-ry-80} ${P(t)}" stroke="${line}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="${t[0].toFixed(1)}" cy="${(t[1]+14).toFixed(1)}" r="28" fill="#9ff3ff" opacity=".35"/><circle cx="${t[0].toFixed(1)}" cy="${(t[1]+14).toFixed(1)}" r="14" fill="#c8fbff" stroke="${line}" stroke-width="3.5"/><circle cx="${(t[0]-4).toFixed(1)}" cy="${(t[1]+10).toFixed(1)}" r="4" fill="#fff"/>`]},
+ orman:({ep,line})=>{let f='';[-28,0,28].forEach((a,i)=>{const[x,y]=ep(-90+a,.96),k=i===1?1.2:.9;
+  f+=`<rect x="${x-4*k}" y="${y-14*k}" width="${8*k}" height="${14*k}" rx="3" fill="#f2e4cf" stroke="${line}" stroke-width="2"/><path d="M${x-13*k} ${y-12*k}a${13*k} ${11*k} 0 0 1 ${26*k} 0z" fill="#d23c3c" stroke="${line}" stroke-width="2.5"/><circle cx="${x-4*k}" cy="${y-17*k}" r="${2.5*k}" fill="#fff"/>`});return['',f]},
+ uzay:({cx,cy,rx,ry})=>{const a=rx*1.65,b=ry*.38,t=`transform="rotate(-14 ${cx} ${cy})"`;
+  return[`<ellipse cx="${cx}" cy="${cy}" rx="${a}" ry="${b}" ${t} fill="none" stroke="#ffb347" stroke-width="10"/>`,`<path d="M${cx-a},${cy}A${a},${b} 0 0 0 ${cx+a},${cy}" ${t} fill="none" stroke="#ffb347" stroke-width="10"/>`]},
+ kralice:({cx,cy,ry,line})=>{const y=cy-ry*.98;
+  return['',`<path d="M${cx-30},${y+4}L${cx-34},${y-30}L${cx-15},${y-12}L${cx},${y-38}L${cx+15},${y-12}L${cx+34},${y-30}L${cx+30},${y+4}Z" fill="#ffcc33" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><circle cx="${cx}" cy="${y-6}" r="5" fill="#ff5fa2"/><circle cx="${cx-18}" cy="${y-4}" r="3.5" fill="#3a8fd8"/><circle cx="${cx+18}" cy="${y-4}" r="3.5" fill="#3a8fd8"/>`]},
+ kedi:({cx,cy,rx,ry,ep,P,line,body})=>{let b='';for(const a of[-125,-55])b+=`<path d="M${P(ep(a-15,.9))}L${P(ep(a,1.5))}L${P(ep(a+15,.9))}Z" fill="${body}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/><path d="M${P(ep(a-7,1))}L${P(ep(a,1.35))}L${P(ep(a+7,1))}Z" fill="#ff9ab8"/>`;
+  let f='';const my=cy+ry*.28;for(const s of[-1,1])for(const d of[-8,0,8])f+=`<path d="M${cx+s*rx*.38},${my+d*.4}L${cx+s*(rx*.38+34)},${my+d}" stroke="${line}" stroke-width="2.5" stroke-linecap="round"/>`;
+  for(const d of[-14,0,14])f+=`<path d="M${cx+d},${cy-ry*.88}l${d/7} 14" stroke="${line}" stroke-width="5" stroke-linecap="round" opacity=".55"/>`;return[b,f]}
+};
+function costume(c,{cx,cy,rx,ry,line}){
+ const ty=cy-ry*.97,ey=cy-ry*.22,ny=cy+ry*.86,lx=[cx-rx*.33,cx+rx*.33];let s='';
+ if(c.neck==='papyon')s+=`<path d="M${cx},${ny}L${cx-30},${ny-16}L${cx-30},${ny+16}ZM${cx},${ny}L${cx+30},${ny-16}L${cx+30},${ny+16}Z" fill="#e0322a" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><circle cx="${cx}" cy="${ny}" r="8" fill="#b01f1f" stroke="${line}" stroke-width="3"/>`;
+ if(c.neck==='atki')s+=`<path d="M${cx+rx*.3},${ny+6}l8 44 22-4-10-42z" fill="#2f9a3a" stroke="${line}" stroke-width="3"/><path d="M${cx-rx*.85},${ny-12}Q${cx},${ny+10} ${cx+rx*.85},${ny-12}L${cx+rx*.8},${ny+6}Q${cx},${ny+28} ${cx-rx*.8},${ny+6}Z" fill="#43b04a" stroke="${line}" stroke-width="3"/>`;
+ if(c.face==='gozluk')s+=lx.map(x=>`<circle cx="${x}" cy="${ey}" r="21" fill="#bfe8ff" fill-opacity=".2" stroke="#222" stroke-width="5"/>`).join('')+`<path d="M${lx[0]+21},${ey}Q${cx},${ey-8} ${lx[1]-21},${ey}" stroke="#222" stroke-width="4" fill="none"/>`;
+ if(c.face==='gunes')s+=lx.map(x=>`<rect x="${x-23}" y="${ey-15}" width="46" height="30" rx="12" fill="#111" stroke="#000" stroke-width="3"/><path d="M${x-13},${ey-6}l10-4" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`).join('')+`<path d="M${lx[0]+23},${ey-4}H${lx[1]-23}" stroke="#000" stroke-width="5"/>`;
+ if(c.face==='tek')s+=`<circle cx="${lx[1]}" cy="${ey}" r="22" fill="#fff" fill-opacity=".18" stroke="#c9a227" stroke-width="4.5"/><path d="M${lx[1]+14},${ey+17}Q${lx[1]+30},${ey+50} ${cx+rx*.55},${ny-4}" stroke="#c9a227" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/>`;
+ if(c.head==='silindir')s+=`<rect x="${cx-28}" y="${ty-52}" width="56" height="56" rx="4" fill="#1d1d22" stroke="#000" stroke-width="3"/><rect x="${cx-28}" y="${ty-12}" width="56" height="10" fill="#e0322a"/><ellipse cx="${cx}" cy="${ty+3}" rx="46" ry="9" fill="#1d1d22" stroke="#000" stroke-width="3"/>`;
+ if(c.head==='parti')s+=`<path d="M${cx-26},${ty+6}L${cx},${ty-62}L${cx+26},${ty+6}Z" fill="#3a8fd8" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M${cx-17},${ty-16}L${cx+19},${ty-6}M${cx-9},${ty-38}L${cx+12},${ty-30}" stroke="#ffd400" stroke-width="5"/><circle cx="${cx}" cy="${ty-64}" r="9" fill="#ff5fa2" stroke="${line}" stroke-width="3"/>`;
+ if(c.head==='bere')s+=`<circle cx="${cx}" cy="${ty-42}" r="11" fill="#fff" stroke="${line}" stroke-width="3"/><path d="M${cx-50},${ty+10}Q${cx-48},${ty-36} ${cx},${ty-36}Q${cx+48},${ty-36} ${cx+50},${ty+10}Z" fill="#d23c3c" stroke="${line}" stroke-width="3"/><rect x="${cx-52}" y="${ty+2}" width="104" height="14" rx="7" fill="#a82626" stroke="${line}" stroke-width="3"/>`;
+ if(c.head==='kovboy')s+=`<path d="M${cx-30},${ty+4}L${cx-26},${ty-40}Q${cx},${ty-28} ${cx+26},${ty-40}L${cx+30},${ty+4}Z" fill="#b8763a" stroke="${line}" stroke-width="3"/><rect x="${cx-29}" y="${ty-8}" width="58" height="8" fill="#6b3d17"/><path d="M${cx-72},${ty-6}Q${cx},${ty+24} ${cx+72},${ty-6}Q${cx},${ty+8} ${cx-72},${ty-6}Z" fill="#a0652e" stroke="${line}" stroke-width="3"/>`;
+ return s;
 }
 function species(h){
  const c=counts(h),ids=F.map(f=>f.id).filter(id=>c[id]).sort((a,b)=>c[b]-c[a]||h.indexOf(a)-h.indexOf(b));
  const d=ids[0],s=ids[1]||ids[0];
- return{key:d+'-'+s,name:FM[s].adj+' '+FM[d].fam,badge:ids.length===1?'Saf':ids.length===6?'Kaos':''};
+ const r=findRecipe(h),key=d+'-'+s;
+ if(r)return{key,name:r.ad,badge:'Gizli',secret:r.id};
+ return{key,name:FM[s].adj+' '+FM[d].fam,badge:ids.length===1?'Saf':ids.length===6?'Kaos':''};
 }
 
 // ---------- ses ----------
@@ -233,13 +338,19 @@ function render(){
  $('dots').innerHTML=Array.from({length:NEED},(_,i)=>`<i style="${m.hist[i]?`background:hsl(${FM[m.hist[i]].hue},70%,55%)`:''}"></i>`).join('');
  const keys=new Set(st.coll.map(x=>x.key));
  $('tCol').textContent=`Koleksiyon ${keys.size}/${TOTAL}`;
+ $('bDress').disabled=!m.hatched;
 }
 function renderColl(){
  const keys=new Set(st.coll.map(x=>x.key));
+ const found=new Set(st.coll.map(x=>findRecipe(x.hist)).filter(Boolean).map(r=>r.id));
+ $('sCount').textContent=`${found.size}/${RC.length}`;
+ $('slist').innerHTML=RC.map(r=>found.has(r.id)
+  ?`<div class="sr"><b>${r.ad}</b>${r.seq.map(x=>FM[x].ad).join(' → ')}</div>`
+  :`<div class="sr lock"><b>???</b>${r.hint}</div>`).join('');
  $('cinfo').textContent=`${keys.size} / ${TOTAL} tür keşfedildi · ${st.coll.length} yaratık büyütüldü`;
  $('cbar').style.width=(keys.size/TOTAL*100)+'%';
  $('cgrid').innerHTML=st.coll.length?st.coll.slice().reverse().map(x=>{const sp=species(x.hist);
-  return`<div class="cc"><svg viewBox="0 0 300 300">${draw({seed:x.seed,hatched:true,hist:x.hist})}</svg><b>${esc(x.name)}</b><span>${esc(sp.name)}</span>${sp.badge?`<span class="tag">${sp.badge}</span>`:''}</div>`}).join('')
+  return`<div class="cc"><svg viewBox="0 0 300 300">${draw({seed:x.seed,hatched:true,hist:x.hist,cos:x.cos||{}})}</svg><b>${esc(x.name)}</b><span>${esc(sp.name)}</span>${sp.badge?`<span class="tag">${sp.badge}</span>`:''}</div>`}).join('')
   :'<div class="empty">Henüz yaratık yok. Lab\'da bir yumurta çatlat ve 6 yemek yedir.</div>';
 }
 $('foods').innerHTML=F.map(f=>`<button data-f="${f.id}" aria-label="${f.ad} yedir"><svg viewBox="0 0 40 40">${f.ic}</svg>${f.ad}</button>`).join('');
@@ -253,8 +364,12 @@ $('foods').addEventListener('click',e=>{
  fl.style.left=br.left+'px';fl.style.top=br.top+'px';document.body.appendChild(fl);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transform=`translate(${mr.left+mr.width/2-20-br.left}px,${mr.top+mr.height*.62-20-br.top}px) scale(.6)`;fl.style.opacity='.2'}));
  setTimeout(()=>{
+  const had=findRecipe(m.hist);
   fl.remove();m.hist.push(f.id);save();render();anim('chomp');beep(f.f);buzz(15);
-  say(f.say[Math.random()*f.say.length|0]);
+  const now=findRecipe(m.hist);
+  if(!had&&now){say('Gizli tarif: '+now.ad+'!');[784,988,1175,1568].forEach((q,i)=>setTimeout(()=>beep(q,.15,'square'),120+i*90));buzz([20,30,20,30,60])}
+  else if(!now&&nearRecipe(m.hist))say('Bir şeyler kıpırdıyor...');
+  else say(f.say[Math.random()*f.say.length|0]);
   if(m.hist.length>=NEED)setTimeout(evolve,800);else busy=false;
  },450);
 });
@@ -268,12 +383,13 @@ mon.addEventListener('click',()=>{
 let last=null;
 function evolve(){
  const m=st.cur,sp=species(m.hist),isNew=!st.coll.some(x=>x.key===sp.key);
- last={seed:m.seed,hist:m.hist.slice(),name:m.name,key:sp.key,t:Date.now()};
+ const newSecret=sp.secret&&!st.coll.some(x=>findRecipe(x.hist)?.id===sp.secret);
+ last={seed:m.seed,hist:m.hist.slice(),name:m.name,key:sp.key,cos:{...(m.cos||{})},t:Date.now()};
  st.coll.push(last);st.cur=newEgg();save();
- $('eMon').innerHTML=draw({seed:last.seed,hatched:true,hist:last.hist});
+ $('eMon').innerHTML=draw({seed:last.seed,hatched:true,hist:last.hist,cos:last.cos});
  $('eName').textContent=last.name;
  $('eSp').textContent=sp.name+(sp.badge?` · ${sp.badge}`:'');
- $('eNew').textContent=isNew?'Yeni tür keşfettin!':'Evrimleşti!';
+ $('eNew').textContent=newSecret?'Gizli tarif bulundu!':isNew?'Yeni tür keşfettin!':'Evrimleşti!';
  $('evo').classList.add('on');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle'),i*110));buzz([30,40,60]);
 }
 $('eGo').addEventListener('click',()=>{$('evo').classList.remove('on');busy=false;render()});
@@ -283,6 +399,22 @@ $('eShare').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(t);$('eShare').textContent='Kopyalandı'}catch(e){$('eShare').textContent='Kopyalanamadı'}
  setTimeout(()=>$('eShare').textContent='Paylaş',1500);
 });
+// ---------- giydir ----------
+function renderDress(){
+ const m=st.cur,c=m.cos||(m.cos={}),n=st.coll.length;
+ $('dMon').innerHTML=draw(m);
+ $('dOpts').innerHTML=Object.entries(COS).map(([slot,g])=>`<h3>${g.ad}</h3><div class="opts">`+
+  [{id:'',ad:'Yok',need:0},...g.items].map(it=>{const lock=n<it.need;
+   return`<button data-slot="${slot}" data-id="${it.id}" aria-pressed="${(c[slot]||'')===it.id}" ${lock?'disabled':''}>${it.ad}${lock?`<small>${it.need} yaratık büyüt</small>`:''}</button>`}).join('')+`</div>`).join('');
+}
+$('bDress').addEventListener('click',()=>{if(!st.cur.hatched||busy)return;$('nm').value=st.cur.name;renderDress();$('dress').classList.add('on')});
+$('dOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ const c=st.cur.cos||(st.cur.cos={});if(b.dataset.id)c[b.dataset.slot]=b.dataset.id;else delete c[b.dataset.slot];
+ beep(600,.08,'triangle');save();renderDress();render()});
+$('nm').addEventListener('input',e=>{const v=e.target.value.trim().slice(0,14);if(v){st.cur.name=v;save();$('pname').textContent=v}});
+const closeDress=()=>{$('dress').classList.remove('on');render();say('Nasıl görünüyorum?');anim('chomp')};
+$('dOk').addEventListener('click',closeDress);
+$('dress').addEventListener('click',e=>{if(e.target.id==='dress')closeDress()});
 function tab(c){const l=c==='lab';$('lab').hidden=!l;$('coll').hidden=l;$('tLab').setAttribute('aria-selected',l);$('tCol').setAttribute('aria-selected',!l);if(!l)renderColl()}
 $('tLab').addEventListener('click',()=>tab('lab'));$('tCol').addEventListener('click',()=>tab('coll'));
 render();
