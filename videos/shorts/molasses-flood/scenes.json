@@ -1,0 +1,150 @@
+[
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "THE GREAT|MOLASSES FLOOD",
+  "images": [
+   {
+    "file": "photos/BostonMolassesDisaster.jpg",
+    "credit": "Wreckage after the molasses flood, Boston, January 1919. Public domain",
+    "fx": 0.55,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.2,
+      0.5,
+      0.55
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/North-End-molasses-tank.jpg",
+    "credit": "The molasses tank in Boston's North End before the disaster. Public domain",
+    "fx": 0.78
+   },
+   {
+    "file": "photos/Boston-molasses-detail-map.png",
+    "credit": "Map of the flood area (tank at 1). Public domain",
+    "fx": 0.3
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.6,
+  "enter": "hop",
+  "shock": 9.6,
+  "images": [
+   {
+    "file": "photos/The-literary-digest-1890-14596805188.jpg",
+    "credit": "Rescuers in the molasses-covered wreckage, 1919 (The Literary Digest). Public domain",
+    "fx": 0.45,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.35,
+      0.5,
+      0.6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/BostonMolassesDisaster.jpg",
+    "credit": "Wreckage after the molasses flood, Boston, January 1919. Public domain",
+    "fx": 0.75,
+    "zoom": [
+     [
+      0,
+      1.1,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1.45,
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "file": "photos/Boston-post-January-16-1919.jpg",
+    "credit": "The Boston Post, 16 January 1919. Public domain",
+    "fx": 0.5
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.9,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "photos/TheBostonDailyGlobe-frontpage-1919-1-16.jpg",
+    "credit": "The Boston Daily Globe, 16 January 1919. Public domain",
+    "fx": 0.2,
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.3
+     ],
+     [
+      1,
+      1.15,
+      0.4,
+      0.25
+     ]
+    ]
+   },
+   {
+    "file": "photos/BostonMolassesDisaster.jpg",
+    "credit": "Wreckage after the molasses flood, Boston, January 1919. Public domain",
+    "fx": 0.35
+   }
+  ]
+ }
+]
