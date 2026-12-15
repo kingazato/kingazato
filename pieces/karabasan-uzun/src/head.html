@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uykuda Göğsüne Oturan 5 Yaratık</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  UYKUDA GÖĞSÜNE OTURAN 5 YARATIK — long 16:9 list video (~3:27), voiced with edge-tts. Countdown 5→1: Mare (nightmare), Kanashibari,
+//  Pesanta, Bakhtak and (the centre, the longest chapter) Karabasan; then "Karabasan gerçek mi?": sleep paralysis. Prefix qv*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 207.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'open'],
+  [6.25, 'shout'],
+  [11.75, 'world'],
+  [17.25, 'count'],
+  [22.75, 'first'],
+  [29.0, 'mch'],
+  [31.5, 'mare'],
+  [36.75, 'word'],
+  [42.25, 'horses'],
+  [47.5, 'fuseli'],
+  [53.0, 'fuseli2'],
+  [58.5, 'kch'],
+  [61.25, 'japan'],
+  [65.5, 'chains'],
+  [70.5, 'spirit'],
+  [75.0, 'pch'],
+  [77.5, 'spain'],
+  [80.5, 'dog'],
+  [83.25, 'heavy'],
+  [88.25, 'morning'],
+  [93.5, 'bch'],
+  [96.0, 'iran'],
+  [98.5, 'bakhtak'],
+  [101.0, 'bakhtak2'],
+  [106.0, 'kbch'],
+  [108.5, 'anatolia'],
+  [111.25, 'chest'],
+  [116.5, 'forms'],
+  [121.5, 'elders'],
+  [125.25, 'knife'],
+  [129.25, 'shepherd'],
+  [133.25, 'hush'],
+  [134.1, 'reveal'],
+  [136.5, 'struggle'],
+  [143.0, 'finger'],
+  [146.5, 'vanish'],
+  [150.0, 'sch'],
+  [152.25, 'lab'],
+  [155.0, 'dream'],
+  [159.75, 'awake'],
+  [163.5, 'shadows'],
+  [169.5, 'same'],
+  [174.5, 'eight'],
+  [179.75, 'back'],
+  [185.5, 'today'],
+  [190.0, 'recap'],
+  [196.5, 'ask'],
+  [200.75, 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => QV_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[29.0, 31.05, '5. MARE'], [58.5, 60.55, '4. KANAŞİBARİ'], [75.0, 77.05, '3. PESANTA'], [93.5, 95.55, '2. BAKHTAK'], [106.0, 108.05, '1. KARABASAN'], [150.0, 152.05, 'KARABASAN GERÇEK Mİ?']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: { night: 38.92, slam: 134.1, hush: 133.25, finger: 144.92, gone: 148.14, found: 172.5, right: 184.27, sub: 204.07, next: 200.85, loop: 207.0, hookText: 0, badgeTo: 0, bigTo: 0 },
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 29.0 },
+    { name: '5 Mare', role: 'journey', t0: 29.0, t1: 58.5 },
+    { name: '4 Kanaşibari', role: 'build', t0: 58.5, t1: 75.0 },
+    { name: '3 Pesanta', role: 'build', t0: 75.0, t1: 93.5 },
+    { name: '2 Bakhtak', role: 'build', t0: 93.5, t1: 106.0 },
+    { name: '1 Karabasan', role: 'peak', t0: 106.0, t1: 150.0 },
+    { name: 'Gerçek mi?', role: 'gift', t0: 150.0, t1: 185.5 },
+    { name: 'Bugün', role: 'goodbye', t0: 185.5, t1: 207.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

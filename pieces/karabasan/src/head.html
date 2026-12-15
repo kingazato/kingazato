@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karabasan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KARABASAN — 9:16, 51.75s raw (exported 1.12x → ~45.6s), voiced. You wake and cannot move; something sits on your chest. The
+//  Anatolian night creature; "sırt üstü yatanı Karabasan basar"; a shepherd wakes, moves one finger, it vanishes; science: sleep paralysis.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 51.75;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [5.25, 'promise', 'promise'],
+  [9.25, 'what', 'none'],
+  [13.25, 'chest', 'none'],
+  [17.75, 'back', 'none'],
+  [21.5, 'shepherd', 'none'],
+  [25.5, 'hush', 'hush'],
+  [26.25, 'reveal', 'slam'],
+  [28.75, 'finger', 'none'],
+  [31.6, 'vanish', 'none'],
+  [33.5, 'science', 'none'],
+  [38.25, 'eight', 'none'],
+  [43.75, 'ask', 'none'],
+  [48.0, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => QB_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 25.5, fastTo: 25.5,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 7.0, slam: 26.25, words: 26.25, bigTo: 28.25, finger: 30.68, gone: 31.73, found: 38.88, ask: 43.75, askTo: 47.7, next: 48.05, sub: 50.37, loop: 51.75 },
+  acts: [
+    { name: '1 Hook',    role: 'journey', t0: 0.0,   t1: 9.25 },
+    { name: '2 Creature', role: 'build',  t0: 9.25,  t1: 21.5 },
+    { name: '3 Wake',    role: 'peak',    t0: 21.5,  t1: 25.5 },
+    { name: '4 Hush',    role: 'silence', t0: 25.5,  t1: 26.25 },
+    { name: '5 Reveal',  role: 'gift',    t0: 26.25, t1: 33.5 },
+    { name: '6 Science', role: 'gift',    t0: 33.5,  t1: 43.75 },
+    { name: '7 Ask',     role: 'goodbye', t0: 43.75, t1: 51.75 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;
