@@ -114,6 +114,16 @@ h3 span{color:var(--mut);font-size:16px}
 @keyframes ht{to{transform:translateY(-60px) scale(1.4);opacity:0}}
 #ballEl{position:absolute;left:0;top:0;width:36px;height:36px;display:none;pointer-events:none}
 .cc{cursor:pointer}
+.shd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wallet,.earn{display:inline-flex;align-items:center;gap:5px;font-weight:800}
+.wallet{background:var(--card);border-radius:999px;padding:4px 12px}
+.earn{color:#a87a10;margin:-8px 0 10px!important;justify-content:center;width:100%}
+.coin,.card svg.coin{width:18px;height:18px;flex:none;vertical-align:-3px;aspect-ratio:auto}
+.bb{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.buy{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;background:var(--card);color:var(--ink);font:700 14px 'Baloo 2',sans-serif;border-radius:10px;min-height:40px;padding:4px 10px;cursor:pointer;margin-top:6px;width:100%}
+.buy:disabled{opacity:.45;cursor:default}
+.sr.open{border-color:var(--acc)}
+.sr small{display:block;color:var(--acc);font-weight:700;margin-top:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -140,8 +150,8 @@ h3 span{color:var(--mut);font-size:16px}
   <p class="note">Yaratığa dokun, zıplasın. Koleksiyondaki son 6 yaratık burada oynar.</p>
  </section>
  <section id="coll" hidden>
-  <h3>Gizli tarifler <span id="sCount"></span></h3>
-  <p class="note">Yemekleri bu sırayla art arda ver, özel bir yaratık çıksın.</p>
+  <div class="shd"><h3>Gizli tarifler <span id="sCount"></span></h3><span class="wallet" id="wallet"></span></div>
+  <p class="note">Gizli tarifleri kendin bul ya da jetonla aç. Her yaratık büyüttüğünde jeton kazanırsın.</p>
   <div class="slist" id="slist"></div>
   <h3>Türler</h3>
   <div id="cinfo"></div>
@@ -171,6 +181,7 @@ h3 span{color:var(--mut);font-size:16px}
   <svg id="eMon" viewBox="0 0 300 300"></svg>
   <h2 id="eName"></h2>
   <p id="eSp"></p>
+  <p class="earn" id="eCoin"></p>
   <div class="row"><button class="sec" id="eShare">Paylaş</button><button class="go" id="eGo">Yeni yumurta</button></div>
  </div>
 </div>
@@ -235,6 +246,8 @@ function counts(h){const c={};F.forEach(f=>c[f.id]=0);h.forEach(x=>c[x]++);retur
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.cur)st={cur:newEgg(),coll:[]};
+if(typeof st.coins!=='number')st.coins=3;st.rev=st.rev||{};
+const COST={hint:1,full:3},COIN='<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffc21a" stroke="#a87a10" stroke-width="2"/><path d="M10 5v10M7 7.5h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H13" stroke="#a87a10" stroke-width="1.6" fill="none"/></svg>';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 // ---------- çizim ----------
@@ -407,13 +420,17 @@ function render(){
  $('tCol').textContent=`Koleksiyon ${keys.size}/${TOTAL}`;
  $('bDress').disabled=!m.hatched;
 }
+const buy=(id,k,t)=>`<button class="buy" data-id="${id}" data-k="${k}" ${st.coins<COST[k]?'disabled':''}>${t} · ${COIN}${COST[k]}</button>`;
 function renderColl(){
  const keys=new Set(st.coll.map(x=>x.key));
  const found=new Set(st.coll.map(x=>findRecipe(x.hist)).filter(Boolean).map(r=>r.id));
  $('sCount').textContent=`${found.size}/${RC.length}`;
  $('slist').innerHTML=RC.map(r=>found.has(r.id)
   ?`<div class="sr"><b>${r.ad}</b>${r.seq.map(x=>FM[x].ad).join(' → ')}</div>`
-  :`<div class="sr lock"><b>???</b>${r.hint}</div>`).join('');
+  :st.rev[r.id]==='full'?`<div class="sr lock open"><b>???</b>${r.seq.map(x=>FM[x].ad).join(' → ')}<small>Tarif açıldı, şimdi dene!</small></div>`
+  :st.rev[r.id]==='hint'?`<div class="sr lock"><b>???</b>${r.hint}${buy(r.id,'full','Tarifi aç')}</div>`
+  :`<div class="sr lock"><b>???</b><div class="bb">${buy(r.id,'hint','İpucu')}${buy(r.id,'full','Tarifi aç')}</div></div>`).join('');
+ $('wallet').innerHTML=COIN+st.coins+' jeton';
  $('cinfo').textContent=`${keys.size} / ${TOTAL} tür keşfedildi · ${st.coll.length} yaratık büyütüldü`;
  $('cbar').style.width=(keys.size/TOTAL*100)+'%';
  $('cgrid').innerHTML=st.coll.length?st.coll.slice().reverse().map((x,i)=>{const sp=species(x.hist);
@@ -452,7 +469,9 @@ function evolve(){
  const m=st.cur,sp=species(m.hist),isNew=!st.coll.some(x=>x.key===sp.key);
  const newSecret=sp.secret&&!st.coll.some(x=>findRecipe(x.hist)?.id===sp.secret);
  last={seed:m.seed,hist:m.hist.slice(),name:m.name,key:sp.key,cos:{...(m.cos||{})},t:Date.now()};
+ const earn=2+(isNew?1:0)+(newSecret?2:0);st.coins+=earn;
  st.coll.push(last);st.cur=newEgg();save();
+ $('eCoin').innerHTML=`+${earn} jeton ${COIN}`;
  $('eMon').innerHTML=draw({seed:last.seed,hatched:true,hist:last.hist,cos:last.cos});
  $('eName').textContent=last.name;
  $('eSp').textContent=sp.name+(sp.badge?` · ${sp.badge}`:'');
@@ -520,6 +539,8 @@ $('sCopy').addEventListener('click',async()=>{
 $('sClose').addEventListener('click',()=>$('shr').classList.remove('on'));
 $('shr').addEventListener('click',e=>{if(e.target.id==='shr')$('shr').classList.remove('on')});
 $('eShare').addEventListener('click',()=>last&&openShare(last));
+$('slist').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;const k=b.dataset.k;
+ if(st.coins<COST[k])return;st.coins-=COST[k];st.rev[b.dataset.id]=k;save();renderColl();beep(880,.12,'triangle');buzz(15)});
 $('cgrid').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)openShare(st.coll[+c.dataset.i])});
 
 // ---------- bahçe ----------
