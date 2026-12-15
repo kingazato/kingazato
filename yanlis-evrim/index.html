@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Yanlış Evrim</title>
-<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. 14 gizli tarif ejder, kedi, robot gibi özel yaratıklar açar; yaratığa şapka, gözlük, pelerin giydirip adını değiştirebilir, kartını resim olarak kaydedebilirsin. Yaratıklar bahçede top oynar. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
+<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. 14 gizli tarif ejder, kedi, robot gibi özel yaratıklar açar; yaratığa şapka, gözlük, pelerin giydirip adını değiştirebilir, kartını resim olarak kaydedebilirsin. Yaratıklar bahçede top oynar. 36 türü bulunca açılan Son Yumurta ve Gizli Malzeme efsane bir yaratık çıkarır. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -124,6 +124,37 @@ h3 span{color:var(--mut);font-size:16px}
 .buy:disabled{opacity:.45;cursor:default}
 .sr.open{border-color:var(--acc)}
 .sr small{display:block;color:var(--acc);font-weight:700;margin-top:2px}
+.gz{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;background:#141a3a;color:#ffcc33;border:2px solid #ffcc33;border-radius:18px;min-height:64px;font:800 19px 'Baloo 2',sans-serif;cursor:pointer;animation:glow 1.6s ease-in-out infinite}
+.gz svg{width:40px;height:40px}
+@keyframes glow{50%{box-shadow:0 0 22px #ffcc33aa}}
+#foods.off button{opacity:.3}
+.spin{animation:sp 14s linear infinite;transform-box:view-box;transform-origin:150px 150px}
+.spin2{animation:sp 20s linear infinite reverse;transform-box:view-box;transform-origin:150px 150px}
+.orbit{animation:sp 26s linear infinite;transform-box:view-box;transform-origin:150px 150px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tw{animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2}}
+.wave{animation:wv 3s ease-in-out infinite}
+@keyframes wv{50%{opacity:.25}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+#flash.on{animation:fl 1.8s ease-out}
+@keyframes fl{25%{opacity:1}100%{opacity:0}}
+#fin{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:22;padding:16px}
+#fin.on{display:grid}
+.card.dark{background:#141a3a;color:#fff6d6}
+.card.dark .new{color:#ffcc33}
+.card.dark p{color:#c9c6e8}
+.finbox{display:flex;gap:12px;align-items:center;background:#141a3a;color:#fff6d6;border-radius:18px;padding:10px 14px;margin-bottom:12px}
+.finbox svg{width:76px;height:76px;flex:none}
+.finbox.lock svg{filter:grayscale(1);opacity:.55}
+.finbox b{display:block;font-size:18px;color:#ffcc33}
+.finbox span{font-size:14px;color:#c9c6e8}
+.finbox .bar{background:#2a3160;margin:6px 0 0}
+.finbox .bar b{background:#ffcc33}
+.cc.gold{background:#141a3a;color:#fff6d6}
+.cc.gold span{color:#c9c6e8}
+.cc.gold .tag{background:#ffcc33;color:#141a3a}
+#testFin{margin-bottom:12px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -143,6 +174,7 @@ h3 span{color:var(--mut);font-size:16px}
   <div class="pen"><div id="say"></div><svg id="mon" viewBox="0 0 300 300" class="bob" role="img" aria-label="Yaratık"></svg></div>
   <div class="dots" id="dots"></div>
   <div class="foods" id="foods"></div>
+  <button class="gz" id="gzBtn" hidden><svg viewBox="0 0 40 40"></svg><span>Gizli Malzeme</span></button>
  </section>
  <section id="park" hidden>
   <div class="parkbar"><span id="pinfo"></span><button class="pill" id="bBall">Top at</button></div>
@@ -150,6 +182,8 @@ h3 span{color:var(--mut);font-size:16px}
   <p class="note">Yaratığa dokun, zıplasın. Koleksiyondaki son 6 yaratık burada oynar.</p>
  </section>
  <section id="coll" hidden>
+  <div class="finbox" id="finbox"></div>
+  <button class="pill" id="testFin" hidden>Deneme: Son yumurtayı getir</button>
   <div class="shd"><h3>Gizli tarifler <span id="sCount"></span></h3><span class="wallet" id="wallet"></span></div>
   <p class="note">Gizli tarifleri kendin bul ya da jetonla aç. Her yaratık büyüttüğünde jeton kazanırsın.</p>
   <div class="slist" id="slist"></div>
@@ -173,6 +207,16 @@ h3 span{color:var(--mut);font-size:16px}
   <p id="sTip"></p>
   <div class="row"><button class="sec" id="sCopy">Yazıyı kopyala</button><button class="go" id="sSave" hidden>Resmi kaydet</button></div>
   <button class="sec wide" id="sClose">Kapat</button>
+ </div>
+</div>
+<div id="flash"></div>
+<div id="fin" role="dialog" aria-modal="true" aria-label="Son yumurta">
+ <div class="card dark">
+  <div class="new">36 türün hepsini buldun!</div>
+  <svg id="fMon" viewBox="0 0 300 300"></svg>
+  <h2>Son Yumurta geldi</h2>
+  <p>Bu yumurtadan hiçbir şeye benzemeyen bir yaratık çıkacak. Ona yalnızca Gizli Malzeme yedir.</p>
+  <button class="go wide" id="fGo">Yumurtaya git</button>
  </div>
 </div>
 <div id="evo" role="dialog" aria-modal="true">
@@ -273,6 +317,7 @@ function drawEgg(m){
  return s;
 }
 function draw(m){
+ if(m.final)return drawFinal(m);
  if(!m.hatched)return drawEgg(m);
  const c=counts(m.hist),n=m.hist.length,S=m.seed;
  const R=k=>rng(S*7+k*101);
@@ -394,6 +439,7 @@ function costume(c,{cx,cy,rx,ry,line}){
  return s;
 }
 function species(h){
+ if(h.includes('gizli'))return{key:'final',name:'Yıldız Yutan',badge:'Efsane',final:true};
  const c=counts(h),ids=F.map(f=>f.id).filter(id=>c[id]).sort((a,b)=>c[b]-c[a]||h.indexOf(a)-h.indexOf(b));
  const d=ids[0],s=ids[1]||ids[0];
  const r=findRecipe(h),key=d+'-'+s;
@@ -413,16 +459,27 @@ function anim(c){mon.classList.remove('bob','chomp','shake');void mon.offsetWidt
 function render(){
  const m=st.cur;
  mon.innerHTML=draw(m);
- $('pname').textContent=m.hatched?m.name:'Gizemli yumurta';
+ $('pname').textContent=m.hatched?m.name:m.final?'Son Yumurta':'Gizemli yumurta';
  $('stage').textContent=!m.hatched?`Çatlatmak için dokun (${3-m.taps})`:m.hist.length<3?'Bebek':'Ergen';
- $('dots').innerHTML=Array.from({length:NEED},(_,i)=>`<i style="${m.hist[i]?`background:hsl(${FM[m.hist[i]].hue},70%,55%)`:''}"></i>`).join('');
- const keys=new Set(st.coll.map(x=>x.key));
+ $('dots').innerHTML=Array.from({length:m.final?FIN_NEED:NEED},(_,i)=>`<i style="${m.hist[i]?(m.hist[i]==='gizli'?'background:#ffcc33':`background:hsl(${FM[m.hist[i]].hue},70%,55%)`):''}"></i>`).join('');
+ $('gzBtn').hidden=!(m.final&&m.hatched);$('foods').classList.toggle('off',!!m.final);
+ if(m.final){$('stage').textContent=!m.hatched?`Son yumurta: dokun (${FIN_TAPS-m.taps})`:['Uyanıyor','Parlıyor','Dönüşüyor'][Math.min(m.hist.length,2)]}
+ const keys={size:nSp()};
  $('tCol').textContent=`Koleksiyon ${keys.size}/${TOTAL}`;
- $('bDress').disabled=!m.hatched;
+ $('bDress').disabled=!m.hatched||!!m.final;
 }
 const buy=(id,k,t)=>`<button class="buy" data-id="${id}" data-k="${k}" ${st.coins<COST[k]?'disabled':''}>${t} · ${COIN}${COST[k]}</button>`;
+function renderFinBox(){
+ const b=$('finbox'),n=nSp(),egg=drawFinal({seed:77,hatched:false,taps:st.final?FIN_TAPS-1:0,hist:[]});
+ const done=st.coll.find(x=>x.final);
+ b.className='finbox'+(st.final?'':' lock');
+ b.innerHTML=done?`<svg viewBox="0 0 300 300">${drawFinal({...done,hatched:true})}</svg><div><b>${esc(done.name)} · Yıldız Yutan</b><span>Efsane yaratığı buldun. Tebrikler!</span></div>`
+  :st.final?`<svg viewBox="0 0 300 300">${egg}</svg><div><b>Son Yumurta açıldı</b><span>Lab'da seni bekliyor. Ona Gizli Malzeme yedir.</span></div>`
+  :`<svg viewBox="0 0 300 300">${egg}</svg><div style="flex:1"><b>Son Yumurta</b><span>36 türün hepsini keşfet, kilidi açılsın: ${n}/${TOTAL}</span><div class="bar"><b style="width:${n/TOTAL*100}%"></b></div></div>`;
+}
 function renderColl(){
- const keys=new Set(st.coll.map(x=>x.key));
+ renderFinBox();
+ const keys={size:nSp()};
  const found=new Set(st.coll.map(x=>findRecipe(x.hist)).filter(Boolean).map(r=>r.id));
  $('sCount').textContent=`${found.size}/${RC.length}`;
  $('slist').innerHTML=RC.map(r=>found.has(r.id)
@@ -434,7 +491,7 @@ function renderColl(){
  $('cinfo').textContent=`${keys.size} / ${TOTAL} tür keşfedildi · ${st.coll.length} yaratık büyütüldü`;
  $('cbar').style.width=(keys.size/TOTAL*100)+'%';
  $('cgrid').innerHTML=st.coll.length?st.coll.slice().reverse().map((x,i)=>{const sp=species(x.hist);
-  return`<div class="cc" data-i="${st.coll.length-1-i}"><svg viewBox="0 0 300 300">${draw({seed:x.seed,hatched:true,hist:x.hist,cos:x.cos||{}})}</svg><b>${esc(x.name)}</b><span>${esc(sp.name)}</span>${sp.badge?`<span class="tag">${sp.badge}</span>`:''}</div>`}).join('')
+  return`<div class="cc${x.final?' gold':''}" data-i="${st.coll.length-1-i}"><svg viewBox="0 0 300 300">${draw({...x,hatched:true,cos:x.cos||{}})}</svg><b>${esc(x.name)}</b><span>${esc(sp.name)}</span>${sp.badge?`<span class="tag">${sp.badge}</span>`:''}</div>`}).join('')
   :'<div class="empty">Henüz yaratık yok. Lab\'da bir yumurta çatlat ve 6 yemek yedir.</div>';
 }
 $('foods').innerHTML=F.map(f=>`<button data-f="${f.id}" aria-label="${f.ad} yedir"><svg viewBox="0 0 40 40">${f.ic}</svg>${f.ad}</button>`).join('');
@@ -442,6 +499,7 @@ $('foods').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||busy)return;
  const m=st.cur,f=FM[b.dataset.f];
  if(!m.hatched){say('Önce yumurtayı çatlat!');anim('shake');beep(180,.15,'square');return}
+ if(m.final){say('Bunu yemiyor... Gizli Malzeme!');anim('shake');beep(180,.15,'square');return}
  busy=true;
  const fl=document.createElement('div');fl.className='fly';fl.innerHTML=`<svg viewBox="0 0 40 40">${f.ic}</svg>`;
  const br=b.querySelector('svg').getBoundingClientRect(),mr=mon.getBoundingClientRect();
@@ -460,25 +518,30 @@ $('foods').addEventListener('click',e=>{
 mon.addEventListener('click',()=>{
  const m=st.cur;if(busy)return;
  if(!m.hatched){m.taps++;beep(300+m.taps*120,.1,'triangle');buzz(20);
-  if(m.taps>=3){m.hatched=true;say('Merhaba! Acıktım!');beep(700,.3)}else say(['Tık!','Çıt çıt!'][m.taps-1]);
+  const need=m.final?FIN_TAPS:3;
+  if(m.taps>=need){m.hatched=true;say(m.final?'Ben... kimim?':'Merhaba! Acıktım!');beep(700,.3)}else say(m.final?['Bir şey uyanıyor...','Işık sızıyor!','Sıcak...','Kalp atışı!'][m.taps-1]:['Tık!','Çıt çıt!'][m.taps-1]);
   save();render();anim(m.hatched?'chomp':'shake');return}
- say(['Hıh?','Gıdıklanıyorum!','Yemek var mı?','Hihi!'][Math.random()*4|0]);anim('chomp');beep(500,.08)
+ say(m.final?['...','Seni görüyorum.','Yıldızlar şarkı söylüyor.'][Math.random()*3|0]:['Hıh?','Gıdıklanıyorum!','Yemek var mı?','Hihi!'][Math.random()*4|0]);anim('chomp');beep(500,.08)
 });
 let last=null;
 function evolve(){
  const m=st.cur,sp=species(m.hist),isNew=!st.coll.some(x=>x.key===sp.key);
  const newSecret=sp.secret&&!st.coll.some(x=>findRecipe(x.hist)?.id===sp.secret);
- last={seed:m.seed,hist:m.hist.slice(),name:m.name,key:sp.key,cos:{...(m.cos||{})},t:Date.now()};
- const earn=2+(isNew?1:0)+(newSecret?2:0);st.coins+=earn;
- st.coll.push(last);st.cur=newEgg();save();
+ const fin=!!m.final;
+ last={seed:m.seed,hist:m.hist.slice(),name:m.name,key:sp.key,cos:{...(m.cos||{})},t:Date.now()};if(fin){last.final=true;st.final='done'}
+ const earn=fin?20:2+(isNew?1:0)+(newSecret?2:0);st.coins+=earn;
+ st.coll.push(last);st.cur=newEgg();
+ if(!st.final&&nSp()>=TOTAL)st.final='ready';
+ save();
  $('eCoin').innerHTML=`+${earn} jeton ${COIN}`;
- $('eMon').innerHTML=draw({seed:last.seed,hatched:true,hist:last.hist,cos:last.cos});
+ $('eMon').innerHTML=draw({...last,hatched:true});
+ $('evo').querySelector('.card').classList.toggle('dark',fin);
  $('eName').textContent=last.name;
  $('eSp').textContent=sp.name+(sp.badge?` · ${sp.badge}`:'');
- $('eNew').textContent=newSecret?'Gizli tarif bulundu!':isNew?'Yeni tür keşfettin!':'Evrimleşti!';
+ $('eNew').textContent=fin?'EFSANE! Hiçbir şeye benzemiyor.':newSecret?'Gizli tarif bulundu!':isNew?'Yeni tür keşfettin!':'Evrimleşti!';
  $('evo').classList.add('on');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle'),i*110));buzz([30,40,60]);
 }
-$('eGo').addEventListener('click',()=>{$('evo').classList.remove('on');busy=false;render()});
+$('eGo').addEventListener('click',()=>{$('evo').classList.remove('on');busy=false;if(st.final==='ready')bringFinal();else render()});
 // ---------- giydir ----------
 function renderDress(){
  const m=st.cur,c=m.cos||(m.cos={}),n=st.coll.length;
@@ -507,16 +570,17 @@ async function cardBlob(it){
  const sp=species(it.hist),h=hueOf(counts(it.hist),it.seed).toFixed(0),W=1080,H=1350;
  try{await document.fonts.load('800 60px "Baloo 2"');await document.fonts.load('500 40px "Baloo 2"')}catch(e){}
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
- x.fillStyle=`hsl(${h},60%,88%)`;x.fillRect(0,0,W,H);
- x.fillStyle=`hsl(${h},45%,24%)`;x.fillRect(0,H-150,W,150);
- x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(W/2,600,400,0,Math.PI*2);x.fill();
+ const fin=!!sp.final,ink=fin?'#ffcc33':`hsl(${h},45%,24%)`;
+ x.fillStyle=fin?'#141a3a':`hsl(${h},60%,88%)`;x.fillRect(0,0,W,H);
+ x.fillStyle=fin?'#ffcc33':ink;x.fillRect(0,H-150,W,150);
+ x.fillStyle=fin?'rgba(155,107,255,.18)':'rgba(255,255,255,.55)';x.beginPath();x.arc(W/2,600,400,0,Math.PI*2);x.fill();
  x.drawImage(await svgImg(it,860),110,150,860,860);
  const F2=(w,s)=>`${w} ${s}px "Baloo 2", system-ui, sans-serif`;
- x.textAlign='center';x.fillStyle=`hsl(${h},45%,24%)`;
+ x.textAlign='center';x.fillStyle=ink;
  x.font=F2(800,58);x.fillText('Yanlış Evrim',W/2,105);
  x.font=F2(800,112);x.fillText(it.name,W/2,1085,W-80);
  x.font=F2(500,52);x.fillText(sp.name+(sp.badge?' · '+sp.badge:''),W/2,1160,W-80);
- x.fillStyle='#fff';x.font=F2(700,44);x.fillText('Sen de büyüt, kaç tür bulabilirsin?',W/2,H-60,W-60);
+ x.fillStyle=fin?'#141a3a':'#fff';x.font=F2(700,44);x.fillText(fin?'Son Yumurtayı açtım! Sen açabilir misin?':'Sen de büyüt, kaç tür bulabilirsin?',W/2,H-60,W-60);
  return new Promise(ok=>cv.toBlob(ok,'image/png'));
 }
 async function openShare(it){
@@ -532,7 +596,7 @@ $('sSave').addEventListener('click',async()=>{if(!dl||!shareBlob)return;
   else if(c==='rate_limited')$('sTip').textContent='Biraz bekleyip tekrar dene.';
   else{$('sSave').hidden=true;$('sTip').textContent='Burada kaydedilemiyor. Resme basılı tutup kaydet.'}}});
 $('sCopy').addEventListener('click',async()=>{
- const sp=species(shareItem.hist),n=new Set(st.coll.map(x=>x.key)).size;
+ const sp=species(shareItem.hist),n=nSp();
  const t=`Yanlış Evrim'de ${shareItem.name} adında bir ${sp.name} büyüttüm! (${n}/${TOTAL} tür)`;
  try{await navigator.clipboard.writeText(t);$('sCopy').textContent='Kopyalandı'}catch(e){$('sCopy').textContent='Kopyalanamadı'}
  setTimeout(()=>$('sCopy').textContent='Yazıyı kopyala',1500)});
@@ -562,7 +626,8 @@ function buildPark(){
  YW=yard.clientWidth;YH=yard.clientHeight;const S=Math.max(70,Math.min(110,YW/4.2));
  list.forEach((it,i)=>{const el=document.createElement('div');el.className='pc';el.style.setProperty('--s',S+'px');
   el.innerHTML=`<div class="pb"></div><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg>`;yard.appendChild(el);
-  const p={it,el,b:el.firstChild,sv:el.lastChild,S,x:S/2+Math.random()*(YW-S),y:0,vy:0,dir:Math.random()<.5?-1:1,tx:Math.random()*YW,wait:Math.random()*2,meet:0,t:Math.random()*9};
+  if(it.final)el.style.setProperty('--s',S*1.3+'px');
+  const p={it,el,b:el.firstChild,sv:el.lastChild,S:it.final?S*1.3:S,x:S/2+Math.random()*(YW-S),y:0,vy:0,dir:Math.random()<.5?-1:1,tx:Math.random()*YW,wait:Math.random()*2,meet:0,t:Math.random()*9};
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(p.y<=0)p.vy=430;petSay(p,p.it.name+(Math.random()<.5?'!':': '+HI[Math.random()*HI.length|0]));beep(500+Math.random()*300,.1,'triangle')});
   pets.push(p)});
 }
@@ -606,11 +671,68 @@ function stopPark(){cancelAnimationFrame(raf);raf=0}
 $('bBall').addEventListener('click',()=>{if(!pets.length)return;ball={x:30+Math.random()*(YW-60),y:YH*.7,vx:(Math.random()-.5)*300,vy:0,t:0,rot:0};ballEl.style.display='block';beep(320,.12,'square')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPark();else if(!$('park').hidden&&!raf){lastT=0;raf=requestAnimationFrame(loop)}});
 
+// ---------- son yumurta ----------
+const GZ={id:'gizli',ad:'Gizli Malzeme',f:990,
+ ic:'<path d="M15 4h10v6l7 12a9 9 0 0 1-8 13h-8a9 9 0 0 1-8-13l7-12z" fill="#141a3a" stroke="#ffcc33" stroke-width="2"/><path d="M10 24h20a8 8 0 0 1-7 9h-6a8 8 0 0 1-7-9z" fill="#9b6bff"/><circle cx="16" cy="28" r="1.6" fill="#fff"/><circle cx="23" cy="26" r="1.2" fill="#fff"/><path d="M20 15l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#ffcc33"/>'};
+const FIN_NEED=3,FIN_TAPS=5;
+const FIN_NAMES=['Nebulo','Zenitra','Lümina','Aurel','Kozmo','Seraf','Orionis','Sonsuz','Elara','Vega'];
+function finalEgg(){const e=newEgg();e.final=true;e.name=FIN_NAMES[Math.random()*FIN_NAMES.length|0];return e}
+const nSp=()=>new Set(st.coll.map(x=>x.key).filter(k=>k!=='final')).size;
+function drawFinal(m){
+ const r=rng(m.seed),h=(230+r()*70)|0,id='fx'+(m.seed>>>0),lv=m.hatched?m.hist.length:-1,G='#ffcc33';
+ let s=`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="hsl(${h},90%,72%)" stop-opacity=".85"/><stop offset="1" stop-color="hsl(${h},90%,60%)" stop-opacity="0"/></radialGradient>
+ <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},85%,80%)"/><stop offset=".55" stop-color="hsl(${(h+40)%360},75%,55%)"/><stop offset="1" stop-color="hsl(${(h+80)%360},70%,35%)"/></linearGradient></defs>`;
+ const star=(x,y,k,d)=>`<path class="tw" style="animation-delay:${d}s" d="M${x} ${y-k}Q${x} ${y} ${x+k} ${y}Q${x} ${y} ${x} ${y+k}Q${x} ${y} ${x-k} ${y}Q${x} ${y} ${x} ${y-k}Z" fill="#fff6cc"/>`;
+ if(lv<0){
+  s+=`<circle cx="150" cy="165" r="120" fill="url(#${id}a)" opacity="${.25+m.taps*.12}"/><ellipse cx="150" cy="268" rx="70" ry="10" fill="#0003"/><path d="M150 60C200 60 225 150 225 190 225 240 192 265 150 265 108 265 75 240 75 190 75 150 100 60 150 60Z" fill="#141a3a" stroke="${G}" stroke-width="5"/>`;
+  for(let i=0;i<14;i++){const a=r()*Math.PI*2,k=Math.sqrt(r())*.8;s+=`<circle class="tw" style="animation-delay:${(r()*2).toFixed(2)}s" cx="${(150+Math.cos(a)*60*k).toFixed(0)}" cy="${(170+Math.sin(a)*80*k).toFixed(0)}" r="${(1.5+r()*2.5).toFixed(1)}" fill="#fff"/>`}
+  const cr=['M120 110l14 16-10 12 16 14','M182 140l-12 14 14 10-8 18','M140 205l12-10 10 12 14-8','M100 170l14 4 4 14','M195 200l-10 8 6 14'];
+  for(let i=0;i<m.taps;i++)s+=`<path d="${cr[i]}" stroke="${G}" stroke-width="10" opacity=".35" fill="none" stroke-linecap="round"/><path d="${cr[i]}" stroke="#ffe9a8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return s;
+ }
+ const eye=(R,open)=>open?`<circle cx="150" cy="150" r="${R}" fill="#0b0f26" stroke="${G}" stroke-width="3"/><circle cx="150" cy="150" r="${R*.74}" fill="url(#${id}b)"/><path class="spin" d="M150 150m0-${R*.2}a${R*.2} ${R*.2} 0 1 1-${R*.2} ${R*.2}a${R*.4} ${R*.4} 0 1 1 ${R*.4}-${R*.4}a${R*.6} ${R*.6} 0 1 1-${R*.6} ${R*.6}" stroke="#fff" stroke-width="2" fill="none" opacity=".45"/><ellipse cx="150" cy="150" rx="${R*.14}" ry="${R*.5}" fill="#05060f"/><circle cx="${150-R*.3}" cy="${150-R*.32}" r="${R*.13}" fill="#fff"/>`
+  :`<path d="M${150-R*.6} 152Q150 ${152+R*.4} ${150+R*.6} 152" stroke="${G}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ s+=`<circle cx="150" cy="150" r="${[80,110,135,150][lv]||150}" fill="url(#${id}a)" opacity="${.35+lv*.2}"/>`;
+ if(lv>=3){[[-55,'90'],[0,'150'],[55,'210']].forEach(([dx,x2],i)=>s+=`<path class="wave" style="animation-delay:${i*.4}s" d="M150 185C${150+dx*.3} 220 ${150+dx*1.3} 235 ${x2} 290" stroke="hsl(${(h+i*30)%360},90%,72%)" stroke-width="${12-i*2}" opacity=".55" fill="none" stroke-linecap="round"/>`)}
+ if(lv>=2)s+=`<g class="spin"><ellipse cx="150" cy="150" rx="132" ry="36" transform="rotate(-20 150 150)" fill="none" stroke="${G}" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/></g>`;
+ if(lv>=3){const n=8,o=92,in_=60,rot=r()*Math.PI;let d='';for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,k=i%2?in_:o;d+=(i?'L':'M')+(150+Math.cos(a)*k).toFixed(1)+','+(150+Math.sin(a)*k).toFixed(1)}
+  s+=`<path d="${d}Z" fill="url(#${id}b)" stroke="#ffe9a8" stroke-width="4" stroke-linejoin="round"/>`;
+  for(let i=0;i<n;i++){const a=rot+i*2*Math.PI/n;s+=`<path d="M150 150L${(150+Math.cos(a)*o).toFixed(1)},${(150+Math.sin(a)*o).toFixed(1)}" stroke="#fff" stroke-width="1.5" opacity=".35"/>`}
+  s+=eye(40,true);
+ }else s+=`<circle cx="150" cy="150" r="${46+lv*8}" fill="#141a3a" stroke="${G}" stroke-width="4"/>`+eye(24+lv*6,lv>=1);
+ if(lv>=2)s+=`<g class="orbit">${F.map((f,i)=>{const a=i*Math.PI/3;return`<circle cx="${(150+Math.cos(a)*112).toFixed(1)}" cy="${(150+Math.sin(a)*112).toFixed(1)}" r="${lv>=3?10:7}" fill="hsl(${f.hue},75%,58%)" stroke="#fff" stroke-width="2"/>`}).join('')}</g>`;
+ if(lv>=3){s+=`<g class="spin2"><ellipse cx="150" cy="150" rx="118" ry="28" transform="rotate(25 150 150)" fill="none" stroke="#9ff3ff" stroke-width="2.5" opacity=".8"/></g>`;
+  [-40,-20,0,20,40].forEach((dx,i)=>s+=`<path class="tw" style="animation-delay:${i*.3}s" d="M${150+dx-7} ${42+Math.abs(dx)*.35}l7-${i===2?22:14} 7 ${i===2?22:14}z" fill="${G}"/>`)}
+ for(let i=0;i<4+lv*4;i++)s+=star((20+r()*260)|0,(20+r()*260)|0,(4+r()*5)|0,(r()*2.4).toFixed(2));
+ return s;
+}
+function finCard(){
+ const m=st.cur;$('fMon').innerHTML=drawFinal(m);$('fin').classList.add('on');
+ [392,523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle'),i*150));buzz([40,60,40,60,120]);
+}
+function bringFinal(){st.cur=finalEgg();st.final='egg';save();render();finCard()}
+$('fGo').addEventListener('click',()=>{$('fin').classList.remove('on');tab('lab')});
+$('gzBtn').addEventListener('click',()=>{
+ const m=st.cur;if(busy||!m.final||!m.hatched)return;busy=true;
+ const b=$('gzBtn'),fl=document.createElement('div');fl.className='fly';fl.innerHTML=`<svg viewBox="0 0 40 40">${GZ.ic}</svg>`;
+ const br=b.querySelector('svg').getBoundingClientRect(),mr=mon.getBoundingClientRect();
+ fl.style.left=br.left+'px';fl.style.top=br.top+'px';document.body.appendChild(fl);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transform=`translate(${mr.left+mr.width/2-20-br.left}px,${mr.top+mr.height*.5-20-br.top}px) scale(.6)`;fl.style.opacity='.2'}));
+ setTimeout(()=>{fl.remove();m.hist.push('gizli');save();
+  const n=m.hist.length;say(['Işık... her yerde ışık!','Ben... büyüyorum!','EVREN İÇİMDE!'][n-1]);
+  [0,1,2,3].forEach(i=>setTimeout(()=>beep(GZ.f*(1+i*.25)/(n<3?1.5:1),.2,'sine'),i*90));buzz([20,30,40]);
+  if(n>=FIN_NEED){const fx=$('flash');fx.classList.remove('on');void fx.offsetWidth;fx.classList.add('on');setTimeout(()=>{render();anim('chomp')},500);setTimeout(evolve,1800)}
+  else{render();anim('chomp');busy=false}
+ },450);
+});
+if(location.hash==='#deneme'){const t=$('testFin');t.hidden=false;t.addEventListener('click',()=>bringFinal())}
+
 function tab(c){
  for(const[k,s,b]of[['lab','lab','tLab'],['park','park','tPark'],['coll','coll','tCol']]){$(s).hidden=k!==c;$(b).setAttribute('aria-selected',k===c)}
  if(c==='coll')renderColl();
  if(c==='park')startPark();else stopPark();
 }
+$('gzBtn').querySelector('svg').innerHTML=GZ.ic;
 $('tLab').addEventListener('click',()=>tab('lab'));$('tPark').addEventListener('click',()=>tab('park'));$('tCol').addEventListener('click',()=>tab('coll'));
 render();
 }
