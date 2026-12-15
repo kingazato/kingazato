@@ -250,7 +250,7 @@ h3 span{color:var(--mut);font-size:16px}
   <div class="parkbar"><span id="pinfo"></span><div class="pbtns"><button class="pill" id="bShop">Mağaza</button><button class="pill" id="bPick">Kim gelsin</button><button class="pill" id="bBall" hidden>Top at</button><button class="pill sq" id="bSnd"></button></div></div>
   <div id="yard" class="day"><div id="deco"></div><button id="celest" aria-label="Gece ve gündüzü değiştir"></button><div id="pempty" class="empty"></div></div>
   <div class="ftray" id="ftray"></div>
-  <p class="note">Yaratığa dokun, zıplasın. Yemek at, kapışsınlar. Güneşe ya da aya dokun, gece-gündüz değişsin. Yaratıklar zamanla acıkır, onları besle. Bahçede 1 dakika kal, her gün 1 jeton kazan.</p>
+  <p class="note">Yaratığa dokun, zıplasın. Yemek at, kapışsınlar. Güneşe ya da aya dokun, gece-gündüz değişsin. Yaratıklar zamanla, koştukça ve zıpladıkça acıkır, onları besle. Bahçede 1 dakika kal, her gün 1 jeton kazan.</p>
  </section>
  <section id="coll" hidden>
   <div class="finbox" id="finbox"></div>
@@ -799,6 +799,8 @@ $('shop').addEventListener('click',e=>{if(e.target.id==='shop'){$('shop').classL
 // açlık: 12 saatte tok -> aç
 const HUNGER_H=12;
 function fullNow(it){const f=typeof it.full==='number'?it.full:70,t=it.ft||Date.now();return Math.max(0,f-(Date.now()-t)/36e5*(100/HUNGER_H))}
+const BURN={walk:.06,jump:.3,bounce:.35,swing:.1,slide:.8,kick:.25};
+function burn(p,v){p.full=Math.max(0,p.full-v)}
 function setFull(it,v){it.full=Math.max(0,Math.min(100,v));it.ft=Date.now()}
 // müzik ve ortam sesleri
 const sndOn=()=>st.snd!==false;
@@ -899,7 +901,7 @@ function buildPark(){
   el.innerHTML=`<div class="pb"></div><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg><div class="hb"><b></b></div>`;yard.appendChild(el);
   const p={it,el,b:el.firstChild,sv:el.lastChild,S:sz,x:sz/2+Math.random()*(YW-sz),y:0,vy:0,dir:Math.random()<.5?-1:1,tx:Math.random()*YW,wait:Math.random()*2,meet:0,t:Math.random()*9,mode:'walk',toy:null,ut:0,fav:favOf(it),full:fullNow(it),hbar:el.querySelector('.hb b'),moan:3+Math.random()*6};
   setFull(it,p.full);
-  el.addEventListener('pointerdown',e=>{e.preventDefault();if(p.mode==='walk'&&p.y<=0)p.vy=430;petSay(p,p.it.name+(Math.random()<.5?'!':': '+HI[Math.random()*HI.length|0]));beep(500+Math.random()*300,.1,'triangle')});
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(p.mode==='walk'&&p.y<=0){p.vy=430;burn(p,BURN.jump)}petSay(p,p.it.name+(Math.random()<.5?'!':': '+HI[Math.random()*HI.length|0]));beep(500+Math.random()*300,.1,'triangle')});
   pets.push(p)});
  updInfo();
 }
@@ -919,12 +921,12 @@ function release(p){if(p.toy)p.toy.user=null;p.toy=null;p.mode='walk';p.ut=0;p.t
 function useToy(p,dt){
  const t=p.toy;p.ut+=dt;
  if(t.k==='tramp'){p.x=t.x;p.vy-=1100*dt;p.y+=p.vy*dt;
-  if(p.y<=22&&p.vy<0){p.y=22;p.bn=(p.bn||0)+1;if(p.bn>5){p.bn=0;p.vy=260;release(p)}else{p.vy=560+Math.random()*140;if(p.bn===1)petSay(p,'Boing!');beep(300+p.bn*60,.08,'sine')}}}
- else if(t.k==='swing'){const a=.75*Math.sin(p.ut*2.6)*Math.min(1,p.ut*.8);t.a=a;p.x=t.x+Math.sin(a)*t.L;p.y=t.h-t.L*Math.cos(a)+4;p.dir=Math.cos(p.ut*2.6)>=0?1:-1;
+  if(p.y<=22&&p.vy<0){p.y=22;p.bn=(p.bn||0)+1;if(p.bn>5){p.bn=0;p.vy=260;release(p)}else{p.vy=560+Math.random()*140;burn(p,BURN.bounce);if(p.bn===1)petSay(p,'Boing!');beep(300+p.bn*60,.08,'sine')}}}
+ else if(t.k==='swing'){const a=.75*Math.sin(p.ut*2.6)*Math.min(1,p.ut*.8);t.a=a;p.x=t.x+Math.sin(a)*t.L;p.y=t.h-t.L*Math.cos(a)+4;p.dir=Math.cos(p.ut*2.6)>=0?1:-1;burn(p,BURN.swing*dt);
   if(p.ut>6&&Math.abs(a)<.08){release(p);p.vy=120}}
  else if(t.k==='slide'){
   if(p.ut<1.3){p.x=t.x+15;p.y=t.h*(p.ut/1.3);p.dir=1}
-  else if(p.ut<2){const k=(p.ut-1.3)/.7;if(!p.wh){p.wh=1;petSay(p,'Vuuuu!');beep(700,.4,'sine')}p.x=t.x-4-(t.run-4)*k;p.y=t.h*(1-k)*(1-k*.4)+2*(1-k);p.dir=-1}
+  else if(p.ut<2){const k=(p.ut-1.3)/.7;if(!p.wh){p.wh=1;burn(p,BURN.slide);petSay(p,'Vuuuu!');beep(700,.4,'sine')}p.x=t.x-4-(t.run-4)*k;p.y=t.h*(1-k)*(1-k*.4)+2*(1-k);p.dir=-1}
   else{p.wh=0;p.y=0;release(p)}}
 }
 function eat(p,f){
@@ -952,14 +954,14 @@ function step(dt){
    else p.tx=p.S/2+Math.random()*(YW-p.S);
    p.wait=.6+Math.random()*2.4}
   const d=p.tx-p.x,sp=(food?150:ball?120:60)*(p.full<30?.6:1);
-  if(Math.abs(d)>3){p.dir=Math.sign(d);p.x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt)}
+  if(Math.abs(d)>3){p.dir=Math.sign(d);const mv=Math.min(Math.abs(d),sp*dt);p.x+=Math.sign(d)*mv;burn(p,mv/100*BURN.walk)}
   p.x=Math.max(p.S/2,Math.min(YW-p.S/2,p.x));
   if(p.y>0||p.vy>0){p.vy-=1100*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0}}
-  else if(Math.random()<.002)p.vy=300;
+  else if(Math.random()<.002){p.vy=300;burn(p,BURN.jump)}
   if(p.mode==='go'&&Math.abs(p.x-p.tx)<3&&p.y<=0){p.mode='use';p.ut=0;p.bn=0;if(p.toy.k==='tramp')p.vy=420;if(p.toy.k==='swing')petSay(p,'Yükseğe!')}
   if(food&&Math.abs(food.x-p.x)<p.S*.3&&food.y<=3)eat(p,food);
   if(ball&&Math.abs(ball.x-p.x)<p.S*.45+16&&ball.y<p.S*.7+p.y){
-   ball.vx=Math.sign(ball.x-p.x||p.dir)*(220+Math.random()*220);ball.vy=360+Math.random()*240;ball.y=Math.max(ball.y,p.y+p.S*.7);
+   burn(p,BURN.kick);ball.vx=Math.sign(ball.x-p.x||p.dir)*(220+Math.random()*220);ball.vy=360+Math.random()*240;ball.y=Math.max(ball.y,p.y+p.S*.7);
    if(Math.random()<.25)petSay(p,['Gol!','Benim!','Hop!'][Math.random()*3|0])}
  }
  // birbirinin içine girmesinler (oyuncaktakiler hariç)
