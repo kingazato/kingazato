@@ -160,6 +160,22 @@ h3 span{color:var(--mut);font-size:16px}
 .cc.gold span{color:#c9c6e8}
 .cc.gold .tag{background:#ffcc33;color:#141a3a}
 #testFin{margin-bottom:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:none}
+.chips button{flex:none;display:flex;align-items:center;gap:4px;border:0;background:var(--card);color:var(--ink);border-radius:999px;min-height:44px;padding:0 12px 0 8px;font:700 14px 'Baloo 2',sans-serif;cursor:pointer}
+.chips svg{width:24px;height:24px}
+.chips small{color:var(--mut);font-weight:500}
+.fam{background:var(--card);border-radius:18px;padding:10px;margin-bottom:10px;scroll-margin-top:10px}
+.fam h4{margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:6px}
+.fam h4 svg{width:28px;height:28px}
+.fam h4 span{margin-left:auto;color:var(--mut);font-size:14px;font-weight:700}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sl{display:block;background:var(--bg);border:0;border-radius:14px;padding:2px 4px 6px;text-align:center;color:var(--ink);font-family:inherit;line-height:1.15;cursor:pointer}
+.sl svg{width:100%;aspect-ratio:1;display:block}
+.sl b{display:block;font-size:13.5px}
+.sl i{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--acc)}
+.sl.no{cursor:default}
+.sl.no svg{filter:brightness(0);opacity:.16}
+.sl.no b,.sl.no i{color:var(--mut);font-weight:500}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -189,12 +205,15 @@ h3 span{color:var(--mut);font-size:16px}
  <section id="coll" hidden>
   <div class="finbox" id="finbox"></div>
   <button class="pill" id="testFin" hidden>Deneme: Son yumurtayı getir</button>
+  <div class="shd"><h3>Tür kataloğu</h3><span class="wallet" id="tCount"></span></div>
+  <div class="bar"><b id="cbar"></b></div>
+  <div class="chips" id="chips"></div>
+  <div id="dex"></div>
   <div class="shd"><h3>Gizli tarifler <span id="sCount"></span></h3><span class="wallet" id="wallet"></span></div>
   <p class="note">Gizli tarifleri kendin bul ya da jetonla aç. Her yaratık büyüttüğünde jeton kazanırsın.</p>
   <div class="slist" id="slist"></div>
-  <h3>Türler</h3>
-  <div id="cinfo"></div>
-  <div class="bar"><b id="cbar"></b></div>
+  <h3>Yaratıkların</h3>
+  <p class="note" id="cinfo"></p>
   <div class="grid" id="cgrid"></div>
  </section>
 </div>
@@ -237,17 +256,17 @@ h3 span{color:var(--mut);font-size:16px}
 <script>
 {
 const F=[
- {id:'biber',ad:'Biber',hue:5,fam:'Kızgırt',adj:'Ateşli',say:['Ahhh acı!','Ağzım yanıyor!','Hoh hoh!'],f:520,
+ {id:'biber',pl:'Kızgırtlar',ad:'Biber',hue:5,fam:'Kızgırt',adj:'Ateşli',say:['Ahhh acı!','Ağzım yanıyor!','Hoh hoh!'],f:520,
   ic:'<path d="M12 12c-6 6-4 20 8 24 9 3 16-2 16-4-8 1-16-6-17-14z" fill="#e0322a"/><path d="M12 12c2-4 6-5 9-3-2 0-4 2-4 4z" fill="#3a9b3a"/>'},
- {id:'balik',ad:'Balık',hue:200,fam:'Pulpul',adj:'Islak',say:['Blup blup!','Denizi özledim.','Yüzgeç geliyor!'],f:330,
+ {id:'balik',pl:'Pulpullar',ad:'Balık',hue:200,fam:'Pulpul',adj:'Islak',say:['Blup blup!','Denizi özledim.','Yüzgeç geliyor!'],f:330,
   ic:'<ellipse cx="18" cy="20" rx="12" ry="8" fill="#3a8fd8"/><path d="M28 20l9-8v16z" fill="#2b6fb0"/><circle cx="12" cy="18" r="2" fill="#fff"/>'},
- {id:'mantar',ad:'Mantar',hue:285,fam:'Gözgöz',adj:'Tuhaf',say:['Renkler dönüyor...','Çok göz var!','Vuhuuu...'],f:260,
+ {id:'mantar',pl:'Gözgözler',ad:'Mantar',hue:285,fam:'Gözgöz',adj:'Tuhaf',say:['Renkler dönüyor...','Çok göz var!','Vuhuuu...'],f:260,
   ic:'<path d="M4 20a16 13 0 0 1 32 0z" fill="#9b4ad6"/><circle cx="13" cy="13" r="3" fill="#fff"/><circle cx="24" cy="11" r="2.5" fill="#fff"/><rect x="15" y="20" width="10" height="14" rx="4" fill="#f2e4cf"/>'},
- {id:'seker',ad:'Şeker',hue:330,fam:'Şekerbüt',adj:'Tombul',say:['Daha daha!','Mmmm tatlı!','Göbeğim büyüyor!'],f:660,
+ {id:'seker',pl:'Şekerbütler',ad:'Şeker',hue:330,fam:'Şekerbüt',adj:'Tombul',say:['Daha daha!','Mmmm tatlı!','Göbeğim büyüyor!'],f:660,
   ic:'<path d="M9 20L2 13v14zM31 20l7-7v14z" fill="#ff8fc0"/><circle cx="20" cy="20" r="11" fill="#ff5fa2"/><path d="M13 16q7 8 14 0" stroke="#fff" stroke-width="2.5" fill="none"/>'},
- {id:'pil',ad:'Pil',hue:55,fam:'Vızzık',adj:'Elektrikli',say:['Bzzzt!','Şarjım doldu!','Tüylerim diken diken!'],f:880,
+ {id:'pil',pl:'Vızzıklar',ad:'Pil',hue:55,fam:'Vızzık',adj:'Elektrikli',say:['Bzzzt!','Şarjım doldu!','Tüylerim diken diken!'],f:880,
   ic:'<rect x="8" y="9" width="24" height="28" rx="4" fill="#f5c400"/><rect x="15" y="5" width="10" height="5" rx="1.5" fill="#777"/><path d="M22 13l-7 12h6l-3 9 8-13h-6z" fill="#222"/>'},
- {id:'yaprak',ad:'Yaprak',hue:120,fam:'Yeşilmık',adj:'Otçul',say:['Hmm, sağlıklı.','Fotosentez!','Kökler salıyorum.'],f:440,
+ {id:'yaprak',pl:'Yeşilmıklar',ad:'Yaprak',hue:120,fam:'Yeşilmık',adj:'Otçul',say:['Hmm, sağlıklı.','Fotosentez!','Kökler salıyorum.'],f:440,
   ic:'<path d="M6 34C6 14 18 6 34 6c0 18-10 28-28 28z" fill="#43b04a"/><path d="M6 34L26 14" stroke="#2a7a30" stroke-width="2.5"/>'}
 ];
 const FM=Object.fromEntries(F.map(f=>[f.id,f]));
@@ -348,7 +367,7 @@ function draw(m){
   front+=`<circle cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="15" fill="#ffe14d" opacity=".35"/><circle cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="8" fill="#ffe14d" stroke="${line}" stroke-width="3"/>`}
  // gizli tarif süsleri
  const wob=Math.min(.08+.07*c.mantar,.4),bp=blob(cx,cy,rx,ry,wob,R(2));
- const rc=findRecipe(m.hist),g={cx,cy,rx,ry,ep,P,line,body,bp,R};let rf='';
+ const rc=m.noRc?null:findRecipe(m.hist),g={cx,cy,rx,ry,ep,P,line,body,bp,R};let rf='';
  back=costumeBack(m.cos||{},g)+back;
  if(rc){const X=RX[rc.id](g);back+=X[0]||'';rf=X[1]||''}
  // gövde
@@ -482,6 +501,22 @@ function renderFinBox(){
   :st.final?`<svg viewBox="0 0 300 300">${egg}</svg><div><b>Son Yumurta açıldı</b><span>Lab'da seni bekliyor. Ona Gizli Malzeme yedir.</span></div>`
   :`<svg viewBox="0 0 300 300">${egg}</svg><div style="flex:1"><b>Son Yumurta</b><span>36 türün hepsini keşfet, kilidi açılsın: ${n}/${TOTAL}</span><div class="bar"><b style="width:${n/TOTAL*100}%"></b></div></div>`;
 }
+// ---------- tür kataloğu: her aile kendi yerinde ----------
+const canon=(d,s)=>d===s?[d,d,d,d,d,d]:[d,d,s,s,d,d];
+function renderDex(){
+ const have=new Set(st.coll.map(x=>x.key));
+ $('chips').innerHTML=F.map(f=>{const n=F.filter(g=>have.has(f.id+'-'+g.id)).length;
+  return`<button data-fam="${f.id}"><svg viewBox="0 0 40 40">${f.ic}</svg>${f.pl} <small>${n}/6</small></button>`}).join('');
+ $('dex').innerHTML=F.map((f,fi)=>{const n=F.filter(g=>have.has(f.id+'-'+g.id)).length;
+  return`<section class="fam" id="fam-${f.id}"><h4><svg viewBox="0 0 40 40">${f.ic}</svg>${f.pl}<span>${n}/6</span></h4><div class="slots">`+
+  F.map((g,gi)=>{const key=f.id+'-'+g.id,ok=have.has(key),nm=g.adj+' '+f.fam;
+   const pic=`<svg viewBox="0 0 300 300">${draw({seed:1000+fi*6+gi,hatched:true,hist:canon(f.id,g.id),noRc:true})}</svg>`;
+   return ok?`<button class="sl" data-key="${key}" aria-label="${nm}">${pic}<b>${nm}</b>${f.id===g.id?'<i>Saf</i>':''}</button>`
+    :`<div class="sl no">${pic}<b>${nm}</b><i>Bulunmadı</i></div>`}).join('')+`</div></section>`}).join('');
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('fam-'+b.dataset.fam).scrollIntoView({behavior:'smooth',block:'start'})});
+$('dex').addEventListener('click',e=>{const b=e.target.closest('.sl[data-key]');if(!b)return;
+ const it=[...st.coll].reverse().find(x=>x.key===b.dataset.key);if(it)openShare(it)});
 function renderColl(){
  renderFinBox();
  const keys={size:nSp()};
@@ -493,8 +528,9 @@ function renderColl(){
   :st.rev[r.id]==='hint'?`<div class="sr lock"><b>???</b>${r.hint}${buy(r.id,'full','Tarifi aç')}</div>`
   :`<div class="sr lock"><b>???</b><div class="bb">${buy(r.id,'hint','İpucu')}${buy(r.id,'full','Tarifi aç')}</div></div>`).join('');
  $('wallet').innerHTML=COIN+st.coins+' jeton';
- $('cinfo').textContent=`${keys.size} / ${TOTAL} tür keşfedildi · ${st.coll.length} yaratık büyütüldü`;
- $('cbar').style.width=(keys.size/TOTAL*100)+'%';
+ $('cinfo').textContent=`${st.coll.length} yaratık büyüttün. Kartını görmek için birine dokun.`;
+ $('cbar').style.width=(keys.size/TOTAL*100)+'%';$('tCount').textContent=`${keys.size}/${TOTAL} tür`;
+ renderDex();
  $('cgrid').innerHTML=st.coll.length?st.coll.slice().reverse().map((x,i)=>{const sp=species(x.hist);
   return`<div class="cc${x.final?' gold':''}" data-i="${st.coll.length-1-i}"><svg viewBox="0 0 300 300">${draw({...x,hatched:true,cos:x.cos||{}})}</svg><b>${esc(x.name)}</b><span>${esc(sp.name)}</span>${sp.badge?`<span class="tag">${sp.badge}</span>`:''}</div>`}).join('')
   :'<div class="empty">Henüz yaratık yok. Lab\'da bir yumurta çatlat ve 6 yemek yedir.</div>';
