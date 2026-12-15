@@ -61,7 +61,7 @@ KONTROL (render'dan önce)
 - Kapak PNG ayrıca verilir VE videonun son 1 sn'sine eklenir (telefondan kapak yüklenemiyor, kare seçiliyor) — kullanıcı onaylarsa; prompt "son kare ilk kareye benzesin" dediği için çakışma olabilir, kullanıcıya sor.
 - Etiketler: telefonda tek tek kutular + masaüstü için tek satır.
 - Kanal adı metinlerde "KuzgundDefteri", ekranda "Kuzgun Defteri".
-- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi, Nuh'un Gemisi, Ergenekon, Ye'cüc ve Me'cüc (2026-12-13, bir izleyici yorumundan) Truva Atı ve Kaf Dağı (2026-12-14, Short + uzun video) YAPILDI. Kocakarı Soğuğu da YAPILDI (2026-12-14, yeni izlenme planıyla). Ayaz Ata iptal (Kaf Dağı ~250 izlenmede kaldı; yumuşak/masalsı konular düşük, karanlık konular 1 bin+). Gulyabani YAPILDI (2026-12-14). Şimdi söz verilen: Karabasan — Gulyabani Short'unda kuzgun söyledi. KONU KURALI: tehlike, ölüm, yaratık ya da korku olan konular seçilir; ilk cümlede tehlike olmalı (manzara cümlesiyle açılmaz). Uzun videoda söz: Al Karısı.
+- Sonraki efsane sözü: Yedi Uyurlar, Battal Gazi, Nuh'un Gemisi, Ergenekon, Ye'cüc ve Me'cüc (2026-12-13, bir izleyici yorumundan) Truva Atı ve Kaf Dağı (2026-12-14, Short + uzun video) YAPILDI. Kocakarı Soğuğu da YAPILDI (2026-12-14, yeni izlenme planıyla). Ayaz Ata iptal (Kaf Dağı ~250 izlenmede kaldı; yumuşak/masalsı konular düşük, karanlık konular 1 bin+). Gulyabani YAPILDI (2026-12-14). Karabasan YAPILDI (2026-12-15, Short + uzun). Şimdi söz verilen: Al Karısı — hem Karabasan Short'unda hem üç uzun videoda. KONU KURALI: tehlike, ölüm, yaratık ya da korku olan konular seçilir; ilk cümlede tehlike olmalı (manzara cümlesiyle açılmaz). Uzun videoda söz: Al Karısı.
 - Seri önerisi (kullanıcı henüz onaylamadı): olmayan bölüm numarası UYDURMA; gerçek "Anadolu Efsaneleri" oynatma listesi kurulursa rozet "ANADOLU EFSANELERİ · BÖLÜM N" olur.
 - Uygulama notu: sahne fonksiyonu ile prop adı aynı olmasın (sonsuz özyineleme → kare takılır). Export öncesi tüm kareleri takılma testinden geçir.
 
@@ -79,6 +79,20 @@ Onun düzenlemesindeki izlenme fikirleri alındı, kural ve kalite sorunları at
 ## HER KONU = 1 SHORT + 1 UZUN VİDEO (2026-12-14)
 - Kullanıcı uzun videoyu ilgili Short'a bağlıyor; her konunun hem Short'u hem uzun videosu yapılır, ikisi birlikte teslim edilir.
 - Çizim aynı kalır (crosshatch + kuzgun): Short'tan gelen izleyici aynı dünyayı görmeli.
-- Uzun video LİSTE formatında: "… 5 Yaratık/Efsane", geri sayım 5→1, Short'un konusu 1. sırada ve en uzun bölüm (kanal verisi: "En Korkunç 5 Canavar" 126 izlenme, tek konulu uzunlar 2–19).
+- Uzun video LİSTE formatında (2026-12-15'ten itibaren dönüşümlü, aşağıdaki KANALI KORUMA kuralına bak): "… 5 Yaratık/Efsane", geri sayım 5→1, Short'un konusu 1. sırada ve en uzun bölüm (kanal verisi: "En Korkunç 5 Canavar" 126 izlenme, tek konulu uzunlar 2–19).
 - İlk 30 sn tehlikeyle açılır; bölüm kartı her sırada; araya Wikimedia'dan kamu malı gerçek belge/fotoğraf (kâğıt çerçeveli) eklenir.
 - Uzun kapak: büyük yaratık yüzü + en çok 3 kısa satır.
+
+## KANALI KORUMA KURALLARI (2026-12-15) — YouTube'un "özgün olmayan / seri üretim içerik" denetimine karşı
+Kaynak: "YouTube Bu 8 Nişin Para Kazanmasını Kapatıyor" (Dr Keşfet) videosunun açıklaması + YouTube'un Temmuz 2025 "özgün olmayan içerik" güncellemesi.
+Kapanan formatlar arasında "2D ve anime" ile "Tarih ve sağlık" var; kanalımız ikisinin ortasında. YouTube kanalın BÜTÜNÜNE bakar: seri üretim mi, videolar birbirinden gerçekten farklı mı, insan katkısı/özgün yorum var mı, başkasının içeriği mi.
+- SES (en büyük risk): edge-tts yapay zekâ sesi. Hedef kullanıcının kendi sesi. Önce uzun videoların açılışı + kapanışı kullanıcı sesiyle; metni kayda hazır (satır satır, vurgular işaretli) ver, gelen kaydı voice/ içine koyup mix.json'a yerleştir. Kayıt gelmezse edge-tts devam eder ama her teslimde kayıt teklif edilir.
+- FORMAT DÖNÜŞÜMÜ (uzun): "5'ten 1'e liste" art arda en fazla 2 kez. Sırayla: (1) liste, (2) tek efsanenin derin hikâyesi (bölümlü anlatı), (3) "… gerçek mi?" araştırma videosu (kaynak, belge, bilim). Bir sonraki uzun video formatı LOG/YAYIN'da yazılır.
+- FORMAT DÖNÜŞÜMÜ (Short): İZLENME PLANI kalıbı (kanca yazısı → kırmızı soru kutusu → slam → son soru) temel kalır, ama her 3–4 Short'tan biri farklı kurgulanır: sondan başlayan hikâye, tek sahne/tek plan, "doğru mu yanlış mı?" sorusu, kuzgunun anlattığı birinci ağız hikâye. Aynı kapanış animasyonu her videoda birebir kopyalanmaz: kuzgunun gelişi/pozu, renk ve müzik değişir.
+- KANALA ÖZEL YORUM: her metinde en az 1–2 cümle kuzgunun/kanalın kendi bakışı ("bu efsanede beni en çok korkutan…", "senin köyünde nasıl anlatılır?"). Hazır bilgi okuyan şablon olmaz.
+- ÖZGÜN EMEK GÖRÜNÜR: her konu için yeni çizimler (eski prop'lar kullanılabilir ama her videoda o konuya özel yeni sahne/yaratık olur). Stok görüntü, yapay zekâ ile üretilmiş hazır görsel/klip, başkasının videosu KULLANILMAZ. Gerçek belge/fotoğraf yalnızca kamu malı veya CC lisanslı, kredisi açıklamada.
+- KAYNAK: uzun video açıklamasına "Kaynaklar" satırı (kitap, makale, müze/arşiv). Tartışmalı bilgi "anlatılara göre / denir ki" diye verilir.
+- SAĞLIK BİLGİSİ: uyku felci gibi konularda bilgi doğru ve ölçülü, tavsiye gibi sunulmaz; sayılar kaynaklı (ör. Sharpless & Barber 2011, ~%7,6).
+- TAKVİM: haftada 2–3 Short + 1 uzun video. Bir günde birden fazla benzer video yüklenmez. Toplu/otomatik yükleme aracı, çok kanallı ağ (CMS) ve yapay zekâ avatarı kullanılmaz.
+- AÇIKLAMA DÜRÜSTLÜĞÜ: açıklamada "Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir." satırı; seslendirme yapay zekâ sesiyse bu da belirtilir ("Seslendirme: yapay zekâ sesi"). Gerçekçi görünen sentetik içerik yok, o yüzden "değiştirilmiş/sentetik içerik" etiketi gerekmez.
+- KONTROL (her teslimden önce): bu video bir önceki videonun konu adı değiştirilmiş kopyası gibi mi görünüyor? Görünüyorsa yapı, açılış ve kapanış değiştirilir.
