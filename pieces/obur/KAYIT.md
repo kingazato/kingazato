@@ -1,10 +1,14 @@
-# Obur — senin seslendireceğin satırlar
+# Obur — senin seslendireceğin satırlar (2026-12-15)
 
-Kanal sahibi açıyor, geri sarmayı yapıyor, slam'i ve son soruyu söylüyor; hikâyeyi anlatıcı sesi, Evliya Çelebi satırını (6) ve kapanışı (13) kuzgun söylüyor.
+## Seçenek A — Kuzgunun sesi sen ol (önerilen)
+| Dosya | Satır | En fazla |
+|---|---|---|
+| kuzgun6 | Evliya Çelebi bile Seyahatname'de oburlardan söz eder. | 3.5 sn |
+| kuzgun13 | Bir sonraki efsane: Erlik Han, abone ol! | 3.6 sn |
 
-| Dosya adı | Satır | En fazla | Nasıl |
-|---|---|---|---|
-| ses1 | **Bu mezardaki ölü, her gece kalkıp kapıları çalıyordu!** | 4.0 sn | Kamp ateşi anlatısı gibi, alçak ve gergin |
-| ses2 | **Nasıl mı? Başa saralım.** | 3.2 sn | Hafif muzip, "Başa saralım" net |
-| ses8 | **Ölü çürümemişti, ağzı kan içindeydi!** | 3.0 sn | Dehşetle, hızlı |
-| ses12 | **Sence ölüler mezarından kalkar mı? Yorumlara yaz.** | 4.7 sn | Samimi, merak ettiren |
+## Seçenek B — Baş ve son
+| Dosya | Satır | En fazla |
+|---|---|---|
+| bas1 | Bu mezardaki ölü, her gece kalkıp kapıları çalıyordu! | 4.0 sn |
+| son12 | Sence ölüler mezarından kalkar mı? Yorumlara yaz. | 4.7 sn |
+| son13 | Bir sonraki efsane: Erlik Han, abone ol! | 3.6 sn |
