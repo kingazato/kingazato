@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Yanlış Evrim</title>
-<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. 14 gizli tarif ejder, kedi, robot gibi özel yaratıklar açar; yaratığa şapka, gözlük, pelerin giydirip adını değiştirebilir, kartını resim olarak kaydedebilirsin. Yaratıklar gece-gündüz değişen bahçede top oynar, trambolin, salıncak ve kaydırakta eğlenir, atılan yemekleri kapışır. 36 türü bulunca açılan Son Yumurta ve Gizli Malzeme efsane bir yaratık çıkarır. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
+<meta name="claude:search" content="Telefonda oynanan basit bir sanal yaratık besleme oyunu. Yumurtayı çatlatıp yaratığa biber, balık, mantar, şeker, pil ve yaprak yedirirsin; her yemek onu komik biçimde değiştirir ve altı yemekten sonra yeni bir türe evrimleşir. 14 gizli tarif ejder, kedi, robot gibi özel yaratıklar açar; yaratığa şapka, gözlük, pelerin giydirip adını değiştirebilir, kartını resim olarak kaydedebilirsin. Yaratıklar gece-gündüz değişen bahçede top oynar, trambolin, salıncak ve kaydırakta eğlenir, atılan yemekleri kapışır; oyuncak ve dekorlar jetonla mağazadan alınır. 36 türü bulunca açılan Son Yumurta ve Gizli Malzeme efsane bir yaratık çıkarır. Tamagotchi benzeri, evrim ve koleksiyon oyunu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -211,6 +211,20 @@ h3 span{color:var(--mut);font-size:16px}
 .sl.no{cursor:default}
 .sl.no svg{filter:brightness(0);opacity:.16}
 .sl.no b,.sl.no i{color:var(--mut);font-weight:500}
+.pill.sq{width:44px;padding:0;display:grid;place-items:center}
+.pill.sq svg{width:22px;height:22px}
+#shop{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:15}
+#shop.on{display:flex}
+.shrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:8px 10px;margin-bottom:6px}
+.shrow>svg{width:40px;height:40px;flex:none}
+.shrow>div{flex:1}
+.shrow b{display:block}
+.shrow span{font-size:13px;color:var(--mut)}
+.shrow .buy{width:auto;margin:0;min-width:74px}
+.shrow em{font-style:normal;font-weight:700;color:var(--mut);font-size:14px}
+.hb{position:absolute;left:22%;right:22%;bottom:-2px;height:6px;border-radius:3px;background:#0003;overflow:hidden}
+.hb b{display:block;height:100%;border-radius:3px}
+.pk .hb{position:static;margin:4px auto 0;width:70%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -233,10 +247,10 @@ h3 span{color:var(--mut);font-size:16px}
   <button class="gz" id="gzBtn" hidden><svg viewBox="0 0 40 40"></svg><span>Gizli Malzeme</span></button>
  </section>
  <section id="park" hidden>
-  <div class="parkbar"><span id="pinfo"></span><div class="pbtns"><button class="pill" id="bPick">Kim gelsin</button><button class="pill" id="bBall">Top at</button></div></div>
+  <div class="parkbar"><span id="pinfo"></span><div class="pbtns"><button class="pill" id="bShop">Mağaza</button><button class="pill" id="bPick">Kim gelsin</button><button class="pill" id="bBall" hidden>Top at</button><button class="pill sq" id="bSnd"></button></div></div>
   <div id="yard" class="day"><div id="deco"></div><button id="celest" aria-label="Gece ve gündüzü değiştir"></button><div id="pempty" class="empty"></div></div>
   <div class="ftray" id="ftray"></div>
-  <p class="note">Yaratığa dokun, zıplasın. Yemek at, kapışsınlar. Güneşe ya da aya dokun, gece-gündüz değişsin. Bahçede 1 dakika kal, her gün 3 jeton kazan.</p>
+  <p class="note">Yaratığa dokun, zıplasın. Yemek at, kapışsınlar. Güneşe ya da aya dokun, gece-gündüz değişsin. Yaratıklar zamanla acıkır, onları besle. Bahçede 1 dakika kal, her gün 1 jeton kazan.</p>
  </section>
  <section id="coll" hidden>
   <div class="finbox" id="finbox"></div>
@@ -272,9 +286,17 @@ h3 span{color:var(--mut);font-size:16px}
 <div id="pick" role="dialog" aria-modal="true" aria-label="Bahçeye kim gelsin">
  <div class="sbox">
   <div class="shd"><h3>Bahçeye kim gelsin?</h3><span class="wallet" id="pkN"></span></div>
-  <p class="note">En fazla 6 yaratık seç.</p>
+  <p class="note" id="pkNote"></p>
   <div class="grid" id="pkGrid"></div>
   <button class="go wide" id="pkOk">Tamam</button>
+ </div>
+</div>
+<div id="shop" role="dialog" aria-modal="true" aria-label="Bahçe mağazası">
+ <div class="sbox">
+  <div class="shd"><h3>Bahçe mağazası</h3><span class="wallet" id="shWallet"></span></div>
+  <p class="note">Jetonlarınla bahçene oyuncak, dekor ve yeni yerler al.</p>
+  <div id="shList"></div>
+  <button class="go wide" id="shOk">Tamam</button>
  </div>
 </div>
 <div id="flash"></div>
@@ -358,7 +380,8 @@ function counts(h){const c={};F.forEach(f=>c[f.id]=0);h.forEach(x=>c[x]++);retur
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.cur)st={cur:newEgg(),coll:[]};
-if(typeof st.coins!=='number')st.coins=3;st.rev=st.rev||{};
+if(typeof st.coins!=='number')st.coins=3;st.rev=st.rev||{};st.owned=st.owned||{};if(typeof st.slots!=='number')st.slots=1;
+if(Array.isArray(st.park)&&st.park.length>st.slots)st.park=st.park.slice(-st.slots);
 const COST={hint:1,full:3},COIN='<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffc21a" stroke="#a87a10" stroke-width="2"/><path d="M10 5v10M7 7.5h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H13" stroke="#a87a10" stroke-width="1.6" fill="none"/></svg>';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
@@ -517,7 +540,7 @@ function species(h){
 
 // ---------- ses ----------
 let ac;
-function beep(f,d=.12,t='sine'){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.5,ac.currentTime+d);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function beep(f,d=.12,t='sine'){if(st.snd===false)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.5,ac.currentTime+d);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // ---------- arayüz ----------
@@ -738,6 +761,72 @@ $('slist').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||
  if(st.coins<COST[k])return;st.coins-=COST[k];st.rev[b.dataset.id]=k;save();renderColl();beep(880,.12,'triangle');buzz(15)});
 $('cgrid').addEventListener('click',e=>{const c=e.target.closest('.cc');if(c)openShare(st.coll[+c.dataset.i])});
 
+// ---------- mağaza, açlık, müzik ----------
+const SLOT_PRICES=[3,5,7,9,12];
+const SHOP=[
+ {id:'top',k:'Oyuncaklar',ad:'Top',p:2,ic:'<circle cx="20" cy="20" r="15" fill="#ff5a4e" stroke="#7a1d18" stroke-width="2.5"/><path d="M5 20h30M20 5v30" stroke="#fff" stroke-width="3"/>'},
+ {id:'tramp',k:'Oyuncaklar',ad:'Trambolin',p:5,ic:'<path d="M8 34l3-12M32 34l-3-12M20 34V22" stroke="#555" stroke-width="3"/><ellipse cx="20" cy="22" rx="16" ry="5" fill="#2b3440" stroke="#ff5a4e" stroke-width="3"/>'},
+ {id:'swing',k:'Oyuncaklar',ad:'Salıncak',p:6,ic:'<path d="M6 36L12 6M34 36L28 6M9 7h22" stroke="#a0652e" stroke-width="3.5" stroke-linecap="round"/><path d="M16 8v20M24 8v20" stroke="#6b3d17" stroke-width="1.5"/><rect x="14" y="27" width="12" height="4" rx="2" fill="#a0652e"/>'},
+ {id:'slide',k:'Oyuncaklar',ad:'Kaydırak',p:8,ic:'<path d="M28 36V8M36 36V8M28 14h8M28 21h8M28 28h8" stroke="#4a6fd8" stroke-width="2.5"/><path d="M27 9Q16 26 4 34" stroke="#ffc21a" stroke-width="6" fill="none" stroke-linecap="round"/>'},
+ {id:'cicek',k:'Dekorlar',ad:'Çiçekler',p:2,ic:'<path d="M14 36V22M28 36V24" stroke="#3a9b3a" stroke-width="2.5"/><circle cx="14" cy="18" r="6" fill="#ff5fa2"/><circle cx="14" cy="18" r="2.5" fill="#ffcc33"/><circle cx="28" cy="20" r="6" fill="#c58cff"/><circle cx="28" cy="20" r="2.5" fill="#ffcc33"/>'},
+ {id:'bulut',k:'Dekorlar',ad:'Bulutlar',p:2,ic:'<path d="M9 30a7 7 0 0 1 1-13 10 10 0 0 1 18-3 8 8 0 0 1 4 16z" fill="#fff" stroke="#9cc3d6" stroke-width="2"/>'},
+ {id:'agac',k:'Dekorlar',ad:'Elma ağacı',p:4,ic:'<rect x="17" y="20" width="6" height="17" rx="2" fill="#8a5a2b"/><circle cx="20" cy="15" r="12" fill="#3f9b4a"/><circle cx="14" cy="13" r="2.5" fill="#e0322a"/><circle cx="25" cy="18" r="2.5" fill="#e0322a"/>'},
+ {id:'havuz',k:'Dekorlar',ad:'Nilüferli havuz',p:4,ic:'<ellipse cx="20" cy="26" rx="17" ry="8" fill="#5bb8e8" stroke="#3a8fc0" stroke-width="2"/><ellipse cx="15" cy="25" rx="5" ry="2.5" fill="#3f9b4a"/><circle cx="17" cy="23" r="2" fill="#ff8fc0"/>'},
+ {id:'bocek',k:'Dekorlar',ad:'Ateş böcekleri',p:3,not:'Gece görünür',ic:'<rect width="40" height="40" rx="8" fill="#14244a"/><circle cx="12" cy="14" r="3" fill="#fff27a"/><circle cx="26" cy="24" r="3" fill="#fff27a"/><circle cx="18" cy="30" r="2" fill="#fff27a"/>'}
+];
+const own=id=>!!st.owned[id];
+const slotPrice=()=>SLOT_PRICES[st.slots-1];
+// Jeton vermenin tek yolu: ileride reklam ödülü de buradan verilecek
+function grantCoins(n,why){st.coins+=n;save();return n}
+function renderShop(){
+ $('shWallet').innerHTML=COIN+st.coins+' jeton';
+ const sp=slotPrice();
+ let h=`<h3>Bahçe yerleri</h3><div class="shrow"><svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="26" rx="6" fill="#7ccf6e"/><path d="M20 14v14M13 21h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div><b>Bahçe yeri +1</b><span>Şu an ${st.slots}/6 yaratık gelebilir</span></div>`+
+  (sp?`<button class="buy" data-buy="slot" ${st.coins<sp?'disabled':''}>${COIN}${sp}</button>`:'<em>Hepsi açık</em>')+`</div>`;
+ for(const k of['Oyuncaklar','Dekorlar']){h+=`<h3>${k}</h3>`+SHOP.filter(x=>x.k===k).map(x=>`<div class="shrow"><svg viewBox="0 0 40 40">${x.ic}</svg><div><b>${x.ad}</b>${x.not?`<span>${x.not}</span>`:''}</div>`+
+  (own(x.id)?'<em>Alındı</em>':`<button class="buy" data-buy="${x.id}" ${st.coins<x.p?'disabled':''}>${COIN}${x.p}</button>`)+`</div>`).join('')}
+ $('shList').innerHTML=h;
+}
+$('bShop').addEventListener('click',()=>{renderShop();$('shop').classList.add('on')});
+$('shOk').addEventListener('click',()=>$('shop').classList.remove('on'));
+$('shop').addEventListener('click',e=>{if(e.target.id==='shop'){$('shop').classList.remove('on');return}
+ const b=e.target.closest('[data-buy]');if(!b||b.disabled)return;const id=b.dataset.buy;
+ const price=id==='slot'?slotPrice():SHOP.find(x=>x.id===id).p;if(!price||st.coins<price)return;
+ st.coins-=price;if(id==='slot')st.slots++;else st.owned[id]=true;save();
+ [659,880].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle'),i*90));buzz(20);renderShop();
+ if(id==='slot'&&Array.isArray(st.park)&&st.park.length<st.slots){const extra=st.coll.map((_,i)=>i).reverse().find(i=>!st.park.includes(i));if(extra!=null)st.park.push(extra);save()}
+ if(!$('park').hidden)startPark()});
+// açlık: 12 saatte tok -> aç
+const HUNGER_H=12;
+function fullNow(it){const f=typeof it.full==='number'?it.full:70,t=it.ft||Date.now();return Math.max(0,f-(Date.now()-t)/36e5*(100/HUNGER_H))}
+function setFull(it,v){it.full=Math.max(0,Math.min(100,v));it.ft=Date.now()}
+// müzik ve ortam sesleri
+const sndOn=()=>st.snd!==false;
+let mus=null;
+function startMusic(){
+ if(!sndOn()||mus)return;
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){return}
+ const master=ac.createGain();master.gain.value=.06;master.connect(ac.destination);
+ const sc=[0,2,4,7,9,12,14,16],night=()=>phase==='night';let next=ac.currentTime+.1,i=0,deg=2,amb=0;
+ const note=(f,t,d,type,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.05)};
+ const tick=()=>{
+  const n=night(),step=n?.5:.32,root=n?196:262;
+  while(next<ac.currentTime+.4){
+   if(i%8===0)note(root/2*Math.pow(2,[0,5,7,3][(i/8|0)%4]/12),next,step*7,'sine',.9);
+   if(Math.random()<(n?.5:.7)){deg=Math.max(0,Math.min(sc.length-1,deg+[-2,-1,1,2][Math.random()*4|0]));note(root*Math.pow(2,sc[deg]/12),next,step*1.6,n?'sine':'triangle',.55)}
+   next+=step;i++}
+  if((amb-=.2)<=0){amb=n?1+Math.random()*2:3+Math.random()*5;const t=ac.currentTime+.05;
+   if(n)for(let k=0;k<3;k++)note(4400,t+k*.07,.04,'square',.12);
+   else{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';const f=2200+Math.random()*1200;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.08);o.frequency.exponentialRampToValueAtTime(f,t+.16);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.25)}}
+ };
+ mus={iv:setInterval(tick,200),master};tick();
+}
+function stopMusic(){if(!mus)return;clearInterval(mus.iv);try{mus.master.gain.setTargetAtTime(0,ac.currentTime,.1)}catch(e){}mus=null}
+function sndIcon(){$('bSnd').innerHTML=sndOn()?'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';$('bSnd').setAttribute('aria-label',sndOn()?'Sesi kapat':'Sesi aç')}
+$('bSnd').addEventListener('click',()=>{st.snd=!sndOn();save();sndIcon();if(sndOn()){if(!$('park').hidden)startMusic()}else stopMusic()});
+sndIcon();
+
 // ---------- bahçe ----------
 const yard=$('yard'),deco=$('deco');let talk=0,pets=[],ball=null,foods=[],toys=[],raf=0,acc=0,lastT=0,YW=0,YH=0,phase='day',phaseSet=false,infoT=0,saveT=0;
 const ballEl=document.createElement('div');ballEl.id='ballEl';
@@ -748,7 +837,7 @@ let roT=0;const ro=new ResizeObserver(()=>{const w=yard.clientWidth,h=yard.clien
 const ground=()=>YH*.86;
 const HI=['Selam!','Ne yedin sen?','Biz akraba mıyız?','Oyun oynayalım!','Gözlerin çok güzel.','Hı?','Kovalamaca!'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const REWARD_SEC=60,REWARD=3;
+const REWARD_SEC=60,REWARD=1;
 function petSay(p,t){p.b.textContent=t;p.b.classList.add('on');clearTimeout(p.bt);p.bt=setTimeout(()=>p.b.classList.remove('on'),1500)}
 function heart(x,y){const d=document.createElement('div');d.className='ht';d.style.left=(x-13)+'px';d.style.top=(y-13)+'px';
  d.innerHTML='<svg viewBox="0 0 26 26"><path d="M13 23C4 16 1 11 4 6.5 7 3 11 4 13 7.5 15 4 19 3 22 6.5 25 11 22 16 13 23Z" fill="#ff5f8f"/></svg>';yard.appendChild(d);setTimeout(()=>d.remove(),1300)}
@@ -761,12 +850,12 @@ function sceneSvg(W,H){
  s+=`<path d="M0 ${T}Q${W*.2} ${T-60} ${W*.45} ${T}Z" fill="#a6dd8f"/><path d="M${W*.35} ${T}Q${W*.7} ${T-80} ${W} ${T-20}V${T}Z" fill="#93d27f"/>`;
  // ağaç
  const R=Math.min(48,H*.11),th=H*.32;
- s+=`<rect x="14" y="${G-th}" width="20" height="${th-4}" rx="6" fill="#8a5a2b"/><path d="M24 ${G-th*.55}l16-16" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>`;
+ if(own('agac')){s+=`<rect x="14" y="${G-th}" width="20" height="${th-4}" rx="6" fill="#8a5a2b"/><path d="M24 ${G-th*.55}l16-16" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>`;
  [[24,G-th-R*.3,R],[2,G-th+R*.2,R*.8],[48,G-th+R*.25,R*.85],[26,G-th+R*.5,R*.8]].forEach(([x,y,rr])=>s+=`<circle cx="${x}" cy="${y.toFixed(0)}" r="${rr.toFixed(0)}" fill="#3f9b4a"/>`);
- [[10,G-th],[38,G-th-R*.4],[44,G-th+R*.4]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y.toFixed(0)}" r="5" fill="#e0322a"/>`);
+ [[10,G-th],[38,G-th-R*.4],[44,G-th+R*.4]].forEach(([x,y])=>s+=`<circle cx="${x}" cy="${y.toFixed(0)}" r="5" fill="#e0322a"/>`)}
  // çiçekler
  const fc=['#ff5fa2','#ffd400','#fff','#c58cff','#ff8a3d'];
- for(let i=0;i<9;i++){const x=40+r()*(W-60),y=T+6+r()*(G-T-16),c=fc[i%5];
+ if(own('cicek'))for(let i=0;i<9;i++){const x=40+r()*(W-60),y=T+6+r()*(G-T-16),c=fc[i%5];
   s+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}v10" stroke="#3a9b3a" stroke-width="2"/>`+[0,72,144,216,288].map(a=>`<circle cx="${(x+Math.cos(a*Math.PI/180)*3.5).toFixed(1)}" cy="${(y+Math.sin(a*Math.PI/180)*3.5).toFixed(1)}" r="3" fill="${c}"/>`).join('')+`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2" fill="#ffcc33"/>`}
  for(const t of toys){
   if(t.k==='tramp')s+=`<path d="M${t.x-30} ${G}L${t.x-26} ${G-22}M${t.x+30} ${G}L${t.x+26} ${G-22}M${t.x} ${G}V${G-22}" stroke="#555" stroke-width="4"/><ellipse cx="${t.x}" cy="${G-22}" rx="38" ry="7" fill="#2b3440" stroke="#ff5a4e" stroke-width="4"/>`;
@@ -777,7 +866,7 @@ function sceneSvg(W,H){
  }
  // havuz
  const px=W*.66,py=H*.95;
- s+=`<ellipse cx="${px}" cy="${py}" rx="${W*.2}" ry="${H*.04}" fill="#5bb8e8" stroke="#3a8fc0" stroke-width="3"/><ellipse cx="${px-W*.06}" cy="${py-2}" rx="11" ry="5" fill="#3f9b4a"/><circle cx="${px-W*.06+4}" cy="${py-5}" r="3" fill="#ff8fc0"/><path d="M${px+W*.05} ${py+3}q8-4 16 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`;
+ if(own('havuz'))s+=`<ellipse cx="${px}" cy="${py}" rx="${W*.2}" ry="${H*.04}" fill="#5bb8e8" stroke="#3a8fc0" stroke-width="3"/><ellipse cx="${px-W*.06}" cy="${py-2}" rx="11" ry="5" fill="#3f9b4a"/><circle cx="${px-W*.06+4}" cy="${py-5}" r="3" fill="#ff8fc0"/><path d="M${px+W*.05} ${py+3}q8-4 16 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`;
  return s+'</svg>';
 }
 const CEL={day:'<svg viewBox="0 0 60 60"><g stroke="#ffb800" stroke-width="4" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>`<path d="M${30+Math.cos(a*Math.PI/180)*20} ${30+Math.sin(a*Math.PI/180)*20}L${30+Math.cos(a*Math.PI/180)*27} ${30+Math.sin(a*Math.PI/180)*27}"/>`).join('')+'</g><circle cx="30" cy="30" r="15" fill="#ffd400"/></svg>',
@@ -787,16 +876,16 @@ const CLOUD='<svg viewBox="0 0 90 40"><path d="M15 34a12 12 0 0 1 2-23 16 16 0 0
 function buildScene(){
  yard.className=phase;
  const W=YW,H=YH,G=ground();
- toys=[{k:'tramp',x:W*.25,user:null},{k:'swing',x:W*.5,h:Math.min(124,H*.3),L:0,a:0,user:null},{k:'slide',x:W*.86,h:Math.min(88,H*.21),run:Math.min(80,W*.2),user:null}];
- const sw=toys[1];sw.L=sw.h-26;
- deco.innerHTML=sceneSvg(W,H)+`<div id="swingSeat" style="left:${sw.x-16}px;top:${G-sw.h}px;height:${sw.L+6}px"><i></i><i></i><b></b></div>`+
-  (phase==='night'?Array.from({length:7},(_,i)=>`<span class="ff" style="left:${(10+Math.random()*80).toFixed(0)}%;top:${(40+Math.random()*45).toFixed(0)}%;animation-delay:${(-Math.random()*6).toFixed(1)}s"></span>`).join(''):
-   [0,1,2].map(i=>`<div class="cloud" style="top:${(6+i*11)}%;animation-duration:${40+i*14}s;animation-delay:${-i*17}s">${CLOUD}</div>`).join(''));
+ toys=[{k:'tramp',x:W*.25,user:null},{k:'swing',x:W*.5,h:Math.min(124,H*.3),L:0,a:0,user:null},{k:'slide',x:W*.86,h:Math.min(88,H*.21),run:Math.min(80,W*.2),user:null}].filter(t=>own(t.k));
+ const sw=toys.find(t=>t.k==='swing')||{x:-99,h:0,L:0};sw.L=sw.h-26;
+ deco.innerHTML=sceneSvg(W,H)+(sw.h?`<div id="swingSeat" style="left:${sw.x-16}px;top:${G-sw.h}px;height:${sw.L+6}px"><i></i><i></i><b></b></div>`:'')+
+  (phase==='night'?(own('bocek')?Array.from({length:7},(_,i)=>`<span class="ff" style="left:${(10+Math.random()*80).toFixed(0)}%;top:${(40+Math.random()*45).toFixed(0)}%;animation-delay:${(-Math.random()*6).toFixed(1)}s"></span>`).join(''):''):own('bulut')?
+   [0,1,2].map(i=>`<div class="cloud" style="top:${(6+i*11)}%;animation-duration:${40+i*14}s;animation-delay:${-i*17}s">${CLOUD}</div>`).join(''):'');
  $('celest').innerHTML=CEL[phase];
 }
 function parkList(){
- if(Array.isArray(st.park)){const l=st.park.map(i=>st.coll[i]).filter(Boolean);if(l.length)return l}
- return st.coll.slice(-6);
+ if(Array.isArray(st.park)){const l=st.park.map(i=>st.coll[i]).filter(Boolean).slice(-st.slots);if(l.length)return l}
+ return st.coll.slice(-st.slots);
 }
 function favOf(it){if(it.final)return null;const c=counts(it.hist);return F.map(f=>f.id).sort((a,b)=>c[b]-c[a])[0]}
 function buildPark(){
@@ -804,11 +893,12 @@ function buildPark(){
  YW=yard.clientWidth;YH=yard.clientHeight;if(!phaseSet)phase=autoPhase();buildScene();
  const list=parkList();$('pempty').hidden=!!list.length;
  $('pempty').textContent='Bahçe boş. Lab\'da bir yaratık büyüt, buraya gelsin.';
- $('bBall').disabled=$('bPick').disabled=!list.length;$('ftray').classList.toggle('off',!list.length);
+ $('bBall').hidden=!own('top');$('bBall').disabled=$('bPick').disabled=!list.length;$('ftray').classList.toggle('off',!list.length);
  const S=Math.max(64,Math.min(104,YW/4.6));
  list.forEach(it=>{const el=document.createElement('div');el.className='pc';const sz=it.final?S*1.3:S;el.style.setProperty('--s',sz+'px');
-  el.innerHTML=`<div class="pb"></div><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg>`;yard.appendChild(el);
-  const p={it,el,b:el.firstChild,sv:el.lastChild,S:sz,x:sz/2+Math.random()*(YW-sz),y:0,vy:0,dir:Math.random()<.5?-1:1,tx:Math.random()*YW,wait:Math.random()*2,meet:0,t:Math.random()*9,mode:'walk',toy:null,ut:0,fav:favOf(it)};
+  el.innerHTML=`<div class="pb"></div><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg><div class="hb"><b></b></div>`;yard.appendChild(el);
+  const p={it,el,b:el.firstChild,sv:el.lastChild,S:sz,x:sz/2+Math.random()*(YW-sz),y:0,vy:0,dir:Math.random()<.5?-1:1,tx:Math.random()*YW,wait:Math.random()*2,meet:0,t:Math.random()*9,mode:'walk',toy:null,ut:0,fav:favOf(it),full:fullNow(it),hbar:el.querySelector('.hb b'),moan:3+Math.random()*6};
+  setFull(it,p.full);
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(p.mode==='walk'&&p.y<=0)p.vy=430;petSay(p,p.it.name+(Math.random()<.5?'!':': '+HI[Math.random()*HI.length|0]));beep(500+Math.random()*300,.1,'triangle')});
   pets.push(p)});
  updInfo();
@@ -818,7 +908,7 @@ function rewardTick(dt){
  const d=today();if(st.gd!==d){st.gd=d;st.gt=0}
  if(st.gclaim===d)return;
  st.gt=(st.gt||0)+dt;
- if(st.gt>=REWARD_SEC){st.gclaim=d;st.coins+=REWARD;save();toast(`+${REWARD} jeton! Günlük bahçe ödülü`);[659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle'),i*100));buzz([30,40,30]);updInfo()}
+ if(st.gt>=REWARD_SEC){st.gclaim=d;grantCoins(REWARD,'bahçe');toast(`+${REWARD} jeton! Günlük bahçe ödülü`);[659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle'),i*100));buzz([30,40,30]);updInfo()}
  else if((saveT+=dt)>5){saveT=0;save()}
 }
 function updInfo(){
@@ -838,7 +928,7 @@ function useToy(p,dt){
   else{p.wh=0;p.y=0;release(p)}}
 }
 function eat(p,f){
- foods.splice(foods.indexOf(f),1);f.el.remove();const fav=p.fav===f.f.id;
+ foods.splice(foods.indexOf(f),1);f.el.remove();const fav=p.fav===f.f.id;p.full=Math.min(100,p.full+(fav?45:30));setFull(p.it,p.full);save();
  petSay(p,fav?'En sevdiğim!':f.f.say[Math.random()*f.f.say.length|0]);beep(f.f.f,.15);buzz(10);
  heart(p.x,ground()-p.S-p.y);if(fav)setTimeout(()=>heart(p.x+14,ground()-p.S-p.y-10),200);
  if(p.y<=0)p.vy=300;
@@ -847,19 +937,21 @@ function step(dt){
  const G=ground();
  if(pets.length){rewardTick(dt);if((infoT+=dt)>.5){infoT=0;updInfo()}}
  for(const p of pets){
-  p.t+=dt;p.meet=Math.max(0,p.meet-dt);
+  p.t+=dt;p.meet=Math.max(0,p.meet-dt);p.full=Math.max(0,p.full-dt/3600*(100/HUNGER_H));
+  if(p.full<30&&(p.moan-=dt)<=0){p.moan=8+Math.random()*8;petSay(p,p.full<10?'Çok açım...':'Acıktım...')}
   if(p.mode==='use'){useToy(p,dt);continue}
-  const food=foods.filter(f=>f.y<YH*.5).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  const food=p.full>=95?null:foods.filter(f=>f.y<YH*.5).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if((food||ball)&&p.mode==='go')release(p);
   if(food)p.tx=food.x;
   else if(ball)p.tx=ball.x;
   else if(p.mode==='go')p.tx=p.toy.k==='slide'?p.toy.x+15:p.toy.x;
   else if(Math.abs(p.x-p.tx)<4&&(p.wait-=dt)<=0){
    const free=toys.filter(t=>!t.user);
-   if(free.length&&Math.random()<.4){const t=free[Math.random()*free.length|0];t.user=p;p.toy=t;p.mode='go'}
+   if(p.full<10)p.tx=p.x;
+   else if(free.length&&p.full>=30&&Math.random()<.4){const t=free[Math.random()*free.length|0];t.user=p;p.toy=t;p.mode='go'}
    else p.tx=p.S/2+Math.random()*(YW-p.S);
    p.wait=.6+Math.random()*2.4}
-  const d=p.tx-p.x,sp=food?150:ball?120:60;
+  const d=p.tx-p.x,sp=(food?150:ball?120:60)*(p.full<30?.6:1);
   if(Math.abs(d)>3){p.dir=Math.sign(d);p.x+=Math.sign(d)*Math.min(Math.abs(d),sp*dt)}
   p.x=Math.max(p.S/2,Math.min(YW-p.S/2,p.x));
   if(p.y>0||p.vy>0){p.vy-=1100*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0}}
@@ -888,7 +980,8 @@ function step(dt){
  for(const f of foods.filter(f=>f.t>20)){foods.splice(foods.indexOf(f),1);f.el.remove()}
 }
 function paint(){const G=ground();
- for(const p of pets){const bob=p.mode==='use'||p.y?0:Math.abs(Math.sin(p.t*9))*(Math.abs(p.x-p.tx)>3?5:1.5);
+ for(const p of pets){const hc=p.full>60?'#4bd36b':p.full>30?'#ffc21a':'#ff5a4e';if(p.hc!==hc||Math.abs((p.hw||0)-p.full)>1){p.hc=hc;p.hw=p.full;p.hbar.style.width=p.full.toFixed(0)+'%';p.hbar.style.background=hc}
+  const bob=p.mode==='use'||p.y?0:Math.abs(Math.sin(p.t*9))*(Math.abs(p.x-p.tx)>3?5:1.5);
   p.el.style.transform=`translate(${(p.x-p.S/2).toFixed(1)}px,${(G-p.S-p.y-bob).toFixed(1)}px)`;p.sv.style.transform=`scaleX(${p.dir})`}
  const sw=toys.find(t=>t.k==='swing'),seat=$('swingSeat');
  if(sw&&seat){if(!sw.user)sw.a*=.96;seat.style.transform=`rotate(${(-sw.a).toFixed(3)}rad)`}
@@ -897,8 +990,8 @@ function paint(){const G=ground();
 }
 function loop(now){const t=now/1000;acc+=Math.min(t-(lastT||t),.25);lastT=t;
  while(acc>=1/60){step(1/60);acc-=1/60}paint();raf=requestAnimationFrame(loop)}
-function startPark(){buildPark();cancelAnimationFrame(raf);lastT=0;acc=0;raf=requestAnimationFrame(loop)}
-function stopPark(){cancelAnimationFrame(raf);raf=0;save()}
+function startPark(){buildPark();cancelAnimationFrame(raf);lastT=0;acc=0;raf=requestAnimationFrame(loop);startMusic()}
+function stopPark(){cancelAnimationFrame(raf);raf=0;pets.forEach(p=>setFull(p.it,p.full));save();stopMusic()}
 $('bBall').addEventListener('click',()=>{if(!pets.length)return;ball={x:30+Math.random()*(YW-60),y:YH*.7,vx:(Math.random()-.5)*300,vy:0,t:0,rot:0};ballEl.style.display='block';beep(320,.12,'square')});
 $('ftray').innerHTML='<span>Yemek at:</span>'+F.map(f=>`<button data-f="${f.id}" aria-label="${f.ad} at"><svg viewBox="0 0 40 40">${f.ic}</svg></button>`).join('');
 $('ftray').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!pets.length)return;
@@ -909,12 +1002,12 @@ $('celest').addEventListener('click',()=>{phase={day:'dusk',dusk:'night',night:'
 // kim gelsin
 let pickSel=new Set();
 function renderPick(){
- $('pkN').textContent=`${pickSel.size}/6`;
- $('pkGrid').innerHTML=st.coll.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<button class="cc pk${pickSel.has(i)?' on':''}${x.final?' gold':''}" data-i="${i}" aria-pressed="${pickSel.has(i)}"><svg viewBox="0 0 300 300">${draw({...x,hatched:true})}</svg><b>${esc(x.name)}</b><span>${pickSel.has(i)?'Bahçede':esc(species(x.hist).name)}</span></button>`).join('');
+ $('pkN').textContent=`${pickSel.size}/${st.slots}`;$('pkNote').textContent=st.slots<6?`Şimdilik en fazla ${st.slots} yaratık seçebilirsin. Mağazadan yeni bahçe yeri al.`:'En fazla 6 yaratık seç.';
+ $('pkGrid').innerHTML=st.coll.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<button class="cc pk${pickSel.has(i)?' on':''}${x.final?' gold':''}" data-i="${i}" aria-pressed="${pickSel.has(i)}"><svg viewBox="0 0 300 300">${draw({...x,hatched:true})}</svg><b>${esc(x.name)}</b><span>${pickSel.has(i)?'Bahçede':esc(species(x.hist).name)}</span>${(()=>{const v=fullNow(x);return`<div class="hb"><b style="width:${v.toFixed(0)}%;background:${v>60?'#4bd36b':v>30?'#ffc21a':'#ff5a4e'}"></b></div>`})()}</button>`).join('');
 }
 $('bPick').addEventListener('click',()=>{const l=parkList();pickSel=new Set(l.map(x=>st.coll.indexOf(x)));renderPick();$('pick').classList.add('on')});
 $('pkGrid').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;const i=+b.dataset.i;
- if(pickSel.has(i))pickSel.delete(i);else if(pickSel.size>=6){$('pkN').textContent='En fazla 6!';beep(180,.15,'square');return}else pickSel.add(i);
+ if(pickSel.has(i))pickSel.delete(i);else if(pickSel.size>=st.slots){if(st.slots===1){pickSel.clear();pickSel.add(i)}else{$('pkN').textContent=`En fazla ${st.slots}!`;beep(180,.15,'square');return}}else pickSel.add(i);
  beep(600,.06,'triangle');renderPick()});
 $('pkOk').addEventListener('click',()=>{if(pickSel.size)st.park=[...pickSel];save();$('pick').classList.remove('on');if(!$('park').hidden)startPark()});
 $('pick').addEventListener('click',e=>{if(e.target.id==='pick')$('pick').classList.remove('on')});
