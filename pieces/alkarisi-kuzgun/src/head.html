@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Al Karısı — Kuzgun gördü</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  AL KARISI (kuzgun tanık) — 9:16, voiced. The raven saw it through the window: a new mother left alone, the door opens, long yellow hair,
+//  backwards feet; Al Karısı takes the liver to water; the grandmother pins a needle in her collar; iron + red ribbon. Prefix ax*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 53.25;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [3.75, 'raven', 'talk'],
+  [8.5, 'village', 'none'],
+  [10.75, 'alone', 'none'],
+  [12.75, 'door', 'push'],
+  [18.25, 'feet', 'none'],
+  [20.75, 'approach', 'push'],
+  [22.6, 'hush', 'hush'],
+  [23.25, 'reveal', 'slam'],
+  [25.25, 'liver', 'none'],
+  [31.0, 'needle', 'none'],
+  [35.0, 'frozen', 'none'],
+  [39.75, 'iron', 'none'],
+  [44.75, 'ask', 'none'],
+  [49.75, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => AX_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 22.6, fastTo: 22.6,
+  morphs: [],
+  cues: {hookText: 2.0, badgeTo: 7.0, leave: 11.0, open: 13.88, hair: 15.38, feet: 19.51, slam: 23.25, words: 23.25, bigTo: 25.2, water: 29.0, die: 29.94, nine: 32.4, needle: 33.77, iron: 38.28, knife: 42.04, ribbon: 42.83, ask: 44.75, askTo: 49.6, next: 49.8, sub: 51.78, loop: 53.25},
+  acts: [
+    { name: '1 Hook', role: 'journey', t0: 0.0, t1: 8.5 },
+    { name: '2 Night', role: 'build', t0: 8.5, t1: 20.75 },
+    { name: '3 Cradle', role: 'peak', t0: 20.75, t1: 22.6 },
+    { name: '4 Hush', role: 'silence', t0: 22.6, t1: 23.25 },
+    { name: '5 Reveal', role: 'gift', t0: 23.25, t1: 31.0 },
+    { name: '6 Needle', role: 'gift', t0: 31.0, t1: 44.75 },
+    { name: '7 Ask', role: 'goodbye', t0: 44.75, t1: 53.25 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

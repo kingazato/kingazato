@@ -175,3 +175,15 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Karabasan Efsanesi: Uykuda Göğsüne Oturan Yaratık
 - Açıklama: Gece uyanırsın ama kıpırdayamazsın; göğsünde biri oturuyor. Anadolu'da buna Karabasan denir. Eskiler sırt üstü yatanı Karabasan basar derdi; bilim ise buna uyku felci diyor. Kısa, çizgi animasyon bir korku efsanesi. #karabasan #uykufelci #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığı vuran bir yatak odasında, yatakta sırt üstü yatan birinin göğsünde sivri kırmızı külahlı, kapkara, tüylü, kırmızı gözlü ve sivri dişli bir yaratık oturuyor; uzun parmaklarıyla göğsüne bastırıyor. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Uykuda göğsüne oturan" başlığı ve Kuzgun Defteri yazısı var.
+
+### 21. Al Karısı Efsanesi: Kırk Gün Dolmadan Bebeği Yalnız Bırakma
+- Görsel: `pieces/pinterest/anadolu/21-alkarisi-kuzgun.png`
+- Başlık: Al Karısı Efsanesi: Kırk Gün Dolmadan Bebeği Yalnız Bırakma
+- Açıklama: Anadolu'da yeni doğum yapan anne ve bebeği kırk gün yalnız bırakılmazdı, çünkü Al Karısı gece odaya girerdi: uzun sarı saçlı, ayakları ters dönük. Nineler yakasına iğne batırır, yastık altına demir, bebeğe kırmızı kurdele koyardı. Kısa, çizgi animasyon bir korku efsanesi. #alkarısı #albastı #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: ay ışığı vuran bir yatak odasında yatakta uyuyan başörtülü bir anne; yanındaki beşiğin üstüne uzun sarı saçlı, kırmızı elbiseli, solgun yüzlü ve kırmızı gözlü bir kadın eğilmiş, pençeli elleri bebeğe uzanıyor. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Kırk gün yalnız bırakma" başlığı ve Kuzgun Defteri yazısı var.
+
+### 22. Obur Efsanesi: Mezarından Kalkan, Kan Emen Ölü
+- Görsel: `pieces/pinterest/anadolu/22-obur.png`
+- Başlık: Obur Efsanesi: Mezarından Kalkan, Kan Emen Ölü
+- Açıklama: Köyde ölen huysuz bir adam her gece mezarından kalkıp kapıları çalardı; köpekler uludu, hayvanlar kansız bulundu. Eskiler buna Obur derdi. Köylüler mezarı açınca ölünün çürümediğini gördü. Bilim ise bunu çürüyen bedendeki gazla açıklıyor. Kısa, çizgi animasyon bir korku efsanesi. #obur #hortlak #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığında bir mezarlıkta kefene sarılı, şişkin yeşilimsi yüzlü, kırmızı gözlü ve ağzından kan damlayan bir ölü mezar taşının arkasından yükseliyor; arkada kuru bir ağaç ve ışığı yanan bir köy evi. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Mezarından kalkan ölü" başlığı ve Kuzgun Defteri yazısı var.
