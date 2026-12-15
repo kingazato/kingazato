@@ -98,7 +98,12 @@ h3 span{color:var(--mut);font-size:16px}
 .wide{width:100%;margin-top:14px;border:0;border-radius:16px;min-height:52px;font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
 #shr{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:30;padding:16px}
 #shr.on{display:grid}
-#sImg{display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:16px;background:var(--soft);aspect-ratio:4/5;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.flip{width:min(100%,46vh);margin:0 auto;perspective:1400px;cursor:pointer;-webkit-touch-callout:default}
+.fin3{position:relative;aspect-ratio:4/5;transition:transform .6s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+.flip.on .fin3{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:16px;background:var(--soft);backface-visibility:hidden;-webkit-backface-visibility:hidden;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.face.back{transform:rotateY(180deg)}
+.flip:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:16px}
 #shr .card p{margin:10px 0}
 #park{flex:1;padding-top:12px}
 .parkbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -203,7 +208,7 @@ h3 span{color:var(--mut);font-size:16px}
 </div>
 <div id="shr" role="dialog" aria-modal="true" aria-label="Paylaş">
  <div class="card">
-  <img id="sImg" alt="Yaratık kartı">
+  <div class="flip" id="sFlip" role="button" tabindex="0" aria-label="Kartı çevir"><div class="fin3"><img id="sImg" class="face" alt="Kartın önü"><img id="sBack" class="face back" alt="Kartın arkası: nasıl yapıldı"></div></div>
   <p id="sTip"></p>
   <div class="row"><button class="sec" id="sCopy">Yazıyı kopyala</button><button class="go" id="sSave" hidden>Resmi kaydet</button></div>
   <button class="sec wide" id="sClose">Kapat</button>
@@ -559,7 +564,7 @@ const closeDress=()=>{$('dress').classList.remove('on');render();say('Nasıl gö
 $('dOk').addEventListener('click',closeDress);
 $('dress').addEventListener('click',e=>{if(e.target.id==='dress')closeDress()});
 // ---------- paylaşma kartı ----------
-let dl=null,shareItem=null,shareBlob=null,shareUrl='';
+let dl=null,shareItem=null,shareBlob=null,backBlob=null,shareUrl='';
 (async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(e){dl=null}})();
 const TR={'ı':'i','İ':'I','ş':'s','Ş':'S','ğ':'g','Ğ':'G','ç':'c','Ç':'C','ö':'o','Ö':'O','ü':'u','Ü':'U'};
 const fileName=n=>'yanlis-evrim-'+(n.replace(/[ıİşŞğĞçÇöÖüÜ]/g,ch=>TR[ch]).replace(/[^A-Za-z0-9]+/g,'').toLowerCase()||'yaratik')+'.png';
@@ -584,15 +589,58 @@ async function cardBlob(it){
  x.fillStyle=fin?'#141a3a':'#fff';x.font=F2(700,44);x.fillText(fin?'Son Yumurtayı açtım! Sen açabilir misin?':'Sen de büyüt, kaç tür bulabilirsin?',W/2,H-60,W-60);
  return new Promise(ok=>cv.toBlob(ok,'image/png'));
 }
+const iconImg=(ic,px)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('ikon'));
+ i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="${px}" height="${px}">${ic}</svg>`)});
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+async function cardBack(it){
+ const sp=species(it.hist),h=hueOf(counts(it.hist),it.seed).toFixed(0),W=1080,H=1350,fin=!!sp.final;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const ink=fin?'#ffcc33':`hsl(${h},45%,24%)`,panel=fin?'rgba(255,255,255,.07)':'rgba(255,255,255,.7)',txt=fin?'#fff6d6':ink;
+ const F2=(w,s)=>`${w} ${s}px "Baloo 2", system-ui, sans-serif`;
+ x.fillStyle=fin?'#141a3a':`hsl(${h},60%,88%)`;x.fillRect(0,0,W,H);
+ x.fillStyle=ink;x.fillRect(0,H-150,W,150);
+ x.textAlign='center';x.fillStyle=ink;x.font=F2(800,72);x.fillText('Nasıl yapıldı?',W/2,125);
+ x.fillStyle=txt;x.font=F2(500,46);x.fillText(it.name+' · '+sp.name,W/2,195,W-80);
+ // tarif adımları
+ const r=findRecipe(it.hist);let rs=-1;
+ if(r)for(let i=0;i+r.seq.length<=it.hist.length;i++)if(r.seq.every((v,j)=>it.hist[i+j]===v)){rs=i;break}
+ const RH=it.hist.length<=3?170:108,Y0=250;
+ for(let i=0;i<it.hist.length;i++){
+  const id=it.hist[i],f=id==='gizli'?GZ:FM[id],y=Y0+i*RH,inR=rs>=0&&i>=rs&&i<rs+r.seq.length;
+  x.fillStyle=inR?(fin?'rgba(255,204,51,.25)':'#ffd84a'):panel;rr(x,90,y,900,RH-16,26);x.fill();
+  x.fillStyle=ink;x.beginPath();x.arc(150,y+46,30,0,Math.PI*2);x.fill();
+  x.fillStyle=fin?'#141a3a':'#fff';x.font=F2(800,38);x.textAlign='center';x.fillText(String(i+1),150,y+60);
+  x.drawImage(await iconImg(f.ic,84),205,y+4,84,84);
+  x.textAlign='left';x.fillStyle=txt;x.font=F2(700,52);x.fillText(f.ad,315,y+64);
+  if(inR&&i===rs){x.textAlign='right';x.font=F2(800,34);x.fillStyle=ink;x.fillText('Gizli tarif',960,y+60)}
+ }
+ // alt bilgiler
+ const cos=Object.entries(it.cos||{}).map(([k,v])=>COS[k]&&COS[k].items.find(o=>o.id===v)).filter(Boolean).map(o=>o.ad);
+ const lines=[];
+ if(fin)lines.push([F2(800,44),'Son Yumurtadan çıktı · Efsane']);
+ else if(r)lines.push([F2(800,44),'Gizli tarif: '+r.ad]);
+ else lines.push([F2(700,42),sp.badge?sp.badge+' rozeti':'Normal tür']);
+ if(cos.length)lines.push([F2(500,40),'Kostüm: '+cos.join(', ')]);
+ if(it.t)lines.push([F2(500,40),'Büyütüldüğü gün: '+new Date(it.t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})]);
+ let ly=Y0+Math.max(it.hist.length,3)*RH+50;x.textAlign='center';x.fillStyle=txt;
+ for(const[fo,t]of lines){x.font=fo;x.fillText(t,W/2,ly,W-100);ly+=58}
+ x.fillStyle=fin?'#141a3a':'#fff';x.font=F2(700,44);x.fillText('Yanlış Evrim · Sen de büyüt!',W/2,H-60,W-60);
+ return new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+const flipCard=()=>{if(!$('sBack').getAttribute('src'))return;$('sFlip').classList.toggle('on');beep(420,.08,'triangle')};
+$('sFlip').addEventListener('click',flipCard);
+$('sFlip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipCard()}});
 async function openShare(it){
- shareItem=it;$('sTip').textContent='Kart hazırlanıyor...';$('sImg').removeAttribute('src');$('sSave').hidden=true;$('shr').classList.add('on');
+ shareItem=it;$('sTip').textContent='Kart hazırlanıyor...';$('sImg').removeAttribute('src');$('sBack').removeAttribute('src');$('sFlip').classList.remove('on');$('sSave').hidden=true;$('shr').classList.add('on');
  try{shareBlob=await cardBlob(it);if(!shareBlob)throw new Error('png');$('sImg').src=await toDataUrl(shareBlob);
-  $('sSave').hidden=!dl;$('sTip').textContent=dl?'Resmi kaydet ya da resme basılı tutup kaydet.':'Kaydetmek için resme basılı tut.'}
+  backBlob=await cardBack(it);if(backBlob)$('sBack').src=await toDataUrl(backBlob);
+  $('sSave').hidden=!dl;$('sTip').textContent='Kartı çevirmek için dokun. '+(dl?'Görünen yüzü kaydedebilirsin.':'Kaydetmek için resme basılı tut.')}
  catch(e){$('sTip').textContent='Kart hazırlanamadı ('+((e&&e.message)||'hata')+'). Ekran görüntüsü alabilirsin.'}
 }
 $('sSave').addEventListener('click',async()=>{if(!dl||!shareBlob)return;
  const b=$('sSave');b.disabled=true;
- try{const r=await dl.save({filename:fileName(shareItem.name),data:await shareBlob.arrayBuffer()});$('sTip').textContent=r&&r.status==='delivered'?'Resim gönderildi.':'Resim kaydedildi.'}
+ const bk=$('sFlip').classList.contains('on')&&backBlob,bl=bk?backBlob:shareBlob;
+ try{const r=await dl.save({filename:fileName(shareItem.name).replace('.png',bk?'-arka.png':'.png'),data:await bl.arrayBuffer()});$('sTip').textContent=r&&r.status==='delivered'?'Resim gönderildi.':'Resim kaydedildi.'}
  catch(e){const c=(e&&e.code)||'bilinmiyor';
   if(c==='declined')$('sTip').textContent='Kaydetme iptal edildi.';
   else if(c==='rate_limited')$('sTip').textContent='Biraz bekleyip tekrar dene.';
