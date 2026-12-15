@@ -564,8 +564,9 @@ let dl=null,shareItem=null,shareBlob=null,shareUrl='';
 const TR={'ı':'i','İ':'I','ş':'s','Ş':'S','ğ':'g','Ğ':'G','ç':'c','Ç':'C','ö':'o','Ö':'O','ü':'u','Ü':'U'};
 const fileName=n=>'yanlis-evrim-'+(n.replace(/[ıİşŞğĞçÇöÖüÜ]/g,ch=>TR[ch]).replace(/[^A-Za-z0-9]+/g,'').toLowerCase()||'yaratik')+'.png';
 function svgImg(it,px){return new Promise((ok,no)=>{const i=new Image();
- const u=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="${px}" height="${px}">${draw({...it,hatched:true})}</svg>`],{type:'image/svg+xml'}));
- i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=e=>{URL.revokeObjectURL(u);no(e)};i.src=u})}
+ const u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="${px}" height="${px}">${draw({...it,hatched:true})}</svg>`);
+ i.onload=()=>ok(i);i.onerror=()=>no(new Error('svg'));i.src=u})}
+const toDataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
 async function cardBlob(it){
  const sp=species(it.hist),h=hueOf(counts(it.hist),it.seed).toFixed(0),W=1080,H=1350;
  try{await document.fonts.load('800 60px "Baloo 2"');await document.fonts.load('500 40px "Baloo 2"')}catch(e){}
@@ -585,16 +586,18 @@ async function cardBlob(it){
 }
 async function openShare(it){
  shareItem=it;$('sTip').textContent='Kart hazırlanıyor...';$('sImg').removeAttribute('src');$('sSave').hidden=true;$('shr').classList.add('on');
- try{shareBlob=await cardBlob(it);if(shareUrl)URL.revokeObjectURL(shareUrl);shareUrl=URL.createObjectURL(shareBlob);$('sImg').src=shareUrl;
+ try{shareBlob=await cardBlob(it);if(!shareBlob)throw new Error('png');$('sImg').src=await toDataUrl(shareBlob);
   $('sSave').hidden=!dl;$('sTip').textContent=dl?'Resmi kaydet ya da resme basılı tutup kaydet.':'Kaydetmek için resme basılı tut.'}
- catch(e){$('sTip').textContent='Kart hazırlanamadı.'}
+ catch(e){$('sTip').textContent='Kart hazırlanamadı ('+((e&&e.message)||'hata')+'). Ekran görüntüsü alabilirsin.'}
 }
 $('sSave').addEventListener('click',async()=>{if(!dl||!shareBlob)return;
- try{await dl.save({filename:fileName(shareItem.name),data:shareBlob});$('sTip').textContent='Resim kaydedildi.'}
- catch(e){const c=e&&e.code;
+ const b=$('sSave');b.disabled=true;
+ try{const r=await dl.save({filename:fileName(shareItem.name),data:await shareBlob.arrayBuffer()});$('sTip').textContent=r&&r.status==='delivered'?'Resim gönderildi.':'Resim kaydedildi.'}
+ catch(e){const c=(e&&e.code)||'bilinmiyor';
   if(c==='declined')$('sTip').textContent='Kaydetme iptal edildi.';
   else if(c==='rate_limited')$('sTip').textContent='Biraz bekleyip tekrar dene.';
-  else{$('sSave').hidden=true;$('sTip').textContent='Burada kaydedilemiyor. Resme basılı tutup kaydet.'}}});
+  else{b.hidden=true;$('sTip').textContent=(c==='host_unavailable'?'Claude uygulaması bu telefonda resim kaydedemiyor.':'Resim kaydedilemedi.')+' Resme basılı tutup "Resmi kaydet"i seç ya da oyunu Chrome tarayıcısında aç. (Kod: '+c+')'}}
+ finally{b.disabled=false}});
 $('sCopy').addEventListener('click',async()=>{
  const sp=species(shareItem.hist),n=nSp();
  const t=`Yanlış Evrim'de ${shareItem.name} adında bir ${sp.name} büyüttüm! (${n}/${TOTAL} tür)`;
