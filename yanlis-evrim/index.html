@@ -215,6 +215,27 @@ h3 span{color:var(--mut);font-size:16px}
 .pill.sq svg{width:22px;height:22px}
 #shop{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:15}
 #shop.on{display:flex}
+#mg{position:fixed;inset:0;z-index:30;display:none;background:linear-gradient(#a9e1ff,#e6f7ff 80%,#7ccf6e 80%);touch-action:none;user-select:none;-webkit-user-select:none}
+#mg.on{display:block}
+#mgCv{position:absolute;inset:0;width:100%;height:100%}
+.mghud{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;pointer-events:none;color:#10232a}
+.mghud b{font:800 26px 'Baloo 2',sans-serif;background:#fffd;border-radius:999px;padding:0 14px;min-width:64px;text-align:center}
+.mghud .lv{display:flex;gap:2px}.mghud .lv svg{width:26px;height:26px}
+.mghud .hg{flex:1;max-width:130px;height:12px;background:#fff9;border-radius:8px;overflow:hidden;margin-left:auto}
+.mghud .hg i{display:block;height:100%;background:#4bd36b;border-radius:8px}
+#mgX{pointer-events:auto;width:44px;height:44px;border:0;border-radius:50%;background:#fffd;color:#10232a;font:800 22px 'Baloo 2',sans-serif;cursor:pointer}
+#mgPanel{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:16px;background:#0006}
+#mgPanel[hidden]{display:none}
+#mgPanel .card{color:var(--ink)}
+#mgPanel h3{margin:0 0 4px;font-size:26px}
+.mgpets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.mgpets button{border:3px solid transparent;background:var(--soft);border-radius:16px;padding:4px;width:84px;cursor:pointer;color:var(--ink);font:700 12px 'Baloo 2',sans-serif}
+.mgpets button[aria-pressed=true]{border-color:var(--acc);background:var(--card)}
+.mgpets svg{width:100%;aspect-ratio:1;display:block}
+.mgrule{display:flex;justify-content:center;gap:14px;margin:6px 0 10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.mgrule span{display:flex;align-items:center;gap:4px}.mgrule svg{width:28px;height:28px}
+.mgbig{font:800 54px/1 'Baloo 2',sans-serif;color:var(--acc);margin:6px 0}
+
 .shrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:8px 10px;margin-bottom:6px}
 .shrow>svg{width:40px;height:40px;flex:none}
 .shrow>div{flex:1}
@@ -247,7 +268,7 @@ h3 span{color:var(--mut);font-size:16px}
   <button class="gz" id="gzBtn" hidden><svg viewBox="0 0 40 40"></svg><span>Gizli Malzeme</span></button>
  </section>
  <section id="park" hidden>
-  <div class="parkbar"><span id="pinfo"></span><div class="pbtns"><button class="pill" id="bShop">Mağaza</button><button class="pill" id="bPick">Kim gelsin</button><button class="pill" id="bBall" hidden>Top at</button><button class="pill sq" id="bSnd"></button></div></div>
+  <div class="parkbar"><span id="pinfo"></span><div class="pbtns"><button class="pill" id="bShop">Mağaza</button><button class="pill" id="bGame">Yemek Yakala</button><button class="pill" id="bPick">Kim gelsin</button><button class="pill" id="bBall" hidden>Top at</button><button class="pill sq" id="bSnd"></button></div></div>
   <div id="yard" class="day"><div id="deco"></div><button id="celest" aria-label="Gece ve gündüzü değiştir"></button><div id="pempty" class="empty"></div></div>
   <div class="ftray" id="ftray"></div>
   <p class="note">Yaratığa dokun, zıplasın. Yemek at, kapışsınlar. Güneşe ya da aya dokun, gece-gündüz değişsin. Yaratıklar zamanla, koştukça ve zıpladıkça acıkır, onları besle. Bahçede 1 dakika kal, her gün 1 jeton kazan.</p>
@@ -290,6 +311,11 @@ h3 span{color:var(--mut);font-size:16px}
   <div class="grid" id="pkGrid"></div>
   <button class="go wide" id="pkOk">Tamam</button>
  </div>
+</div>
+<div id="mg" role="dialog" aria-modal="true" aria-label="Yemek Yakala">
+ <canvas id="mgCv"></canvas>
+ <div class="mghud"><b id="mgSc">0</b><span class="lv" id="mgLv"></span><span class="hg" title="Tokluk"><i id="mgHg"></i></span><button id="mgX" aria-label="Çık">×</button></div>
+ <div id="mgPanel"><div class="card" id="mgCard"></div></div>
 </div>
 <div id="shop" role="dialog" aria-modal="true" aria-label="Bahçe mağazası">
  <div class="sbox">
@@ -895,7 +921,7 @@ function buildPark(){
  YW=yard.clientWidth;YH=yard.clientHeight;if(!phaseSet)phase=autoPhase();buildScene();
  const list=parkList();$('pempty').hidden=!!list.length;
  $('pempty').textContent='Bahçe boş. Lab\'da bir yaratık büyüt, buraya gelsin.';
- $('bBall').hidden=!own('top');$('bBall').disabled=$('bPick').disabled=!list.length;$('ftray').classList.toggle('off',!list.length);
+ $('bBall').hidden=!own('top');$('bBall').disabled=$('bPick').disabled=$('bGame').disabled=!list.length;$('ftray').classList.toggle('off',!list.length);
  const S=Math.max(64,Math.min(104,YW/4.6));
  list.forEach(it=>{const el=document.createElement('div');el.className='pc';const sz=it.final?S*1.3:S;el.style.setProperty('--s',sz+'px');
   el.innerHTML=`<div class="pb"></div><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg><div class="hb"><b></b></div>`;yard.appendChild(el);
@@ -1070,6 +1096,93 @@ $('gzBtn').addEventListener('click',()=>{
  },450);
 });
 if(location.hash==='#deneme'){const t=$('testFin');t.hidden=false;t.addEventListener('click',()=>bringFinal())}
+
+
+// ---- Minigame: Yemek Yakala ----
+const MG_DAY_MAX=5,MG_PER=15;
+const ROT={id:'curuk',ad:'Çürük',ic:'<path d="M20 9c-9 0-14 7-13 15 1 9 7 13 13 13s12-4 13-13c1-8-4-15-13-15z" fill="#7a6a2a" stroke="#3a2a10" stroke-width="2"/><path d="M20 9q1-5 5-6" stroke="#4a3a1a" stroke-width="2.5" fill="none"/><circle cx="14" cy="20" r="3" fill="#3f4a1e"/><circle cx="25" cy="27" r="4" fill="#3f4a1e"/><circle cx="23" cy="17" r="2" fill="#3f4a1e"/><path d="M8 7l3 3M11 7l-3 3M31 5l3 3M34 5l-3 3" stroke="#222" stroke-width="1.6"/><path d="M5 30q-3-4 0-8M35 30q3-4 0-8" stroke="#9b4ad6" stroke-width="2.2" fill="none" stroke-linecap="round"/>'};
+const HEART='<svg viewBox="0 0 26 26"><path d="M13 23C4 16 1 11 4 6.5 7 3 11 4 13 7.5 15 4 19 3 22 6.5 25 11 22 16 13 23Z" fill="#ff5f8f" stroke="#c23a63" stroke-width="1.5"/></svg>';
+const HEART0='<svg viewBox="0 0 26 26"><path d="M13 23C4 16 1 11 4 6.5 7 3 11 4 13 7.5 15 4 19 3 22 6.5 25 11 22 16 13 23Z" fill="#fff8" stroke="#0003" stroke-width="1.5"/></svg>';
+const icImg=ic=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="80" height="80">${ic}</svg>`);return i};
+const MGI={};F.forEach(f=>MGI[f.id]=icImg(f.ic));MGI.curuk=icImg(ROT.ic);
+let mg=null,mgRaf=0,mgSel=null;
+function mgData(){if(!st.mg||st.mg.d!==today())st.mg={d:today(),c:0,best:st.mg?st.mg.best||0:0};return st.mg}
+function mgPets(){const l=pets.length?pets.map(p=>p.it):parkList();return l}
+function mgOpen(){
+ if(!st.coll.length)return;
+ stopPark();$('mg').classList.add('on');mgSel=mgSel&&mgPets().includes(mgSel)?mgSel:mgPets()[0];mgMenu();
+}
+function mgClose(){cancelAnimationFrame(mgRaf);mgRaf=0;if(mg&&mg.run)mgFinish(true);mg=null;$('mg').classList.remove('on');if(!$('park').hidden)startPark()}
+function mgMenu(){
+ const d=mgData(),l=mgPets(),left=MG_DAY_MAX-d.c;
+ $('mgSc').textContent='0';$('mgLv').innerHTML=HEART.repeat(3);mgHud(fullNow(mgSel));
+ $('mgCard').innerHTML=`<h3>Yemek Yakala</h3><p>Parmağını sağa sola kaydır, düşen yemekleri yakala.</p>
+ <div class="mgrule"><span><svg viewBox="0 0 40 40">${F[0].ic}</svg>+1</span><span><svg viewBox="0 0 40 40">${(FM[favOf(mgSel)]||F[1]).ic}</svg>En sevdiği +2</span><span><svg viewBox="0 0 40 40">${ROT.ic}</svg>Kaçın!</span></div>
+ ${l.length>1?`<div class="mgpets">${l.map((it,i)=>`<button data-i="${i}" aria-pressed="${it===mgSel}"><svg viewBox="0 0 300 300">${draw({...it,hatched:true})}</svg>${esc(it.name)}</button>`).join('')}</div>`:''}
+ <p>Her ${MG_PER} puan 1 jeton. Bugün kalan: <b>${left}</b> jeton${d.best?` · Rekor: <b>${d.best}</b>`:''}</p>
+ <p class="note">Oynadıkça acıkır. Çok açken oynayamaz.</p>
+ <div class="row"><button class="sec" id="mgBack">Bahçeye dön</button><button class="go" id="mgGo">Başla</button></div>`;
+ $('mgPanel').hidden=false;
+ $('mgCard').querySelectorAll('.mgpets button').forEach(b=>b.addEventListener('click',()=>{mgSel=l[+b.dataset.i];mgMenu()}));
+ $('mgBack').addEventListener('click',mgClose);
+ $('mgGo').addEventListener('click',()=>{if(fullNow(mgSel)<20){$('mgGo').textContent='Önce besle!';beep(180,.2,'square');return}mgStart()});
+}
+function mgHud(v){const i=$('mgHg');i.style.width=v.toFixed(0)+'%';i.style.background=v>60?'#4bd36b':v>30?'#ffc21a':'#ff5a4e'}
+async function mgStart(){
+ const it=mgSel,cv=$('mgCv'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+ cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ let img=null;try{img=await svgImg(it,240)}catch(e){}
+ const S=Math.max(80,Math.min(120,W/4)),fav=favOf(it);
+ mg={run:true,it,x,W,H,S,img,fav,px:W/2,tx:W/2,dir:1,sq:0,score:0,lives:3,full:fullNow(it),items:[],fx:[],t:0,spawn:.6,flash:0,last:0,acc:0};
+ $('mgPanel').hidden=true;$('mgSc').textContent='0';$('mgLv').innerHTML=HEART.repeat(3);mgHud(mg.full);beep(520,.15,'triangle');
+ cancelAnimationFrame(mgRaf);mgRaf=requestAnimationFrame(mgLoop);
+}
+function mgLoop(now){if(!mg||!mg.run)return;const t=now/1000;mg.acc+=Math.min(t-(mg.last||t),.25);mg.last=t;
+ while(mg.acc>=1/60&&mg.run){mgStep(1/60);mg.acc-=1/60}mgPaint();if(mg.run)mgRaf=requestAnimationFrame(mgLoop)}
+function mgStep(dt){
+ const m=mg,G=m.H*.87;m.t+=dt;m.flash=Math.max(0,m.flash-dt);m.sq=Math.max(0,m.sq-dt*4);
+ const d=m.tx-m.px,mv=d*Math.min(1,dt*14);if(Math.abs(mv)>.3)m.dir=Math.sign(mv);m.px+=mv;
+ m.full=Math.max(0,m.full-Math.abs(mv)/100*.06-dt*.05);
+ const lvl=Math.min(1,m.t/90),sp=170+lvl*330;
+ if((m.spawn-=dt)<=0){m.spawn=.85-lvl*.5+Math.random()*.25;
+  const rot=Math.random()<.14+lvl*.16,f=rot?ROT:F[Math.random()*F.length|0];
+  m.items.push({f,x:24+Math.random()*(m.W-48),y:-30,v:sp*(.85+Math.random()*.3),r:Math.random()*6,vr:(Math.random()-.5)*4})}
+ for(const o of m.items){o.y+=o.v*dt;o.r+=o.vr*dt;
+  if(!o.done&&o.y>G-m.S*.85&&o.y<G-m.S*.15&&Math.abs(o.x-m.px)<m.S*.48){o.done=1;
+   if(o.f===ROT){m.lives--;m.flash=.35;m.fx.push({x:o.x,y:o.y,t:0,s:'Iyy!',c:'#6b7a3a'});beep(150,.3,'square');buzz(80);$('mgLv').innerHTML=HEART.repeat(Math.max(0,m.lives))+HEART0.repeat(3-Math.max(0,m.lives))}
+   else{const p=o.f.id===m.fav?2:1;m.score+=p;m.sq=1;m.fx.push({x:o.x,y:o.y,t:0,s:'+'+p,c:p>1?'#ff5a4e':'#10232a'});beep(p>1?880:520+Math.random()*200,.1,'triangle');buzz(8);$('mgSc').textContent=m.score}}}
+ m.items=m.items.filter(o=>!o.done&&o.y<m.H+40);
+ for(const e of m.fx)e.t+=dt;m.fx=m.fx.filter(e=>e.t<.8);
+ if((m.hT=(m.hT||0)+dt)>.25){m.hT=0;mgHud(m.full)}
+ if(m.lives<=0)mgFinish(false,'Çürük yemek yedi!');else if(m.full<=0)mgFinish(false,'Çok acıktı, yoruldu!');
+}
+function mgPaint(){
+ const m=mg,x=m.x,G=m.H*.87;x.clearRect(0,0,m.W,m.H);
+ if(m.flash>0){x.fillStyle=`rgba(255,60,60,${m.flash})`;x.fillRect(0,0,m.W,m.H)}
+ for(const o of m.items){x.save();x.translate(o.x,o.y);x.rotate(o.r*.3);
+  if(o.f.id===m.fav){x.fillStyle='#ffe06688';x.beginPath();x.arc(0,0,30,0,7);x.fill()}
+  x.drawImage(MGI[o.f.id],-22,-22,44,44);x.restore()}
+  if(m.img){const sx=1+m.sq*.12,sy=1-m.sq*.1;x.save();x.translate(m.px,G);x.scale(m.dir*sx,sy);x.drawImage(m.img,-m.S/2,-m.S,m.S,m.S);x.restore()}
+ x.textAlign='center';x.font="800 26px 'Baloo 2',sans-serif";
+ for(const e of m.fx){x.globalAlpha=1-e.t/.8;x.fillStyle=e.c;x.fillText(e.s,e.x,e.y-e.t*60);x.globalAlpha=1}
+}
+function mgFinish(quit,why){
+ const m=mg;if(!m||!m.run)return;m.run=false;cancelAnimationFrame(mgRaf);
+ setFull(m.it,m.full);const d=mgData(),newBest=m.score>d.best;if(newBest)d.best=m.score;
+ const c=Math.min(MG_DAY_MAX-d.c,Math.floor(m.score/MG_PER));if(c>0){d.c+=c;grantCoins(c,'minigame')}save();
+ if(quit)return;
+ buzz(40);beep(300,.25,'sine');
+ $('mgCard').innerHTML=`<h3>${esc(why)}</h3><div class="mgbig">${m.score}</div><p>puan${newBest&&m.score?' · <b>Yeni rekor!</b>':''}</p>
+ <p>${c>0?`${COIN} +${c} jeton kazandın!`:d.c>=MG_DAY_MAX?'Bugünkü jeton hakkın doldu. Yarın yine gel!':`${MG_PER} puanda 1 jeton kazanırsın.`}</p>
+ <p class="note">${esc(m.it.name)}: tokluk %${m.full.toFixed(0)}</p>
+ <div class="row"><button class="sec" id="mgBack">Bahçeye dön</button><button class="go" id="mgGo">Tekrar</button></div>`;
+ $('mgPanel').hidden=false;$('mgBack').addEventListener('click',mgClose);$('mgGo').addEventListener('click',mgMenu);
+}
+{const cv=$('mgCv');const mvTo=e=>{if(mg&&mg.run){const r=cv.getBoundingClientRect();mg.tx=Math.max(mg.S/2,Math.min(mg.W-mg.S/2,e.clientX-r.left))}};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();mvTo(e)});cv.addEventListener('pointermove',mvTo)}
+$('mgX').addEventListener('click',mgClose);
+$('bGame').addEventListener('click',mgOpen);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mg&&mg.run){mg.last=0}});
 
 function tab(c){
  for(const[k,s,b]of[['lab','lab','tLab'],['park','park','tPark'],['coll','coll','tCol']]){$(s).hidden=k!==c;$(b).setAttribute('aria-selected',k===c)}
