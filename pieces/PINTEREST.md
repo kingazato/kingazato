@@ -169,3 +169,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Gulyabani Efsanesi: Gece Adını Seslenen Dev Yaratık
 - Açıklama: Anadolu'da anlatılır: mezarlıklarda ve ıssız yollarda iki adam boyunda, saçları yerlere kadar, tırnakları bıçak gibi bir yaratık dolaşır ve gece yolda kalanı adıyla çağırır. Demirden korktuğu söylenir. Kısa, çizgi animasyon bir korku efsanesi. #gulyabani #anadoluefsaneleri #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığında sisli bir toprak yolda, uzun saçlı, sıska, yeşil gözlü, ağzı açık dev bir yaratık; uzun pençeli elini fenerli küçük bir yolcunun başına uzatıyor. Sağ altta bir kayanın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Gece adını seslenen dev" başlığı ve Kuzgun Defteri yazısı var.
+
+### 20. Karabasan Efsanesi: Uykuda Göğsüne Oturan Yaratık
+- Görsel: `pieces/pinterest/anadolu/20-karabasan.png`
+- Başlık: Karabasan Efsanesi: Uykuda Göğsüne Oturan Yaratık
+- Açıklama: Gece uyanırsın ama kıpırdayamazsın; göğsünde biri oturuyor. Anadolu'da buna Karabasan denir. Eskiler sırt üstü yatanı Karabasan basar derdi; bilim ise buna uyku felci diyor. Kısa, çizgi animasyon bir korku efsanesi. #karabasan #uykufelci #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığı vuran bir yatak odasında, yatakta sırt üstü yatan birinin göğsünde sivri kırmızı külahlı, kapkara, tüylü, kırmızı gözlü ve sivri dişli bir yaratık oturuyor; uzun parmaklarıyla göğsüne bastırıyor. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Uykuda göğsüne oturan" başlığı ve Kuzgun Defteri yazısı var.
