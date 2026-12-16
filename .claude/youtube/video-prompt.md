@@ -9,7 +9,7 @@ EN ŞAŞIRTICI BİLGİ: [tek cümle, ör. "Hâlâ görenler var"]
 
 FORMAT
 - Dikey 1080x1920, 30-50 saniye, Türkçe anlatıcı sesi
-- Kanalın kağıt kesme tarzı: dokulu kağıt, sıcak renkler, minik kuzgun maskotu her sahnede bir köşede
+- Kanalın kağıt kesme tarzı: dokulu kağıt, sıcak renkler, minik kuzgun maskotu her sahnede, sahneye uyan bir yere tünemiş (aşağıdaki KUZGUNUN TÜNEĞİ kuralı)
   - KULLANICI DÜZELTMESİ (2026-12-12): kuzgun beyaz yuvarlak içinde köşede DURMASIN; sahnenin içinde bir yere konsun (kaya, heykel, sütun, ocak), kamerayla birlikte hareket etsin, bazı sahnelere uçarak girsin, arada kanat çırpıp sıçrasın. Örnek: pieces/yediuyurlar YU_PERCH + yuCorner.
   - KULLANICI DÜZELTMESİ (2026-12-11): ÇİZİM AYNI KALSIN = kanalın mevcut mürekkep tarama (crosshatch) tarzı, Köroğlu/Halfdan/Ferhat gibi. Kağıt kesmeye GEÇME. "Olayımız bu."
 - Altyazılar büyük, kalın, ekranın ortasında; ekranda aynı anda en fazla 1 yazı satırı
@@ -99,3 +99,4 @@ Kapanan formatlar arasında "2D ve anime" ile "Tarih ve sağlık" var; kanalım�
 
 - GİZEMLİ SON (2026-12-16): Videonun sonunda sıradaki konu söylenmez. Kuzgun: "Sıradaki efsane bir sır. Tahmin et, abone ol!" Sabit yorum bir tahmin oyunudur: "Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım!" Doğru tahmin edeni sonraki videonun açıklamasında an.
 - İZLEYİCİ İSTEKLERİ ÖNCE (2026-12-16): Yorumlardan gelen istek/soru videoları sıranın başına alınır ve önce yüklenir; hazır bekleyen diğer videolar onlardan sonra gelir. İsteyen kişi açıklamada ve sabit yorumda anılır. Güncel yükleme sırası: Van Gölü Gerçek mi (istek) → Hayalet Var mı (soru) → Al Karısı → Obur → Erlik Han.
+- KUZGUNUN TÜNEĞİ (2026-12-16): Kuzgun artık tahtaya/rafa (egLedge) konmaz. Her sahnede ortama uyan bir şeyin üstünde durur: mezarlıkta mezar taşı, köyde çatı tepesi ya da çit direği, ahırda kiriş, ev içinde sandık/raf/pencere pervazı, ormanda dal, gölde kaya ya da kayık, karanlık yakın planlarda tabut kapağı vb. Tünek o sahnenin çiziminin bir parçası gibi görünmeli; ana figürü ve altyazıyı kapatmamalı, kamera kadrajında kesilmemeli. Son sahnede de kuzgun uçup böyle bir yere konar. Örnek uygulama: pieces/obur/src/scenes.js (OB_PERCH: [x, y, flip, flyIn, prop]).
