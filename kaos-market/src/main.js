@@ -33,6 +33,29 @@ const EMP=[
  {id:'stocker',ic:'📦',tr:'Reyon Görevlisi',en:'Shelf Stocker',hire:150,ap:'#36a62f',d:['Depodan koli alıp rafları doldurur.','Restocks shelves from storage.']},
  {id:'cleaner',ic:'🧹',tr:'Temizlikçi',en:'Cleaner',hire:100,ap:'#f5a623',d:['Yerdeki pislikleri ve arabaları toplar.','Cleans messes and moves carts.']},
  {id:'assistant',ic:'🙋',tr:'Müşteri Asistanı',en:'Assistant',hire:200,ap:'#8a4ae0',d:['Bekleyen müşterileri sakinleştirir, keçi kovalar.','Calms waiting customers, chases goats.']}];
+// çalışan kişilikleri
+const TRAITS={
+ guler:{e:'😊',p:1,v:1,tr:'Güler yüzlü',en:'Cheerful',d:['Müşteriler daha sabırlı bekler','Customers wait more patiently']},
+ hizli:{e:'⚡',p:1,v:1,tr:'Hızlı',en:'Fast',d:['%35 daha hızlı çalışır','Works 35% faster']},
+ caliskan:{e:'💪',p:1,v:1,tr:'Çalışkan',en:'Hard-working',d:['İşi çabuk bitirir, geç yorulur','Finishes fast, tires slowly']},
+ dikkatli:{e:'🎯',p:1,v:.8,tr:'Dikkatli',en:'Careful',d:['Daha çok koli taşır, hata yapmaz','Carries more, no mistakes']},
+ sakin:{e:'🧘',p:1,v:.6,tr:'Sakin',en:'Calm',d:['Kaosta bile morali bozulmaz','Mood stays up in chaos']},
+ yavas:{e:'🐢',p:0,v:-1,tr:'Yavaş',en:'Slow',d:['%30 daha yavaş','30% slower']},
+ sakar:{e:'🙈',p:0,v:-1,tr:'Sakar',en:'Clumsy',d:['Bazen ürün düşürür, hata yapar','Drops things, makes mistakes']},
+ tembel:{e:'😴',p:0,v:-1,tr:'Tembel',en:'Lazy',d:['Arada bir oturup kestirir','Takes naps now and then']},
+ asik:{e:'😒',p:0,v:-.8,tr:'Asık suratlı',en:'Grumpy',d:['Müşterilerin sabrı çabuk tükenir','Customers get impatient']},
+ unutkan:{e:'🤔',p:0,v:-.7,tr:'Unutkan',en:'Forgetful',d:['Bazen işini unutup durur','Sometimes forgets the task']}};
+const TPOS=Object.keys(TRAITS).filter(k=>TRAITS[k].p),TNEG=Object.keys(TRAITS).filter(k=>!TRAITS[k].p);
+const NAMES={f:['Ayşe','Zeynep','Elif','Selin','Ece','Merve','Seda','Deniz','Buse','Nil','Derya','Gizem'],m:['Mehmet','Can','Burak','Emre','Cem','Kaan','Ozan','Tolga','Mert','Arda','Barış','Onur']};
+const pk=a=>a[Math.random()*a.length|0];
+function genCand(kind){const g=Math.random()<.5?'f':'m',m=`character-${g==='f'?'female':'male'}-${'abcdef'[Math.random()*6|0]}`;let tr;
+ const OPP={hizli:'yavas',caliskan:'tembel',guler:'asik',dikkatli:'sakar'};const p1=pk(TPOS);let n1;do n1=pk(TNEG);while(OPP[p1]===n1);if(kind==='2p'){let p2=pk(TPOS);while(p2===p1)p2=pk(TPOS);tr=[p1,p2]}else if(kind==='1p')tr=[p1];else tr=[p1,n1];
+ return{n:pk(NAMES[g]),m,g,tr,mood:85}}
+function genCands(){const r=Math.random(),k3=r<.25?'2p':r<.65?'1p':'pn';const a=[];for(const k of['pn','pn',k3]){let c,n=0;do c=genCand(k);while(n++<200&&a.some(o=>o.n===c.n||o.m===c.m||o.tr.some(t=>c.tr.includes(t))));a.push(c)}a.sort(()=>Math.random()-.5);return a}
+function candPrice(role,c,rep){const E=EMP.find(e=>e.id===role),v=c.tr.reduce((a,t)=>a+TRAITS[t].v,0),m=Math.max(.7,Math.min(1.9,1+.32*v));return Math.round((rep?E.hire*.5:E.hire)*m/10)*10}
+const hasT=(e,t)=>!!(e&&e.tr&&e.tr.includes(t));
+const moodE=m=>m>70?'😄':m>45?'🙂':m>22?'😐':'😫';
+function tchips(tr,desc){return'<div class="trs">'+tr.map(t=>{const T=TRAITS[t];return`<span class="tchip ${T.p?'p':'n'}">${T.e} ${L(T.tr,T.en)}</span>`+(desc?`<small class="td">${L(...T.d)}</small>`:'')}).join('')+'</div>'}
 const capOf=l=>6+3*l,chkOf=l=>2.4*Math.pow(.84,l),carryOf=l=>6+2*l,maxCustOf=l=>3+2*l+2*(S?S.up.size:0);
 const shelfCount=s=>{const{W,H}=SIZES[s];let n=0;for(let r=2;r<=H-3;r+=2)n+=Math.max(0,W-6);return n};
 const LEVELS=[
@@ -46,7 +69,7 @@ const DAILY=[{c:50},{c:80},{g:5},{c:120},{c:150},{g:10},{c:300,g:20}];
 
 // ---------- save ----------
 let S;
-function fresh(){return{coins:30,gems:0,lvl:1,c:{serve:0,earn:0,restock:0,clean:0,event:0,upgrade:0,goat:0},lb:null,up:{cap:0,kasa:0,serv:0,cust:0,variety:0,size:0},emp:{cashier:0,stocker:0,cleaner:0,assistant:0},price:{},stock:[],sat:70,tut:0,skin:'klasik',skins:['klasik'],snd:true,mus:true,lang:'tr',daily:{last:'',streak:0},st:{served:0,earned:0,angry:0,events:0,play:0,best:70,goats:0}}}
+function fresh(){return{coins:30,gems:0,lvl:1,c:{serve:0,earn:0,restock:0,clean:0,event:0,upgrade:0,goat:0},lb:null,up:{cap:0,kasa:0,serv:0,cust:0,variety:0,size:0},emp:{cashier:0,stocker:0,cleaner:0,assistant:0},staff:{},cand:{},price:{},stock:[],sat:70,tut:0,skin:'klasik',skins:['klasik'],snd:true,mus:true,lang:'tr',daily:{last:'',streak:0},st:{served:0,earned:0,angry:0,events:0,play:0,best:70,goats:0}}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 {const f=fresh();if(!S||typeof S!=='object')S=f;for(const k in f)if(S[k]===undefined)S[k]=f[k];for(const k of['c','up','emp','st','daily'])S[k]={...f[k],...S[k]};if(!S.lb)S.lb={...S.c}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -317,7 +340,7 @@ function draw(dt){tt+=dt;frameId++;
  const cap=capOf(S.up.cap);for(const[s,v]of shelfObj){const n=Math.min(v.total,Math.ceil(s.stock/cap*v.total));if(n!==v.vis){v.vis=n;v.im.count=n}}
  // karakterler
  const chars=[G.player,...G.emps,...G.cust];
- for(const e of chars){const ch=dyn(e,()=>mkChar(e.model,e.sc||1));const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
+ for(const e of chars){const ch=dyn(e,()=>{const ch=mkChar(e.model,e.sc||1);if(S.staff&&EMP.some(q=>q.id===e.role))ch.w.traverse(n=>n.userData.obj={k:'emp',o:e});return ch});const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
  for(const k of G.carts){const o=dyn(k,()=>{const o=inst('shopping-cart');o.rotation.y=Math.random()*6;o.traverse(n=>n.userData.obj={k:'cart',o:k});return o});o.position.set(k.c+.5,0,k.r+.5)}
  for(const m of G.messes){const o=dyn(m,()=>messMesh(m));o.position.set(m.c+.5,0,m.r+.5)}
  if(G.goat){const g=G.goat,o=dyn(g,()=>{const o=goatMesh();o.traverse(n=>n.userData.obj={k:'goat'});return o});o.position.set(g.x,Math.abs(Math.sin(g.ph))*.05,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
@@ -346,7 +369,7 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
   if(c.role==='cust'&&c.state!=='leave'&&c.pat/c.maxPat<.5){const f=c.pat/c.maxPat,w=28*u;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,5*u,2*u);ctx.fill();ctx.fillStyle=f>.28?'#ffc21a':'#ff4e3e';rr(x-w/2,fy+5*u,w*f,5*u,2*u);ctx.fill()}
   if(c.role==='player'){const b=Math.sin(tt*4)*2*u;if(!c.say){ctx.fillStyle='#ffcf2e';ctx.strokeStyle='#b9770f';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(x,y+2*u+b);ctx.lineTo(x-7*u,y-7*u+b);ctx.lineTo(x+7*u,y-7*u+b);ctx.closePath();ctx.fill();ctx.stroke()}
    if(c.work>0){ctx.fillStyle='#fff';rr(x-15*u,fy+6*u,30*u,6*u,3*u);ctx.fill();ctx.fillStyle='#3fbf3a';rr(x-15*u,fy+6*u,30*u*Math.min(1,c.work/.7),6*u,3*u);ctx.fill()}}
-  if(ROLEI[c.role]&&!c.say){ctx.font=`${13*u}px sans-serif`;ctx.fillText(ROLEI[c.role],x,y-4*u)}}
+  if(ROLEI[c.role]&&!c.say){const st=S.staff[c.role];ctx.font=`${13*u}px sans-serif`;ctx.fillText(ROLEI[c.role]+(st?moodE(st.mood):''),x,y-4*u);if(st&&st.mood<25){const w=26*u,f=st.mood/100;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,4*u,2*u);ctx.fill();ctx.fillStyle='#ff4e3e';rr(x-w/2,fy+5*u,w*Math.max(.08,f),4*u,2*u);ctx.fill()}}}
  if(G.goat){const[x,y]=P(G.goat.x,G.goat.y,.6);bubble(x,y,'🐐❗',u)}
  // fx
  for(const f of G.fx){const[x,y0]=P(f.x,f.y,CHAR_H+.15);const yy=y0-6*u-f.a*TW*.5;ctx.globalAlpha=Math.max(0,1-f.a/1.2);ctx.font=`800 ${20*u}px 'Baloo 2',sans-serif`;ctx.lineWidth=4*u;ctx.strokeStyle='#fff';ctx.lineJoin='round';
@@ -369,12 +392,14 @@ function hitTest(px,py){let h=pickAt(px,py);if(!h)return null;
  if(h.k==='cell'){const{c,r}=h;const s=G.shelves.find(s=>s.c===c&&s.r===r);if(s)h={k:'shelf',o:s,acc:s.acc};else if(c===G.stor.c&&r===G.stor.r)h={k:'stor',acc:G.storAcc};else if((c===G.reg.c||c===G.cash.c)&&r===G.reg.r)h={k:'cash',acc:G.cash};
   else{const m=G.messes.find(m=>m.c===c&&m.r===r);if(m)h={k:'mess',o:m,acc:{c,r}};else{const k=G.carts.find(k=>k.c===c&&k.r===r);if(k)h={k:'cart',o:k};else return h}}}
  if(h.k==='goat')return{k:'goat',acc:null};
+ if(h.k==='emp')return h;
  if(h.k==='cart'){const k=h.o;const n=[[0,1],[1,0],[0,-1],[-1,0]].map(([a,b])=>({c:k.c+a,r:k.r+b})).find(q=>!blocked(q.c,q.r));h.acc=n||{c:k.c,r:k.r}}
  return h}
 function tapWorld(px,py){
  if(!G||paused)return;ac();
  const p=G.player;const hit=hitTest(px,py);
  p.task=null;p.work=0;if(!hit)return;
+ if(hit.k==='emp'){cheer(hit.o);return}
  if(hit.k!=='cell'){p.task=hit;const a=hit.acc;if(a)goTo(p,a.c,a.r);return}
  const{c,r}=hit;if(c>=0&&r>=0&&c<G.W&&r<G.H&&!blocked(c,r)){goTo(p,c,r);G.ring={c,r,t:.6}}}
 
@@ -402,7 +427,7 @@ function build(){
  R(G.cash.c,G.cash.r);R(G.serve.c,G.serve.r);R(G.door.c,G.door.r);R(G.storAcc.c,G.storAcc.r);G.qcells.forEach(q=>R(q.c,q.r));
  assignDepts();
  const p=old&&old.player;G.player=mkPerson({x:p?Math.min(p.x,W-.5):W-1.5,y:p?Math.min(p.y,H-.5):H-2.5,sp:2.4,model:playerModel(),role:'player'});G.player.carry=p?p.carry:0;
- for(const e of EMP)if(S.emp[e.id])G.emps.push(mkEmp(e.id));
+ for(const e of EMP)if(S.emp[e.id]){if(!S.staff[e.id])S.staff[e.id]=genCand('pn');G.emps.push(mkEmp(e.id))}
  for(const c of G.cust){c.x=Math.min(c.x,W-.5);c.y=Math.min(c.y,H-.5);c.path=[];c.qi=-1;if(c.state==='go'||c.state==='pick'||c.state==='wait')nextWant(c);else if(c.state==='leave')goTo(c,G.door.c,G.door.r)}
  buildWorld();layoutCam();
 }
@@ -461,7 +486,7 @@ function updCust(c,dt){
  c.ina=Math.min(1,(c.ina??1)+dt*3);
  if(c.state==='leave'){if(c.out||move(c,dt)){c.out=1;c.face=Math.PI/2;c.x+=dt*c.sp;c.fade+=dt*1.2;if(c.fade>=1)c.dead=1}return}
  c.face=(c.state==='pick'||c.state==='wait')?Math.PI:null;
- const ast=G.emps.some(e=>e.role==='assistant')?.8:1;let mess=1;for(const m of G.messes)if(Math.abs(m.c+.5-c.x)+Math.abs(m.r+.5-c.y)<1.6){mess=1.3;break}
+ const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt();let mess=1;for(const m of G.messes)if(Math.abs(m.c+.5-c.x)+Math.abs(m.r+.5-c.y)<1.6){mess=1.3;break}
  const drain=(c.state==='wait'?1.7:c.state==='queue'?1:.55)*c.pm*ast*mess*(c.type==='angry'?1.2:1);
  c.pat-=dt*drain;
  if(c.pat<=0){leave(c,true);return}
@@ -479,9 +504,9 @@ function updQueue(dt){
  if(f&&at(f,G.serve.c,G.serve.r)){const op=operator();if(op){f.pay+=dt/op;G.chk=f.pay;f.bub='🧾';if(f.pay>=1)paid(f)}}}
 function operator(){const p=G.player,base=chkOf(S.up.kasa);let best=0;
  if(at(p,G.cash.c,G.cash.r))best=base;
- const ca=G.emps.find(e=>e.role==='cashier');if(ca&&at(ca,G.cash.c,G.cash.r)){const t=base*Math.pow(.9,S.emp.cashier-1)*1.15;best=best?Math.min(best,t):t}
+ const ca=G.emps.find(e=>e.role==='cashier');if(ca&&!(ca.nap>0)&&at(ca,G.cash.c,G.cash.r)){const t=base*Math.pow(.9,S.emp.cashier-1)*1.15*(hasT(ca,'hizli')?.78:1)*(hasT(ca,'yavas')?1.35:1)*(hasT(ca,'caliskan')?.88:1)/(ca.mf||1);best=best?Math.min(best,t):t}
  return best}
-function paid(c){G.queue.shift();const frac=Math.max(0,c.pat/c.maxPat),amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(.85+.35*frac)));
+function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat),amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(.85+.35*frac)));
  earn(amt);S.c.serve++;S.st.served++;fx(c.x,c.y,'+'+amt,'#b9770f',true);SFX.till();
  S.sat+=(Math.min(100,frac*110)-S.sat)*.08;S.st.best=Math.max(S.st.best,Math.round(S.sat));
  c.bub=frac>.6?'❤️':'🙂';c.state='leave';goTo(c,G.door.c,G.door.r);c.qi=-1;
@@ -505,26 +530,39 @@ function updPlayer(dt){
  else if(t.k==='cash'){p.task=null}
  else if(t.k==='mess'||t.k==='cart'){p.work+=dt;if(p.work>=.7){if(t.k==='mess'){const i=G.messes.indexOf(t.o);if(i>=0){G.messes.splice(i,1);S.c.clean++;SFX.clean();fx(t.o.c+.5,t.o.r+.5,'✨')}}else{const i=G.carts.indexOf(t.o);if(i>=0){G.carts.splice(i,1);S.c.clean++;SFX.clean();fx(t.o.c+.5,t.o.r+.5,'🛒✓')}}p.task=null;p.work=0}}
 }
-function mkEmp(role){const E=EMP.find(e=>e.id===role);return mkPerson({role,model:'character-employee',x:G.storAcc.c+.5,y:G.storAcc.r+.5+Math.random()*.01,sp:1.5,carry:0})}
+function mkEmp(role){const st=S.staff[role]||(S.staff[role]=genCand('pn'));return mkPerson({role,model:st.m,tr:st.tr,nm:st.n,napT:rnd(18,32),forT:rnd(25,45),x:G.storAcc.c+.5,y:G.storAcc.r+.5+Math.random()*.01,sp:1.5,carry:0})}
 function updEmp(e,dt){
- const lv=S.emp[e.role]||1;e.sp=1.5*(1+.15*lv);if(e.say&&(e.sayT-=dt)<=0)e.say=null;
+ const lv=S.emp[e.role]||1,st=S.staff[e.role];if(e.say&&(e.sayT-=dt)<=0)e.say=null;
+ // duygu durumu
+ const busy=!!(e.task||e.carry||(e.role==='cashier'&&G.queue.length)||(e.role==='cleaner'&&G.messes.length));
+ if(busy)st.mood-=dt*.42*(hasT(e,'caliskan')?.7:1)*(hasT(e,'sakin')?.45:1)*(G.goat||G.rushT>0?1.7:1);else st.mood+=dt*1.1;
+ st.mood=Math.max(0,Math.min(100,st.mood));if(e.cheerT>0)e.cheerT-=dt;
+ const mf=.75+.35*st.mood/100;e.mf=mf;
+ e.sp=1.5*(1+.15*lv)*(hasT(e,'hizli')?1.35:1)*(hasT(e,'yavas')?.7:1)*mf;
+ if(e.nap>0){e.nap-=dt;e.emote=e.napK==='sit'?'sit':'emote-no';if(e.nap<=0){e.emote=null;e.napK=null}return}
+ const stop=()=>{e.task=null;e.path=[];e.goal=null;e.cleaning=0;e.work=0};
+ if(busy&&hasT(e,'tembel')&&(e.napT-=dt)<=0){e.napT=rnd(18,32);e.nap=4;stop();e.napK='sit';say(e,'💤 Zzz...',3.5);return}
+ if(busy&&hasT(e,'unutkan')&&(e.forT-=dt)<=0){e.forT=rnd(25,45);e.nap=2.5;stop();say(e,L('🤔 Ne yapıyordum?','🤔 What was I doing?'),2.4);return}
+ if(busy&&st.mood<20&&Math.random()<dt*.06){e.nap=3;stop();e.napK='no';say(e,L('😫 Çok yoruldum...','😫 So tired...'),2.8);return}
  const arrived=move(e,dt);
  if(e.role==='cashier'){if(!e.goal||e.goal[0]!==G.cash.c||e.goal[1]!==G.cash.r)goTo(e,G.cash.c,G.cash.r);return}
  if(e.role==='stocker'){
   if(!e.task){if(!e.carry){e.task={k:'stor',acc:G.storAcc};goTo(e,G.storAcc.c,G.storAcc.r)}else{const cap=capOf(S.up.cap);let best=null,br=.7;for(const s of G.shelves){const r=s.stock/cap;if(r<br&&!G.shelves.some(()=>false)){br=r;best=s}}if(best){e.task={k:'shelf',o:best,acc:best.acc};goTo(e,best.acc.c,best.acc.r)}else idle(e,dt)}return}
-  if(arrived&&nearOK(e,e.task)){if(e.task.k==='stor'){e.carry=carryOf(Math.max(0,lv-1));SFX.box()}else{const s=e.task.o,add=Math.min(e.carry,capOf(S.up.cap)-s.stock);if(add>0){s.stock+=add;e.carry-=add;fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e,'#23711e')}}e.task=null}return}
+  if(arrived&&nearOK(e,e.task)){if(e.task.k==='stor'){e.carry=carryOf(Math.max(0,lv-1))+(hasT(e,'dikkatli')?3:0);SFX.box()}else{const s=e.task.o,add=Math.min(e.carry,capOf(S.up.cap)-s.stock);if(add>0){s.stock+=add;e.carry-=add;fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e,'#23711e');if(hasT(e,'sakar')&&Math.random()<.2){s.stock=Math.max(0,s.stock-1);addMess(s.acc.c+.5,s.acc.r+.5);say(e,L('Ups! 🙈','Oops! 🙈'),1.8)}}}e.task=null}return}
  if(e.role==='cleaner'){
   if(!e.task||(e.task.o&&!G.messes.includes(e.task.o)&&!G.carts.includes(e.task.o))){e.task=null;e.work=0;let best=null,bd=1e9;for(const m of G.messes){const d=Math.abs(m.c-e.x)+Math.abs(m.r-e.y);if(d<bd){bd=d;best={k:'mess',o:m,acc:{c:m.c,r:m.r}}}}
    for(const k of G.carts){const n=[[0,1],[1,0],[0,-1],[-1,0]].map(([a,b])=>({c:k.c+a,r:k.r+b})).find(q=>!blocked(q.c,q.r));if(n){best={k:'cart',o:k,acc:n};break}}
    if(best){e.task=best;goTo(e,best.acc.c,best.acc.r)}else idle(e,dt);return}
-  if(arrived&&nearOK(e,e.task)){e.work+=dt*(1+.3*(lv-1));if(e.work>=1.2){const arr=e.task.k==='mess'?G.messes:G.carts,i=arr.indexOf(e.task.o);if(i>=0){arr.splice(i,1);fx(e.task.o.c+.5,e.task.o.r+.5,'✨')}e.task=null;e.work=0}}return}
+  if(arrived&&nearOK(e,e.task)){e.cleaning=1;e.work+=dt*(1+.3*(lv-1))*(hasT(e,'caliskan')?1.3:1)*(hasT(e,'yavas')?.8:1)*mf;if(e.work>=1.2){e.cleaning=0;const arr=e.task.k==='mess'?G.messes:G.carts,i=arr.indexOf(e.task.o);if(i>=0){arr.splice(i,1);fx(e.task.o.c+.5,e.task.o.r+.5,'✨')}if(hasT(e,'sakar')&&Math.random()<.15){addMess(e.x+rnd(-.6,.6),e.y+rnd(-.6,.6));say(e,L('Ayy, devirdim! 🙈','Oops, knocked it! 🙈'),1.8)}e.task=null;e.work=0}}else e.cleaning=0;return}
  if(e.role==='assistant'){
   if(G.goat){if((e.rt=(e.rt||0)-dt)<=0){e.rt=.4;const[c,r]=cellOf(G.goat);goTo(e,c,r)}if(Math.hypot(e.x-G.goat.x,e.y-G.goat.y)<.9)catchGoat(e);return}
   if(!e.task){const w=G.cust.find(c=>c.state==='wait'&&!c.helped)||G.queue.find(c=>c.pat/c.maxPat<.4&&!c.helped);if(w){e.task={k:'help',o:w};const[c,r]=cellOf(w);const n=[[0,0],[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>[c+a,r+b]).find(([a,b])=>!blocked(a,b));if(n)goTo(e,n[0],n[1])}else idle(e,dt);return}
   const w=e.task.o;if(w.dead||w.state==='leave'){e.task=null;return}
-  if(Math.hypot(e.x-w.x,e.y-w.y)<1.3){w.pat=Math.min(w.maxPat,w.pat+w.maxPat*.35*(1+.15*lv));w.helped=1;say(e,L('Hemen yardım ediyorum!','Right away!'),1.6);fx(w.x,w.y,'🙂');e.task=null}
+  if(Math.hypot(e.x-w.x,e.y-w.y)<1.3){const hb=(hasT(e,'guler')?1.4:1)*(hasT(e,'asik')?.6:1)*mf;w.pat=Math.min(w.maxPat,w.pat+w.maxPat*.35*(1+.15*lv)*hb);w.helped=1;say(e,hasT(e,'asik')?L('Ne var yine? 😒','What now? 😒'):hasT(e,'guler')?L('Hoş geldiniz! 😊','Welcome! 😊'):L('Hemen yardım ediyorum!','Right away!'),1.6);fx(w.x,w.y,hasT(e,'asik')?'😑':'🙂');e.task=null}
   else if(arrived){e.task=null}}
 }
+function staffAtt(){let f=1;for(const e of G.emps){if(hasT(e,'guler'))f*=.9;if(hasT(e,'asik'))f*=1.1}return f}
+function cheer(e){const st=S.staff[e.role];if(!st)return;if(e.cheerT>0){say(e,L('Teşekkürler, iyiyim! 🙂','Thanks, I\'m fine! 🙂'),1.4);return}e.cheerT=15;st.mood=Math.min(100,st.mood+25);e.nap=0;e.emote='emote-yes';setTimeout(()=>{if(e.emote==='emote-yes')e.emote=null},1200);fx(e.x,e.y,'❤️','#e03131');tone(660,.1,'triangle',.08);tone(990,.12,'triangle',.07,.1);say(e,pk(L(['Sağ ol patron! 😄','Moralim düzeldi! 💪','Harikasın! 🥳'],['Thanks boss! 😄','Feeling better! 💪','You\'re great! 🥳'])),1.8)}
 function idle(e,dt){if(e.path.length)return;if((e.it=(e.it||0)-dt)>0)return;e.it=rnd(2,5);for(let k=0;k<10;k++){const c=ri(0,G.W-1),r=ri(0,G.H-1);if(!blocked(c,r)){goTo(e,c,r);break}}}
 
 // ---------- chaos events ----------
@@ -640,7 +678,7 @@ function update(dt){
  const maxC=maxCustOf(S.up.cust);const alive=G.cust.filter(c=>c.state!=='leave').length;
  if((G.spawnT-=dt)<=0){const base=7.5/(1+.22*S.up.cust)*(1.35-S.sat/100*.6);G.spawnT=G.rushT>0?.9:Math.max(1.6,base)*rnd(.7,1.3);if(alive<maxC+(G.rushT>0?4:0)&&(S.tut>=1||alive<1))spawnCust()}
  if(G.rushT>0)G.rushT-=dt;
- for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=G.emps.some(e=>e.role==='assistant')?.8:1;c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1);if(c.pat<=0)leave(c,true)}
+ for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt()*(G.emps.some(e=>e.role==='cashier'&&hasT(e,'guler'))?.85:1);c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1);if(c.pat<=0)leave(c,true)}
  updQueue(dt);G.cust=G.cust.filter(c=>!c.dead);
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
@@ -676,9 +714,26 @@ function openUpgrades(){const h=`<button class="x" aria-label="Kapat">✕</butto
  openModal(h,b=>b.querySelectorAll('[data-u]').forEach(x=>x.addEventListener('click',()=>{const u=UPG.find(q=>q.id===x.dataset.u),l=S.up[u.id],p=upPrice(u,l);if(S.coins<p)return;S.coins-=p;S.up[u.id]++;S.c.upgrade++;SFX.level();
   if(u.id==='size'){persist();build();toast(L('Market büyüdü! 🏪','Store expanded! 🏪'))}if(u.id==='variety'){assignDepts();buildWorld();toast(L('Yeni reyon açıldı: ','New department: ')+DEPTS[1+S.up.variety].e)}
   persist();openUpgrades()})))}
-function openStaff(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👥 ${L('Çalışanlar','Staff')}</div><div class="cards">`+EMP.map(e=>{const l=S.emp[e.id],p=Math.round(e.hire*Math.pow(1.8,l)/10)*10,mx=l>=5;
- return`<div class="cd"><div class="ic">${e.ic}</div><b>${nm(e)}</b><span class="lv">${l?L('Seviye','Level')+' '+l+'/5':L('İşe alınmadı','Not hired')}</span><small>${L(...e.d)}</small><button class="buy" data-e="${e.id}" ${mx||S.coins<p?'disabled':''}>${mx?L('Maks','Max'):(l?L('Geliştir ','Upgrade '):L('İşe Al ','Hire '))+COIN+fmt(p)}</button></div>`}).join('')+`</div><p class="note">${L('Çalışanlar kendi işlerini otomatik yapar. Geliştirdikçe hızlanırlar.','Staff work automatically and get faster with upgrades.')}</p>`;
- openModal(h,b=>b.querySelectorAll('[data-e]').forEach(x=>x.addEventListener('click',()=>{const e=EMP.find(q=>q.id===x.dataset.e),l=S.emp[e.id],p=Math.round(e.hire*Math.pow(1.8,l)/10)*10;if(S.coins<p)return;S.coins-=p;S.emp[e.id]++;SFX.level();if(!l){G.emps.push(mkEmp(e.id));toast(L(nm(e)+' işe başladı!',nm(e)+' hired!'))}persist();openStaff()})))}
+function openStaff(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👥 ${L('Çalışanlar','Staff')}</div><div class="cards st">`+EMP.map(e=>{const l=S.emp[e.id],st=S.staff[e.id],p=Math.round(e.hire*Math.pow(1.8,l)/10)*10,mx=l>=5;
+ if(!l||!st)return`<div class="cd"><div class="ic">${e.ic}</div><b>${nm(e)}</b><span class="lv">${L('Boş kadro','Open position')}</span><small>${L(...e.d)}</small><button class="buy" data-hire="${e.id}">${L('Aday Seç','See Candidates')} 👀</button></div>`;
+ return`<div class="cd"><canvas class="pt" width="200" height="220" data-pt="${e.id}"></canvas><b>${st.n}</b><span class="lv">${e.ic} ${nm(e)} · ${L('Sv','Lv')} ${l}/5</span>${tchips(st.tr)}
+ <div class="moodb" title="${L('Moral','Mood')}"><span>${moodE(st.mood)}</span><i><u style="width:${Math.round(st.mood)}%;background:${st.mood>45?'#40c057':st.mood>22?'#fab005':'#fa5252'}"></u></i></div>
+ <div class="sbr"><button class="buy" data-up="${e.id}" ${mx||S.coins<p?'disabled':''}>${mx?L('Maks','Max'):'⬆️ '+COIN+fmt(p)}</button><button class="buy y" data-cof="${e.id}" ${S.coins<15||st.mood>95?'disabled':''}>☕ ${COIN}15</button><button class="buy b" data-rep="${e.id}" aria-label="${L('Değiştir','Replace')}">🔄</button></div></div>`}).join('')+`</div><p class="note">${L('Her çalışanın kendi karakteri var. Moralleri düşünce yavaşlarlar: oyunda üstlerine dokun ya da kahve ısmarla! ☕','Each worker has a personality. Low mood slows them: tap them in the store or buy coffee! ☕')}</p>`;
+ openModal(h,b=>{b.querySelectorAll('[data-pt]').forEach(c=>{const st=S.staff[c.dataset.pt];if(st)portrait(st.m,c,{anim:hasT(st,'tembel')?'idle':hasT(st,'guler')?'emote-yes':'idle',t:.5,yaw:.35})});
+  b.querySelectorAll('[data-hire]').forEach(x=>x.onclick=()=>{SFX.click();openCands(x.dataset.hire,false)});
+  b.querySelectorAll('[data-rep]').forEach(x=>x.onclick=()=>{SFX.click();openCands(x.dataset.rep,true)});
+  b.querySelectorAll('[data-cof]').forEach(x=>x.onclick=()=>{const st=S.staff[x.dataset.cof];if(S.coins<15)return;S.coins-=15;st.mood=Math.min(100,st.mood+40);const em=G.emps.find(q=>q.role===x.dataset.cof);if(em){fx(em.x,em.y,'☕❤️','#e03131');say(em,L('Kahve için sağ ol! ☕','Thanks for the coffee! ☕'),2)}SFX.coin();persist();hud();openStaff()});
+  b.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{const e=EMP.find(q=>q.id===x.dataset.up),l=S.emp[e.id],p=Math.round(e.hire*Math.pow(1.8,l)/10)*10;if(S.coins<p||l>=5)return;S.coins-=p;S.emp[e.id]++;SFX.level();persist();hud();openStaff()})})}
+function openCands(role,rep){const E=EMP.find(e=>e.id===role);if(!S.cand[role])S.cand[role]=genCands();const cs=S.cand[role],cur=rep?S.staff[role]:null;
+ const h=`<div class="rib p">${E.ic} ${nm(E)} ${L('Adayları','Candidates')}</div>${rep&&cur?`<p class="note">${L('Şu anki','Current')}: <b>${cur.n}</b> ${tchips(cur.tr)}${L('Seviye korunur.','Level is kept.')}</p>`:''}<div class="cards cand">`+cs.map((c,i)=>{const p=candPrice(role,c,rep);
+  return`<div class="cd"><canvas class="pt" width="200" height="220" data-ci="${i}"></canvas><b>${c.n}</b>${tchips(c.tr,true)}<button class="buy" data-take="${i}" ${S.coins<p?'disabled':''}>${L('İşe Al','Hire')} ${COIN}${fmt(p)}</button></div>`}).join('')+`</div>
+ <div class="btns cn"><button class="btn" id="cBack">← ${L('Geri','Back')}</button><button class="btn y" id="cNew" ${S.coins<10?'disabled':''}>🔄 ${L('Yeni Adaylar','New Candidates')}<small>${COIN}10</small></button></div>`;
+ openModal(h,b=>{b.querySelectorAll('[data-ci]').forEach(c=>{const k=cs[+c.dataset.ci];portrait(k.m,c,{anim:hasT(k,'guler')?'emote-yes':hasT(k,'asik')?'emote-no':'idle',t:.45,yaw:.35})});
+  b.querySelector('#cBack').onclick=()=>{SFX.click();openStaff()};
+  b.querySelector('#cNew').onclick=()=>{if(S.coins<10)return;S.coins-=10;S.cand[role]=genCands();SFX.click();hud();openCands(role,rep)};
+  b.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{const c=cs[+x.dataset.take],p=candPrice(role,c,rep);if(S.coins<p)return;S.coins-=p;
+   const old=G.emps.findIndex(q=>q.role===role);if(old>=0)G.emps.splice(old,1);if(!S.emp[role])S.emp[role]=1;S.staff[role]={...c,mood:90};S.cand[role]=null;G.emps.push(mkEmp(role));
+   SFX.level();toast(L(`${c.n} işe başladı! (${nm(E)})`,`${c.n} hired! (${nm(E)})`));persist();hud();openStaff()})})}
 function openProducts(){const u=2+S.up.variety;const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib">🛒 ${L('Ürün Yönetimi','Products')}</div>`+DEPTS.map((d,i)=>{const open=i<u,pl=S.price[d.id]==null?1:S.price[d.id],stock=open?G.shelves.filter(s=>s.dept===d).reduce((a,s)=>a+s.stock,0):0;
  return`<div class="row2${open?'':' lock'}"><span style="font-size:30px">${d.e}</span><span style="flex:1">${nm(d)}<br><small style="font-weight:500;color:#6a5a3a">${open?L(`Stok: ${stock} · Fiyat: ${Math.round(d.p*PRICE[pl].m)} jeton`,`Stock: ${stock} · Price: ${Math.round(d.p*PRICE[pl].m)} coins`):L('Kilitli: Yükseltmelerden "Ürün Çeşidi" al','Locked: buy "Product Variety"')}</small></span>${open?`<span class="seg">${PRICE.map((p,k)=>`<button data-d="${d.id}" data-p="${k}" aria-pressed="${k===pl}">${nm(p)}</button>`).join('')}</span>`:'🔒'}</div>`}).join('')+`<p class="note">${L('Pahalı fiyat daha çok kazandırır ama müşteriler daha çabuk sinirlenir ve şikayet eder.','Higher prices earn more, but customers get angry faster and complain.')}</p>`;
  openModal(h,b=>b.querySelectorAll('[data-d]').forEach(x=>x.addEventListener('click',()=>{S.price[x.dataset.d]=+x.dataset.p;SFX.click();save();openProducts()})))}
