@@ -6,3 +6,4 @@
 - 9:16, 55.5 s ham → hizlandir 1.12x, ABONE OL'dan ~0.6 s sonra kesim (~48.5 s). Kuzgun satırları 2, 9, 12 (Emel).
 - Yeni çizimler (hy*): hyGhost, hyShade, hyDoor, hyClock, hyCandle, hyFan, hyBench, hySoba, hyGasCloud, hyCurtain (yüz), hyScarecrow, hyHeart, hyBook. Oda: qbRoom (karabasan).
 - Kapak: pieces/hayalet-kapak → renders/kapak.png ("HAYALET / VAR MI?").
+- 2026-12-16: SES HATASI düzeltildi: mix.py müzik ducking (sidechaincompress) sesin son ~2.75 sn kısmını kesiyordu, kuzgunun son satırı (Tahmin et, abone ol!) duyulmuyordu. Tüm mix.py kopyaları düzeltildi (sc girişi apad); Al Karısı, Obur, Van Gölü, Hayalet yeniden mikslendi.

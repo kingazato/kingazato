@@ -6,3 +6,4 @@
 - Yeni çizimler (vz*): vzSeal, vzPhoto, mantar pano, vzScale, vzFisher, maket sahnesi (çubuk, el, ipler), gece kıyısı, aç canavar. Eski vg*/vl* propları yeniden kullanıldı.
 - Kapak: pieces/vangolu-gercek-kapak → renders/kapak.png ("CANAVAR / GERÇEK Mİ?").
 - 2026-12-16: Kanal kuralı değişti: sıradaki konu söylenmiyor. Kuzgunun son satırı "Sıradaki efsane bir sır. Tahmin et, abone ol!" (Emel), süre +0.5–1 s, ABONE OL yeni "abone" kelimesine kaydı; sabit yorum tahmin oyunu oldu. Yeniden render.
+- 2026-12-16: SES HATASI düzeltildi: mix.py müzik ducking (sidechaincompress) sesin son ~2.75 sn kısmını kesiyordu, kuzgunun son satırı (Tahmin et, abone ol!) duyulmuyordu. Tüm mix.py kopyaları düzeltildi (sc girişi apad); Al Karısı, Obur, Van Gölü, Hayalet yeniden mikslendi.
