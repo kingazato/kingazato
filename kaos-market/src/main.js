@@ -322,7 +322,7 @@ function draw(dt){tt+=dt;frameId++;
  for(const m of G.messes){const o=dyn(m,()=>messMesh(m));o.position.set(m.c+.5,0,m.r+.5)}
  if(G.goat){const g=G.goat,o=dyn(g,()=>{const o=goatMesh();o.traverse(n=>n.userData.obj={k:'goat'});return o});o.position.set(g.x,Math.abs(Math.sin(g.ph))*.05,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
  sweep();
- updCity(dt);camFollow(Math.min(1,dt*4));R3.render(scene,cam);
+ if(MG_ON)return;updCity(dt);camFollow(Math.min(1,dt*4));R3.render(scene,cam);
  overlay();
 }
 function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);const u=TW/64;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -552,7 +552,7 @@ const EVENTS=[
  {id:'akin',w:()=>S.lvl>=4?1:0,who:()=>evWho('rich'),title:['Özel Olay!','Special Event!'],say:()=>L('Otobüs dolusu turist geliyor! Hazır mısın?','A busload of tourists is coming! Ready?'),
   ch:()=>[{t:L('Hazırım!','Ready!'),s:L('20 sn müşteri akını','20 s rush'),c:'g',f:()=>{G.rushT=20;return null}}]},
  {id:'keci',w:()=>S.lvl>=5?1:0,who:null,title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Marketin içine bir keçi girdi!','A goat got into the store!'),
-  ch:()=>[{t:L('Keçiyi Yakala!','Catch the Goat!'),s:'+40 🪙',c:'y',f:()=>{spawnGoat();return null}}]},
+  ch:()=>[{t:L('Keçiyi Yakala!','Catch the Goat!'),s:L('Blok patlat, keçiyi indir','Pop blocks, bring it down'),c:'y',f:()=>{setTimeout(goatGame,60);return null}}]},
  {id:'dustu',w:()=>1,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Raftaki ürünler yere düştü!','Products fell on the floor!'),
   ch:()=>[{t:L('Toplarım!','I\'ll pick them up!'),s:L('Yerdekileri temizle','Clean the floor'),c:'g',f:()=>{const s=pick(G.shelves);s.stock=Math.max(0,s.stock-2);addMess(s.acc.c+.5,s.acc.r+.5);addMess(s.acc.c+.5,s.acc.r+.5);return null}}]}];
 let lastEv=null;
@@ -561,10 +561,69 @@ function spawnCart(){const cand=[];for(let r=0;r<G.H;r++)for(let c=0;c<G.W;c++)i
  for(let t=0;t<20&&cand.length;t++){const k=cand.splice(Math.random()*cand.length|0,1)[0];G.carts.push(k);
   // tüm kilit hücreler hâlâ erişilebilir mi?
   const ok=[G.storAcc,G.cash,G.serve,G.door,...G.shelves.map(s=>s.acc)].every(q=>path(G.door.c,G.door.r,q.c,q.r)!==null);if(ok)return;G.carts.pop()}}
+
+// ---- Mini oyun: Keçiyi Yakala (blok patlatma) ----
+const MG_T=[{e:'🍎',a:'#ff6b6b',b:'#d63031'},{e:'🥛',a:'#74c0fc',b:'#1c7ed6'},{e:'🍞',a:'#ffc078',b:'#e8590c'},{e:'🥬',a:'#8ce99a',b:'#2f9e44'},{e:'🍇',a:'#d0a2ff',b:'#7048e8'}];
+let MG_ON=false;
+function goatGame(){const C=7,R=8,NT=S.lvl>=12?5:4,MOVES=Math.max(8,12-Math.floor(Math.max(0,S.lvl-5)/4));
+ let moves=MOVES,busy=false,done=false,res=null,grid=[],parts=[],pops=[],shake=0;
+ const rt=()=>({t:Math.random()*NT|0,dy:0,v:0});
+ for(let r=0;r<R;r++){grid[r]=[];for(let c=0;c<C;c++)grid[r][c]=rt()}
+ const gc=Math.random()*(C-2)+1|0;grid[0][gc]={t:'goat',dy:0,v:0};
+ const land=innerWidth>innerHeight,cell=Math.max(28,Math.min(56,Math.floor(Math.min((Math.min(innerWidth*.92,460)-28)/C,(innerHeight-(land?120:250))/(R+.5)))));MG_ON=true;
+ const W=C*cell,H=R*cell;
+ const h=`<div class="rib y">🐐 ${L('Keçiyi Yakala!','Catch the Goat!')}</div>
+ <div class="mgw"><div class="mgi"><div class="mgc"><b id="gMv">${moves}</b><span>${L('hamle','moves')}</span></div>
+ <p>${L('Aynı renkten <b>2+</b> bitişik bloğa dokun, patlat. Keçiyi <b>en alt sıraya</b> indir!','Tap <b>2+</b> touching blocks of one colour. Bring the goat to the <b>bottom row</b>!')}</p>
+ <p class="mgs">💣 ${L('5+ blok = bomba','5+ blocks = bomb')}</p><button class="btn r" id="gQ">${L('Vazgeç','Give up')}</button></div>
+ <canvas id="gC" style="width:${W}px;height:${H+cell*.5}px;touch-action:none"></canvas></div>`;
+ openModal(h,b=>{const cv=b.querySelector('#gC'),dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=(H+cell*.5)*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const mvEl=b.querySelector('#gMv');b.querySelector('#gQ').onclick=()=>{SFX.click();finish(false)};
+  const at=(r,c)=>r>=0&&r<R&&c>=0&&c<C?grid[r][c]:null;
+  function group(r,c){const t=grid[r][c].t,seen=new Set([r*C+c]),st=[[r,c]],out=[];while(st.length){const[a,bb]=st.pop();out.push([a,bb]);for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=at(a+dr,bb+dc);const k=(a+dr)*C+bb+dc;if(q&&q.t===t&&!seen.has(k)){seen.add(k);st.push([a+dr,bb+dc])}}}return out}
+  function anyMove(){for(let r=0;r<R;r++)for(let c=0;c<C;c++){const t=grid[r][c].t;if(t==='bomb')return true;if(t==='goat')continue;if((at(r,c+1)||{}).t===t||(at(r+1,c)||{}).t===t)return true}return false}
+  function shuffle(){const ts=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(typeof grid[r][c].t==='number')ts.push(grid[r][c].t);ts.sort(()=>Math.random()-.5);let i=0;for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(typeof grid[r][c].t==='number')grid[r][c].t=ts[i++];if(!anyMove())shuffle()}
+  function burst(r,c,col){for(let i=0;i<6;i++)parts.push({x:(c+.5)*cell,y:(r+.5)*cell,vx:(Math.random()-.5)*260,vy:-Math.random()*260-40,l:.6,col})}
+  function remove(cells){for(const[r,c]of cells){const t=grid[r][c];if(!t||t.t==='goat')continue;burst(r,c,typeof t.t==='number'?MG_T[t.t].b:'#555');pops.push({r,c,t:t.t,a:0});grid[r][c]=null}}
+  function gravity(){for(let c=0;c<C;c++){let w=R-1;for(let r=R-1;r>=0;r--){const t=grid[r][c];if(t){if(w!==r){t.dy-=(w-r)*cell;grid[w][c]=t;grid[r][c]=null}w--}}let k=1;for(let r=w;r>=0;r--){const t=rt();t.dy=-(w-r+k)*cell-cell*.3;grid[r][c]=t}}}
+  function goatRow(){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(grid[r][c]&&grid[r][c].t==='goat')return[r,c];return[0,0]}
+  function tap(px,py){if(busy||done)return;const c=Math.floor(px/cell),r=Math.floor(py/cell);const t=at(r,c);if(!t||t.dy)return;
+   if(t.t==='goat'){SFX.goat();shake=.3;return}
+   if(t.t==='bomb'){const cells=[];for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)if(at(r+a,c+d))cells.push([r+a,c+d]);remove(cells);tone(120,.3,'sawtooth',.12,0,.4);shake=.25}
+   else{const g=group(r,c);if(g.length<2){tone(160,.08,'square',.05);t.dy=-4;return}
+    remove(g);tone(420+Math.min(g.length,10)*45,.12,'triangle',.1);if(g.length>=5){grid[r][c]={t:'bomb',dy:0,v:0};pops=pops.filter(p=>!(p.r===r&&p.c===c));tone(880,.15,'sine',.08,.08)}}
+   moves--;mvEl.textContent=moves;gravity();busy=true}
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();const b2=cv.getBoundingClientRect();tap((e.clientX-b2.left)*W/b2.width,(e.clientY-b2.top)*(H+cell*.5)/b2.height-cell*.5)});
+  function tile(px,py,t,sc=1){const s=cell*.92*sc,o=(cell-s)/2;x.save();x.translate(px+o,py+o);
+   let A,B,E;if(t==='goat'){A='#fffaf0';B='#d9c9a8';E='🐐'}else if(t==='bomb'){A='#6c757d';B='#343a40';E='💣'}else{A=MG_T[t].a;B=MG_T[t].b;E=MG_T[t].e}
+   const g=x.createLinearGradient(0,0,0,s);g.addColorStop(0,A);g.addColorStop(1,B);x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.roundRect(0,s*.06,s,s,s*.22);x.fill();
+   x.fillStyle=g;x.beginPath();x.roundRect(0,0,s,s,s*.22);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.roundRect(s*.1,s*.07,s*.8,s*.25,s*.12);x.fill();
+   x.font=`${Math.round(s*.6)}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(E,s/2,s*.55);x.restore()}
+  let last=performance.now();
+  function frame(now){if(!mod.classList.contains('on')||!b.contains(cv))return;const dt=Math.min(.05,(now-last)/1000);last=now;
+   x.clearRect(0,0,W,H+cell*.5);x.save();if(shake>0){shake-=dt;x.translate((Math.random()-.5)*6,0)}x.translate(0,cell*.5);
+   x.fillStyle='#2b3a55';x.beginPath();x.roundRect(-2,-2,W+4,H+4,14);x.fill();
+   x.fillStyle='#3d5a80';x.globalAlpha=.55;x.beginPath();x.roundRect(0,(R-1)*cell,W,cell,10);x.fill();x.globalAlpha=1;
+   x.font=`${cell*.36}px sans-serif`;x.textAlign='center';x.fillText('🏁',W-cell*.3,(R-.5)*cell+cell*.13);
+   let moving=false;for(let r=0;r<R;r++)for(let c=0;c<C;c++){const t=grid[r][c];if(!t)continue;if(t.dy<0){t.v+=2600*dt;t.dy=Math.min(0,t.dy+t.v*dt);moving=true;if(t.dy===0){t.v=0}}
+    const wob=t.t==='goat'?Math.sin(now/160)*.05:0;x.save();x.translate((c+.5)*cell,(r+.5)*cell+t.dy);x.rotate(wob);tile(-cell/2,-cell/2,t.t);x.restore()}
+   for(const p of pops){p.a+=dt*5;if(p.a<1)tile(p.c*cell,p.r*cell,p.t,1+p.a*.4)}pops=pops.filter(p=>p.a<1);
+   for(const p of parts){p.l-=dt;p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=Math.max(0,p.l/.6);x.fillStyle=p.col;x.fillRect(p.x-4,p.y-4,8,8)}x.globalAlpha=1;parts=parts.filter(p=>p.l>0);
+   const[gr]=goatRow();x.restore();
+   x.fillStyle='#5a3d1e';x.font=`800 ${cell*.34}px 'Baloo 2',sans-serif`;x.textAlign='left';x.fillText(`🐐 ${R-1-gr} ${L('sıra kaldı','rows to go')}`,4,cell*.36);
+   if(busy&&!moving){busy=false;const[gr2]=goatRow();if(gr2===R-1)finish(true);else if(moves<=0)finish(false);else if(!anyMove()){shuffle();toast(L('Karıştırıldı!','Shuffled!'))}}
+   if(res){x.fillStyle='rgba(20,30,50,.6)';x.fillRect(0,0,W,H+cell*.5);x.fillStyle='#fff';x.textAlign='center';x.font=`800 ${cell*.6}px 'Baloo 2',sans-serif`;x.fillText(res,W/2,(H+cell*.5)/2)}
+   requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);if(window.__km)window.__km.mg={grid,C,R,cell,cv,busy:()=>busy,moves:()=>moves};
+  function finish(win){if(done)return;done=true;res=win?L('Yakalandı! 🐐','Caught! 🐐'):L('Kaçtı! 💨','Escaped! 💨');
+   if(win){SFX.coin();tone(660,.12,'triangle',.1,.1);tone(880,.2,'triangle',.1,.22)}else SFX.goat();
+   setTimeout(()=>{closeModal();if(win){const n=30+moves*4;earn(n);S.c.goat++;S.st.goats++;S.sat=Math.min(100,S.sat+3);toast(L(`Keçi yakalandı! +${n} 🪙`,`Goat caught! +${n} 🪙`))}
+    else{spawnGoat();toast(L('Keçi markete kaçtı! Dokun ve yakala!','The goat ran into the store! Tap to catch it!'))}hud()},1100)}
+ },()=>{MG_ON=false;if(!done){done=true;spawnGoat()}})}
 function spawnGoat(){G.goat=mkPerson({role:'goat',x:G.door.c+.5,y:G.door.r+.5,sp:2.3,t:0});G.goatT=0}
 function updGoat(dt){const g=G.goat;g.t+=dt;if(move(g,dt)){const c=ri(0,G.W-1),r=ri(0,G.H-1);if(!blocked(c,r))goTo(g,c,r)}
  if((G.goatT-=dt)<=0){G.goatT=rnd(3,6);SFX.goat();if(Math.random()<.6)addMess(g.x,g.y);for(const s of G.shelves)if(Math.abs(s.acc.c+.5-g.x)+Math.abs(s.acc.r+.5-g.y)<1.2&&s.stock>0){s.stock--;break}}}
-function catchGoat(by){if(!G.goat)return;fx(G.goat.x,G.goat.y,'+40','#b9770f',true);earn(40);S.c.goat++;S.st.goats++;S.c.event++;S.st.events++;S.sat+=3;G.goat=null;SFX.coin();toast(L('Keçi yakalandı! 🐐','Goat caught! 🐐'))}
+function catchGoat(by){if(!G.goat)return;fx(G.goat.x,G.goat.y,'+20','#b9770f',true);earn(20);S.c.goat++;S.st.goats++;S.c.event++;S.st.events++;S.sat+=3;G.goat=null;SFX.coin();toast(L('Keçi yakalandı! 🐐','Goat caught! 🐐'))}
 
 // ---------- level ----------
 function gProg(g){const[t,n]=g;let v=0;if(['serve','earn','restock','clean','event','upgrade'].includes(t))v=S.c[t]-S.lb[t];else if(t==='hire')v=Object.values(S.emp).filter(x=>x>0).length;else if(t==='dept')v=2+S.up.variety;else if(t==='size')v=S.up.size;else if(t==='sat')v=Math.round(S.sat);return[Math.min(v,n),n]}
@@ -673,5 +732,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),lv:()=>levelDone()};
+if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone()};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
