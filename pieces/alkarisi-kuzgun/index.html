@@ -20,7 +20,7 @@
 // =====================================================================
 const FPS = 24, W = 1080, H = 1920;
 const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
-const DURATION = 53.25;
+const DURATION = 54.25;
 const NFRAMES = Math.round(DURATION * FPS);
 const LOOP_T = NFRAMES / FPS;
 const SAFE = { top: 240, bottom: 420, right: 140 };
@@ -55,7 +55,7 @@ const TIMELINE = {
   cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
   fastFrom: 22.6, fastTo: 22.6,
   morphs: [],
-  cues: {hookText: 2.0, badgeTo: 7.0, leave: 11.0, open: 13.88, hair: 15.38, feet: 19.51, slam: 23.25, words: 23.25, bigTo: 25.2, water: 29.0, die: 29.94, nine: 32.4, needle: 33.77, iron: 38.28, knife: 42.04, ribbon: 42.83, ask: 44.75, askTo: 49.6, next: 49.8, sub: 51.78, loop: 53.25},
+  cues: {hookText: 2.0, badgeTo: 7.0, leave: 11.0, open: 13.88, hair: 15.38, feet: 19.51, slam: 23.25, words: 23.25, bigTo: 25.2, water: 29.0, die: 29.94, nine: 32.4, needle: 33.77, iron: 38.28, knife: 42.04, ribbon: 42.83, ask: 44.75, askTo: 49.6, next: 49.8, sub: 53.09, loop: 54.25},
   acts: [
     { name: '1 Hook', role: 'journey', t0: 0.0, t1: 8.5 },
     { name: '2 Night', role: 'build', t0: 8.5, t1: 20.75 },
@@ -63,7 +63,7 @@ const TIMELINE = {
     { name: '4 Hush', role: 'silence', t0: 22.6, t1: 23.25 },
     { name: '5 Reveal', role: 'gift', t0: 23.25, t1: 31.0 },
     { name: '6 Needle', role: 'gift', t0: 31.0, t1: 44.75 },
-    { name: '7 Ask', role: 'goodbye', t0: 44.75, t1: 53.25 },
+    { name: '7 Ask', role: 'goodbye', t0: 44.75, t1: 54.25 },
   ],
   board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
   narration: [],
@@ -1570,7 +1570,7 @@ function drawShot(s) {
   if (s.title) titleOverlay();
   if (s.cap) capFit(s.cap, s.t0 + 0.35);
 }
-const FH_WORDS = [[0.145, 0.43, "Kırk"], [0.43, 0.623, "gün"], [0.634, 1.259, "dolmadan"], [1.35, 1.759, "anneyle"], [1.759, 2.066, "bebeği"], [2.066, 2.418, "asla"], [2.43, 2.805, "yalnız"], [2.805, 3.202, "bırakma"], [3.895, 4.27, "Neden"], [4.27, 4.452, "mi"], [5.414, 5.789, "Çünkü"], [5.811, 5.936, "o"], [5.948, 6.209, "gece"], [6.209, 6.493, "ben"], [6.55, 7.118, "pencereden"], [7.118, 7.345, "her"], [7.345, 7.584, "şeyi"], [7.584, 7.993, "gördüm"], [8.645, 9.032, "Köyde"], [9.111, 9.248, "bir"], [9.248, 9.555, "kadın"], [9.555, 9.793, "yeni"], [9.793, 10.066, "doğum"], [10.066, 10.589, "yapmıştı"], [10.782, 10.884, "ve"], [10.907, 11.055, "o"], [11.055, 11.27, "gece"], [11.27, 11.577, "odada"], [11.577, 11.941, "yalnız"], [11.941, 12.27, "kaldı"], [12.895, 13.157, "Kapı"], [13.214, 13.509, "kendi"], [13.509, 13.884, "kendine"], [13.884, 14.316, "açıldı"], [15.38, 15.857, "Yerde"], [15.868, 16.255, "uzun"], [16.357, 16.63, "sarı"], [16.63, 17.084, "saçlar"], [17.084, 17.698, "sürünüyordu"], [18.395, 18.93, "Ayaklarına"], [18.93, 19.361, "baktım"], [19.509, 19.816, "ters"], [19.816, 20.259, "dönüktü"], [20.895, 21.418, "Beşiğin"], [21.418, 21.759, "başına"], [21.759, 22.1, "geldi"], [22.1, 22.248, "ve"], [23.395, 23.6, "Bu"], [23.782, 23.952, "Al"], [23.986, 24.748, "Karısı'ydı"], [25.395, 26.111, "Lohusanın"], [26.111, 26.498, "ciğerini"], [26.498, 26.827, "söküp"], [26.827, 27.055, "suya"], [27.055, 27.486, "götürür"], [28.527, 29.016, "Ciğer"], [29.016, 29.289, "suya"], [29.289, 29.777, "değerse"], [29.936, 30.243, "kadın"], [30.243, 30.516, "ölür"], [31.145, 31.395, "Ama"], [31.555, 31.827, "tam"], [31.85, 31.93, "o"], [31.93, 32.157, "an"], [32.157, 32.361, "nine"], [32.361, 32.68, "içeri"], [32.68, 33.043, "daldı"], [33.055, 33.168, "ve"], [33.168, 33.611, "yakasına"], [33.611, 33.77, "bir"], [33.77, 33.941, "iğne"], [33.941, 34.441, "sapladı"], [35.145, 35.327, "Al"], [35.555, 35.907, "Karısı"], [35.907, 36.168, "donup"], [36.202, 36.543, "kaldı"], [37.595, 37.97, "Çünkü"], [37.97, 38.141, "o"], [38.277, 38.766, "demirden"], [38.766, 39.243, "korkar"], [39.895, 40.168, "Bu"], [40.259, 40.623, "yüzden"], [40.634, 41.111, "eskiler"], [41.27, 41.668, "yastık"], [41.668, 42.043, "altına"], [42.043, 42.361, "demir"], [42.532, 42.827, "bebeğe"], [42.827, 43.225, "kırmızı"], [43.225, 43.611, "kurdele"], [43.611, 44.1, "koyardı"], [44.895, 45.282, "Senin"], [45.293, 45.714, "bebeğine"], [45.714, 45.827, "de"], [45.827, 46.248, "kırmızı"], [46.248, 46.645, "kurdele"], [46.645, 47.055, "takıldı"], [47.055, 47.202, "mı"], [48.232, 48.868, "Yorumlara"], [48.868, 49.152, "yaz"], [49.895, 50.111, "Bir"], [50.111, 50.543, "sonraki"], [50.543, 51.089, "efsane"], [51.316, 51.634, "Obur"], [51.782, 52.111, "abone"], [52.111, 52.339, "ol"]];
+const FH_WORDS = [[0.145, 0.43, "Kırk"], [0.43, 0.623, "gün"], [0.634, 1.259, "dolmadan"], [1.35, 1.759, "anneyle"], [1.759, 2.066, "bebeği"], [2.066, 2.418, "asla"], [2.43, 2.805, "yalnız"], [2.805, 3.202, "bırakma"], [3.895, 4.27, "Neden"], [4.27, 4.452, "mi"], [5.414, 5.789, "Çünkü"], [5.811, 5.936, "o"], [5.948, 6.209, "gece"], [6.209, 6.493, "ben"], [6.55, 7.118, "pencereden"], [7.118, 7.345, "her"], [7.345, 7.584, "şeyi"], [7.584, 7.993, "gördüm"], [8.645, 9.032, "Köyde"], [9.111, 9.248, "bir"], [9.248, 9.555, "kadın"], [9.555, 9.793, "yeni"], [9.793, 10.066, "doğum"], [10.066, 10.589, "yapmıştı"], [10.782, 10.884, "ve"], [10.907, 11.055, "o"], [11.055, 11.27, "gece"], [11.27, 11.577, "odada"], [11.577, 11.941, "yalnız"], [11.941, 12.27, "kaldı"], [12.895, 13.157, "Kapı"], [13.214, 13.509, "kendi"], [13.509, 13.884, "kendine"], [13.884, 14.316, "açıldı"], [15.38, 15.857, "Yerde"], [15.868, 16.255, "uzun"], [16.357, 16.63, "sarı"], [16.63, 17.084, "saçlar"], [17.084, 17.698, "sürünüyordu"], [18.395, 18.93, "Ayaklarına"], [18.93, 19.361, "baktım"], [19.509, 19.816, "ters"], [19.816, 20.259, "dönüktü"], [20.895, 21.418, "Beşiğin"], [21.418, 21.759, "başına"], [21.759, 22.1, "geldi"], [22.1, 22.248, "ve"], [23.395, 23.6, "Bu"], [23.782, 23.952, "Al"], [23.986, 24.748, "Karısı'ydı"], [25.395, 26.111, "Lohusanın"], [26.111, 26.498, "ciğerini"], [26.498, 26.827, "söküp"], [26.827, 27.055, "suya"], [27.055, 27.486, "götürür"], [28.527, 29.016, "Ciğer"], [29.016, 29.289, "suya"], [29.289, 29.777, "değerse"], [29.936, 30.243, "kadın"], [30.243, 30.516, "ölür"], [31.145, 31.395, "Ama"], [31.555, 31.827, "tam"], [31.85, 31.93, "o"], [31.93, 32.157, "an"], [32.157, 32.361, "nine"], [32.361, 32.68, "içeri"], [32.68, 33.043, "daldı"], [33.055, 33.168, "ve"], [33.168, 33.611, "yakasına"], [33.611, 33.77, "bir"], [33.77, 33.941, "iğne"], [33.941, 34.441, "sapladı"], [35.145, 35.327, "Al"], [35.555, 35.907, "Karısı"], [35.907, 36.168, "donup"], [36.202, 36.543, "kaldı"], [37.595, 37.97, "Çünkü"], [37.97, 38.141, "o"], [38.277, 38.766, "demirden"], [38.766, 39.243, "korkar"], [39.895, 40.168, "Bu"], [40.259, 40.623, "yüzden"], [40.634, 41.111, "eskiler"], [41.27, 41.668, "yastık"], [41.668, 42.043, "altına"], [42.043, 42.361, "demir"], [42.532, 42.827, "bebeğe"], [42.827, 43.225, "kırmızı"], [43.225, 43.611, "kurdele"], [43.611, 44.1, "koyardı"], [44.895, 45.282, "Senin"], [45.293, 45.714, "bebeğine"], [45.714, 45.827, "de"], [45.827, 46.248, "kırmızı"], [46.248, 46.645, "kurdele"], [46.645, 47.055, "takıldı"], [47.055, 47.202, "mı"], [48.232, 48.868, "Yorumlara"], [48.868, 49.152, "yaz"], [49.895, 50.407, "Sıradaki"], [50.407, 50.941, "efsane"], [50.941, 51.1, "bir"], [51.1, 51.373, "sır"], [52.334, 52.72, "Tahmin"], [52.743, 52.936, "et"], [53.095, 53.436, "abone"], [53.436, 53.664, "ol"]];
 // =====================================================================
 //  ERGENEKON (short, voiced) — scenes. Prefix eg*. Reuses hu, raven, stars (canavarlar/drakkar).
 //  Brief: one line of text at a time (captions OR a big word); the raven lives in every scene (perched, flies in, hops).
@@ -2174,7 +2174,7 @@ function axBig() {
   egDefer(() => b[2].forEach((ln, i) => egText(ln, 540, (top ? SAFE.top + 130 : b[0] === axCu.slam ? 1330 : 360) + i * 135, top ? 140 : b[2].length === 3 ? 104 : 124, { fill: (b[2].length === 3 ? i === 1 : i === b[2].length - 1) ? b[3] : '#ffffff', s: popS(b[0] + i * 0.12), rot: Math.sin(TT * 9 + i) * 0.015, lw: 22, maxW: 990 })));
 }
 function axBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
-const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone']);
+const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone', 'sır', 'tahmin']);
 function axWords() {
   if (TT < axCu.hookText || axBigNow() || TT >= axCu.sub + 0.1) return;
   let k = -1; for (let i = 0; i < FH_WORDS.length; i++) if (FH_WORDS[i][0] - 0.04 <= TT) k = i;
@@ -2186,7 +2186,7 @@ function axWords() {
   egDefer(() => egText(clean, 540, 1470, key ? 124 : 108, { fill: talk ? '#9fe0ff' : key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 760 }));
 }
 // the raven's own lines (Emel): captions turn light blue and the beak moves on each word
-const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 53.2]];
+const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 54.25]];
 function axTalking() { return AX_TALK.findIndex(([a, b]) => TT >= a && TT < b); }
 function axBeak() {
   if (axTalking() < 0) return 0;
@@ -2873,8 +2873,8 @@ async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
   // knife + ribbon, lullaby comes back clean
   bed(39.75, 44.6, 0.011, true); lull(40.0, 0.014); whoosh(cu.knife - 0.2, 0.06); clang(cu.knife + 0.3, 0.03); chime(cu.ribbon, [nz('D6'), nz('Fs6'), nz('A6')], 0.035, 1.0);
   // ask, end
-  dDrone(44.75, 53.2, 0.016); bed(44.75, 49.7, 0.012); lull(45.0, 0.01); each(45.0, 49.6, BEAT, (t) => heart(t, 0.07));
-  each(49.75, 53.25, BEAT, (t) => drum(t, 0.1)); each(49.75, 50.6, 0.12, (t) => flap(t, 0.08)); caw(50.7, 0.08);
+  dDrone(44.75, 54.25, 0.016); bed(44.75, 49.7, 0.012); lull(45.0, 0.01); each(45.0, 49.6, BEAT, (t) => heart(t, 0.07));
+  each(49.75, 54.25, BEAT, (t) => drum(t, 0.1)); each(49.75, 50.6, 0.12, (t) => flap(t, 0.08)); caw(50.7, 0.08);
   braam(cu.sub, 1.2, ['D2', 'A2', 'D3', 'F3', 'A3'], 0.05, 1800); chime(cu.sub, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.8); click(cu.sub, 0.18);
   // =====================================================================
   //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage

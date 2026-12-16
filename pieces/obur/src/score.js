@@ -79,6 +79,6 @@
   bed(35.25, 43.9, 0.011, true); each(35.25, 43.9, BEAT * 2, (t) => drum(t, 0.06)); each(cu.gas - 0.4, cu.gas + 2.4, 0.22, (t) => S(() => noiseHit(t, 0.08, 'bandpass', 600 + mod(t * 7, 1) * 600, 6, 0.03, 0, 0.1, 1400)));
   S(() => noiseHit(cu.ooze, 0.6, 'lowpass', 500, 1, 0.04, 0, 0.3)); chime(40.6, [nz('D6'), nz('F6'), nz('A6')], 0.03, 1.0); shing(cu.fade, 0.06);
   // ask, end
-  dDrone(44.0, 52.5, 0.016); bed(44.0, 48.7, 0.012); each(44.2, 48.6, 1.2, (t) => knock(t, 0.07));
-  each(48.75, 52.5, BEAT, (t) => drum(t, 0.1)); each(48.75, 49.6, 0.12, (t) => flap(t, 0.08)); caw(49.7, 0.08);
+  dDrone(44.0, 53.25, 0.016); bed(44.0, 48.7, 0.012); each(44.2, 48.6, 1.2, (t) => knock(t, 0.07));
+  each(48.75, 53.25, BEAT, (t) => drum(t, 0.1)); each(48.75, 49.6, 0.12, (t) => flap(t, 0.08)); caw(49.7, 0.08);
   braam(cu.sub, 1.2, ['D2', 'A2', 'D3', 'F3', 'A3'], 0.05, 1800); chime(cu.sub, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.8); click(cu.sub, 0.18);

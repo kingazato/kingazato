@@ -32,7 +32,7 @@ SON (son 5-7 saniye)
 - Soruyu mutlaka cevapla, hikâyeyi yarım bırakma
 - Bugüne bağla: "Bugün bile..." / "O yer hâlâ orada"
 - İzleyiciye soru sor: "Sen olsan ne yapardın? Yorumlara yaz"
-- Kuzgun maskotu ekrana gelip "Bir sonraki efsane: [SONRAKİ KONU]" desin
+- Kuzgun maskotu ekrana gelip "Sıradaki efsane bir sır. Tahmin et, abone ol!" desin (konu ADI SÖYLENMEZ, 2026-12-16)
 - "Abone ol" butonu ve KuzgundDefteri yazısı
 - Son kare, ilk kareye benzer olsun ki video başa sardığında akıcı dönsün
 
@@ -53,7 +53,7 @@ YAZILI METİNLER (video bitince ver)
 KONTROL (render'dan önce)
 - İlk karede tek satır yazı mı var?
 - İlk 1 saniyede hareket ya da ses var mı?
-- Son sahnede soru, sonraki efsane ve abone çağrısı var mı?
+- Son sahnede soru, gizemli "sıradaki bir sır" ve abone çağrısı var mı?
 - Toplam süre 30-50 saniye arasında mı?
 
 ## Eskiden kalan, promptla çakışmayan alışkanlıklar
@@ -96,3 +96,6 @@ Kapanan formatlar arasında "2D ve anime" ile "Tarih ve sağlık" var; kanalım�
 - TAKVİM: haftada 2–3 Short + 1 uzun video. Bir günde birden fazla benzer video yüklenmez. Toplu/otomatik yükleme aracı, çok kanallı ağ (CMS) ve yapay zekâ avatarı kullanılmaz.
 - AÇIKLAMA DÜRÜSTLÜĞÜ: açıklamada "Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir." satırı; seslendirme yapay zekâ sesiyse bu da belirtilir ("Seslendirme: yapay zekâ sesi"). Gerçekçi görünen sentetik içerik yok, o yüzden "değiştirilmiş/sentetik içerik" etiketi gerekmez.
 - KONTROL (her teslimden önce): bu video bir önceki videonun konu adı değiştirilmiş kopyası gibi mi görünüyor? Görünüyorsa yapı, açılış ve kapanış değiştirilir.
+
+- GİZEMLİ SON (2026-12-16): Videonun sonunda sıradaki konu söylenmez. Kuzgun: "Sıradaki efsane bir sır. Tahmin et, abone ol!" Sabit yorum bir tahmin oyunudur: "Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım!" Doğru tahmin edeni sonraki videonun açıklamasında an.
+- İZLEYİCİ İSTEKLERİ ÖNCE (2026-12-16): Yorumlardan gelen istek/soru videoları sıranın başına alınır ve önce yüklenir; hazır bekleyen diğer videolar onlardan sonra gelir. İsteyen kişi açıklamada ve sabit yorumda anılır. Güncel yükleme sırası: Van Gölü Gerçek mi (istek) → Hayalet Var mı (soru) → Al Karısı → Obur → Erlik Han.

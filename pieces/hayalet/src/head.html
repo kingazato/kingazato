@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hayalet var mı?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  HAYALET VAR MI? (short, izleyici sorusu Q&A) — 9:16, voiced. A door shuts by itself; a viewer's sibling asks; the classic signs;
+//  three answers (infrasound: Vic Tandy's fan; carbon monoxide from a bad stove; pareidolia), the raven and the scarecrow, the verdict, the ask. Prefix hy*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 55.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [3.75, 'question', 'talk'],
+  [7.75, 'ghost', 'none'],
+  [13.0, 'infra', 'none'],
+  [18.5, 'workshop', 'none'],
+  [23.1, 'hush', 'hush'],
+  [24.0, 'reveal', 'slam'],
+  [27.0, 'gas', 'none'],
+  [33.5, 'face', 'none'],
+  [37.5, 'raven', 'none'],
+  [40.5, 'verdict', 'none'],
+  [45.5, 'ask', 'none'],
+  [50.25, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => HY_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 23.1, fastTo: 23.1,
+  morphs: [],
+  cues: {hookText: 2.0, badgeTo: 7.0, shut: 2.6, breeze: 10.08, shade: 11.35, whis: 12.02, k1: 13.14, alcak: 16.11, seen: 22.11, slam: 24.0, words: 24.0, bigTo: 26.6, k2: 27.14, gas: 29.17, voices: 31.04, k3: 33.65, facec: 36.5, jump: 38.63, sci: 41.16, fear: 43.61, ask: 45.5, askTo: 50.1, next: 50.25, sub: 53.59, loop: 55.5},
+  acts: [
+    { name: '1 Hook', role: 'journey', t0: 0.0, t1: 7.75 },
+    { name: '2 Signs', role: 'build', t0: 7.75, t1: 18.5 },
+    { name: '3 Workshop', role: 'peak', t0: 18.5, t1: 23.1 },
+    { name: '4 Hush', role: 'silence', t0: 23.1, t1: 24.0 },
+    { name: '5 Fan', role: 'gift', t0: 24.0, t1: 27.0 },
+    { name: '6 Answers', role: 'gift', t0: 27.0, t1: 45.5 },
+    { name: '7 Ask', role: 'goodbye', t0: 45.5, t1: 55.5 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

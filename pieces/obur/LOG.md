@@ -5,3 +5,4 @@
 - Hook büyük yazı "ÖLÜ KAPINI / ÇALIYOR!", kırmızı kutu "MEZARDA KİM VARDI?", slam "OBUR!", son soru "ÖLÜLER / MEZARDAN / KALKAR MI?".
 - Yeni çizimler (ob*): obGrave (höyük + şahide, el, açık çukur, kazık, çiçek), obCorpse (kefenli şişkin ölü, kırmızı göz, kanlı ağız), obDog (uluyan köpek), obHouse (çalınan kapı), obPrints, obBook (Seyahatname, uçan obur çizimi, tüy kalem), obTree, bilim kesiti (gaz kabarcıkları, büyüteç).
 - Kapak: pieces/obur-kapak → renders/kapak.png ("ÖLÜ KAPINI / ÇALIYOR!").
+- 2026-12-16: Kanal kuralı değişti: sıradaki konu söylenmiyor. Kuzgunun son satırı "Sıradaki efsane bir sır. Tahmin et, abone ol!" (Emel), süre +0.5–1 s, ABONE OL yeni "abone" kelimesine kaydı; sabit yorum tahmin oyunu oldu. Yeniden render.

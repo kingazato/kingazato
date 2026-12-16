@@ -19,7 +19,7 @@ Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: ya
 obur, obur efsanesi, hortlak, mezardan kalkan ölü, türk vampiri, evliya çelebi, anadolu efsaneleri, türk mitolojisi, korku hikayeleri, KuzgundDefteri
 
 ## Sabit yorum
-Sence ölüler mezarından kalkar mı? ⚰️ Köyünde böyle bir hikâye anlatılır mıydı? Yorumlara yaz. Bir sonraki efsane: Erlik Han 🪶
+Sence ölüler mezarından kalkar mı? ⚰️ Köyünde böyle bir hikâye anlatılır mıydı? Yorumlara yaz. Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım! 🪶
 
 ## Pinterest pin
 - Başlık: Obur Efsanesi: Mezarından Kalkan, Kan Emen Ölü

@@ -78,6 +78,6 @@
   // knife + ribbon, lullaby comes back clean
   bed(39.75, 44.6, 0.011, true); lull(40.0, 0.014); whoosh(cu.knife - 0.2, 0.06); clang(cu.knife + 0.3, 0.03); chime(cu.ribbon, [nz('D6'), nz('Fs6'), nz('A6')], 0.035, 1.0);
   // ask, end
-  dDrone(44.75, 53.2, 0.016); bed(44.75, 49.7, 0.012); lull(45.0, 0.01); each(45.0, 49.6, BEAT, (t) => heart(t, 0.07));
-  each(49.75, 53.25, BEAT, (t) => drum(t, 0.1)); each(49.75, 50.6, 0.12, (t) => flap(t, 0.08)); caw(50.7, 0.08);
+  dDrone(44.75, 54.25, 0.016); bed(44.75, 49.7, 0.012); lull(45.0, 0.01); each(45.0, 49.6, BEAT, (t) => heart(t, 0.07));
+  each(49.75, 54.25, BEAT, (t) => drum(t, 0.1)); each(49.75, 50.6, 0.12, (t) => flap(t, 0.08)); caw(50.7, 0.08);
   braam(cu.sub, 1.2, ['D2', 'A2', 'D3', 'F3', 'A3'], 0.05, 1800); chime(cu.sub, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.8); click(cu.sub, 0.18);

@@ -14,7 +14,7 @@ function axBig() {
   egDefer(() => b[2].forEach((ln, i) => egText(ln, 540, (top ? SAFE.top + 130 : b[0] === axCu.slam ? 1330 : 360) + i * 135, top ? 140 : b[2].length === 3 ? 104 : 124, { fill: (b[2].length === 3 ? i === 1 : i === b[2].length - 1) ? b[3] : '#ffffff', s: popS(b[0] + i * 0.12), rot: Math.sin(TT * 9 + i) * 0.015, lw: 22, maxW: 990 })));
 }
 function axBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
-const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone']);
+const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone', 'sır', 'tahmin']);
 function axWords() {
   if (TT < axCu.hookText || axBigNow() || TT >= axCu.sub + 0.1) return;
   let k = -1; for (let i = 0; i < FH_WORDS.length; i++) if (FH_WORDS[i][0] - 0.04 <= TT) k = i;
@@ -26,7 +26,7 @@ function axWords() {
   egDefer(() => egText(clean, 540, 1470, key ? 124 : 108, { fill: talk ? '#9fe0ff' : key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 760 }));
 }
 // the raven's own lines (Emel): captions turn light blue and the beak moves on each word
-const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 53.2]];
+const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 54.25]];
 function axTalking() { return AX_TALK.findIndex(([a, b]) => TT >= a && TT < b); }
 function axBeak() {
   if (axTalking() < 0) return 0;

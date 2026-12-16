@@ -18,7 +18,7 @@ Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: ya
 al karısı, albastı, al karısı nedir, lohusa, kırk gün, kırmızı kurdele, anadolu efsaneleri, türk mitolojisi, korku hikayeleri, KuzgundDefteri
 
 ## Sabit yorum
-Senin bebeğine de kırmızı kurdele takıldı mı? 🎀 Yastık altına demir koyan bir ninen var mıydı? Yorumlara yaz. Bir sonraki efsane: Obur 🪶
+Senin bebeğine de kırmızı kurdele takıldı mı? 🎀 Yastık altına demir koyan bir ninen var mıydı? Yorumlara yaz. Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım! 🪶
 
 ## Pinterest pin
 - Başlık: Al Karısı Efsanesi: Kırk Gün Dolmadan Bebeği Yalnız Bırakma

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hayalet kapak</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  GULYABANİ — Shorts cover (1 frame).
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [[0.0, 'cover', 'none']];
+const SCENE = { cover: () => coverSc() };
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 26.5, fastTo: 26.5,
+  morphs: [],
+  cues: { hookText: 2.0, badgeTo: 4.5, iron: 19.88, red: 23.1, copper: 25.55, slam: 27.25, words: 27.25, bigTo: 29.7, morning: 32.34, next: 41.7, sub: 43.84, loop: 46.5 },
+  acts: [{ name: 'Cover', role: 'gift', t0: 0, t1: 1 }],
+  board: [
+    { t: 0.5, title: 'DUVARI HER GECE KAZIYORLAR — a dark iron wall between two mountains, a crack with glowing eyes, dust falls', sound: 'scraping + braam', next: 'promise' },
+    { t: 4.5, title: 'push in on the crack, badge EFSANE · YE\'CÜC VE ME\'CÜC', sound: 'drone', next: 'king' },
+    { t: 8.0, title: 'a crowned silhouette rides west under a moving sun', sound: 'hooves', next: 'people' },
+    { t: 12.0, title: 'a trembling people between two mountains', sound: 'wind', next: 'horde' },
+    { t: 15.5, title: 'the horde of eyes pours in, huts burn', sound: 'growls, fire', next: 'gold' },
+    { t: 18.5, title: 'gold offered, refused; iron ingots fall', sound: 'coins, clang', next: 'forge' },
+    { t: 22.5, title: 'iron heaped between the mountains, bellows, red hot', sound: 'bellows, fire', next: 'copper' },
+    { t: 25.0, title: 'molten copper poured over it', sound: 'hiss', next: 'hush' },
+    { t: 26.8, title: 'a single copper drop', sound: 'nothing', next: 'climb' },
+    { t: 28.0, title: 'AŞAMADILAR! they slide off the wall', sound: 'the biggest braam', next: 'dig' },
+    { t: 30.5, title: 'night: they dig a hole', sound: 'scraping', next: 'dawn' },
+    { t: 33.0, title: 'morning: the wall is whole again', sound: 'chime', next: 'today' },
+    { t: 35.5, title: 'old wall ruins on a ridge today, a traveller', sound: 'wind', next: 'map' },
+    { t: 37.5, title: 'a map: Caucasus, Derbent, question marks', sound: 'ticks', next: 'ask' },
+    { t: 40.0, title: 'Sence nerede?', sound: 'calm', next: 'end' },
+    { t: 44.0, title: 'raven: next legend, abone ol; last frame = first frame', sound: 'final chord', next: 'hook' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

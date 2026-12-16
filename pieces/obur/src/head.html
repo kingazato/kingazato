@@ -20,7 +20,7 @@
 // =====================================================================
 const FPS = 24, W = 1080, H = 1920;
 const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
-const DURATION = 52.5;
+const DURATION = 53.25;
 const NFRAMES = Math.round(DURATION * FPS);
 const LOOP_T = NFRAMES / FPS;
 const SAFE = { top: 240, bottom: 420, right: 140 };
@@ -56,7 +56,7 @@ const TIMELINE = {
   cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
   fastFrom: 25.9, fastTo: 25.9,
   morphs: [],
-  cues: {hookText: 2.0, badgeTo: 7.0, rw0: 5.7, rw1: 7.25, dead: 8.6, bury: 9.0, blood: 14.09, evl: 19.75, lid: 25.0, slam: 26.5, words: 26.5, bigTo: 28.4, stake: 30.64, dawn: 32.26, gas: 37.61, ooze: 38.46, fade: 42.2, ask: 44.0, askTo: 48.6, next: 48.8, sub: 50.94, loop: 52.5},
+  cues: {hookText: 2.0, badgeTo: 7.0, rw0: 5.7, rw1: 7.25, dead: 8.6, bury: 9.0, blood: 14.09, evl: 19.75, lid: 25.0, slam: 26.5, words: 26.5, bigTo: 28.4, stake: 30.64, dawn: 32.26, gas: 37.61, ooze: 38.46, fade: 42.2, ask: 44.0, askTo: 48.6, next: 48.8, sub: 52.09, loop: 53.25},
   acts: [
     { name: '1 Hook', role: 'journey', t0: 0.0, t1: 7.25 },
     { name: '2 Death', role: 'build', t0: 7.25, t1: 19.75 },
@@ -64,7 +64,7 @@ const TIMELINE = {
     { name: '4 Hush', role: 'silence', t0: 25.9, t1: 26.5 },
     { name: '5 Reveal', role: 'peak', t0: 26.5, t1: 35.25 },
     { name: '6 Science', role: 'gift', t0: 35.25, t1: 44.0 },
-    { name: '7 Ask', role: 'goodbye', t0: 44.0, t1: 52.5 },
+    { name: '7 Ask', role: 'goodbye', t0: 44.0, t1: 53.25 },
   ],
   board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
   narration: [],

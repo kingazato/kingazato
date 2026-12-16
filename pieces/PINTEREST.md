@@ -187,3 +187,15 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Obur Efsanesi: Mezarından Kalkan, Kan Emen Ölü
 - Açıklama: Köyde ölen huysuz bir adam her gece mezarından kalkıp kapıları çalardı; köpekler uludu, hayvanlar kansız bulundu. Eskiler buna Obur derdi. Köylüler mezarı açınca ölünün çürümediğini gördü. Bilim ise bunu çürüyen bedendeki gazla açıklıyor. Kısa, çizgi animasyon bir korku efsanesi. #obur #hortlak #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: gece, ay ışığında bir mezarlıkta kefene sarılı, şişkin yeşilimsi yüzlü, kırmızı gözlü ve ağzından kan damlayan bir ölü mezar taşının arkasından yükseliyor; arkada kuru bir ağaç ve ışığı yanan bir köy evi. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Mezarından kalkan ölü" başlığı ve Kuzgun Defteri yazısı var.
+
+### 23. Van Gölü Canavarı Gerçek mi? 3 Kanıt, 1 Cevap
+- Görsel: `pieces/pinterest/anadolu/23-vangolu-gercek.png`
+- Başlık: Van Gölü Canavarı Gerçek mi? 3 Kanıt, 1 Cevap
+- Açıklama: 1997'de Van Gölü'nde kameraya çekilen dev yaratık gerçek mi? Tanıklar, kamera kaydı ve gölün kendisi: sodalı suda yalnızca inci kefali yaşıyor. Bilim kanıt yok diyor, tanıklar ısrarlı. Kısa, çizgi animasyon bir araştırma. #vangölü #vangölücanavarı #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: karlı dağların önündeki Van Gölü'nde kayıktaki korkmuş bir balıkçının arkasında, sarı gözlü, boynuzlu, sivri dişli koyu yeşil dev bir göl canavarı köpükler içinde sudan yükseliyor. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Van Gölü canavarı gerçek mi?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 24. Hayalet Var mı? Bilimin 3 Cevabı
+- Görsel: `pieces/pinterest/anadolu/24-hayalet.png`
+- Başlık: Hayalet Var mı? Bilimin 3 Cevabı
+- Açıklama: Boş evde kendi kendine kapanan kapı, soğuk esinti, gölge ve fısıltı… Bilim üç cevap veriyor: duyulmayan ses (1998'deki vantilatör), bozuk sobadan sızan gaz ve perdede yüz gören beynimiz. Kısa, çizgi animasyon bir izleyici sorusu. #hayalet #perili #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: karanlık bir odada aralık bir kapının önünde süzülen beyaz çarşaflı bir hayalet, solda kollarını kaldırmış korkmuş bir çocuk, sağda yanan bir mum ve rafta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Hayalet var mı?" başlığı ve Kuzgun Defteri yazısı var.
