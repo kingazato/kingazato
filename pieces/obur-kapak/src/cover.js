@@ -8,7 +8,7 @@ function coverSc() {
   obCorpse(540, 1290, 1.35, 'cvk', { eyes: 1, blood: 1 });
   obGround(1450, 'cvg');
   obGrave(150, 1700, 1.1, 'cvgr', { dug: true });
-  egLedge(930, 1806, 'cvld'); raven(930, 1760, 1.1, { key: 'cvrv', flip: true });
+  raven(150, 1257, 1.1, { key: 'cvrv' });
   egText('ÖLÜ KAPINI', 540, 290, 160, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('ÇALIYOR!', 540, 460, 170, { fill: '#ff5a3a', lw: 28, maxW: 1000 });
 }

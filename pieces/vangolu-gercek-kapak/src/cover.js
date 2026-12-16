@@ -8,7 +8,7 @@ function coverSc() {
   vgMonster(560, 860, 1.15, { key: 'cvm', jaw: 0.85, base: [760, 1330] });
   vzFisher(300, 1650, 0.85, 'cvf', { arms: [-2.5, -0.7] });
   vgBoat(330, 1600, 0.6, 'cvb');
-  egLedge(930, 1806, 'cvld'); raven(930, 1760, 1.1, { key: 'cvrv', flip: true });
+  vzRock(920, 1740, 'cvrk'); raven(920, 1666, 1.1, { key: 'cvrv', flip: true });
   egText('CANAVAR', 540, 290, 170, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('GERÇEK Mİ?', 540, 460, 170, { fill: '#ff5a3a', lw: 28, maxW: 1000 });
 }

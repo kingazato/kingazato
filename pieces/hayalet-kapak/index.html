@@ -2035,15 +2035,18 @@ function hyRaven(x, y, s, o = {}) {
   pc([[50 * s, (-8 + op * 10) * s], [80 * s, (-6 + op * 18) * s], [50 * s, (-1 + op * 10) * s]], '#3d3a35', { key: (o.key ?? 'rv') + 'lb', shadow: false, tear: 0.3 });
   ctx.restore();
 }
+// the raven perches on something in the scene (no board): the window sill, the workbench, the curtain rod, the book. [x, y, flip, flyIn, prop]
+function hySill(wx, wy, key) { pc(rp(wx - 140, wy + 150, 280, 22, 4), HY.woodD, { key: key + 'sl', sb: 3 }); }
 const HY_PERCH = {
-  hook: [880, 520, 1, 0], ghost: [880, 500, 1, 1], infra: [250, 520, 0, 0], workshop: [880, 480, 1, 1], reveal: [880, 470, 1, 0],
-  gas: [880, 520, 1, 1], face: [880, 560, 1, 0], verdict: [880, 520, 1, 1], ask: [250, 520, 0, 0],
+  hook: [260, 547, 0, 0, () => hySill(220, 420, 'hyph')], ghost: [260, 547, 0, 1, () => hySill(220, 420, 'hypg')], ask: [260, 547, 0, 0, () => hySill(220, 420, 'hypa')],
+  infra: [860, 547, 1, 0, () => hySill(820, 420, 'hypi')], workshop: [860, 1037, 1, 1], reveal: [880, 507, 1, 0, () => hySill(900, 380, 'hypr')],
+  gas: [860, 527, 1, 1, () => hySill(860, 400, 'hypgs')], face: [760, 400, 1, 0], verdict: [780, 580, 1, 1],
 };
 function hyCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = HY_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'hypl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = HY_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -2181,7 +2184,7 @@ HY_SC.question = () => {
   ctx.save(); ctx.translate(380, 760); ctx.rotate(-0.08 + Math.sin(TT * 2) * 0.03); ctx.scale(k, k);
   pc(rp(-110, -130, 220, 260, 8), '#f2ece0', { key: 'qsnt', sb: 4, pat: PT.lines('rgba(0,0,0,0.08)', 22, 0) }); ctx.restore();
   if (k > 0.5) egDefer(() => egText('?', 380, 790, 190 * k, { fill: '#c8282a', lw: 16 }));
-  egLedge(700, 1216, 'qsld'); hyRaven(700, 1160, 1.6, { key: 'qsrv', flip: true });
+  hyRaven(700, 1243, 1.6, { key: 'qsrv', flip: true });
   hyUI(false);
 };
 HY_SC.ghost = () => {
@@ -2254,7 +2257,7 @@ HY_SC.raven = () => {
   hyScarecrow(380, 1250, 1.05, 'rnsc');
   const j = seg(TT, hyCu.jump, hyCu.jump + 0.6), up = Math.sin(j * Math.PI) * 160;
   const x = lerp(820, 860, j), fl = j > 0 && j < 1;
-  egLedge(820, 1216, 'rnld'); hyRaven(x, 1160 - up, 1.7, { key: 'rnrv', flip: true, fly: fl });
+  pc(rp(800, 1060, 40, 230, 6), '#4a3220', { key: 'rnpo', sb: 3, pat: PT.lines('rgba(0,0,0,0.25)', 8, 1.57) }); sk([[560, 1130], [1100, 1110]], { w: 10, color: '#4a3220', key: 'rnrl' }); hyRaven(x, 1010 - up, 1.7, { key: 'rnrv', flip: true, fly: fl });
   if (j > 0 && j < 0.8) pburst(x, 1080 - up, 120, 170, { key: 'rnbu', n: 8, w: 5, c: '#f3efe4' });
   hyUI(false);
 };
@@ -2274,7 +2277,7 @@ HY_SC.verdict = () => {
 HY_SC.ask = () => { hyHookScene('ask'); hyUI(); };
 HY_SC.end = () => {
   hyHookScene('loop');
-  const t0 = hyCu.next, u = EZ.o2(seg(TT, t0, t0 + 0.85)); egLedge(860, 646, 'hyenl'); hyRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'hyenrv', flip: true, fly: TT < t0 + 0.85 });
+  const t0 = hyCu.next, u = EZ.o2(seg(TT, t0, t0 + 0.85)); hySill(220, 420, 'hyensl'); hyRaven(lerp(-200, 260, u), lerp(200, 542, u), 1.0, { key: 'hyenrv', fly: TT < t0 + 0.85 });
   if (TT >= hyCu.sub) egDefer(() => {
     const e = popS(hyCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();
@@ -2296,7 +2299,7 @@ function coverSc() {
   hyGhost(640, 650, 1.35, 0.95, 'cvgh');
   hu(260, 1290 - 320 * 0.95, 0.95, { robe: '#3f6fa8', robeD: '#2c4e78', hair: '#3a2418', mood: 'wow', key: 'cvkid', arms: [-2.5, -0.6] });
   hyCandle(900, 1280, 'cvcd');
-  egLedge(930, 446, 'cvld'); raven(930, 400, 1.1, { key: 'cvrv', flip: true });
+  hySill(190, 500, 'cvsl'); raven(230, 615, 1.1, { key: 'cvrv' });
   ctx.restore();
   egText('HAYALET', 540, 290, 180, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('VAR MI?', 540, 470, 180, { fill: '#ff5a3a', lw: 28, maxW: 1000 });

@@ -1562,7 +1562,7 @@ function drawShot(s) {
   if (s.title) titleOverlay();
   if (s.cap) capFit(s.cap, s.t0 + 0.35);
 }
-const FH_WORDS = [[0.145, 0.43, "Kırk"], [0.43, 0.623, "gün"], [0.634, 1.259, "dolmadan"], [1.35, 1.759, "anneyle"], [1.759, 2.066, "bebeği"], [2.066, 2.418, "asla"], [2.43, 2.805, "yalnız"], [2.805, 3.202, "bırakma"], [3.895, 4.27, "Neden"], [4.27, 4.452, "mi"], [5.414, 5.789, "Çünkü"], [5.811, 5.936, "o"], [5.948, 6.209, "gece"], [6.209, 6.493, "ben"], [6.55, 7.118, "pencereden"], [7.118, 7.345, "her"], [7.345, 7.584, "şeyi"], [7.584, 7.993, "gördüm"], [8.645, 9.032, "Köyde"], [9.111, 9.248, "bir"], [9.248, 9.555, "kadın"], [9.555, 9.793, "yeni"], [9.793, 10.066, "doğum"], [10.066, 10.589, "yapmıştı"], [10.782, 10.884, "ve"], [10.907, 11.055, "o"], [11.055, 11.27, "gece"], [11.27, 11.577, "odada"], [11.577, 11.941, "yalnız"], [11.941, 12.27, "kaldı"], [12.895, 13.157, "Kapı"], [13.214, 13.509, "kendi"], [13.509, 13.884, "kendine"], [13.884, 14.316, "açıldı"], [15.38, 15.857, "Yerde"], [15.868, 16.255, "uzun"], [16.357, 16.63, "sarı"], [16.63, 17.084, "saçlar"], [17.084, 17.698, "sürünüyordu"], [18.395, 18.93, "Ayaklarına"], [18.93, 19.361, "baktım"], [19.509, 19.816, "ters"], [19.816, 20.259, "dönüktü"], [20.895, 21.418, "Beşiğin"], [21.418, 21.759, "başına"], [21.759, 22.1, "geldi"], [22.1, 22.248, "ve"], [23.395, 23.6, "Bu"], [23.782, 23.952, "Al"], [23.986, 24.748, "Karısı'ydı"], [25.395, 26.111, "Lohusanın"], [26.111, 26.498, "ciğerini"], [26.498, 26.827, "söküp"], [26.827, 27.055, "suya"], [27.055, 27.486, "götürür"], [28.527, 29.016, "Ciğer"], [29.016, 29.289, "suya"], [29.289, 29.777, "değerse"], [29.936, 30.243, "kadın"], [30.243, 30.516, "ölür"], [31.145, 31.395, "Ama"], [31.555, 31.827, "tam"], [31.85, 31.93, "o"], [31.93, 32.157, "an"], [32.157, 32.361, "nine"], [32.361, 32.68, "içeri"], [32.68, 33.043, "daldı"], [33.055, 33.168, "ve"], [33.168, 33.611, "yakasına"], [33.611, 33.77, "bir"], [33.77, 33.941, "iğne"], [33.941, 34.441, "sapladı"], [35.145, 35.327, "Al"], [35.555, 35.907, "Karısı"], [35.907, 36.168, "donup"], [36.202, 36.543, "kaldı"], [37.595, 37.97, "Çünkü"], [37.97, 38.141, "o"], [38.277, 38.766, "demirden"], [38.766, 39.243, "korkar"], [39.895, 40.168, "Bu"], [40.259, 40.623, "yüzden"], [40.634, 41.111, "eskiler"], [41.27, 41.668, "yastık"], [41.668, 42.043, "altına"], [42.043, 42.361, "demir"], [42.532, 42.827, "bebeğe"], [42.827, 43.225, "kırmızı"], [43.225, 43.611, "kurdele"], [43.611, 44.1, "koyardı"], [44.895, 45.282, "Senin"], [45.293, 45.714, "bebeğine"], [45.714, 45.827, "de"], [45.827, 46.248, "kırmızı"], [46.248, 46.645, "kurdele"], [46.645, 47.055, "takıldı"], [47.055, 47.202, "mı"], [48.232, 48.868, "Yorumlara"], [48.868, 49.152, "yaz"], [49.895, 50.111, "Bir"], [50.111, 50.543, "sonraki"], [50.543, 51.089, "efsane"], [51.316, 51.634, "Obur"], [51.782, 52.111, "abone"], [52.111, 52.339, "ol"]];
+const FH_WORDS = [[0.145, 0.43, "Kırk"], [0.43, 0.623, "gün"], [0.634, 1.259, "dolmadan"], [1.35, 1.759, "anneyle"], [1.759, 2.066, "bebeği"], [2.066, 2.418, "asla"], [2.43, 2.805, "yalnız"], [2.805, 3.202, "bırakma"], [3.895, 4.27, "Neden"], [4.27, 4.452, "mi"], [5.414, 5.789, "Çünkü"], [5.811, 5.936, "o"], [5.948, 6.209, "gece"], [6.209, 6.493, "ben"], [6.55, 7.118, "pencereden"], [7.118, 7.345, "her"], [7.345, 7.584, "şeyi"], [7.584, 7.993, "gördüm"], [8.645, 9.032, "Köyde"], [9.111, 9.248, "bir"], [9.248, 9.555, "kadın"], [9.555, 9.793, "yeni"], [9.793, 10.066, "doğum"], [10.066, 10.589, "yapmıştı"], [10.782, 10.884, "ve"], [10.907, 11.055, "o"], [11.055, 11.27, "gece"], [11.27, 11.577, "odada"], [11.577, 11.941, "yalnız"], [11.941, 12.27, "kaldı"], [12.895, 13.157, "Kapı"], [13.214, 13.509, "kendi"], [13.509, 13.884, "kendine"], [13.884, 14.316, "açıldı"], [15.38, 15.857, "Yerde"], [15.868, 16.255, "uzun"], [16.357, 16.63, "sarı"], [16.63, 17.084, "saçlar"], [17.084, 17.698, "sürünüyordu"], [18.395, 18.93, "Ayaklarına"], [18.93, 19.361, "baktım"], [19.509, 19.816, "ters"], [19.816, 20.259, "dönüktü"], [20.895, 21.418, "Beşiğin"], [21.418, 21.759, "başına"], [21.759, 22.1, "geldi"], [22.1, 22.248, "ve"], [23.395, 23.6, "Bu"], [23.782, 23.952, "Al"], [23.986, 24.748, "Karısı'ydı"], [25.395, 26.111, "Lohusanın"], [26.111, 26.498, "ciğerini"], [26.498, 26.827, "söküp"], [26.827, 27.055, "suya"], [27.055, 27.486, "götürür"], [28.527, 29.016, "Ciğer"], [29.016, 29.289, "suya"], [29.289, 29.777, "değerse"], [29.936, 30.243, "kadın"], [30.243, 30.516, "ölür"], [31.145, 31.395, "Ama"], [31.555, 31.827, "tam"], [31.85, 31.93, "o"], [31.93, 32.157, "an"], [32.157, 32.361, "nine"], [32.361, 32.68, "içeri"], [32.68, 33.043, "daldı"], [33.055, 33.168, "ve"], [33.168, 33.611, "yakasına"], [33.611, 33.77, "bir"], [33.77, 33.941, "iğne"], [33.941, 34.441, "sapladı"], [35.145, 35.327, "Al"], [35.555, 35.907, "Karısı"], [35.907, 36.168, "donup"], [36.202, 36.543, "kaldı"], [37.595, 37.97, "Çünkü"], [37.97, 38.141, "o"], [38.277, 38.766, "demirden"], [38.766, 39.243, "korkar"], [39.895, 40.168, "Bu"], [40.259, 40.623, "yüzden"], [40.634, 41.111, "eskiler"], [41.27, 41.668, "yastık"], [41.668, 42.043, "altına"], [42.043, 42.361, "demir"], [42.532, 42.827, "bebeğe"], [42.827, 43.225, "kırmızı"], [43.225, 43.611, "kurdele"], [43.611, 44.1, "koyardı"], [44.895, 45.282, "Senin"], [45.293, 45.714, "bebeğine"], [45.714, 45.827, "de"], [45.827, 46.248, "kırmızı"], [46.248, 46.645, "kurdele"], [46.645, 47.055, "takıldı"], [47.055, 47.202, "mı"], [48.232, 48.868, "Yorumlara"], [48.868, 49.152, "yaz"], [49.895, 50.407, "Sıradaki"], [50.407, 50.941, "efsane"], [50.941, 51.1, "bir"], [51.1, 51.373, "sır"], [52.334, 52.72, "Tahmin"], [52.743, 52.936, "et"], [53.095, 53.436, "abone"], [53.436, 53.664, "ol"]];
 // =====================================================================
 //  ERGENEKON (short, voiced) — scenes. Prefix eg*. Reuses hu, raven, stars (canavarlar/drakkar).
 //  Brief: one line of text at a time (captions OR a big word); the raven lives in every scene (perched, flies in, hops).
@@ -2166,7 +2166,7 @@ function axBig() {
   egDefer(() => b[2].forEach((ln, i) => egText(ln, 540, (top ? SAFE.top + 130 : b[0] === axCu.slam ? 1330 : 360) + i * 135, top ? 140 : b[2].length === 3 ? 104 : 124, { fill: (b[2].length === 3 ? i === 1 : i === b[2].length - 1) ? b[3] : '#ffffff', s: popS(b[0] + i * 0.12), rot: Math.sin(TT * 9 + i) * 0.015, lw: 22, maxW: 990 })));
 }
 function axBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
-const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone']);
+const AX_KEY = new Set(['kırk', 'gün', 'yalnız', 'bırakma', 'gece', 'gördüm', 'pencereden', 'doğum', 'odada', 'kapı', 'açıldı', 'sarı', 'saçlar', 'sürünüyordu', 'ayaklarına', 'ters', 'dönüktü', 'beşiğin', 'al', 'karısı', "karısı'ydı", 'lohusanın', 'ciğerini', 'suya', 'ölür', 'nine', 'iğne', 'sapladı', 'donup', 'demirden', 'korkar', 'demir', 'kırmızı', 'kurdele', 'yorumlara', 'obur', 'abone', 'sır', 'tahmin']);
 function axWords() {
   if (TT < axCu.hookText || axBigNow() || TT >= axCu.sub + 0.1) return;
   let k = -1; for (let i = 0; i < FH_WORDS.length; i++) if (FH_WORDS[i][0] - 0.04 <= TT) k = i;
@@ -2178,7 +2178,7 @@ function axWords() {
   egDefer(() => egText(clean, 540, 1470, key ? 124 : 108, { fill: talk ? '#9fe0ff' : key ? '#ffd23a' : '#ffffff', s: pop, lw: 20, maxW: 760 }));
 }
 // the raven's own lines (Emel): captions turn light blue and the beak moves on each word
-const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 53.2]];
+const AX_TALK = [[3.8, 9.0], [18.3, 21.1], [49.8, 54.25]];
 function axTalking() { return AX_TALK.findIndex(([a, b]) => TT >= a && TT < b); }
 function axBeak() {
   if (axTalking() < 0) return 0;
@@ -2195,15 +2195,21 @@ function axRaven(x, y, s, o = {}) {
   ctx.restore();
 }
 // [x, y, flip, flyIn] — perched corner raven (not in the raven / feet / end shots, where it is the speaker)
+// the raven perches on something in the scene (no board): the bed's headboard, the window sill, a roof peak. [x, y, flip, flyIn, prop]
+function axSill(wx, wy, key) { pc(rp(wx - 140, wy + 150, 280, 22, 4), '#5a3a26', { key: key + 'sl', sb: 3 }); }
+function axWin(wx, wy, key) { pc(rp(wx - 120, wy - 150, 240, 300, 6), '#0e1424', { key: key + 'win', sb: 4 }); sk([[wx, wy - 150], [wx, wy + 150]], { w: 9, color: '#3a2a22', key: key + 'wf' }); sk([[wx - 120, wy], [wx + 120, wy]], { w: 9, color: '#3a2a22', key: key + 'wf2' }); axSill(wx, wy, key); }
+const AX_HEAD = [206, 973, 0, 0];
 const AX_PERCH = {
-  hook: [880, 520, 1, 0], village: [880, 540, 1, 1], alone: [880, 520, 1, 0], door: [250, 520, 0, 1], approach: [880, 500, 1, 0],
-  reveal: [900, 420, 1, 0], liver: [880, 520, 1, 1], needle: [250, 520, 0, 0], frozen: [880, 520, 1, 1], iron: [880, 500, 1, 0], ask: [250, 520, 0, 0],
+  hook: AX_HEAD, alone: AX_HEAD, approach: AX_HEAD, needle: AX_HEAD, ask: AX_HEAD,
+  village: [820, 877, 1, 1], door: [240, 457, 0, 1, () => axSill(190, 330, 'axpd')],
+  reveal: [880, 507, 1, 0, () => axWin(860, 380, 'axpr')], liver: [800, 457, 1, 1],
+  frozen: [880, 507, 1, 1, () => axWin(860, 380, 'axpf')], iron: [880, 507, 1, 0, () => axWin(860, 380, 'axpi')],
 };
 function axCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = AX_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'axpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = AX_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -2361,7 +2367,7 @@ AX_SC.feet = () => {
   pc(D, AX.dress, { key: 'ftdr', sb: 6, pat: PT.stripes('rgba(0,0,0,0.14)', 8, 40) });
   axFoot(470 + step, 1020, 1.6, 1, 'ftf1'); axFoot(730 - step, 990, 1.6, 1, 'ftf2');
   if (TT > axCu.feet) { const k = EZ.back(seg(TT, axCu.feet, axCu.feet + 0.3)); for (const fx of [470 + step, 730 - step]) sk(arcPts(fx - 200, 1000, 110 * k + 1, 0, TAU, 24), { w: 9, color: '#ff3a2a', key: 'ftc' + fx }); }
-  egLedge(860, 416, 'ftld'); axRaven(860, 370, 1.3, { key: 'ftrv', flip: true });
+  axRaven(850, 1230, 1.2, { key: 'ftrv', flip: true });
   axUI(false);
 };
 AX_SC.approach = () => {
@@ -2426,7 +2432,7 @@ AX_SC.iron = () => {
 AX_SC.ask = () => { axHookScene('ask'); axUI(); };
 AX_SC.end = () => {
   axHookScene('loop');
-  const u = EZ.o2(seg(TT, 49.75, 50.6)); egLedge(860, 646, 'axenl'); axRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'axenrv', flip: true, fly: TT < 50.6 });
+  const u = EZ.o2(seg(TT, 49.75, 50.6)); axRaven(lerp(-200, 206, u), lerp(400, 973, u), 0.95, { key: 'axenrv', fly: TT < 50.6 });
   if (TT >= axCu.sub) egDefer(() => {
     const e = popS(axCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();
@@ -2447,7 +2453,7 @@ function coverSc() {
   pc(ellipsePts(780, 1100, 380, 520, 0, 26), AX.glow, { key: 'cvgl', shadow: false, line: false });
   axKari(800, 1650, 0.8, 'cvk', { arms: [2.2, 1.85], grin: 0.9, lean: -0.1 });
   akCradle(700, 1660, 0.75, { key: 'cvcr', rock: 0.04 });
-  egLedge(150, 1806, 'cvld'); raven(150, 1760, 1.1, { key: 'cvrv' });
+  pc(rp(760, 910, 280, 24, 4), '#5a3a26', { key: 'cvsl', sb: 3 }); raven(985, 876, 1.0, { key: 'cvrv', flip: true });
   egText('40 GÜN', 540, 290, 170, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('YALNIZ BIRAKMA!', 540, 460, 130, { fill: '#ff5a3a', lw: 26, maxW: 1000 });
 }

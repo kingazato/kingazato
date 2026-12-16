@@ -7,3 +7,4 @@
 - Yeni çizimler (hy*): hyGhost, hyShade, hyDoor, hyClock, hyCandle, hyFan, hyBench, hySoba, hyGasCloud, hyCurtain (yüz), hyScarecrow, hyHeart, hyBook. Oda: qbRoom (karabasan).
 - Kapak: pieces/hayalet-kapak → renders/kapak.png ("HAYALET / VAR MI?").
 - 2026-12-16: SES HATASI düzeltildi: mix.py müzik ducking (sidechaincompress) sesin son ~2.75 sn kısmını kesiyordu, kuzgunun son satırı (Tahmin et, abone ol!) duyulmuyordu. Tüm mix.py kopyaları düzeltildi (sc girişi apad); Al Karısı, Obur, Van Gölü, Hayalet yeniden mikslendi.
+- 2026-12-16: Kuzgun tahtadan indirildi (KUZGUNUN TÜNEĞİ kuralı): sahneye uyan yerlere konuyor; kapak da güncellendi. Yeniden render.

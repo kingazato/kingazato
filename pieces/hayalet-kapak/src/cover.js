@@ -9,7 +9,7 @@ function coverSc() {
   hyGhost(640, 650, 1.35, 0.95, 'cvgh');
   hu(260, 1290 - 320 * 0.95, 0.95, { robe: '#3f6fa8', robeD: '#2c4e78', hair: '#3a2418', mood: 'wow', key: 'cvkid', arms: [-2.5, -0.6] });
   hyCandle(900, 1280, 'cvcd');
-  egLedge(930, 446, 'cvld'); raven(930, 400, 1.1, { key: 'cvrv', flip: true });
+  hySill(190, 500, 'cvsl'); raven(230, 615, 1.1, { key: 'cvrv' });
   ctx.restore();
   egText('HAYALET', 540, 290, 180, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('VAR MI?', 540, 470, 180, { fill: '#ff5a3a', lw: 28, maxW: 1000 });

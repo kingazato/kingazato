@@ -35,15 +35,21 @@ function vzRaven(x, y, s, o = {}) {
   pc([[50 * s, (-8 + op * 10) * s], [80 * s, (-6 + op * 18) * s], [50 * s, (-1 + op * 10) * s]], '#3d3a35', { key: (o.key ?? 'rv') + 'lb', shadow: false, tear: 0.3 });
   ctx.restore();
 }
+// the raven perches on something in the scene (no board): a rock in the lake, a floating log, the TV, the scale. [x, y, flip, flyIn, prop]
+function vzRock(x, y, key) { pc([[x - 110, y + 60], [x - 80, y - 10], [x - 20, y - 40], [x + 50, y - 34], [x + 100, y + 10], [x + 120, y + 60]], VZ.rock, { key: key + 'rk', sb: 4, pat: PT.lines('rgba(0,0,0,0.2)', 10, 0.7) }); for (let i = 0; i < 2; i++) sk(arcPts(x, y + 60, 130 + i * 30 + Math.sin(TT * 2 + i) * 6, Math.PI + 0.3, TAU - 0.3, 12), { w: 4, color: 'rgba(220,240,255,0.4)', key: key + 'rp' + i }); }
+function vzLog(x, y, key) { pc(rp(-400, -400, W + 800, y + 430, 0), 'rgba(200,230,255,0.10)', { key: key + 'sf', shadow: false, line: false }); sk([[-200, y + 30], [W + 200, y + 30]], { w: 5, color: 'rgba(220,240,255,0.5)', key: key + 'sl' }); pc(capsulePts(x - 120, y + 30 + Math.sin(TT * 1.5) * 6, x + 120, y + 26 + Math.sin(TT * 1.5) * 6, 22), '#5a3a22', { key: key + 'lg', sb: 3, pat: PT.lines('rgba(0,0,0,0.25)', 8, 0) }); }
+const VZ_ROCK = (k) => [860, 1067, 1, 0, () => vzRock(860, 1100, 'vzpk' + k)];
 const VZ_PERCH = {
-  hook: [880, 520, 1, 0], witness: [880, 520, 1, 1], camera: [880, 560, 1, 0], skeptic: [880, 520, 1, 1], reveal: [900, 420, 1, 0],
-  lake: [880, 520, 1, 1], food: [880, 500, 1, 0], verdict: [880, 500, 1, 1], ask: [250, 520, 0, 0],
+  hook: VZ_ROCK('h'), witness: [860, 1067, 1, 1, () => vzRock(860, 1100, 'vzpw')], camera: VZ_ROCK('c'), reveal: VZ_ROCK('r'), ask: VZ_ROCK('a'),
+  skeptic: [760, 517, 1, 1], lake: [840, 305 + Math.sin(TT * 1.5) * 6, 1, 1], food: [840, 305, 1, 0], verdict: [540, 567, 1, 1],
 };
+VZ_PERCH.lake = () => [840, 305 + Math.sin(TT * 1.5) * 6, 1, 1, () => vzLog(840, 300, 'vzpl')];
+VZ_PERCH.food = () => [840, 305 + Math.sin(TT * 1.5) * 6, 1, 0, () => vzLog(840, 300, 'vzpf')];
 function vzCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = VZ_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'vzpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = VZ_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -113,7 +119,7 @@ VZ_SC.board = () => {
   // magnifier sweeping the board
   const mx = 560 + Math.sin(TT * 1.3) * 180, my = 700 + Math.cos(TT * 1.1) * 120;
   pc(ellipsePts(mx, my, 110, 110, 0, 24), 'rgba(200,230,255,0.12)', { key: 'bdmgl', shadow: false, line: false }); sk(arcPts(mx, my, 110, 0, TAU, 30), { w: 14, color: VZ.brass, key: 'bdmg' }); sk([[mx + 80, my + 80], [mx + 180, my + 180]], { w: 22, color: '#5a3a26', key: 'bdmh' });
-  egLedge(780, 1216, 'bdld'); vzRaven(780, 1160, 1.7, { key: 'bdrv', flip: true });
+  vzRaven(780, 1031, 1.7, { key: 'bdrv', flip: true });
   vzUI(false);
 };
 VZ_SC.witness = () => {
@@ -197,7 +203,7 @@ VZ_SC.verdict = () => {
 VZ_SC.ask = () => { vzHookScene('ask'); vzUI(); };
 VZ_SC.end = () => {
   vzHookScene('loop');
-  const u = EZ.o2(seg(TT, 50.0, 50.85)); egLedge(860, 646, 'vzenl'); vzRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'vzenrv', flip: true, fly: TT < 50.85 });
+  const u = EZ.o2(seg(TT, 50.0, 50.85)); vzRock(860, 1100, 'vzenrk'); vzRaven(lerp(1250, 860, u), lerp(400, 1060, u), 1.0, { key: 'vzenrv', flip: true, fly: TT < 50.85 });
   if (TT >= vzCu.sub) egDefer(() => {
     const e = popS(vzCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();

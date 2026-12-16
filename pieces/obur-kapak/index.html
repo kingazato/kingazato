@@ -1562,7 +1562,7 @@ function drawShot(s) {
   if (s.title) titleOverlay();
   if (s.cap) capFit(s.cap, s.t0 + 0.35);
 }
-const FH_WORDS = [[0.145, 0.316, "Bu"], [0.532, 1.134, "mezardaki"], [1.134, 1.418, "ölü"], [1.577, 1.782, "her"], [1.782, 2.02, "gece"], [2.02, 2.395, "kalkıp"], [2.452, 2.827, "kapıları"], [2.827, 3.361, "çalıyordu"], [4.145, 4.645, "Nasıl"], [4.645, 4.805, "mı"], [5.811, 6.186, "Başa"], [6.186, 6.664, "saralım"], [7.395, 7.793, "Köyde"], [7.805, 8.202, "huysuz"], [8.202, 8.339, "bir"], [8.339, 8.623, "adam"], [8.634, 8.895, "öldü"], [8.895, 9.02, "ve"], [9.02, 9.464, "gömüldü"], [10.145, 10.384, "Ama"], [10.52, 10.645, "o"], [10.645, 11.1, "geceden"], [11.1, 11.43, "sonra"], [11.43, 11.93, "köpekler"], [11.93, 12.248, "sabaha"], [12.248, 12.52, "kadar"], [12.52, 12.873, "uludu"], [13.089, 13.566, "ahırdaki"], [13.566, 14.089, "hayvanlar"], [14.089, 14.486, "kansız"], [14.486, 14.884, "bulundu"], [15.645, 16.316, "Eskiler"], [16.316, 16.532, "buna"], [16.532, 16.839, "Obur"], [16.839, 17.066, "der"], [17.27, 17.873, "mezarından"], [17.884, 18.384, "kalkan"], [18.486, 18.68, "kan"], [18.68, 18.941, "emen"], [18.941, 19.134, "ölü"], [19.895, 20.248, "Evliya"], [20.282, 20.6, "Çelebi"], [20.6, 20.816, "bile"], [20.816, 21.6, "Seyahatname'de"], [21.6, 22.214, "oburlardan"], [22.214, 22.43, "söz"], [22.43, 22.748, "eder"], [23.395, 23.691, "Bir"], [23.895, 24.168, "gece"], [24.168, 24.657, "köylüler"], [24.657, 25.009, "mezarı"], [25.009, 25.327, "açtı"], [25.327, 25.475, "ve"], [26.645, 26.873, "Ölü"], [26.986, 27.68, "çürümemişti"], [27.85, 28.145, "ağzı"], [28.145, 28.339, "kan"], [28.339, 28.884, "içindeydi"], [29.645, 30.191, "Kalbine"], [30.191, 30.339, "bir"], [30.339, 30.645, "kazık"], [30.645, 31.202, "çaktılar"], [32.255, 32.345, "O"], [32.55, 33.039, "geceden"], [33.039, 33.38, "sonra"], [33.38, 33.811, "kapılar"], [33.811, 33.959, "bir"], [33.959, 34.175, "daha"], [34.175, 34.755, "çalınmadı"], [35.395, 35.884, "Bilim"], [35.884, 36.1, "ise"], [36.1, 36.464, "şöyle"], [36.464, 36.691, "der"], [36.884, 37.225, "çürüyen"], [37.236, 37.611, "bedende"], [37.611, 37.884, "gaz"], [37.884, 38.305, "birikir"], [38.464, 38.907, "ağızdan"], [38.918, 39.202, "kanlı"], [39.202, 39.418, "sıvı"], [39.418, 39.85, "sızar"], [40.645, 41.18, "Yani"], [41.18, 41.691, "eskiler"], [41.861, 42.202, "ölümün"], [42.202, 42.464, "doğal"], [42.464, 42.77, "hâlini"], [42.77, 43.032, "Obur"], [43.032, 43.43, "sandı"], [44.145, 44.6, "Sence"], [44.623, 45.032, "ölüler"], [45.032, 45.589, "mezarından"], [45.6, 46.02, "kalkar"], [46.02, 46.168, "mı"], [47.186, 47.823, "Yorumlara"], [47.823, 48.107, "yaz"], [48.895, 49.111, "Bir"], [49.111, 49.543, "sonraki"], [49.543, 50.089, "efsane"], [50.316, 50.566, "Erlik"], [50.566, 50.839, "Han"], [50.941, 51.259, "abone"], [51.259, 51.486, "ol"]];
+const FH_WORDS = [[0.145, 0.316, "Bu"], [0.532, 1.134, "mezardaki"], [1.134, 1.418, "ölü"], [1.577, 1.782, "her"], [1.782, 2.02, "gece"], [2.02, 2.395, "kalkıp"], [2.452, 2.827, "kapıları"], [2.827, 3.361, "çalıyordu"], [4.145, 4.645, "Nasıl"], [4.645, 4.805, "mı"], [5.811, 6.186, "Başa"], [6.186, 6.664, "saralım"], [7.395, 7.793, "Köyde"], [7.805, 8.202, "huysuz"], [8.202, 8.339, "bir"], [8.339, 8.623, "adam"], [8.634, 8.895, "öldü"], [8.895, 9.02, "ve"], [9.02, 9.464, "gömüldü"], [10.145, 10.384, "Ama"], [10.52, 10.645, "o"], [10.645, 11.1, "geceden"], [11.1, 11.43, "sonra"], [11.43, 11.93, "köpekler"], [11.93, 12.248, "sabaha"], [12.248, 12.52, "kadar"], [12.52, 12.873, "uludu"], [13.089, 13.566, "ahırdaki"], [13.566, 14.089, "hayvanlar"], [14.089, 14.486, "kansız"], [14.486, 14.884, "bulundu"], [15.645, 16.316, "Eskiler"], [16.316, 16.532, "buna"], [16.532, 16.839, "Obur"], [16.839, 17.066, "der"], [17.27, 17.873, "mezarından"], [17.884, 18.384, "kalkan"], [18.486, 18.68, "kan"], [18.68, 18.941, "emen"], [18.941, 19.134, "ölü"], [19.895, 20.248, "Evliya"], [20.282, 20.6, "Çelebi"], [20.6, 20.816, "bile"], [20.816, 21.6, "Seyahatname'de"], [21.6, 22.214, "oburlardan"], [22.214, 22.43, "söz"], [22.43, 22.748, "eder"], [23.395, 23.691, "Bir"], [23.895, 24.168, "gece"], [24.168, 24.657, "köylüler"], [24.657, 25.009, "mezarı"], [25.009, 25.327, "açtı"], [25.327, 25.475, "ve"], [26.645, 26.873, "Ölü"], [26.986, 27.68, "çürümemişti"], [27.85, 28.145, "ağzı"], [28.145, 28.339, "kan"], [28.339, 28.884, "içindeydi"], [29.645, 30.191, "Kalbine"], [30.191, 30.339, "bir"], [30.339, 30.645, "kazık"], [30.645, 31.202, "çaktılar"], [32.255, 32.345, "O"], [32.55, 33.039, "geceden"], [33.039, 33.38, "sonra"], [33.38, 33.811, "kapılar"], [33.811, 33.959, "bir"], [33.959, 34.175, "daha"], [34.175, 34.755, "çalınmadı"], [35.395, 35.884, "Bilim"], [35.884, 36.1, "ise"], [36.1, 36.464, "şöyle"], [36.464, 36.691, "der"], [36.884, 37.225, "çürüyen"], [37.236, 37.611, "bedende"], [37.611, 37.884, "gaz"], [37.884, 38.305, "birikir"], [38.464, 38.907, "ağızdan"], [38.918, 39.202, "kanlı"], [39.202, 39.418, "sıvı"], [39.418, 39.85, "sızar"], [40.645, 41.18, "Yani"], [41.18, 41.691, "eskiler"], [41.861, 42.202, "ölümün"], [42.202, 42.464, "doğal"], [42.464, 42.77, "hâlini"], [42.77, 43.032, "Obur"], [43.032, 43.43, "sandı"], [44.145, 44.6, "Sence"], [44.623, 45.032, "ölüler"], [45.032, 45.589, "mezarından"], [45.6, 46.02, "kalkar"], [46.02, 46.168, "mı"], [47.186, 47.823, "Yorumlara"], [47.823, 48.107, "yaz"], [48.895, 49.407, "Sıradaki"], [49.407, 49.941, "efsane"], [49.941, 50.1, "bir"], [50.1, 50.373, "sır"], [51.334, 51.72, "Tahmin"], [51.743, 51.936, "et"], [52.095, 52.436, "abone"], [52.436, 52.664, "ol"]];
 // =====================================================================
 //  ERGENEKON (short, voiced) — scenes. Prefix eg*. Reuses hu, raven, stars (canavarlar/drakkar).
 //  Brief: one line of text at a time (captions OR a big word); the raven lives in every scene (perched, flies in, hops).
@@ -2013,8 +2013,8 @@ function obBig() {
   egDefer(() => b[2].forEach((ln, i) => egText(ln, 540, (top ? SAFE.top + 130 : b[0] === obCu.slam ? 1330 : 360) + i * 135, top ? 136 : b[0] === obCu.slam ? 170 : 118, { fill: (b[2].length === 3 ? i === 1 : i === b[2].length - 1) ? b[3] : '#ffffff', s: popS(b[0] + i * 0.12), rot: Math.sin(TT * 9 + i) * 0.015, lw: 22, maxW: 990 })));
 }
 function obBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
-const OB_KEY = new Set(['mezardaki', 'ölü', 'gece', 'kapıları', 'çalıyordu', 'başa', 'saralım', 'huysuz', 'öldü', 'gömüldü', 'köpekler', 'uludu', 'hayvanlar', 'kansız', 'obur', 'mezarından', 'kan', 'emen', 'evliya', 'çelebi', "seyahatname'de", 'oburlardan', 'mezarı', 'açtı', 'çürümemişti', 'ağzı', 'içindeydi', 'kalbine', 'kazık', 'çaktılar', 'çalınmadı', 'bilim', 'çürüyen', 'gaz', 'birikir', 'kanlı', 'sızar', 'doğal', 'sandı', 'ölüler', 'kalkar', 'yorumlara', 'erlik', 'han', 'abone']);
-const OB_TALK = [[19.8, 23.9], [48.8, 52.45]];
+const OB_KEY = new Set(['mezardaki', 'ölü', 'gece', 'kapıları', 'çalıyordu', 'başa', 'saralım', 'huysuz', 'öldü', 'gömüldü', 'köpekler', 'uludu', 'hayvanlar', 'kansız', 'obur', 'mezarından', 'kan', 'emen', 'evliya', 'çelebi', "seyahatname'de", 'oburlardan', 'mezarı', 'açtı', 'çürümemişti', 'ağzı', 'içindeydi', 'kalbine', 'kazık', 'çaktılar', 'çalınmadı', 'bilim', 'çürüyen', 'gaz', 'birikir', 'kanlı', 'sızar', 'doğal', 'sandı', 'ölüler', 'kalkar', 'yorumlara', 'erlik', 'han', 'abone', 'sır', 'tahmin']);
+const OB_TALK = [[19.8, 23.9], [48.8, 53.25]];
 const obTalking = () => OB_TALK.findIndex(([a, b]) => TT >= a && TT < b);
 function obWords() {
   if (TT < obCu.hookText || obBigNow() || TT >= obCu.sub + 0.1) return;
@@ -2034,15 +2034,36 @@ function obRaven(x, y, s, o = {}) {
   pc([[50 * s, (-8 + op * 10) * s], [80 * s, (-6 + op * 18) * s], [50 * s, (-1 + op * 10) * s]], '#3d3a35', { key: (o.key ?? 'rv') + 'lb', shadow: false, tear: 0.3 });
   ctx.restore();
 }
+// the raven perches on something that belongs in the scene (no board): headstones in the graveyard, roof peaks in the village,
+// a rafter in the barn, a chest indoors, a coffin lid in the dark close-ups. [x, y, flip, flyIn, prop]
+function obStone(x, y, s, key) {
+  pc(rp(x - 40 * s, y - 330 * s, 80 * s, 330 * s, 30 * s), OB.stone, { key: key + 'hs', sb: 4, pat: PT.lines('rgba(0,0,0,0.18)', 8 * s, 1.0) });
+  pc(ellipsePts(x, y - 340 * s, 52 * s, 34 * s, 0, 16), OB.stoneD, { key: key + 'tb', sb: 3 });
+  for (let i = 0; i < 4; i++) sk([[x - 22 * s, y - 280 * s + i * 40 * s], [x + 22 * s, y - 280 * s + i * 40 * s]], { w: 3 * s, color: OB.stoneD, key: key + 'ln' + i });
+}
+const obStoneTop = (y, s) => y - 374 * s - 26;
+function obChest(x, y, key) {
+  pc(rp(x - 120, y - 150, 240, 150, 10), OB.wood, { key: key + 'cb', sb: 4, pat: PT.lines('rgba(0,0,0,0.22)', 14, 0) });
+  pc(rp(x - 130, y - 170, 260, 36, 10), OB.woodD, { key: key + 'cl', sb: 3 });
+  for (const dx of [-80, 80]) pc(rp(x + dx - 8, y - 170, 16, 170, 3), '#8a7a5a', { key: key + 'cs' + dx, shadow: false });
+  pdot(x, y - 100, 12, '#c8a040');
+}
+function obRafter(key) { pc(rp(100, 560, 880, 40, 6), OB.woodD, { key: key + 'rf', sb: 4, pat: PT.lines('rgba(0,0,0,0.25)', 12, 0) }); }
+function obLid(x, key) { pc([[x - 70, 1420], [x + 70, 1420], [x + 90, 820], [x + 50, 660], [x - 50, 660], [x - 90, 820]], OB.wood, { key: key + 'ld', sb: 5, pat: PT.lines('rgba(0,0,0,0.25)', 12, 1.57) }); }
 const OB_PERCH = {
-  hook: [880, 520, 1, 0], died: [880, 520, 1, 1], dogs: [250, 520, 0, 1], barn: [880, 520, 1, 0], obur: [880, 500, 1, 1],
-  dig: [250, 520, 0, 1], reveal: [900, 420, 1, 0], stake: [880, 520, 1, 0], dawn: [880, 520, 1, 1], science: [880, 480, 1, 1], truth: [250, 520, 0, 0], ask: [250, 520, 0, 0],
+  hook: [250, 707, 0, 0], ask: [250, 707, 0, 0],
+  died: () => TT < obCu.dead ? [840, 1094, 1, 1, () => obChest(840, 1290, 'obpc')] : [540, obStoneTop(1050, 0.6), 1, 0, () => obStone(540, 1050, 0.6, 'obpds')],
+  dogs: [780, 870, 1, 1], barn: [800, 534, 1, 0, () => obRafter('obpb')],
+  obur: [330, obStoneTop(1160, 0.65), 0, 1, () => obStone(330, 1160, 0.65, 'obpos')],
+  dig: [380, 905, 1, 1], reveal: [905, 634, 1, 0, () => obLid(905, 'obprl')], stake: [860, 634, 1, 0, () => obLid(860, 'obpsl')],
+  dawn: [780, 922, 1, 1], science: [800, obStoneTop(765, 0.6), 1, 1, () => obStone(800, 765, 0.6, 'obpss')],
+  truth: [880, obStoneTop(1160, 0.6), 1, 0, () => obStone(880, 1160, 0.6, 'obpts')],
 };
 function obCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = OB_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'obpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = OB_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -2264,7 +2285,7 @@ OB_SC.truth = () => {
 OB_SC.ask = () => { obHookScene('ask'); obUI(); };
 OB_SC.end = () => {
   obHookScene('loop');
-  const u = EZ.o2(seg(TT, 48.75, 49.6)); egLedge(860, 646, 'obenl'); obRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'obenrv', flip: true, fly: TT < 49.6 });
+  const u = EZ.o2(seg(TT, 48.75, 49.6)); obRaven(lerp(-200, 250, u), lerp(240, 700, u), 1.1, { key: 'obenrv', fly: TT < 49.6 });
   if (TT >= obCu.sub) egDefer(() => {
     const e = popS(obCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();
@@ -2285,7 +2306,7 @@ function coverSc() {
   obCorpse(540, 1290, 1.35, 'cvk', { eyes: 1, blood: 1 });
   obGround(1450, 'cvg');
   obGrave(150, 1700, 1.1, 'cvgr', { dug: true });
-  egLedge(930, 1806, 'cvld'); raven(930, 1760, 1.1, { key: 'cvrv', flip: true });
+  raven(150, 1257, 1.1, { key: 'cvrv' });
   egText('ÖLÜ KAPINI', 540, 290, 160, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('ÇALIYOR!', 540, 460, 170, { fill: '#ff5a3a', lw: 28, maxW: 1000 });
 }

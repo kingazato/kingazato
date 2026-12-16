@@ -2203,15 +2203,21 @@ function axRaven(x, y, s, o = {}) {
   ctx.restore();
 }
 // [x, y, flip, flyIn] — perched corner raven (not in the raven / feet / end shots, where it is the speaker)
+// the raven perches on something in the scene (no board): the bed's headboard, the window sill, a roof peak. [x, y, flip, flyIn, prop]
+function axSill(wx, wy, key) { pc(rp(wx - 140, wy + 150, 280, 22, 4), '#5a3a26', { key: key + 'sl', sb: 3 }); }
+function axWin(wx, wy, key) { pc(rp(wx - 120, wy - 150, 240, 300, 6), '#0e1424', { key: key + 'win', sb: 4 }); sk([[wx, wy - 150], [wx, wy + 150]], { w: 9, color: '#3a2a22', key: key + 'wf' }); sk([[wx - 120, wy], [wx + 120, wy]], { w: 9, color: '#3a2a22', key: key + 'wf2' }); axSill(wx, wy, key); }
+const AX_HEAD = [206, 973, 0, 0];
 const AX_PERCH = {
-  hook: [880, 520, 1, 0], village: [880, 540, 1, 1], alone: [880, 520, 1, 0], door: [250, 520, 0, 1], approach: [880, 500, 1, 0],
-  reveal: [900, 420, 1, 0], liver: [880, 520, 1, 1], needle: [250, 520, 0, 0], frozen: [880, 520, 1, 1], iron: [880, 500, 1, 0], ask: [250, 520, 0, 0],
+  hook: AX_HEAD, alone: AX_HEAD, approach: AX_HEAD, needle: AX_HEAD, ask: AX_HEAD,
+  village: [820, 877, 1, 1], door: [240, 457, 0, 1, () => axSill(190, 330, 'axpd')],
+  reveal: [880, 507, 1, 0, () => axWin(860, 380, 'axpr')], liver: [800, 457, 1, 1],
+  frozen: [880, 507, 1, 1, () => axWin(860, 380, 'axpf')], iron: [880, 507, 1, 0, () => axWin(860, 380, 'axpi')],
 };
 function axCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = AX_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'axpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = AX_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -2369,7 +2375,7 @@ AX_SC.feet = () => {
   pc(D, AX.dress, { key: 'ftdr', sb: 6, pat: PT.stripes('rgba(0,0,0,0.14)', 8, 40) });
   axFoot(470 + step, 1020, 1.6, 1, 'ftf1'); axFoot(730 - step, 990, 1.6, 1, 'ftf2');
   if (TT > axCu.feet) { const k = EZ.back(seg(TT, axCu.feet, axCu.feet + 0.3)); for (const fx of [470 + step, 730 - step]) sk(arcPts(fx - 200, 1000, 110 * k + 1, 0, TAU, 24), { w: 9, color: '#ff3a2a', key: 'ftc' + fx }); }
-  egLedge(860, 416, 'ftld'); axRaven(860, 370, 1.3, { key: 'ftrv', flip: true });
+  axRaven(850, 1230, 1.2, { key: 'ftrv', flip: true });
   axUI(false);
 };
 AX_SC.approach = () => {
@@ -2434,7 +2440,7 @@ AX_SC.iron = () => {
 AX_SC.ask = () => { axHookScene('ask'); axUI(); };
 AX_SC.end = () => {
   axHookScene('loop');
-  const u = EZ.o2(seg(TT, 49.75, 50.6)); egLedge(860, 646, 'axenl'); axRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'axenrv', flip: true, fly: TT < 50.6 });
+  const u = EZ.o2(seg(TT, 49.75, 50.6)); axRaven(lerp(-200, 206, u), lerp(400, 973, u), 0.95, { key: 'axenrv', fly: TT < 50.6 });
   if (TT >= axCu.sub) egDefer(() => {
     const e = popS(axCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();

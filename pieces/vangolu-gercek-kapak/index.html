@@ -1562,7 +1562,7 @@ function drawShot(s) {
   if (s.title) titleOverlay();
   if (s.cap) capFit(s.cap, s.t0 + 0.35);
 }
-const FH_WORDS = [[0.145, 1.668, "1997'de"], [1.668, 1.884, "Van"], [1.895, 2.339, "Gölü'nde"], [2.509, 2.725, "dev"], [2.736, 2.884, "bir"], [2.884, 3.225, "yaratık"], [3.225, 3.623, "kameraya"], [3.623, 4.089, "çekildi"], [4.895, 5.066, "Bu"], [5.066, 5.657, "efsaneyi"], [5.657, 5.782, "bir"], [5.782, 6.35, "izleyicimiz"], [6.35, 6.793, "istedi"], [7.755, 8.13, "Hadi"], [8.209, 8.368, "iz"], [8.38, 8.811, "sürelim"], [9.645, 10.202, "Birinci"], [10.202, 10.498, "kanıt"], [10.668, 11.157, "tanıklar"], [12.198, 12.993, "Balıkçılar"], [12.993, 13.243, "suda"], [13.243, 13.675, "kapkara"], [13.675, 14.243, "hörgüçler"], [14.243, 14.607, "gördü"], [15.395, 15.861, "İkinci"], [15.861, 16.157, "kanıt"], [16.327, 16.714, "kamera"], [17.743, 18.425, "Görüntüde"], [18.425, 18.72, "suyun"], [18.72, 19.118, "üstünde"], [19.118, 19.345, "dev"], [19.345, 19.516, "bir"], [19.516, 19.789, "baş"], [19.789, 19.891, "ve"], [19.891, 20.061, "bir"], [20.061, 20.3, "göz"], [20.3, 20.652, "vardı"], [21.395, 21.657, "Ama"], [21.782, 22.384, "şüpheciler"], [22.384, 22.839, "görüntüyü"], [22.839, 23.305, "inceledi"], [23.305, 23.452, "ve"], [24.645, 25.191, "Bunun"], [25.202, 25.361, "bir"], [25.361, 25.657, "maket"], [25.657, 26.316, "olabileceğini"], [26.316, 26.986, "söylediler"], [27.645, 28.18, "Üçüncü"], [28.18, 28.486, "kanıt"], [28.657, 28.895, "göl"], [29.88, 30.175, "Van"], [30.345, 30.55, "Gölü"], [30.55, 31.118, "sodalıdır"], [31.289, 31.641, "içinde"], [31.641, 32.107, "yalnızca"], [32.107, 32.334, "inci"], [32.334, 32.732, "kefali"], [32.732, 33.118, "yaşar"], [33.895, 33.998, "Bu"], [34.225, 34.543, "kadar"], [34.555, 34.759, "az"], [34.759, 35.327, "yiyecekle"], [35.498, 35.736, "dev"], [35.759, 35.895, "bir"], [35.895, 36.248, "yaratık"], [36.248, 36.645, "hayatta"], [36.645, 37.157, "kalamaz"], [37.895, 38.089, "Ama"], [38.089, 38.316, "ben"], [38.316, 38.532, "yine"], [38.532, 38.657, "de"], [38.657, 39.123, "geceleri"], [39.157, 39.259, "o"], [39.27, 39.577, "kıyıya"], [39.589, 39.998, "konmam"], [40.645, 41.18, "Yani"], [41.18, 41.407, "bilim"], [41.407, 41.691, "kanıt"], [41.702, 41.907, "yok"], [41.907, 42.202, "diyor"], [43.289, 43.55, "Ama"], [43.686, 44.13, "tanıklar"], [44.13, 44.493, "hâlâ"], [44.493, 44.982, "ısrarlı"], [45.645, 46.1, "Sence"], [46.111, 46.327, "Van"], [46.339, 46.68, "Gölü'nde"], [46.68, 47.134, "canavar"], [47.134, 47.35, "var"], [47.35, 47.498, "mı"], [48.516, 49.152, "Yorumlara"], [49.152, 49.436, "yaz"], [50.145, 50.361, "Bir"], [50.361, 50.793, "sonraki"], [50.793, 51.339, "efsane"], [51.566, 51.884, "Obur"], [52.032, 52.361, "abone"], [52.361, 52.589, "ol"]];
+const FH_WORDS = [[0.145, 1.668, "1997'de"], [1.668, 1.884, "Van"], [1.895, 2.339, "Gölü'nde"], [2.509, 2.725, "dev"], [2.736, 2.884, "bir"], [2.884, 3.225, "yaratık"], [3.225, 3.623, "kameraya"], [3.623, 4.089, "çekildi"], [4.895, 5.066, "Bu"], [5.066, 5.657, "efsaneyi"], [5.657, 5.782, "bir"], [5.782, 6.35, "izleyicimiz"], [6.35, 6.793, "istedi"], [7.755, 8.13, "Hadi"], [8.209, 8.368, "iz"], [8.38, 8.811, "sürelim"], [9.645, 10.202, "Birinci"], [10.202, 10.498, "kanıt"], [10.668, 11.157, "tanıklar"], [12.198, 12.993, "Balıkçılar"], [12.993, 13.243, "suda"], [13.243, 13.675, "kapkara"], [13.675, 14.243, "hörgüçler"], [14.243, 14.607, "gördü"], [15.395, 15.861, "İkinci"], [15.861, 16.157, "kanıt"], [16.327, 16.714, "kamera"], [17.743, 18.425, "Görüntüde"], [18.425, 18.72, "suyun"], [18.72, 19.118, "üstünde"], [19.118, 19.345, "dev"], [19.345, 19.516, "bir"], [19.516, 19.789, "baş"], [19.789, 19.891, "ve"], [19.891, 20.061, "bir"], [20.061, 20.3, "göz"], [20.3, 20.652, "vardı"], [21.395, 21.657, "Ama"], [21.782, 22.384, "şüpheciler"], [22.384, 22.839, "görüntüyü"], [22.839, 23.305, "inceledi"], [23.305, 23.452, "ve"], [24.645, 25.191, "Bunun"], [25.202, 25.361, "bir"], [25.361, 25.657, "maket"], [25.657, 26.316, "olabileceğini"], [26.316, 26.986, "söylediler"], [27.645, 28.18, "Üçüncü"], [28.18, 28.486, "kanıt"], [28.657, 28.895, "göl"], [29.88, 30.175, "Van"], [30.345, 30.55, "Gölü"], [30.55, 31.118, "sodalıdır"], [31.289, 31.641, "içinde"], [31.641, 32.107, "yalnızca"], [32.107, 32.334, "inci"], [32.334, 32.732, "kefali"], [32.732, 33.118, "yaşar"], [33.895, 33.998, "Bu"], [34.225, 34.543, "kadar"], [34.555, 34.759, "az"], [34.759, 35.327, "yiyecekle"], [35.498, 35.736, "dev"], [35.759, 35.895, "bir"], [35.895, 36.248, "yaratık"], [36.248, 36.645, "hayatta"], [36.645, 37.157, "kalamaz"], [37.895, 38.089, "Ama"], [38.089, 38.316, "ben"], [38.316, 38.532, "yine"], [38.532, 38.657, "de"], [38.657, 39.123, "geceleri"], [39.157, 39.259, "o"], [39.27, 39.577, "kıyıya"], [39.589, 39.998, "konmam"], [40.645, 41.18, "Yani"], [41.18, 41.407, "bilim"], [41.407, 41.691, "kanıt"], [41.702, 41.907, "yok"], [41.907, 42.202, "diyor"], [43.289, 43.55, "Ama"], [43.686, 44.13, "tanıklar"], [44.13, 44.493, "hâlâ"], [44.493, 44.982, "ısrarlı"], [45.645, 46.1, "Sence"], [46.111, 46.327, "Van"], [46.339, 46.68, "Gölü'nde"], [46.68, 47.134, "canavar"], [47.134, 47.35, "var"], [47.35, 47.498, "mı"], [48.516, 49.152, "Yorumlara"], [49.152, 49.436, "yaz"], [50.145, 50.657, "Sıradaki"], [50.657, 51.191, "efsane"], [51.191, 51.35, "bir"], [51.35, 51.623, "sır"], [52.584, 52.97, "Tahmin"], [52.993, 53.186, "et"], [53.345, 53.686, "abone"], [53.686, 53.914, "ol"]];
 // =====================================================================
 //  KARAKONCOLOS (short) — scenes. Prefix kc*. Reuses kMonster, hu, snowHouse, pines, snowfall, stars, moon,
 //  hills, ribbon from pieces/canavarlar/lib/draw.js.
@@ -2659,8 +2659,8 @@ function vzBig() {
   egDefer(() => b[2].forEach((ln, i) => egText(ln, 540, (top ? SAFE.top + 130 : b[0] === vzCu.slam ? 1330 : 360) + i * 135, top ? 124 : b[0] === vzCu.slam ? 150 : 124, { fill: (b[2].length === 3 ? i === 1 : i === b[2].length - 1) ? b[3] : '#ffffff', s: popS(b[0] + i * 0.12), rot: Math.sin(TT * 9 + i) * 0.015, lw: 22, maxW: 990 })));
 }
 function vzBanner(str, t0, t1) { if (TT < t0 || TT >= t1) return; const k = Math.min(EZ.back(clamp((TT - t0) / 0.25)), clamp((t1 - TT) / 0.2)); egDefer(() => { ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(str).width + 60, y = SAFE.top + 20; ctx.translate(540, y + 44); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -44 + 8, w, 88, 26); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -44, w, 88, 26); ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, 0, 4); ctx.restore(); }); }
-const VZ_KEY = new Set(["1997'de", 'van', "gölü'nde", 'dev', 'yaratık', 'kameraya', 'çekildi', 'izleyicimiz', 'iz', 'sürelim', 'birinci', 'kanıt', 'tanıklar', 'kapkara', 'hörgüçler', 'ikinci', 'kamera', 'baş', 'göz', 'şüpheciler', 'maket', 'üçüncü', 'göl', 'sodalıdır', 'inci', 'kefali', 'yiyecekle', 'kalamaz', 'geceleri', 'kıyıya', 'konmam', 'bilim', 'yok', 'ısrarlı', 'canavar', 'yorumlara', 'obur', 'abone']);
-const VZ_TALK = [[4.85, 8.95], [37.8, 40.2], [50.05, 53.4]];
+const VZ_KEY = new Set(["1997'de", 'van', "gölü'nde", 'dev', 'yaratık', 'kameraya', 'çekildi', 'izleyicimiz', 'iz', 'sürelim', 'birinci', 'kanıt', 'tanıklar', 'kapkara', 'hörgüçler', 'ikinci', 'kamera', 'baş', 'göz', 'şüpheciler', 'maket', 'üçüncü', 'göl', 'sodalıdır', 'inci', 'kefali', 'yiyecekle', 'kalamaz', 'geceleri', 'kıyıya', 'konmam', 'bilim', 'yok', 'ısrarlı', 'canavar', 'yorumlara', 'obur', 'abone', 'sır', 'tahmin']);
+const VZ_TALK = [[4.85, 8.95], [37.8, 40.2], [50.05, 54.5]];
 const vzTalking = () => VZ_TALK.findIndex(([a, b]) => TT >= a && TT < b);
 function vzWords() {
   if (TT < vzCu.hookText || vzBigNow() || TT >= vzCu.sub + 0.1) return;
@@ -2680,15 +2680,21 @@ function vzRaven(x, y, s, o = {}) {
   pc([[50 * s, (-8 + op * 10) * s], [80 * s, (-6 + op * 18) * s], [50 * s, (-1 + op * 10) * s]], '#3d3a35', { key: (o.key ?? 'rv') + 'lb', shadow: false, tear: 0.3 });
   ctx.restore();
 }
+// the raven perches on something in the scene (no board): a rock in the lake, a floating log, the TV, the scale. [x, y, flip, flyIn, prop]
+function vzRock(x, y, key) { pc([[x - 110, y + 60], [x - 80, y - 10], [x - 20, y - 40], [x + 50, y - 34], [x + 100, y + 10], [x + 120, y + 60]], VZ.rock, { key: key + 'rk', sb: 4, pat: PT.lines('rgba(0,0,0,0.2)', 10, 0.7) }); for (let i = 0; i < 2; i++) sk(arcPts(x, y + 60, 130 + i * 30 + Math.sin(TT * 2 + i) * 6, Math.PI + 0.3, TAU - 0.3, 12), { w: 4, color: 'rgba(220,240,255,0.4)', key: key + 'rp' + i }); }
+function vzLog(x, y, key) { pc(rp(-400, -400, W + 800, y + 430, 0), 'rgba(200,230,255,0.10)', { key: key + 'sf', shadow: false, line: false }); sk([[-200, y + 30], [W + 200, y + 30]], { w: 5, color: 'rgba(220,240,255,0.5)', key: key + 'sl' }); pc(capsulePts(x - 120, y + 30 + Math.sin(TT * 1.5) * 6, x + 120, y + 26 + Math.sin(TT * 1.5) * 6, 22), '#5a3a22', { key: key + 'lg', sb: 3, pat: PT.lines('rgba(0,0,0,0.25)', 8, 0) }); }
+const VZ_ROCK = (k) => [860, 1067, 1, 0, () => vzRock(860, 1100, 'vzpk' + k)];
 const VZ_PERCH = {
-  hook: [880, 520, 1, 0], witness: [880, 520, 1, 1], camera: [880, 560, 1, 0], skeptic: [880, 520, 1, 1], reveal: [900, 420, 1, 0],
-  lake: [880, 520, 1, 1], food: [880, 500, 1, 0], verdict: [880, 500, 1, 1], ask: [250, 520, 0, 0],
+  hook: VZ_ROCK('h'), witness: [860, 1067, 1, 1, () => vzRock(860, 1100, 'vzpw')], camera: VZ_ROCK('c'), reveal: VZ_ROCK('r'), ask: VZ_ROCK('a'),
+  skeptic: [760, 517, 1, 1], lake: [840, 305 + Math.sin(TT * 1.5) * 6, 1, 1], food: [840, 305, 1, 0], verdict: [540, 567, 1, 1],
 };
+VZ_PERCH.lake = () => [840, 305 + Math.sin(TT * 1.5) * 6, 1, 1, () => vzLog(840, 300, 'vzpl')];
+VZ_PERCH.food = () => [840, 305 + Math.sin(TT * 1.5) * 6, 1, 0, () => vzLog(840, 300, 'vzpf')];
 function vzCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = VZ_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'vzpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = VZ_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -2758,7 +2764,7 @@ VZ_SC.board = () => {
   // magnifier sweeping the board
   const mx = 560 + Math.sin(TT * 1.3) * 180, my = 700 + Math.cos(TT * 1.1) * 120;
   pc(ellipsePts(mx, my, 110, 110, 0, 24), 'rgba(200,230,255,0.12)', { key: 'bdmgl', shadow: false, line: false }); sk(arcPts(mx, my, 110, 0, TAU, 30), { w: 14, color: VZ.brass, key: 'bdmg' }); sk([[mx + 80, my + 80], [mx + 180, my + 180]], { w: 22, color: '#5a3a26', key: 'bdmh' });
-  egLedge(780, 1216, 'bdld'); vzRaven(780, 1160, 1.7, { key: 'bdrv', flip: true });
+  vzRaven(780, 1031, 1.7, { key: 'bdrv', flip: true });
   vzUI(false);
 };
 VZ_SC.witness = () => {
@@ -2842,7 +2848,7 @@ VZ_SC.verdict = () => {
 VZ_SC.ask = () => { vzHookScene('ask'); vzUI(); };
 VZ_SC.end = () => {
   vzHookScene('loop');
-  const u = EZ.o2(seg(TT, 50.0, 50.85)); egLedge(860, 646, 'vzenl'); vzRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'vzenrv', flip: true, fly: TT < 50.85 });
+  const u = EZ.o2(seg(TT, 50.0, 50.85)); vzRock(860, 1100, 'vzenrk'); vzRaven(lerp(1250, 860, u), lerp(400, 1060, u), 1.0, { key: 'vzenrv', flip: true, fly: TT < 50.85 });
   if (TT >= vzCu.sub) egDefer(() => {
     const e = popS(vzCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();
@@ -2863,7 +2869,7 @@ function coverSc() {
   vgMonster(560, 860, 1.15, { key: 'cvm', jaw: 0.85, base: [760, 1330] });
   vzFisher(300, 1650, 0.85, 'cvf', { arms: [-2.5, -0.7] });
   vgBoat(330, 1600, 0.6, 'cvb');
-  egLedge(930, 1806, 'cvld'); raven(930, 1760, 1.1, { key: 'cvrv', flip: true });
+  vzRock(920, 1740, 'cvrk'); raven(920, 1666, 1.1, { key: 'cvrv', flip: true });
   egText('CANAVAR', 540, 290, 170, { fill: '#ffffff', lw: 28, maxW: 1000 });
   egText('GERÇEK Mİ?', 540, 460, 170, { fill: '#ff5a3a', lw: 28, maxW: 1000 });
 }
