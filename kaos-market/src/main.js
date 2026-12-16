@@ -88,14 +88,23 @@ const WALLH=1.05;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;R3.setPixelRatio(DPR);R3.setSize(CW,CH,false);ov.width=CW*DPR;ov.height=CH*DPR;layoutCam()}
 function layoutCam(){if(!G)return;const W=G.W,H=G.H,c=new THREE.Vector3(W/2,0,H/2);
  cam.position.copy(c).addScaledVector(CAMDIR,60);cam.lookAt(c);cam.updateMatrixWorld();
- const pts=[[0,0,0],[W,0,0],[0,0,H],[W+.9,0,H+.3],[0,WALLH,0],[W,WALLH,0],[0,WALLH,H]].map(p=>new THREE.Vector3(...p).applyMatrix4(cam.matrixWorldInverse));
+ const pts=[[-.6,0,-.6],[W,0,-.6],[-.6,0,H],[W+.9,0,H+.3],[-.6,WALLH,-.6],[W,WALLH,-.6],[-.6,WALLH,H]].map(p=>new THREE.Vector3(...p).applyMatrix4(cam.matrixWorldInverse));
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
  const land=CW>CH,top=land?34:58,bot=land?2:84,lm=land?6:6,rm=land?6:6;
- SC=Math.min((CW-lm-rm)/(x1-x0),(CH-top-bot)/(y1-y0+.25));
+ const fit=Math.min((CW-lm-rm)/(x1-x0),(CH-top-bot)/(y1-y0+.25));
+ ZOOM=land?1:Math.min(1.4,Math.max(1,(CH-top-bot)/((y1-y0+.25)*fit)*.62));SC=fit*ZOOM;
  const cx=(x0+x1)/2,cy=(y0+y1)/2+.1,scx=(lm+CW-rm)/2,scy=(top+CH-bot)/2;
- cam.left=cx-scx/SC;cam.right=cx+(CW-scx)/SC;cam.top=cy+scy/SC;cam.bottom=cy-(CH-scy)/SC;cam.updateProjectionMatrix();
+ VB={x0,x1,y0,y1,top,bot,lm,rm,cx,cy,scx,scy};CAMC=null;
+ cam.left=cx-scx/SC;cam.right=cx+(CW-scx)/SC;cam.top=cy+scy/SC;cam.bottom=cy-(CH-scy)/SC;cam.updateProjectionMatrix();if(ZOOM>1)camFollow(1);
  TW=SC*1.3;
  sun.position.set(W/2-5,16,H/2+7);sun.target.position.set(W/2,0,H/2);const s=sun.shadow.camera,m=Math.max(W,H);s.left=-m;s.right=m;s.top=m;s.bottom=-m;s.near=1;s.far=60;s.updateProjectionMatrix()}
+let ZOOM=1,VB=null,CAMC=null;const _cf=new THREE.Vector3();
+function camFollow(k){if(ZOOM<=1||!VB||!G)return;const p=G.player;_cf.set(p.x,0,p.y).applyMatrix4(cam.matrixWorldInverse);
+ const hw=CW/2/SC,hh=CH/2/SC,b=VB;
+ const clamp=(v,a,z)=>a>z?(a+z)/2:Math.max(a,Math.min(z,v));
+ const tx=clamp(_cf.x,b.x0-b.lm/SC+hw,b.x1+b.rm/SC-hw),ty=clamp(_cf.y-.3,b.y0-b.bot/SC+hh,b.y1+b.top/SC-hh);
+ if(!CAMC)CAMC={x:tx,y:ty};if(MANUAL){CAMC.x=clamp(CAMC.x,b.x0-b.lm/SC+hw,b.x1+b.rm/SC-hw);CAMC.y=clamp(CAMC.y,b.y0-b.bot/SC+hh,b.y1+b.top/SC-hh)}else{CAMC.x+=(tx-CAMC.x)*k;CAMC.y+=(ty-CAMC.y)*k}
+ cam.left=CAMC.x-hw;cam.right=CAMC.x+hw;cam.top=CAMC.y+hh;cam.bottom=CAMC.y-hh;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);
 const _v=new THREE.Vector3();
 function P3(x,y,z){_v.set(x,y,z).project(cam);return[(_v.x+1)/2*CW,(1-_v.y)/2*CH]}
@@ -139,14 +148,14 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  // döşeme
  for(let r=0;r<H;r++)for(let c=0;c<W;c++)add(inst('floor'),c+.5,r+.5);
  // duvarlar
- for(let c=0;c<W;c++)add(inst(c%3===1?'wall-window':'wall'),c+.5,.5,0);
- for(let r=0;r<H;r++)add(inst(r%3===1?'wall-window':'wall'),.5,r+.5,Math.PI/2);
- add(inst('column'),0,0);
+ for(let c=0;c<W;c++)add(inst(c%3===1?'wall-window':'wall'),c+.5,-.3,0);
+ for(let r=0;r<H;r++)add(inst(r%3===1?'wall-window':'wall'),-.3,r+.5,Math.PI/2);
+ add(inst('column'),-.3,-.3);
  // ön çit (kapı boşluklu)
- for(let c=0;c<W;c++)add(inst('fence'),c+.5,H-.5,Math.PI/2);
- for(let r=0;r<H-1;r++)add(inst('fence'),W-.5,r+.5,0);
+ for(let c=0;c<W;c++)for(const d of[.5,1.02])add(inst('fence'),c+d,H+.06,0);
+ for(let r=0;r<H-1;r++)for(const d of[.5,1.02])add(inst('fence'),W+.06,r+d,Math.PI/2);
  // tabela
- const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH*.82,.12);world.add(sg);
+ const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH*.82,.03);world.add(sg);
  // raflar
  for(const s of G.shelves){const m={meyve:'display-fruit',firin:'display-bread',icecek:'shelf-end',atistir:'shelf-bags',donuk:'freezer'}[s.dept.id];const o=add(inst(m),s.c+.5,s.r+.5,0);o.scale.multiplyScalar(1.22);
   const items=[];o.traverse(n=>{if(/^(carton|box|bag|bottle|bread)/.test(n.name))items.push(n)});o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,items,vis:-1})}
@@ -156,7 +165,7 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  const st=new THREE.Group();[[0,0,0,.42],[.2,0,.18,.34],[-.18,0,.2,.3],[0,.32,.05,.32],[.05,.56,.08,.24]].forEach(([x,y,z,s])=>{const b=boxMesh(s);b.position.set(x,y+s*.375,z);b.rotation.y=x*3;st.add(b)});
  add(st,G.stor.c+.5,G.stor.r+.5);st.traverse(n=>n.userData.obj={k:'stor',acc:G.storAcc});
  // dış süsler
- add(inst('bottle-return'),W+.6,H-2.5,-Math.PI/2);add(inst('shopping-basket'),W+.55,H-1.6,.3);add(inst('shopping-cart'),W+1.3,H-2,-.6);add(inst('freezers-standing'),-.8,H-1,Math.PI/2);
+ add(inst('bottle-return'),W+.6,H-2.5,-Math.PI/2);add(inst('shopping-basket'),W+.55,H-1.6,.3);add(inst('shopping-cart'),W+1.3,H-2,-.6);add(inst('freezers-standing'),-1.2,H-1,Math.PI/2);
  for(let i=0;i<4;i++){const t=tree(.6+Math.random()*.25);t.position.set(-1.6-Math.random()*.6,0,1+i*(H/4));world.add(t)}
  for(let i=0;i<3;i++){const t=tree(.6+Math.random()*.25);t.position.set(1+i*(W/3),0,-1.6-Math.random()*.5);world.add(t)}
  world.traverse(o=>{if(o.isMesh){o.castShadow=o.castShadow!==false;o.receiveShadow=true}});
@@ -195,7 +204,7 @@ function draw(dt){tt+=dt;frameId++;
  for(const m of G.messes){const o=dyn(m,()=>messMesh(m));o.position.set(m.c+.5,0,m.r+.5)}
  if(G.goat){const g=G.goat,o=dyn(g,()=>{const o=goatMesh();o.traverse(n=>n.userData.obj={k:'goat'});return o});o.position.set(g.x,Math.abs(Math.sin(g.ph))*.05,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
  sweep();
- R3.render(scene,cam);
+ camFollow(Math.min(1,dt*4));R3.render(scene,cam);
  overlay();
 }
 function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);const u=TW/64;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -534,7 +543,13 @@ function play(){ac();try{const d=document.documentElement;if(d.requestFullscreen
  if(S.tut===0)toast(L('Hoş geldin patron! Marketi açalım 🛒','Welcome boss! Let\'s open the store 🛒'))}
 function toMenu(){persist();running=false;$('menu').hidden=false;for(const id of['hud','goal','side','carry','hint'])$(id).hidden=true;renderMenu();drawMenuChar()}
 // ---------- input ----------
-cv.addEventListener('pointerdown',e=>{e.preventDefault();tapWorld(e.clientX,e.clientY)});
+let PD=null,MANUAL=false;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();PD={x:e.clientX,y:e.clientY,drag:false,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!PD||e.pointerId!==PD.id)return;const dx=e.clientX-PD.x,dy=e.clientY-PD.y;
+ if(!PD.drag&&ZOOM>1&&dx*dx+dy*dy>100)PD.drag=true;
+ if(PD.drag&&CAMC){CAMC.x-=dx/SC;CAMC.y+=dy/SC;MANUAL=true;PD.x=e.clientX;PD.y=e.clientY;camFollow(0)}});
+const pEnd=e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD.drag;PD=null;if(!d){MANUAL=false;tapWorld(e.clientX,e.clientY)}};
+cv.addEventListener('pointerup',pEnd);cv.addEventListener('pointercancel',e=>{PD=null});
 $('bPause').onclick=()=>{SFX.click();openPause()};$('bUp').onclick=()=>{SFX.click();openUpgrades()};$('bStaff').onclick=()=>{SFX.click();openStaff()};$('bProd').onclick=()=>{SFX.click();openProducts()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(running&&!paused)openPause()}});
 addEventListener('pagehide',persist);
