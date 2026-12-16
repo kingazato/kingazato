@@ -302,12 +302,13 @@ function buildEntrance(W,H){BALLOONS=[];const g=new THREE.Group();
  planter(W+.35,z0-.45);planter(W+.35,z1+.4)}
 let world=null;const shelfObj=new Map();
 function rot(o,y){o.rotation.y=y;return o}
+let FLOORM=null;
 function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);world=new THREE.Group();scene.add(world);shelfObj.clear();
  const W=G.W,H=G.H,add=(o,x,z,ry=0)=>{o.position.set(x,0,z);o.rotation.y=ry;world.add(o);return o};
  // dış zemin: şehir
  buildCity(W,H);
  // döşeme
- for(let r=0;r<H;r++)for(let c=0;c<W;c++)add(inst('floor'),c+.5,r+.5);
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const f=add(inst('floor'),c+.5,r+.5);f.traverse(n=>{if(n.isMesh){if(!FLOORM){FLOORM=n.material.clone();FLOORM.color.set('#ffe6c4')}n.material=FLOORM}})}
  // duvarlar
  for(let c=0;c<W;c++)add(inst(c%3===1?'wall-window':'wall'),c+.5,-.3,0);
  for(let r=0;r<H;r++)add(inst(r%3===1?'wall-window':'wall'),-.3,r+.5,Math.PI/2);
@@ -364,7 +365,9 @@ function draw(dt){tt+=dt;frameId++;
  const cap=capOf(S.up.cap);for(const[s,v]of shelfObj){const n=Math.min(v.total,Math.ceil(s.stock/cap*v.total));if(n!==v.vis){v.vis=n;v.im.count=n}}
  // karakterler
  const chars=[G.player,...G.emps,...G.cust];
- for(const e of chars){const ch=dyn(e,()=>{const ch=mkChar(e.model,e.sc||1);if(S.staff&&EMP.some(q=>q.id===e.role))ch.w.traverse(n=>n.userData.obj={k:'emp',o:e});return ch});const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
+ for(const e of chars){const ch=dyn(e,()=>{const ch=mkChar(e.model,e.sc||1);if(S.staff&&EMP.some(q=>q.id===e.role))ch.w.traverse(n=>n.userData.obj={k:'emp',o:e});return ch});const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt);
+  if(e.role==='cust'){if(!ch.bk){const cart=e.type==='rich'||e.wants.length>=3;const b=new THREE.Group(),m=inst(cart?'shopping-cart':'shopping-basket');if(cart){m.scale.setScalar(1.25);m.position.set(0,0,.46);m.rotation.y=Math.PI/2}else{m.scale.setScalar(1.15);m.position.set(.24,.2*CS,.06)}b.add(m);ch.w.add(b);ch.bk=b;ch.cart=cart}
+   ch.bk.visible=ch.cart||e.items>0||e.state==='pick'||e.state==='queue';ch.bk.rotation.y=ch.o.rotation.y}}
  for(const k of G.carts){const o=dyn(k,()=>{const o=inst('shopping-cart');o.rotation.y=Math.random()*6;o.traverse(n=>n.userData.obj={k:'cart',o:k});return o});o.position.set(k.c+.5,0,k.r+.5)}
  for(const m of G.messes){const o=dyn(m,()=>messMesh(m));o.position.set(m.c+.5,0,m.r+.5)}
  if(G.goat){const g=G.goat,o=dyn(g,()=>{const o=goatMesh();o.traverse(n=>n.userData.obj={k:'goat'});return o});o.position.set(g.x,Math.abs(Math.sin(g.ph))*.05,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
@@ -396,6 +399,8 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
    if(c.work>0){ctx.fillStyle='#fff';rr(x-15*u,fy+6*u,30*u,6*u,3*u);ctx.fill();ctx.fillStyle='#3fbf3a';rr(x-15*u,fy+6*u,30*u*Math.min(1,c.work/.7),6*u,3*u);ctx.fill()}}
   if(ROLEI[c.role]&&!c.say){const st=S.staff[c.role];ctx.font=`${13*u}px sans-serif`;ctx.fillText(ROLEI[c.role]+(st?moodE(st.mood):''),x,y-4*u);if(st&&st.mood<25){const w=26*u,f=st.mood/100;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,4*u,2*u);ctx.fill();ctx.fillStyle='#ff4e3e';rr(x-w/2,fy+5*u,w*Math.max(.08,f),4*u,2*u);ctx.fill()}}}
  if(G.goat){const[x,y]=P(G.goat.x,G.goat.y,.6);bubble(x,y,'🐐❗',u)}
+ // saçılan ürünler
+ if(G.spill.length){ctx.font=`${17*u}px sans-serif`;for(const q of G.spill){const[x,y]=P3(q.x,q.h+.12,q.y);ctx.globalAlpha=Math.min(1,q.life/3);ctx.save();ctx.translate(x,y);ctx.rotate(q.h>0?q.rot:(q.rot%1.2)-.6);ctx.fillText(q.e,0,0);ctx.restore()}ctx.globalAlpha=1}
  // fx
  for(const f of G.fx){const[x,y0]=P(f.x,f.y,CHAR_H+.15);const yy=y0-6*u-f.a*TW*.5;ctx.globalAlpha=Math.max(0,1-f.a/1.2);ctx.font=`800 ${20*u}px 'Baloo 2',sans-serif`;ctx.lineWidth=4*u;ctx.strokeStyle='#fff';ctx.lineJoin='round';
   if(f.coin){ctx.fillStyle='#ffcf2e';ctx.beginPath();ctx.arc(x-18*u,yy,8*u,0,7);ctx.fill();ctx.strokeStyle='#b9770f';ctx.lineWidth=2*u;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=4*u;ctx.strokeText(f.t,x+5*u,yy);ctx.fillStyle=f.col;ctx.fillText(f.t,x+5*u,yy)}
@@ -443,7 +448,7 @@ const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 function unlockedDepts(){return DEPTS.slice(0,2+S.up.variety)}
 function build(){
  const {W,H}=SIZES[S.up.size];const old=G;
- G={W,H,blk:new Uint8Array(W*H),res:new Uint8Array(W*H),shelves:[],cust:old?old.cust:[],queue:old?old.queue:[],emps:[],messes:old?old.messes.filter(m=>m.c<W&&m.r<H):[],carts:[],goat:null,fx:[],spawnT:3,evT:old?old.evT:60,rushT:0,lvT:1,saveT:5,player:null,hintT:0};
+ G={W,H,blk:new Uint8Array(W*H),res:new Uint8Array(W*H),shelves:[],cust:old?old.cust:[],queue:old?old.queue:[],emps:[],messes:old?old.messes.filter(m=>m.c<W&&m.r<H):[],carts:[],goat:null,fx:[],spill:[],chaos:null,spawnT:3,evT:old?old.evT:60,rushT:0,lvT:1,saveT:5,player:null,hintT:0};
  G.reg={c:W-3,r:H-2};G.cash={c:W-2,r:H-2};G.serve={c:W-4,r:H-2};G.door={c:W-1,r:H-1};G.stor={c:0,r:H-1};G.storAcc={c:1,r:H-1};
  G.qcells=[];for(let r=H-2;r>=1&&G.qcells.length<5;r--)G.qcells.push({c:W-4,r});
  const B=(c,r)=>G.blk[r*W+c]=1,R=(c,r)=>G.res[r*W+c]=1;
@@ -541,7 +546,7 @@ function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if
  c.bub=frac>.6?'❤️':'🙂';c.state='leave';goTo(c,G.door.c,G.door.r);c.qi=-1;
  if(S.tut===2){S.tut=3;earn(10);fx(c.x,c.y-.6,'🎉 +10','#3fbf3a');confetti(50);feel(2);setTimeout(SFX.level,250);toast(L('İlk satış! Artık marketin senin. 🎉','First sale! The store is yours now. 🎉'))}}
 function earn(n){S.coins+=n;S.c.earn+=n;S.st.earned+=n}
-function addMess(x,y){let c=Math.floor(x),r=Math.floor(y);const cand=[[c,r],[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(([a,b])=>!blocked(a,b)&&!G.messes.some(m=>m.c===a&&m.r===b));if(!cand.length)return;const[a,b]=pick(cand);G.messes.push({c:a,r:b,k:pick(['#e94b3c','#f2b632','#7fd3f0','#a0d050','#d9963b']),s:Math.random()*9})}
+function addMess(x,y){let c=Math.floor(x),r=Math.floor(y);const cand=[[c,r],[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(([a,b])=>!blocked(a,b)&&!G.messes.some(m=>m.c===a&&m.r===b));if(!cand.length)return;const[a,b]=pick(cand);const m={c:a,r:b,k:pick(['#e94b3c','#f2b632','#7fd3f0','#a0d050','#d9963b']),s:Math.random()*9};G.messes.push(m);return m}
 
 // ---------- player & employees ----------
 function nearOK(e,o){return Math.abs(e.x-(o.acc.c+.5))<.08&&Math.abs(e.y-(o.acc.r+.5))<.08}
@@ -611,19 +616,48 @@ const EVENTS=[
   say:()=>L('Telefonumu kasada unuttum! Hemen bul getir!','I left my phone at checkout! Bring it now!'),
   ch:()=>[{t:L('Tamam','Okay'),s:'+15 🪙  +5 😊',c:'g',f:()=>{earn(15);S.sat+=5;return L('Bahşiş bıraktı!','Left a tip!')}},{t:L('Reddet','Refuse'),s:'-5 😊',c:'r',f:()=>{S.sat-=5;return L('Kendisi buldu, ama kırıldı.','Found it, but offended.')}}]},
  {id:'cocuk',w:()=>S.lvl>=3?1.2:0,who:()=>evWho('child'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Uppss! Ürünleri devirdim!','Oops! I knocked things over!'),
-  ch:()=>[{t:L('Temizleyeceğim!','I\'ll clean it!'),s:L('Yerdeki pislikleri temizle','Clean the floor'),c:'g',f:()=>{for(let i=0;i<3;i++)addMess(rnd(1,G.W-2),rnd(1,G.H-2));return null}}]},
+  ch:()=>[{t:L('Temizleyeceğim!','I\'ll clean it!'),s:L('Yerdeki pislikleri temizle','Clean the floor'),c:'g',f:()=>{if(!G.chaos)for(let i=0;i<3;i++)addMess(rnd(1,G.W-2),rnd(1,G.H-2));return null}}]},
  {id:'bos',w:()=>1,who:()=>evWho('impatient'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Bu raf bomboş! Ne biçim market burası?!','This shelf is empty! What kind of store is this?!'),
-  ch:()=>[{t:L('Hemen dolduruyorum!','Restocking now!'),s:L('Rafı doldur','Restock the shelf'),c:'g',f:()=>{const l=G.shelves.filter(s=>s.stock>0);if(l.length){const s=pick(l);s.stock=0;fx(s.c+.5,s.r+.5,'❗','#e0392a')}return null}}]},
+  ch:()=>[{t:L('Hemen dolduruyorum!','Restocking now!'),s:L('Rafı doldur','Restock the shelf'),c:'g',f:()=>{const l=G.shelves.filter(s=>s.stock>0);if(l.length){const s=pick(l);s.stock=0;fx(s.c+.5,s.r+.5,'❗','#e0392a');if(G.chaos)G.chaos.obj=s}return null}}]},
  {id:'araba',w:()=>1,who:()=>evWho('elderly'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Arabamı koridorda bıraktım, kimse geçemiyor!','I left my cart in the aisle, nobody can pass!'),
-  ch:()=>[{t:L('Kaldıracağım','I\'ll move it'),s:L('Arabaya dokun','Tap the cart'),c:'g',f:()=>{spawnCart();return null}}]},
+  ch:()=>[{t:L('Kaldıracağım','I\'ll move it'),s:L('Arabaya dokun','Tap the cart'),c:'g',f:()=>{const n=G.carts.length;spawnCart();if(G.chaos&&G.carts.length>n)G.chaos.obj=G.carts[G.carts.length-1];return null}}]},
  {id:'akin',w:()=>S.lvl>=4?1:0,who:()=>evWho('rich'),title:['Özel Olay!','Special Event!'],say:()=>L('Otobüs dolusu turist geliyor! Hazır mısın?','A busload of tourists is coming! Ready?'),
   ch:()=>[{t:L('Hazırım!','Ready!'),s:L('20 sn müşteri akını','20 s rush'),c:'g',f:()=>{G.rushT=20;return null}}]},
  {id:'keci',w:()=>S.lvl>=5?1:0,who:null,title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Marketin içine bir keçi girdi!','A goat got into the store!'),
   ch:()=>[{t:L('Keçiyi Yakala!','Catch the Goat!'),s:L('Blok patlat, keçiyi indir','Pop blocks, bring it down'),c:'y',f:()=>{setTimeout(goatGame,60);return null}}]},
  {id:'dustu',w:()=>1,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Raftaki ürünler yere düştü!','Products fell on the floor!'),
-  ch:()=>[{t:L('Toplarım!','I\'ll pick them up!'),s:L('Yerdekileri temizle','Clean the floor'),c:'g',f:()=>{const s=pick(G.shelves);s.stock=Math.max(0,s.stock-2);addMess(s.acc.c+.5,s.acc.r+.5);addMess(s.acc.c+.5,s.acc.r+.5);return null}}]}];
+  ch:()=>[{t:L('Toplarım!','I\'ll pick them up!'),s:L('Yerdekileri temizle','Clean the floor'),c:'g',f:()=>{if(!G.chaos){const s=pick(G.shelves);s.stock=Math.max(0,s.stock-2);addMess(s.acc.c+.5,s.acc.r+.5);addMess(s.acc.c+.5,s.acc.r+.5)}return null}}]}];
 let lastEv=null;
-function triggerEvent(){const l=EVENTS.filter(e=>e.id!==lastEv&&e.w()>0);let tot=l.reduce((a,e)=>a+e.w(),0),r=Math.random()*tot,ev=l[0];for(const e of l){r-=e.w();if(r<=0){ev=e;break}}lastEv=ev.id;duck(3);SFX.event();feel(1);openEvent(ev)}
+function triggerEvent(){const l=EVENTS.filter(e=>e.id!==lastEv&&e.w()>0);let tot=l.reduce((a,e)=>a+e.w(),0),r=Math.random()*tot,ev=l[0];for(const e of l){r-=e.w();if(r<=0){ev=e;break}}lastEv=ev.id;duck(3);if(ev.title[0]==='Kaos Anı!')return chaosStart(ev);SFX.event();feel(1);openEvent(ev)}
+// ---------- KAOS ANI (sahne içi) ----------
+const CSUB={iade:['Kızgın müşteri kasaya dayandı!','An angry customer stormed the till!'],cocuk:['Bir çocuk ürünleri devirdi!','A kid knocked the products over!'],bos:['Raf bomboş, müşteriler isyanda!','Empty shelf, customers riot!'],
+ araba:['Koridor arabayla tıkandı!','The aisle is blocked by a cart!'],keci:['Marketin içine bir keçi girdi!','A goat got into the store!'],dustu:['Raftaki ürünler yere düştü!','Products fell off the shelves!']};
+const CTASK={cocuk:['Yerleri temizle!','Clean the floor!'],dustu:['Yerleri temizle!','Clean the floor!'],bos:['Boş rafı doldur!','Restock the empty shelf!'],araba:['Arabayı kaldır!','Move the cart!'],keci:['Keçiyi yakala!','Catch the goat!']};
+function siren(){for(let i=0;i<3;i++){tone(740,.22,'sawtooth',.05,i*.46,1.25);tone(988,.22,'sawtooth',.05,i*.46+.23,.8)}noise(.5,.08,300,0,null,.5)}
+function spill(n,mess){const sh=G.shelves.slice().sort(()=>Math.random()-.5).slice(0,Math.max(1,Math.min(3,n/4|0)));const made=[];
+ for(let i=0;i<n;i++){const s=sh[i%sh.length],a=Math.random()*Math.PI*2,v=rnd(1.2,2.6);G.spill.push({x:s.c+.5+rnd(-.3,.3),y:s.r+.5+rnd(-.2,.2),h:.9,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2.2,3.6),e:s.dept.e,rot:rnd(0,6),vr:rnd(-12,12),life:22});
+  if(i%3===0)s.stock=Math.max(0,s.stock-1)}
+ if(mess)for(let i=0;i<mess;i++){const s=sh[i%sh.length],m=addMess(s.acc.c+.5+rnd(-1,1),s.acc.r+.5+rnd(-.5,.5));if(m)made.push(m)}return made}
+function panic(){for(const c of G.cust){if(c.state==='leave'||c.dead)continue;say(c,pick(['😱','😨','Aaa!',L('İmdat!','Help!'),L('Kaçın!','Run!')]),2.4);if(!c.panicT){c.sp0=c.sp;c.sp*=1.6}c.panicT=3.5}}
+function chaosStart(ev){const id=ev.id;G.chaos={ev,id,t:0,T:id==='keci'?25:id==='iade'?0:30,phase:'intro',obj:null,list:null};
+ document.body.classList.add('chaos');$('chB').hidden=false;$('chT').textContent=L('Kaos Anı!','Chaos Moment!');$('chS').textContent=L(...CSUB[id]);$('chTm').hidden=true;
+ siren();feel(2);SHK=Math.max(SHK,.85);panic();
+ const big=id==='cocuk'||id==='dustu';const ms=spill(big?16:id==='keci'?10:6,big?3:0);if(big)G.chaos.list=ms;
+ if(id==='keci'){spawnGoat();G.chaos.phase='task';chTaskUI()}
+ else{const go=()=>{if(!G||!G.chaos||G.chaos.ev!==ev)return;if(mod.classList.contains('on')||MG_ON)return setTimeout(go,700);SFX.event();openEvent(ev);modOnClose=()=>{if(!G||!G.chaos)return;if(G.chaos.T>0){G.chaos.phase='task';chTaskUI()}else chaosEnd(true,true)}};setTimeout(go,1500)}}
+$('chAct').onclick=()=>{if(!G||!G.chaos||G.chaos.id!=='keci')return;SFX.click();$('chAct').hidden=true;goatGame()};
+function chTaskUI(){const c=G.chaos;$('chTm').hidden=false;$('chS').textContent=L(...CTASK[c.id]);const b=$('chAct');if(c.id==='keci'){b.hidden=false;b.textContent='🐐 '+L('Keçiyi Yakala!','Catch the Goat!')}}
+function chaosDone(){const c=G.chaos;if(c.id==='keci')return!G.goat;if(c.list)return!c.list.some(m=>G.messes.includes(m));if(c.id==='bos')return!c.obj||c.obj.stock>0;if(c.id==='araba')return!c.obj||!G.carts.includes(c.obj);return true}
+function chaosEnd(ok,quiet){const c=G.chaos;if(!c)return;G.chaos=null;document.body.classList.remove('chaos');$('chB').hidden=true;$('chAct').hidden=true;
+ if(quiet)return;if(ok){const n=15+S.lvl*2;earn(n);S.sat=Math.min(100,S.sat+3);toast(L(`✅ Kaos çözüldü! +${n} 🪙`,`✅ Chaos solved! +${n} 🪙`));SFX.level();confetti(30);feel(1);const p=G.player;flyCoins(...P(p.x,p.y,CHAR_H),5)}
+ else{S.sat=Math.max(0,S.sat-6);toast(L('⏰ Süre doldu! Müşteriler memnun değil 😠','⏰ Time up! Customers are unhappy 😠'));SFX.angry()}}
+function updChaos(dt){for(const q of G.spill){q.life-=dt;if(q.h>0||q.vh>0){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vh-=9.8*dt;q.h+=q.vh*dt;q.rot+=q.vr*dt;if(q.h<=0){q.h=0;q.vh=q.vh<-1.5?-q.vh*.3:0;q.vx*=.45;q.vy*=.45;q.vr*=.3}q.x=Math.max(0,Math.min(G.W,q.x));q.y=Math.max(0,Math.min(G.H,q.y))}}
+ if(!G.chaos)for(const q of G.spill)if(q.life>4)q.life=4;
+ G.spill=G.spill.filter(q=>q.life>0);
+ for(const c of G.cust)if(c.panicT>0&&(c.panicT-=dt)<=0){c.sp=c.sp0||c.sp;c.panicT=0}
+ const c=G.chaos;if(!c)return;c.t+=dt;if(c.phase!=='task')return;
+ if(chaosDone())return chaosEnd(true);const left=Math.max(0,c.T-(c.t-(c.t0??(c.t0=c.t))));$('chTm').textContent='⏱ '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(Math.ceil(left)%60).padStart(2,'0');$('chTm').classList.toggle('lo',left<8);
+ if(left<=0){if(c.id==='keci'){chaosEnd(false,true);toast(L('Keçi markette dolaşıyor! Dokun ve yakala!','The goat roams the store! Tap to catch it!'))}else chaosEnd(false)}}
 function spawnCart(){const cand=[];for(let r=0;r<G.H;r++)for(let c=0;c<G.W;c++)if(!blocked(c,r)&&!G.res[K(c,r)]&&!(r===G.H-1&&c<3))cand.push({c,r});
  for(let t=0;t<20&&cand.length;t++){const k=cand.splice(Math.random()*cand.length|0,1)[0];G.carts.push(k);
   // tüm kilit hücreler hâlâ erişilebilir mi?
@@ -684,7 +718,7 @@ function goatGame(){const C=7,R=8,NT=S.lvl>=12?5:4,MOVES=Math.max(8,12-Math.floo
   requestAnimationFrame(frame);if(window.__km)window.__km.mg={grid,C,R,cell,cv,busy:()=>busy,moves:()=>moves};
   function finish(win){if(done)return;done=true;res=win?L('Yakalandı! 🐐','Caught! 🐐'):L('Kaçtı! 💨','Escaped! 💨');
    if(win){SFX.coin();tone(660,.12,'triangle',.1,.1);tone(880,.2,'triangle',.1,.22);feel(2);confetti(40)}else{SFX.goat();feel(1)}
-   setTimeout(()=>{closeModal();if(win){const n=30+moves*4;earn(n);S.c.goat++;S.st.goats++;S.sat=Math.min(100,S.sat+3);toast(L(`Keçi yakalandı! +${n} 🪙`,`Goat caught! +${n} 🪙`))}
+   setTimeout(()=>{closeModal();if(win){G.goat=null;const n=30+moves*4;earn(n);S.c.goat++;S.st.goats++;S.sat=Math.min(100,S.sat+3);toast(L(`Keçi yakalandı! +${n} 🪙`,`Goat caught! +${n} 🪙`))}
     else{spawnGoat();toast(L('Keçi markete kaçtı! Dokun ve yakala!','The goat ran into the store! Tap to catch it!'))}hud()},1100)}
  },()=>{MG_ON=false;if(!done){done=true;spawnGoat()}})}
 function spawnGoat(){G.goat=mkPerson({role:'goat',x:G.door.c+.5,y:G.door.r+.5,sp:2.3,t:0});G.goatT=0}
@@ -700,7 +734,7 @@ function checkLevel(){const gs=curGoals();if(gs.every(g=>{const[v,n]=gProg(g);re
 
 // ---------- update ----------
 let lastT=0;
-function loop(now){const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;if(running&&!paused&&G)update(dt);if(G&&running)draw(dt);shakeStep(dt);if(G)comboUI();requestAnimationFrame(loop)}
+function loop(now){const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;if(running&&!paused&&G)for(let i=0;i<(window.__ff||1)&&!paused;i++)update(dt);if(G&&running)draw(dt);shakeStep(dt);if(G)comboUI();requestAnimationFrame(loop)}
 function update(dt){
  S.st.play+=dt;S.sat=Math.max(0,Math.min(100,S.sat));
  // spawn
@@ -712,6 +746,7 @@ function update(dt){
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
  if(G.cmbT>0&&(G.cmbT-=dt)<=0)G.cmb=0;
+ updChaos(dt);
  if(G.ring&&(G.ring.t-=dt)<=0)G.ring=null;
  // events
  if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80);triggerEvent();return}
@@ -721,7 +756,8 @@ function update(dt){
 function persist(){if(G)S.stock=G.shelves.map(s=>s.stock);save()}
 
 // ---------- HUD ----------
-function hud(){
+function clock(){const d=S.st.play||0,day=1+Math.floor(d/180),m=8*60+Math.floor((d%180)/180*14*60);return L('Gün','Day')+' '+day+' · '+String(m/60|0).padStart(2,'0')+':'+String(Math.floor(m%60/10)*10).padStart(2,'0')}
+function hud(){$('clk').textContent='🕒 '+clock();
  $('coins').textContent=fmt(S.coins);$('gems').textContent=fmt(S.gems);$('lvN').textContent=S.lvl;
  const gs=curGoals();let tot=0,have=0;gs.forEach(g=>{const[v,n]=gProg(g);tot+=n;have+=v});$('lvB').style.width=(have/tot*100).toFixed(0)+'%';
  const s=Math.round(S.sat);$('sat').textContent=s+'%';$('satE').textContent=s>=75?'😄':s>=50?'🙂':s>=30?'😐':'😠';
@@ -812,10 +848,10 @@ cv.addEventListener('pointermove',e=>{if(!PD||e.pointerId!==PD.id)return;const d
  if(PD.drag&&CAMC){CAMC.x-=dx/SC;CAMC.y+=dy/SC;MANUAL=true;PD.x=e.clientX;PD.y=e.clientY;camFollow(0)}});
 const pEnd=e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD.drag;PD=null;if(!d){MANUAL=false;tapWorld(e.clientX,e.clientY)}};
 cv.addEventListener('pointerup',pEnd);cv.addEventListener('pointercancel',e=>{PD=null});
-$('bPause').onclick=()=>{SFX.click();openPause()};$('bUp').onclick=()=>{SFX.click();openUpgrades()};$('bStaff').onclick=()=>{SFX.click();openStaff()};$('bProd').onclick=()=>{SFX.click();openProducts()};
+$('bPause').onclick=()=>{SFX.click();openPause()};$('cPlus').onclick=$('gPlus').onclick=e=>{e.stopPropagation();SFX.click();openDaily()};$('bUp').onclick=()=>{SFX.click();openUpgrades()};$('bStaff').onclick=()=>{SFX.click();openStaff()};$('bProd').onclick=()=>{SFX.click();openProducts()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(running&&!paused)openPause()}});
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
