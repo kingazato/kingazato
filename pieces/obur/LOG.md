@@ -6,3 +6,4 @@
 - Yeni çizimler (ob*): obGrave (höyük + şahide, el, açık çukur, kazık, çiçek), obCorpse (kefenli şişkin ölü, kırmızı göz, kanlı ağız), obDog (uluyan köpek), obHouse (çalınan kapı), obPrints, obBook (Seyahatname, uçan obur çizimi, tüy kalem), obTree, bilim kesiti (gaz kabarcıkları, büyüteç).
 - Kapak: pieces/obur-kapak → renders/kapak.png ("ÖLÜ KAPINI / ÇALIYOR!").
 - 2026-12-16: Kanal kuralı değişti: sıradaki konu söylenmiyor. Kuzgunun son satırı "Sıradaki efsane bir sır. Tahmin et, abone ol!" (Emel), süre +0.5–1 s, ABONE OL yeni "abone" kelimesine kaydı; sabit yorum tahmin oyunu oldu. Yeniden render.
+- 2026-12-16: Kuzgun artık tahtada (egLedge) değil, sahneye uyan yerde: mezarlıkta mezar taşının üstünde, köyde çatının tepesinde, ahırda kirişte, evde sandığın üstünde, slam yakın planlarında tabut kapağında. Sondaki kuzgun da büyük mezar taşına konuyor. Yeniden render.

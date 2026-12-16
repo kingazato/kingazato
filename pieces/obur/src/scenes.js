@@ -35,15 +35,36 @@ function obRaven(x, y, s, o = {}) {
   pc([[50 * s, (-8 + op * 10) * s], [80 * s, (-6 + op * 18) * s], [50 * s, (-1 + op * 10) * s]], '#3d3a35', { key: (o.key ?? 'rv') + 'lb', shadow: false, tear: 0.3 });
   ctx.restore();
 }
+// the raven perches on something that belongs in the scene (no board): headstones in the graveyard, roof peaks in the village,
+// a rafter in the barn, a chest indoors, a coffin lid in the dark close-ups. [x, y, flip, flyIn, prop]
+function obStone(x, y, s, key) {
+  pc(rp(x - 40 * s, y - 330 * s, 80 * s, 330 * s, 30 * s), OB.stone, { key: key + 'hs', sb: 4, pat: PT.lines('rgba(0,0,0,0.18)', 8 * s, 1.0) });
+  pc(ellipsePts(x, y - 340 * s, 52 * s, 34 * s, 0, 16), OB.stoneD, { key: key + 'tb', sb: 3 });
+  for (let i = 0; i < 4; i++) sk([[x - 22 * s, y - 280 * s + i * 40 * s], [x + 22 * s, y - 280 * s + i * 40 * s]], { w: 3 * s, color: OB.stoneD, key: key + 'ln' + i });
+}
+const obStoneTop = (y, s) => y - 374 * s - 26;
+function obChest(x, y, key) {
+  pc(rp(x - 120, y - 150, 240, 150, 10), OB.wood, { key: key + 'cb', sb: 4, pat: PT.lines('rgba(0,0,0,0.22)', 14, 0) });
+  pc(rp(x - 130, y - 170, 260, 36, 10), OB.woodD, { key: key + 'cl', sb: 3 });
+  for (const dx of [-80, 80]) pc(rp(x + dx - 8, y - 170, 16, 170, 3), '#8a7a5a', { key: key + 'cs' + dx, shadow: false });
+  pdot(x, y - 100, 12, '#c8a040');
+}
+function obRafter(key) { pc(rp(100, 560, 880, 40, 6), OB.woodD, { key: key + 'rf', sb: 4, pat: PT.lines('rgba(0,0,0,0.25)', 12, 0) }); }
+function obLid(x, key) { pc([[x - 70, 1420], [x + 70, 1420], [x + 90, 820], [x + 50, 660], [x - 50, 660], [x - 90, 820]], OB.wood, { key: key + 'ld', sb: 5, pat: PT.lines('rgba(0,0,0,0.25)', 12, 1.57) }); }
 const OB_PERCH = {
-  hook: [880, 520, 1, 0], died: [880, 520, 1, 1], dogs: [250, 520, 0, 1], barn: [880, 520, 1, 0], obur: [880, 500, 1, 1],
-  dig: [250, 520, 0, 1], reveal: [900, 420, 1, 0], stake: [880, 520, 1, 0], dawn: [880, 520, 1, 1], science: [880, 480, 1, 1], truth: [250, 520, 0, 0], ask: [250, 520, 0, 0],
+  hook: [250, 707, 0, 0], ask: [250, 707, 0, 0],
+  died: () => TT < obCu.dead ? [840, 1094, 1, 1, () => obChest(840, 1290, 'obpc')] : [540, obStoneTop(1050, 0.6), 1, 0, () => obStone(540, 1050, 0.6, 'obpds')],
+  dogs: [780, 870, 1, 1], barn: [800, 534, 1, 0, () => obRafter('obpb')],
+  obur: [330, obStoneTop(1160, 0.65), 0, 1, () => obStone(330, 1160, 0.65, 'obpos')],
+  dig: [380, 905, 1, 1], reveal: [905, 634, 1, 0, () => obLid(905, 'obprl')], stake: [860, 634, 1, 0, () => obLid(860, 'obpsl')],
+  dawn: [780, 922, 1, 1], science: [800, obStoneTop(765, 0.6), 1, 1, () => obStone(800, 765, 0.6, 'obpss')],
+  truth: [880, obStoneTop(1160, 0.6), 1, 0, () => obStone(880, 1160, 0.6, 'obpts')],
 };
 function obCorner() {
   const i = SHOT_LIST.findIndex(([t0], k) => TT >= t0 && (k + 1 >= SHOT_LIST.length || TT < SHOT_LIST[k + 1][0])); if (i < 0) return;
-  const [t0, sc] = SHOT_LIST[i], P = OB_PERCH[sc]; if (!P) return;
-  const [px, py, flip, flyIn] = P;
-  egLedge(px, py + 46, 'obpl' + sc);
+  const [t0, sc] = SHOT_LIST[i]; let P = OB_PERCH[sc]; if (!P) return; if (typeof P === 'function') P = P();
+  const [px, py, flip, flyIn, prop] = P;
+  if (prop) prop();
   let x = px, y = py, fly = false;
   if (flyIn) { const u = seg(TT, t0, t0 + 0.7); if (u < 1) { x = lerp(flip ? 1250 : -170, px, EZ.o2(u)); y = lerp(py - 380, py, EZ.o2(u)) - Math.sin(u * Math.PI) * 60; fly = true; } }
   const ph = mod(TT - t0, 3.2); if (!fly && ph > 2.4 && ph < 2.85) { y -= 70 * Math.sin((ph - 2.4) / 0.45 * Math.PI); fly = true; }
@@ -265,7 +286,7 @@ OB_SC.truth = () => {
 OB_SC.ask = () => { obHookScene('ask'); obUI(); };
 OB_SC.end = () => {
   obHookScene('loop');
-  const u = EZ.o2(seg(TT, 48.75, 49.6)); egLedge(860, 646, 'obenl'); obRaven(lerp(1250, 860, u), lerp(200, 600, u), 1.3, { key: 'obenrv', flip: true, fly: TT < 49.6 });
+  const u = EZ.o2(seg(TT, 48.75, 49.6)); obRaven(lerp(-200, 250, u), lerp(240, 700, u), 1.1, { key: 'obenrv', fly: TT < 49.6 });
   if (TT >= obCu.sub) egDefer(() => {
     const e = popS(obCu.sub); ctx.save(); ctx.translate(540, 420); ctx.scale(e, e);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-250 + 8, -70 + 10, 500, 140, 70); ctx.fill();
