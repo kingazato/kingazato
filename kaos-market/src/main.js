@@ -136,6 +136,40 @@ const typeModel=t=>'character-'+pick(TYPEM[t]||TYPEM.normal);
 const playerModel=()=>(SKINS.find(s=>s.id===S.skin)||SKINS[0]).m;
 
 // ---------- static world ----------
+
+// ---- Dolu market rafı (prosedürel) ----
+const PALS={meyve:['#e53935','#ff9800','#8bc34a','#fdd835','#c62828','#7cb342'],firin:['#c98a3e','#b5712c','#e0aa5c','#d49440','#a8652a'],icecek:['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#fdd835'],atistir:['#e53935','#fdd835','#1e88e5','#fb8c00','#43a047','#8e24aa'],donuk:['#ffffff','#f48fb1','#81d4fa','#fff59d','#ce93d8','#a5d6a7']};
+const PGEO={};function prodGeo(d){if(PGEO[d])return PGEO[d];let g;
+ if(d==='meyve')g=new THREE.IcosahedronGeometry(.052,0);
+ else if(d==='firin'){g=new THREE.CapsuleGeometry(.042,.09,3,6);g.rotateX(Math.PI/2)}
+ else if(d==='icecek'){g=new THREE.CylinderGeometry(.034,.038,.2,7);g.translate(0,.1,0)}
+ else if(d==='atistir'){g=new THREE.BoxGeometry(.12,.17,.07);g.translate(0,.085,0)}
+ else{g=new THREE.CylinderGeometry(.05,.045,.09,8);g.translate(0,.045,0)}
+ return PGEO[d]=g}
+function shelfMesh(dept,seed,endL=true,endR=true){const g=new THREE.Group(),col=DEPTS.find(x=>x.id===dept).col,fr=dept==='donuk';
+ const SH=.98,WD=1.0,DP=.56,LV=[.1,.4,.7];
+ const bx=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(o)Object.assign(m.material,{});g.add(m);return m};
+ bx(WD,.08,DP,fr?'#5f7d95':'#59657a',0,.04,0);                       // kaide
+ bx(WD,SH-.08,.04,fr?'#dff4ff':'#e8ebf0',0,SH/2+.04,0);              // orta panel
+ if(endL)bx(.05,SH,DP,col,-WD/2+.025,SH/2,0);if(endR)bx(.05,SH,DP,col,WD/2-.025,SH/2,0);     // renkli yan paneller
+ for(const y of LV)bx(WD-.06,.025,DP,fr?'#b9d7ea':'#c5ccd8',0,y,0);   // raflar
+ bx(WD,.06,DP*.6,col,0,SH+.03,0);                                     // üst şerit
+ if(fr){const gm=new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:.28,roughness:.1});for(const z of[DP/2,-DP/2]){const m=new THREE.Mesh(new THREE.BoxGeometry(WD-.06,SH-.12,.015),gm);m.position.set(0,SH/2+.06,z);g.add(m)}}
+ if(dept==='meyve')for(const y of LV)for(const z of[.14,-.14])bx(WD-.1,.06,.22,'#b9824a',0,y+.04,z); // kasalar
+ const geo=prodGeo(dept),pal=PALS[dept],pos=[];
+ const cols=dept==='meyve'?8:dept==='atistir'?6:dept==='firin'?6:dept==='donuk'?7:9;
+ const rows=dept==='meyve'?[.2,.11,-.11,-.2]:[.17,.06,-.06,-.17];
+ let rs=seed*9301+49297;const rnd=()=>(rs=(rs*9301+49297)%233280)/233280;
+ for(let li=0;li<LV.length;li++)for(const z of rows)for(let i=0;i<cols;i++){const x=-WD/2+.07+(WD-.14)*(i+.5)/cols;
+  const y=LV[li]+.013+(dept==='meyve'?.11:dept==='firin'?.045:0);pos.push({x:x+(rnd()-.5)*.02,y,z,ry:(rnd()-.5)*(dept==='atistir'?.4:.2),c:pal[Math.floor(rnd()*pal.length)],o:rnd()+(2-li)*.0});
+  if(dept==='meyve'&&z!==rows[0]&&z!==rows[3]&&i%2===0)pos.push({x,y:y+.07,z:z*.5,ry:0,c:pal[Math.floor(rnd()*pal.length)],o:rnd()})}
+ // üst raftan başlayarak boşalsın: önce alt raflar dolu kalır
+ pos.sort((a,b)=>(a.y-b.y)||(a.o-b.o));
+ const BIG=1.25;const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.6}),pos.length);im.castShadow=true;
+ const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(1,1,1),v=new THREE.Vector3(),C=new THREE.Color();
+ pos.forEach((p,i)=>{e.set(0,p.ry,0);q.setFromEuler(e);v.set(p.x,p.y,p.z);sc.setScalar(BIG);M.compose(v,q,sc);im.setMatrixAt(i,M);im.setColorAt(i,C.set(p.c))});
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im);g.userData.im=im;g.userData.total=pos.length;
+ return g}
 let world=null;const shelfObj=new Map();
 function rot(o,y){o.rotation.y=y;return o}
 function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);world=new THREE.Group();scene.add(world);shelfObj.clear();
@@ -155,10 +189,15 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  for(let c=0;c<W;c++)for(const d of[.5,1.02])add(inst('fence'),c+d,H+.06,0);
  for(let r=0;r<H-1;r++)for(const d of[.5,1.02])add(inst('fence'),W+.06,r+d,Math.PI/2);
  // tabela
- const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH*.82,.03);world.add(sg);
+ const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH+.22,-.3);world.add(sg);
  // raflar
- for(const s of G.shelves){const m={meyve:'display-fruit',firin:'display-bread',icecek:'shelf-end',atistir:'shelf-bags',donuk:'freezer'}[s.dept.id];const o=add(inst(m),s.c+.5,s.r+.5,0);o.scale.multiplyScalar(1.22);
-  const items=[];o.traverse(n=>{if(/^(carton|box|bag|bottle|bread)/.test(n.name))items.push(n)});o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,items,vis:-1})}
+ for(const s of G.shelves){const o=add(shelfMesh(s.dept.id,s.i+1,!G.shelves.some(o=>o.r===s.r&&o.c===s.c-1),!G.shelves.some(o=>o.r===s.r&&o.c===s.c+1)),s.c+.5,s.r+.5,0);
+  o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,im:o.userData.im,total:o.userData.total,vis:-1})}
+ // duvar dibi süs rafları (hep dolu)
+ {const back=['icecek','icecek','donuk','donuk','atistir','atistir','icecek','donuk','firin','firin','atistir','icecek','donuk'];
+  for(let c=1;c<W-1;c++){const o=shelfMesh(back[c%back.length],100+c,c===1,c===W-2);o.scale.z=.5;o.position.set(c+.5,0,.15);world.add(o)}
+  const left=['firin','firin','meyve','meyve','atistir','firin','meyve','atistir'];
+  for(let r=1;r<H-2;r++){const o=shelfMesh(left[r%left.length],200+r,r===1,r===H-3);o.scale.z=.5;o.rotation.y=Math.PI/2;o.position.set(.15,0,r+.5);world.add(o)}}
  // kasa
  const reg=add(inst('cash-register'),G.reg.c+.5,G.reg.r+.5,-Math.PI/2);reg.traverse(n=>n.userData.obj={k:'cash',acc:G.cash});
  // depo
@@ -196,7 +235,7 @@ function charAnim(e,ch,dt){const moving=e.path.length>0||(e.goal&&!at(e,e.goal[0
 let tt=0;
 function draw(dt){tt+=dt;frameId++;
  // raflar stok
- const cap=capOf(S.up.cap);for(const[s,v]of shelfObj){if(!v.items.length)continue;const n=Math.ceil(s.stock/cap*v.items.length);if(n!==v.vis){v.vis=n;v.items.forEach((it,i)=>it.visible=i<n)}}
+ const cap=capOf(S.up.cap);for(const[s,v]of shelfObj){const n=Math.min(v.total,Math.ceil(s.stock/cap*v.total));if(n!==v.vis){v.vis=n;v.im.count=n}}
  // karakterler
  const chars=[G.player,...G.emps,...G.cust];
  for(const e of chars){const ch=dyn(e,()=>mkChar(e.model,e.sc||1));const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
