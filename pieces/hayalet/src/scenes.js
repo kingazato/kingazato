@@ -60,7 +60,7 @@ function hySeal(n, t0) {
   const P = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = i % 2 ? 82 : 92; P.push([Math.cos(a) * r, Math.sin(a) * r]); }
   pc(P, HY.seal, { key: 'hysl' + n, sb: 4, pat: PT.lines('rgba(0,0,0,0.15)', 8, 0.6) });
   sk(arcPts(0, 0, 60, 0, TAU, 24), { w: 5, color: 'rgba(255,230,200,0.6)', key: 'hyslr' + n });
-  for (let i = 0; i < n; i++) pdot((i - (n - 1) / 2) * 34, 0, 13, '#fff4e0');
+  ctx.rotate(0.12); ctx.font = EG_FONT(104, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(90,10,10,0.8)'; ctx.strokeText(String(n), 0, 6); ctx.fillStyle = '#fff4e0'; ctx.fillText(String(n), 0, 6);
   ctx.restore();
 }
 function hyUI(corner = true) {
