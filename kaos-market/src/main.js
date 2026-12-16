@@ -158,20 +158,34 @@ function P3(x,y,z){_v.set(x,y,z).project(cam);return[(_v.x+1)/2*CW,(1-_v.y)/2*CH
 const P=(c,r,h=0)=>P3(c,h,r);
 
 // ---------- models ----------
-const MODELS={},CLIPS={};let KS=1,CHAR_H=.6;const CS=1.35;
+const MODELS={},CLIPS={};let KS=1,CHAR_H=.6,MH=1;const CS=1.6,HEAD=1.32;
 const MLIST=[...['floor','wall','wall-window','wall-corner','column','shelf-boxes','shelf-bags','shelf-end','display-bread','display-fruit','freezer','freezers-standing','cash-register','shopping-cart','shopping-basket','bottle-return','fence','character-employee'].map(n=>['market',n]),
  ...['male','female'].flatMap(g=>['a','b','c','d','e','f'].map(l=>['chars',`character-${g}-${l}`]))];
 async function loadModels(onp){const ld=new GLTFLoader();let n=0;
  const PK=await(await fetch('models/pack.json')).json();onp(.3);
  await Promise.all(MLIST.map(([d,name])=>{const s=atob(PK[d+'/'+name]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return ld.parseAsync(u.buffer,`models/${d}/`).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});MODELS[name]=g;onp(.3+.7*++n/MLIST.length)})}));
  const b=new THREE.Box3().setFromObject(MODELS.floor.scene);KS=1/(b.max.x-b.min.x);
- const cb=new THREE.Box3().setFromObject(MODELS['character-employee'].scene);CHAR_H=(cb.max.y-cb.min.y)*KS*CS}
+ const cb=new THREE.Box3().setFromObject(MODELS['character-employee'].scene);MH=cb.max.y-cb.min.y;CHAR_H=MH*KS*CS*1.1}
 function inst(name){const o=MODELS[name].scene.clone(true);const w=new THREE.Group();o.scale.setScalar(KS);w.add(o);return w}
 function clipOf(model,name){const k=model+'|'+name;if(CLIPS[k])return CLIPS[k];const g=MODELS[model];let c;
  if(name.endsWith('-noarms')){const base=g.animations.find(a=>a.name===name.slice(0,-7));c=base.clone();c.name=name;c.tracks=c.tracks.filter(t=>!/^arm-/.test(t.name))}
  else c=g.animations.find(a=>a.name===name)||g.animations[0];
  return CLIPS[k]=c}
-function mkChar(model,scale=1){const o=skClone(MODELS[model].scene);const w=new THREE.Group();o.scale.setScalar(KS*scale*CS);w.add(o);return{w,o,model,mixer:new THREE.AnimationMixer(o),cur:null,hold:null,yaw:0,box:null}}
+// ---------- çizgi film görünümü: toon gölge + kontur + büyük kafa ----------
+let GRAD=null,OUTM=null;const TOONM=new Map(),ONORM=new WeakMap();
+function gradTex(){const d=new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
+function outMat(){const m=new THREE.MeshBasicMaterial({color:'#2a1c14',side:THREE.BackSide});const w=(MH*.03).toFixed(5);
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 onorm;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += onorm * '+w+';')};return m}
+function smoothNorm(g){let a=ONORM.get(g);if(a)return a;const P=g.attributes.position,N=g.attributes.normal,acc=new Map(),key=i=>P.getX(i).toFixed(4)+','+P.getY(i).toFixed(4)+','+P.getZ(i).toFixed(4);
+ for(let i=0;i<P.count;i++){const k=key(i);const v=acc.get(k)||[0,0,0];v[0]+=N.getX(i);v[1]+=N.getY(i);v[2]+=N.getZ(i);acc.set(k,v)}
+ const arr=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const v=acc.get(key(i)),l=Math.hypot(...v)||1;arr[i*3]=v[0]/l;arr[i*3+1]=v[1]/l;arr[i*3+2]=v[2]/l}
+ g.setAttribute('onorm',new THREE.BufferAttribute(arr,3));ONORM.set(g,1);return 1}
+function toonify(root){GRAD=GRAD||gradTex();OUTM=OUTM||outMat();const ms=[];root.traverse(n=>{if(n.isMesh&&!n.userData.ol)ms.push(n)});
+ for(const m of ms){const om=m.material;let t=TOONM.get(om.uuid);if(!t){t=new THREE.MeshToonMaterial({map:om.map,color:om.color.clone().multiplyScalar(1.08),gradientMap:GRAD});TOONM.set(om.uuid,t)}m.material=t;
+  smoothNorm(m.geometry);let ol;if(m.isSkinnedMesh){ol=new THREE.SkinnedMesh(m.geometry,OUTM);ol.bind(m.skeleton,m.bindMatrix)}else ol=new THREE.Mesh(m.geometry,OUTM);
+  ol.userData.ol=1;ol.castShadow=false;ol.position.copy(m.position);ol.quaternion.copy(m.quaternion);ol.scale.copy(m.scale);m.parent.add(ol)}}
+function bigHead(ch){if(ch.head===undefined)ch.head=ch.o.getObjectByName('head')||null;if(ch.head)ch.head.scale.setScalar(HEAD)}
+function mkChar(model,scale=1){const o=skClone(MODELS[model].scene);toonify(o);const w=new THREE.Group();o.scale.setScalar(KS*scale*CS);w.add(o);return{w,o,model,mixer:new THREE.AnimationMixer(o),cur:null,hold:null,yaw:0,box:null}}
 function anim(ch,name,fade=.18){if(ch.cur===name)return;const a=ch.mixer.clipAction(clipOf(ch.model,name));a.enabled=true;a.setEffectiveWeight(1);a.reset().fadeIn(fade).play();if(ch.act)ch.act.fadeOut(fade);ch.act=a;ch.cur=name}
 function holdAnim(ch,on){if(on&&!ch.hold){ch.hold=ch.mixer.clipAction(clipOf(ch.model,'holding-both'));ch.hold.reset().fadeIn(.15).play();ch.box=boxMesh(.25);ch.box.position.set(0,CHAR_H*.42,.22);ch.w.add(ch.box)}
  else if(!on&&ch.hold){ch.hold.fadeOut(.15);ch.hold=null;ch.w.remove(ch.box);ch.box=null}}
@@ -358,7 +372,7 @@ function charAnim(e,ch,dt){const moving=e.path.length>0||(e.goal&&!at(e,e.goal[0
  let d=ch.yaw-ch.o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));ch.o.rotation.y+=d*Math.min(1,dt*12);
  const carry=e.carry>0;holdAnim(ch,carry);
  let a='idle';if(moving)a=e.sp>2.2?'sprint':'walk';else if(e.state==='pick'||(e.role==='player'&&e.work>0)||e.cleaning)a='pick-up';else if(e.emote)a=e.emote;
- if(carry&&(a==='walk'||a==='idle'||a==='sprint'))a+='-noarms';anim(ch,a);ch.mixer.update(dt*(moving?Math.min(1.6,e.sp/1.5):1))}
+ if(carry&&(a==='walk'||a==='idle'||a==='sprint'))a+='-noarms';anim(ch,a);ch.mixer.update(dt*(moving?Math.min(1.6,e.sp/1.5):1));bigHead(ch)}
 let tt=0;
 function draw(dt){tt+=dt;frameId++;
  // raflar stok
@@ -440,7 +454,7 @@ function portraitObj(obj,canvas,o={}){PR=PR||(()=>{const r=new THREE.WebGLRender
  const b=new THREE.Box3().setFromObject(obj,true),size=b.getSize(new THREE.Vector3()),ctr=b.getCenter(new THREE.Vector3());c.aspect=canvas.width/canvas.height;
  const fit=Math.max(size.y,size.x/c.aspect)*(o.zoom||1.12),dist=fit/2/Math.tan(13*Math.PI/180);c.position.set(ctr.x+dist*.18,ctr.y+dist*.12,ctr.z+dist);c.lookAt(ctr.x,ctr.y-size.y*(o.down||0),ctr.z);c.updateProjectionMatrix();
  r.render(s,c);s.remove(obj);const x=canvas.getContext('2d');x.clearRect(0,0,canvas.width,canvas.height);x.drawImage(r.domElement,0,0)}
-function portrait(model,canvas,o={}){if(!MODELS[model])return;const ch=mkChar(model,1);ch.o.scale.setScalar(1);ch.o.rotation.y=o.yaw??.35;const a=ch.mixer.clipAction(clipOf(model,o.anim||'idle'));a.play();ch.mixer.update(o.t??.4);portraitObj(ch.w,canvas,o)}
+function portrait(model,canvas,o={}){if(!MODELS[model])return;const ch=mkChar(model,1);ch.o.scale.setScalar(1);ch.o.rotation.y=o.yaw??.35;const a=ch.mixer.clipAction(clipOf(model,o.anim||'idle'));a.play();ch.mixer.update(o.t??.4);bigHead(ch);portraitObj(ch.w,canvas,o)}
 
 // ---------- world ----------
 let G=null,running=false,paused=false,LOADED=false;
