@@ -69,7 +69,7 @@ const DAILY=[{c:50},{c:80},{g:5},{c:120},{c:150},{g:10},{c:300,g:20}];
 
 // ---------- save ----------
 let S;
-function fresh(){return{coins:30,gems:0,lvl:1,c:{serve:0,earn:0,restock:0,clean:0,event:0,upgrade:0,goat:0},lb:null,up:{cap:0,kasa:0,serv:0,cust:0,variety:0,size:0},emp:{cashier:0,stocker:0,cleaner:0,assistant:0},staff:{},cand:{},price:{},stock:[],sat:70,tut:0,skin:'klasik',skins:['klasik'],snd:true,mus:true,lang:'tr',daily:{last:'',streak:0},st:{served:0,earned:0,angry:0,events:0,play:0,best:70,goats:0}}}
+function fresh(){return{coins:30,gems:0,lvl:1,c:{serve:0,earn:0,restock:0,clean:0,event:0,upgrade:0,goat:0},lb:null,up:{cap:0,kasa:0,serv:0,cust:0,variety:0,size:0},emp:{cashier:0,stocker:0,cleaner:0,assistant:0},staff:{},cand:{},price:{},stock:[],sat:70,tut:0,skin:'klasik',skins:['klasik'],snd:true,mus:true,vib:true,lang:'tr',daily:{last:'',streak:0},st:{served:0,earned:0,angry:0,events:0,play:0,best:70,goats:0}}}
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 {const f=fresh();if(!S||typeof S!=='object')S=f;for(const k in f)if(S[k]===undefined)S[k]=f[k];for(const k of['c','up','emp','st','daily'])S[k]={...f[k],...S[k]};if(!S.lb)S.lb={...S.c}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -78,27 +78,51 @@ const nm=o=>S.lang==='en'?o.en:o.tr;
 
 // ---------- audio ----------
 let AC=null;
-function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
-function tone(f,d,type='sine',vol=.12,when=0,slide=0){if(!S.snd)return;const a=ac();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+let SB=null,MB=null,NB=null;
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ if(!SB){const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.connect(AC.destination);SB=AC.createGain();SB.connect(cmp);MB=AC.createGain();MB.connect(cmp)}}catch(e){}return AC}
+function tone(f,d,type='sine',vol=.12,when=0,slide=0,bus){if(!S.snd)return;const a=ac();if(!a)return;if(!bus)f*=1+(Math.random()-.5)*.06;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(bus||SB);o.start(t);o.stop(t+d+.02)}
+function noise(d,vol=.05,freq=2000,when=0,bus,q=1){if(!S.snd)return;const a=ac();if(!a)return;if(!NB){NB=a.createBuffer(1,a.sampleRate*.5|0,a.sampleRate);const ch=NB.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+ const t=a.currentTime+when,src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();src.buffer=NB;fl.type='bandpass';fl.frequency.value=freq;fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(fl).connect(g).connect(bus||SB);src.start(t);src.stop(t+d+.02)}
+function duck(sec=2){if(!MB||!AC)return;const n=AC.currentTime;MB.gain.cancelScheduledValues(n);MB.gain.setValueAtTime(.35,n);MB.gain.linearRampToValueAtTime(1,n+sec)}
+let lastCoinT=0;
 const SFX={
  click:()=>tone(660,.06,'triangle',.1),
  coin:()=>{tone(1320,.08,'square',.05);tone(1760,.14,'square',.05,.07)},
- till:()=>{tone(1500,.05,'square',.05);tone(2000,.05,'square',.05,.06);tone(2600,.2,'triangle',.06,.12)},
- box:()=>tone(160,.12,'triangle',.18,0,.6),
+ till:()=>{noise(.06,.09,3200,0,null,2);tone(1500,.05,'square',.05);tone(2000,.05,'square',.05,.06);tone(2600,.2,'triangle',.06,.12)},
+ box:()=>{tone(160,.12,'triangle',.18,0,.6);noise(.09,.1,280,0,null,.8)},
+ tick:()=>{const n=performance.now();if(n-lastCoinT<55)return;lastCoinT=n;tone(1900+Math.random()*500,.05,'triangle',.045)},
+ combo:k=>{const b=[523,587,659,784,880,1046][Math.min(5,k-2)];tone(b,.09,'triangle',.09);tone(b*1.25,.09,'triangle',.09,.07);tone(b*1.5,.22,'triangle',.1,.14);noise(.18,.04,6000,.14,null,.6)},
+ gold:()=>{[1318,1568,1976,2637].forEach((f,i)=>tone(f,.18,'sine',.06,i*.06));noise(.4,.03,8000,0,null,.5)},
  stock:()=>{tone(520,.06,'triangle',.1);tone(780,.08,'triangle',.1,.05)},
  angry:()=>tone(180,.35,'sawtooth',.06,0,.6),
  happy:()=>{tone(880,.08,'sine',.08);tone(1100,.1,'sine',.08,.07)},
  event:()=>{tone(523,.12,'square',.06);tone(659,.12,'square',.06,.12);tone(784,.25,'square',.06,.24)},
  level:()=>{[523,659,784,1046,1318].forEach((f,i)=>tone(f,.2,'triangle',.1,i*.1))},
  step:()=>tone(90,.03,'triangle',.05),
- clean:()=>{tone(300,.15,'sawtooth',.03,0,2);tone(500,.15,'sawtooth',.03,.1,2)},
+ clean:()=>{noise(.22,.06,4200,0,null,.7);tone(500,.15,'sine',.04,.08,2)},
  goat:()=>{tone(420,.1,'sawtooth',.06,0,1.3);tone(400,.25,'sawtooth',.06,.12,.8)},
  err:()=>tone(150,.15,'square',.06)};
 let musT=0,musI=0;
 const MEL=[523,0,659,784,659,0,523,587,659,0,587,523,440,0,494,523, 587,0,698,880,698,0,587,659,784,0,698,659,587,0,523,0];
 const BAS=[131,131,165,165,147,147,131,131];
-function musicTick(){if(!S.mus||!S.snd||!running||paused||document.hidden)return;const a=ac();if(!a)return;const f=MEL[musI%MEL.length];if(f)tone(f,.18,'triangle',.035);if(musI%4===0)tone(BAS[(musI/4|0)%BAS.length],.4,'sine',.06);musI++}
-setInterval(musicTick,190);
+let musNext=0;
+function musicTick(){if(!S.mus||!S.snd||!running||paused||document.hidden){musNext=0;return}const a=ac();if(!a||a.state!=='running')return;
+ const step=G&&G.rushT>0?.15:.19;if(musNext<a.currentTime)musNext=a.currentTime+.05;
+ while(musNext<a.currentTime+.3){const w=musNext-a.currentTime,f=MEL[musI%MEL.length];if(f)tone(f,.18,'triangle',.035,w,0,MB);if(musI%4===0)tone(BAS[(musI/4|0)%BAS.length],.4,'sine',.06,w,0,MB);if(musI%2)noise(.03,.012,7000,w,MB,.8);musI++;musNext+=step}}
+setInterval(musicTick,60);
+// ---------- oyun hissi: sarsıntı + titreşim ----------
+let SHK=0;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function feel(tier){if(tier>=1&&!RM)SHK=Math.max(SHK,tier>=2?.7:.32);if(S.vib!==false&&navigator.vibrate){try{navigator.vibrate(tier>=2?[30,40,60]:tier>=1?22:0)}catch(e){}}}
+function shakeStep(dt){if(SHK<=0)return;SHK=Math.max(0,SHK-dt*1.6);const a=SHK*SHK*9,tr=SHK?`translate(${((Math.random()-.5)*a).toFixed(1)}px,${((Math.random()-.5)*a).toFixed(1)}px)`:'';cv.style.transform=ov.style.transform=tr}
+function flyCoins(sx,sy,n){const ch=$('cChip');if(!ch)return;const r=ch.getBoundingClientRect(),tx=r.left+18,ty=r.top+r.height/2;n=Math.min(7,n);
+ for(let i=0;i<n;i++){const d=document.createElement('i');d.className='fcoin';d.style.left=sx+'px';d.style.top=sy+'px';document.body.appendChild(d);const ox=(Math.random()-.5)*60,oy=-20-Math.random()*40;
+  const an=d.animate([{transform:'translate(-50%,-50%) scale(.6)'},{transform:`translate(calc(-50% + ${ox}px),calc(-50% + ${oy}px)) scale(1.1)`,offset:.3},{transform:`translate(calc(-50% + ${tx-sx}px),calc(-50% + ${ty-sy}px)) scale(.7)`}],{duration:620+i*70,easing:'cubic-bezier(.5,0,.6,1)'});
+  an.onfinish=()=>{d.remove();SFX.tick();$('coins').textContent=fmt(S.coins);ch.classList.remove('pop');void ch.offsetWidth;ch.classList.add('pop')}}}
+function confetti(n=40){const cols=['#ff4e3e','#ffcf2e','#3fbf3a','#3d8bff','#b46bff','#ff8fd0'];for(let i=0;i<n;i++){const d=document.createElement('i');d.className='cnf';d.style.left=(Math.random()*100)+'vw';d.style.background=cols[i%cols.length];document.body.appendChild(d);
+ const dx=(Math.random()-.5)*160,rot=Math.random()*720;d.animate([{transform:'translateY(-20px) rotate(0)'},{transform:`translate(${dx}px,${innerHeight+40}px) rotate(${rot}deg)`}],{duration:1600+Math.random()*1400,easing:'cubic-bezier(.3,.2,.7,1)',delay:Math.random()*250}).onfinish=()=>d.remove()}}
+function comboUI(){const el=$('combo');if(!el||!G)return;const k=G.cmb||0;if(k<2||G.cmbT<=0||!running){if(!el.hidden)el.hidden=true;return}if(el.hidden){el.hidden=false;el.firstChild.textContent='🔥 '+L('KOMBO','COMBO')}const b=el.querySelector('b');if(b.textContent!=='x'+k){b.textContent='x'+k;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}el.querySelector('i').style.width=(G.cmbT/CMBT*100).toFixed(1)+'%'}
+const CMBT=7;
 
 // ---------- 3D ----------
 const cv=$('cv'),ov=$('ov'),ctx=ov.getContext('2d');let CW=0,CH=0,DPR=1,SC=60,TW=80;
@@ -365,6 +389,7 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
  const ROLEI={cashier:'🧾',stocker:'📦',cleaner:'🧹',assistant:'🙋'};
  for(const c of[...G.cust,...G.emps,G.player]){const s=(c.sc||1),[x,y]=P(c.x,c.y,CHAR_H*s+.08),[,fy]=P(c.x,c.y,0);if(c.fade>.5)continue;
   const m=mood(c);
+  if(c.gold&&c.state!=='leave'){ctx.globalAlpha=.55+.35*Math.sin(tt*6);ring(c.x,c.y,.42,'#ffcf2e');ctx.globalAlpha=1;ctx.font=`${14*u}px sans-serif`;ctx.fillText('✨',x+14*u*Math.cos(tt*3),y-14*u+5*u*Math.sin(tt*3))}
   if(c.say)bubble(x,y-4*u,c.say,u,true);else if(c.bub)bubble(x,y-2*u,c.bub,u);else if(c.role==='cust'&&m==='angry')bubble(x,y-2*u,'😠',u);
   if(c.role==='cust'&&c.state!=='leave'&&c.pat/c.maxPat<.5){const f=c.pat/c.maxPat,w=28*u;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,5*u,2*u);ctx.fill();ctx.fillStyle=f>.28?'#ffc21a':'#ff4e3e';rr(x-w/2,fy+5*u,w*f,5*u,2*u);ctx.fill()}
   if(c.role==='player'){const b=Math.sin(tt*4)*2*u;if(!c.say){ctx.fillStyle='#ffcf2e';ctx.strokeStyle='#b9770f';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(x,y+2*u+b);ctx.lineTo(x-7*u,y-7*u+b);ctx.lineTo(x+7*u,y-7*u+b);ctx.closePath();ctx.fill();ctx.stroke()}
@@ -470,7 +495,8 @@ function spawnCust(){
  const pm=wants.reduce((a,d)=>a+PRICE[S.price[d.id]||1].d,0)/wants.length;
  const c=mkPerson({role:'cust',type:t,model:typeModel(t),sc:t==='child'?.75:1,ina:0,x:G.W+.8,y:G.door.r+.5,sp:T.sp*rnd(.9,1.1),wants,bag:0,items:0,maxPat:T.pat*(t==='elderly'?1:1)*(S.sat>80?1.1:1),pm,state:'go',fade:0,qi:-1,pay:0});
  c.pat=c.maxPat;G.cust.push(c);
- if(t==='rich')say(c,'💰',1.5);else if(t==='impatient')say(c,'⏱️',1.5);else if(t==='funny')say(c,L(...pick(JOKES)),2.6);
+ if(S.tut>=3&&S.lvl>=2&&Math.random()<.06){c.gold=1;c.maxPat*=1.3;c.pat=c.maxPat;say(c,'⭐ '+L('Altın müşteri!','Golden customer!'),2.2);SFX.gold()}
+ else if(t==='rich')say(c,'💰',1.5);else if(t==='impatient')say(c,'⏱️',1.5);else if(t==='funny')say(c,L(...pick(JOKES)),2.6);
  nextWant(c)}
 function shelvesOf(d){return G.shelves.filter(s=>s.dept===d)}
 function nextWant(c){
@@ -506,11 +532,14 @@ function operator(){const p=G.player,base=chkOf(S.up.kasa);let best=0;
  if(at(p,G.cash.c,G.cash.r))best=base;
  const ca=G.emps.find(e=>e.role==='cashier');if(ca&&!(ca.nap>0)&&at(ca,G.cash.c,G.cash.r)){const t=base*Math.pow(.9,S.emp.cashier-1)*1.15*(hasT(ca,'hizli')?.78:1)*(hasT(ca,'yavas')?1.35:1)*(hasT(ca,'caliskan')?.88:1)/(ca.mf||1);best=best?Math.min(best,t):t}
  return best}
-function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat),amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(.85+.35*frac)));
- earn(amt);S.c.serve++;S.st.served++;fx(c.x,c.y,'+'+amt,'#b9770f',true);SFX.till();
+function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat);let amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(.85+.35*frac)));
+ G.cmb=G.cmbT>0?Math.min(6,(G.cmb||1)+1):1;G.cmbT=CMBT;const k=G.cmb;if(k>=2)amt+=Math.round(amt*.1*(k-1));if(c.gold)amt*=3;
+ earn(amt);S.c.serve++;S.st.served++;fx(c.x,c.y,(c.gold?'⭐+':'+')+amt,'#b9770f',true);SFX.till();
+ {const[sx,sy]=P(c.x,c.y,CHAR_H);flyCoins(sx,sy,c.gold?7:2+Math.min(4,amt/8|0))}
+ if(c.gold){SFX.gold();feel(2);confetti(30)}else if(k>=2){setTimeout(()=>SFX.combo(k),120);feel(k>=5?2:k>=3?1:0);if(k===6)confetti(24)}
  S.sat+=(Math.min(100,frac*110)-S.sat)*.08;S.st.best=Math.max(S.st.best,Math.round(S.sat));
  c.bub=frac>.6?'❤️':'🙂';c.state='leave';goTo(c,G.door.c,G.door.r);c.qi=-1;
- if(S.tut===2){S.tut=3;toast(L('Harika! Artık marketin senin. 🎉','Great! The store is yours now. 🎉'))}}
+ if(S.tut===2){S.tut=3;earn(10);fx(c.x,c.y-.6,'🎉 +10','#3fbf3a');confetti(50);feel(2);setTimeout(SFX.level,250);toast(L('İlk satış! Artık marketin senin. 🎉','First sale! The store is yours now. 🎉'))}}
 function earn(n){S.coins+=n;S.c.earn+=n;S.st.earned+=n}
 function addMess(x,y){let c=Math.floor(x),r=Math.floor(y);const cand=[[c,r],[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(([a,b])=>!blocked(a,b)&&!G.messes.some(m=>m.c===a&&m.r===b));if(!cand.length)return;const[a,b]=pick(cand);G.messes.push({c:a,r:b,k:pick(['#e94b3c','#f2b632','#7fd3f0','#a0d050','#d9963b']),s:Math.random()*9})}
 
@@ -594,7 +623,7 @@ const EVENTS=[
  {id:'dustu',w:()=>1,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Raftaki ürünler yere düştü!','Products fell on the floor!'),
   ch:()=>[{t:L('Toplarım!','I\'ll pick them up!'),s:L('Yerdekileri temizle','Clean the floor'),c:'g',f:()=>{const s=pick(G.shelves);s.stock=Math.max(0,s.stock-2);addMess(s.acc.c+.5,s.acc.r+.5);addMess(s.acc.c+.5,s.acc.r+.5);return null}}]}];
 let lastEv=null;
-function triggerEvent(){const l=EVENTS.filter(e=>e.id!==lastEv&&e.w()>0);let tot=l.reduce((a,e)=>a+e.w(),0),r=Math.random()*tot,ev=l[0];for(const e of l){r-=e.w();if(r<=0){ev=e;break}}lastEv=ev.id;SFX.event();openEvent(ev)}
+function triggerEvent(){const l=EVENTS.filter(e=>e.id!==lastEv&&e.w()>0);let tot=l.reduce((a,e)=>a+e.w(),0),r=Math.random()*tot,ev=l[0];for(const e of l){r-=e.w();if(r<=0){ev=e;break}}lastEv=ev.id;duck(3);SFX.event();feel(1);openEvent(ev)}
 function spawnCart(){const cand=[];for(let r=0;r<G.H;r++)for(let c=0;c<G.W;c++)if(!blocked(c,r)&&!G.res[K(c,r)]&&!(r===G.H-1&&c<3))cand.push({c,r});
  for(let t=0;t<20&&cand.length;t++){const k=cand.splice(Math.random()*cand.length|0,1)[0];G.carts.push(k);
   // tüm kilit hücreler hâlâ erişilebilir mi?
@@ -627,7 +656,7 @@ function goatGame(){const C=7,R=8,NT=S.lvl>=12?5:4,MOVES=Math.max(8,12-Math.floo
   function goatRow(){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(grid[r][c]&&grid[r][c].t==='goat')return[r,c];return[0,0]}
   function tap(px,py){if(busy||done)return;const c=Math.floor(px/cell),r=Math.floor(py/cell);const t=at(r,c);if(!t||t.dy)return;
    if(t.t==='goat'){SFX.goat();shake=.3;return}
-   if(t.t==='bomb'){const cells=[];for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)if(at(r+a,c+d))cells.push([r+a,c+d]);remove(cells);tone(120,.3,'sawtooth',.12,0,.4);shake=.25}
+   if(t.t==='bomb'){const cells=[];for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)if(at(r+a,c+d))cells.push([r+a,c+d]);remove(cells);tone(120,.3,'sawtooth',.12,0,.4);noise(.3,.12,200,0,null,.6);shake=.25;feel(1)}
    else{const g=group(r,c);if(g.length<2){tone(160,.08,'square',.05);t.dy=-4;return}
     remove(g);tone(420+Math.min(g.length,10)*45,.12,'triangle',.1);if(g.length>=5){grid[r][c]={t:'bomb',dy:0,v:0};pops=pops.filter(p=>!(p.r===r&&p.c===c));tone(880,.15,'sine',.08,.08)}}
    moves--;mvEl.textContent=moves;gravity();busy=true}
@@ -654,7 +683,7 @@ function goatGame(){const C=7,R=8,NT=S.lvl>=12?5:4,MOVES=Math.max(8,12-Math.floo
    requestAnimationFrame(frame)}
   requestAnimationFrame(frame);if(window.__km)window.__km.mg={grid,C,R,cell,cv,busy:()=>busy,moves:()=>moves};
   function finish(win){if(done)return;done=true;res=win?L('Yakalandı! 🐐','Caught! 🐐'):L('Kaçtı! 💨','Escaped! 💨');
-   if(win){SFX.coin();tone(660,.12,'triangle',.1,.1);tone(880,.2,'triangle',.1,.22)}else SFX.goat();
+   if(win){SFX.coin();tone(660,.12,'triangle',.1,.1);tone(880,.2,'triangle',.1,.22);feel(2);confetti(40)}else{SFX.goat();feel(1)}
    setTimeout(()=>{closeModal();if(win){const n=30+moves*4;earn(n);S.c.goat++;S.st.goats++;S.sat=Math.min(100,S.sat+3);toast(L(`Keçi yakalandı! +${n} 🪙`,`Goat caught! +${n} 🪙`))}
     else{spawnGoat();toast(L('Keçi markete kaçtı! Dokun ve yakala!','The goat ran into the store! Tap to catch it!'))}hud()},1100)}
  },()=>{MG_ON=false;if(!done){done=true;spawnGoat()}})}
@@ -671,7 +700,7 @@ function checkLevel(){const gs=curGoals();if(gs.every(g=>{const[v,n]=gProg(g);re
 
 // ---------- update ----------
 let lastT=0;
-function loop(now){const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;if(running&&!paused&&G)update(dt);if(G&&running)draw(dt);requestAnimationFrame(loop)}
+function loop(now){const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;if(running&&!paused&&G)update(dt);if(G&&running)draw(dt);shakeStep(dt);if(G)comboUI();requestAnimationFrame(loop)}
 function update(dt){
  S.st.play+=dt;S.sat=Math.max(0,Math.min(100,S.sat));
  // spawn
@@ -682,6 +711,7 @@ function update(dt){
  updQueue(dt);G.cust=G.cust.filter(c=>!c.dead);
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
+ if(G.cmbT>0&&(G.cmbT-=dt)<=0)G.cmb=0;
  if(G.ring&&(G.ring.t-=dt)<=0)G.ring=null;
  // events
  if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80);triggerEvent();return}
@@ -744,10 +774,10 @@ function openEvent(ev){const who=ev.who?ev.who():null,txt=ev.say(),chs=ev.ch();
 function openPause(){const h=`<div class="rib b">❚❚ ${L('Duraklatıldı','Paused')}</div><div class="btns col"><button class="btn g" id="pRes">▶ ${L('Devam Et','Resume')}</button><button class="btn" id="pSet">⚙️ ${L('Ayarlar','Settings')}</button><button class="btn y" id="pSkin">👕 ${L('Kostümler','Outfits')}</button><button class="btn r" id="pMenu">🏠 ${L('Ana Menü','Main Menu')}</button></div>`;
  openModal(h,b=>{b.querySelector('#pRes').onclick=()=>{SFX.click();closeModal()};b.querySelector('#pSet').onclick=()=>{SFX.click();openSettings(openPause)};b.querySelector('#pSkin').onclick=()=>{SFX.click();openSkins(openPause)};b.querySelector('#pMenu').onclick=()=>{SFX.click();closeModal();toMenu()}})}
 function openSettings(back){const tg=(id,on,lab)=>`<div class="row2"><span>${lab}</span><button class="tg${on?'':' off'}" id="${id}">${on?L('Açık','On'):L('Kapalı','Off')}</button></div>`;
- const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib b">⚙️ ${L('Ayarlar','Settings')}</div>${tg('sSnd',S.snd,'🔊 '+L('Ses','Sound'))}${tg('sMus',S.mus,'🎵 '+L('Müzik','Music'))}
+ const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib b">⚙️ ${L('Ayarlar','Settings')}</div>${tg('sSnd',S.snd,'🔊 '+L('Ses','Sound'))}${tg('sMus',S.mus,'🎵 '+L('Müzik','Music'))}${tg('sVib',S.vib!==false,'📳 '+L('Titreşim','Vibration'))}
  <div class="row2"><span>🌐 ${L('Dil','Language')}</span><span class="seg"><button data-l="tr" aria-pressed="${S.lang==='tr'}">Türkçe</button><button data-l="en" aria-pressed="${S.lang==='en'}">English</button></span></div>
  <div class="row2"><span>🗑️ ${L('İlerlemeyi sıfırla','Reset progress')}</span><button class="tg off" id="sRst">${L('Sıfırla','Reset')}</button></div>`;
- openModal(h,b=>{b.querySelector('#sSnd').onclick=()=>{S.snd=!S.snd;save();SFX.click();openSettings(back)};b.querySelector('#sMus').onclick=()=>{S.mus=!S.mus;save();SFX.click();openSettings(back)};
+ openModal(h,b=>{b.querySelector('#sSnd').onclick=()=>{S.snd=!S.snd;save();SFX.click();openSettings(back)};b.querySelector('#sMus').onclick=()=>{S.mus=!S.mus;save();SFX.click();openSettings(back)};b.querySelector('#sVib').onclick=()=>{S.vib=S.vib===false;save();SFX.click();feel(1);openSettings(back)};
   b.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>{S.lang=x.dataset.l;save();renderMenu();openSettings(back)});
   let n=0;b.querySelector('#sRst').onclick=e=>{n++;if(n===1){e.target.textContent=L('Emin misin?','Sure?');return}localStorage.removeItem(KEY);S=fresh();save();G=null;if(world){scene.remove(world);world=null}for(const[k,d]of DYN)scene.remove(d.w||d);DYN.clear();closeModal();toMenu();toast(L('Sıfırlandı','Reset done'))}},back)}
 function openSkins(back){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👕 ${L('Karakter Kostümleri','Outfits')}</div><div class="cards">`+SKINS.map(k=>{const own=S.skins.includes(k.id),on=S.skin===k.id;return`<div class="cd"><canvas width="160" height="190" data-sk="${k.id}" style="width:80px;height:95px"></canvas><b>${nm(k)}</b><button class="buy" data-k="${k.id}" ${on||(!own&&S.gems<k.g)?'disabled':''}>${on?L('Giyildi ✓','Worn ✓'):own?L('Giy','Wear'):GEM+k.g}</button></div>`}).join('')+`</div><p class="note">${L('Elmas: ','Gems: ')}<b>${S.gems}</b> · ${L('Elmasları seviye atlayarak ve günlük ödülle kazanırsın.','Earn gems by leveling up and daily rewards.')}</p>`;
@@ -762,7 +792,7 @@ function openDaily(back){const st=S.daily.last===yday()?S.daily.streak%7:0,claim
 function rewardedAd(onReward){try{window.KaosAds&&window.KaosAds.show(onReward)}catch(e){}}
 function openStats(back){const s=S.st,m=Math.floor(s.play/60);const rows=[[L('Hizmet edilen müşteri','Customers served'),fmt(s.served)],[L('Toplam kazanç','Total earned'),fmt(s.earned)+' 🪙'],[L('Sinirlenip giden','Left angry'),fmt(s.angry)],[L('Çözülen kaos olayı','Chaos events'),fmt(s.events)],[L('Yakalanan keçi','Goats caught'),fmt(s.goats)],[L('En yüksek memnuniyet','Best satisfaction'),s.best+'%'],[L('Seviye','Level'),S.lvl],[L('Oyun süresi','Play time'),`${Math.floor(m/60)}${L('sa','h')} ${m%60}${L('dk','m')}`]];
  openModal(`<button class="x" aria-label="Kapat">✕</button><div class="rib b">📊 ${L('İstatistikler','Statistics')}</div><table class="tbl">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`,null,back)}
-function levelDone(){const s=S.sat,stars=s>=80?3:s>=60?2:1,c=40+S.lvl*25,g=2+stars;S.coins+=c;S.gems+=g;const un=UNLOCK[S.lvl+1];S.lvl++;S.lb={...S.c};SFX.level();persist();
+function levelDone(){const s=S.sat,stars=s>=80?3:s>=60?2:1,c=40+S.lvl*25,g=2+stars;S.coins+=c;S.gems+=g;const un=UNLOCK[S.lvl+1];S.lvl++;S.lb={...S.c};duck(2.5);SFX.level();feel(2);confetti(70);persist();
  openModal(`<div class="rib g">🏆 ${L('Seviye Tamam!','Level Complete!')}</div><div class="stars">${[1,2,3].map(i=>i<=stars?STAR:STAR0).join('')}</div><div class="rw"><span>${COIN}+${c}</span><span>${GEM}+${g}</span></div>${un?`<p class="note" style="font-size:17px;font-weight:700">🔓 ${L(...un)}</p>`:''}<p class="note">${L('Yıldızlar memnuniyete göre verilir.','Stars depend on satisfaction.')}</p><div class="btns"><button class="btn g" id="lvOk">${L('Devam Et','Continue')}</button></div>`,b=>b.querySelector('#lvOk').onclick=()=>{SFX.click();closeModal()})}
 
 // ---------- menu ----------
@@ -787,5 +817,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone()};
+if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});

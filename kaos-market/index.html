@@ -138,6 +138,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lock{opacity:.6}
 .note{font-size:14px;color:#6a5a3a;text-align:center;margin:4px 0 8px}
 @media (max-height:520px){.box{width:min(900px,96vw)}.cards{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.cd .ic{font-size:26px}.cd b{font-size:14px}.cd small{font-size:11.5px}.buy{min-height:38px;font-size:15px}.rib{font-size:19px;margin:8px auto 8px}.ev canvas{width:120px;height:136px}.bub{font-size:18px}.stars svg{width:48px;height:48px}.stars svg:nth-child(2){width:60px;height:60px}}
+
+.fcoin{position:fixed;z-index:25;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c4,#ffcf2e 45%,#e9a91a);border:2px solid #b9770f;pointer-events:none;transform:translate(-50%,-50%)}
+.cnf{position:fixed;top:0;z-index:30;width:9px;height:14px;border-radius:2px;pointer-events:none}
+#cChip.pop{animation:cpop .25s ease}
+@keyframes cpop{40%{transform:scale(1.18)}}
+#combo{position:fixed;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 66px);transform-origin:100% 0;z-index:6;pointer-events:none;background:#1d2a44d9;color:#fff;border-radius:16px;padding:4px 14px 8px;text-align:center;font-weight:800;box-shadow:0 4px 12px #0004;min-width:96px}
+@media (orientation:portrait){#combo{padding:3px 10px 6px;min-width:84px}#combo b{font-size:22px}#combo span{font-size:11px}}
+#combo span{font-size:13px;letter-spacing:.5px;opacity:.9}#combo b{display:block;font-size:26px;line-height:1.05;color:#ffcf2e;text-shadow:0 2px 0 #b9770f}
+#combo .tb{display:block;height:5px;border-radius:3px;background:#ffffff30;overflow:hidden;margin-top:3px}#combo .tb i{display:block;height:100%;background:linear-gradient(90deg,#ff8a00,#ffcf2e)}
+#combo.bump{animation:cbump .3s ease}@keyframes cbump{40%{transform:scale(1.2)}}
 </style>
 </head>
 <body>
@@ -152,6 +162,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <button class="rb" id="bPause" aria-label="Duraklat">❚❚</button>
 </div>
 <div id="goal" hidden></div>
+<div id="combo" hidden><span>🔥 KOMBO</span><b>x2</b><span class="tb"><i></i></span></div>
 <div id="carry" class="chip" hidden><span style="font-size:22px">📦</span><span id="carryN">0</span></div>
 <div class="side" id="side" hidden>
  <button class="sb p" id="bStaff"><span>👥</span><small id="lStaff">Çalışan</small></button>
