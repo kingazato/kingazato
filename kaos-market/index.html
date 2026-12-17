@@ -168,6 +168,16 @@ body.chaos #goal{display:none}
 .plus{width:24px;height:24px;border-radius:7px;background:linear-gradient(#7fe05a,#3aa52a);color:#fff;font:900 20px/1 'Baloo 2',sans-serif;display:grid;place-items:center;box-shadow:0 2px 0 #23701a;margin-left:2px;margin-right:-6px;padding:0;pointer-events:auto}
 #clk{font-size:15px;padding-left:6px}
 @media (orientation:portrait){#clkC{display:none}.plus{width:20px;height:20px;font-size:17px;border-radius:6px;margin-right:-3px}}
+
+#coach{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;background:#fffbee;color:#1d2a44;border:3px solid #ffcf2e;border-radius:18px;padding:8px 10px 8px 12px;box-shadow:0 5px 0 #b9770f55,0 8px 20px #0004;width:min(460px,92vw)}
+#coach.in{animation:coin .4s cubic-bezier(.3,1.5,.5,1)}@keyframes coin{from{transform:translateX(-50%) translateY(40px);opacity:0}}
+#coach .ci{font-size:32px;flex:none}#coach .ct{flex:1;font-weight:700;font-size:14.5px;line-height:1.25}
+#coach button{flex:none;background:linear-gradient(#7be05a,#36a62f);color:#fff;font-weight:800;border-radius:12px;padding:8px 12px;box-shadow:0 3px 0 #23711e;font-size:14px}
+@media (orientation:portrait){#coach{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}}
+.sb{position:relative}.sb.new{animation:nb 1s ease-in-out infinite alternate}@keyframes nb{to{transform:scale(1.08)}}
+.sb.new::after{content:'YENİ';position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#ff3b30;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:8px;box-shadow:0 2px 0 #0003}
+html[lang=en] .sb.new::after{content:'NEW'}
+.row2.tinfo small{font-size:12px;opacity:.75;text-align:right}
 </style>
 </head>
 <body>
@@ -186,6 +196,7 @@ body.chaos #goal{display:none}
 <div id="vig"></div>
 <div id="chB" hidden><i class="ex">!</i><div><b id="chT"></b><span id="chS"></span></div><em id="chTm" hidden></em></div>
 <button id="chAct" class="btn y" hidden></button>
+<div id="coach" hidden><span class="ci"></span><span class="ct"></span><button type="button"></button></div>
 <div id="combo" hidden><span>🔥 KOMBO</span><b>x2</b><span class="tb"><i></i></span></div>
 <div id="carry" class="chip" hidden><span style="font-size:22px">📦</span><span id="carryN">0</span></div>
 <div class="side" id="side" hidden>
