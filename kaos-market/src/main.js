@@ -322,21 +322,48 @@ function buildEntrance(W,H){BALLOONS=[];const g=new THREE.Group();
 let world=null;const shelfObj=new Map();
 function rot(o,y){o.rotation.y=y;return o}
 let FLOORM=null;
+// ---------- dekorasyon ----------
+const DEC=[{k:'floor',tr:'Zemin',en:'Floor',it:[{id:'bej',c:'#ffe6c4',p:0,tr:'Bej',en:'Beige'},{id:'nane',c:'#c9f2d8',p:80,tr:'Nane',en:'Mint'},{id:'gok',c:'#cfe3ff',p:120,tr:'Gök',en:'Sky'},{id:'pembe',c:'#ffd3e3',p:150,tr:'Pembe',en:'Pink'},{id:'lav',c:'#e2d4ff',p:180,tr:'Lavanta',en:'Lavender'},{id:'altin',c:'#ffe08a',p:260,tr:'Altın',en:'Gold'}]},
+ {k:'wall',tr:'Duvar',en:'Walls',it:[{id:'std',c:'#ffffff',p:0,tr:'Klasik',en:'Classic'},{id:'krem',c:'#ffe9bd',p:100,tr:'Krem',en:'Cream'},{id:'mavi',c:'#a9cfff',p:140,tr:'Mavi',en:'Blue'},{id:'yesil',c:'#b6ecb0',p:140,tr:'Yeşil',en:'Green'},{id:'mor',c:'#d6b8ff',p:180,tr:'Mor',en:'Purple'},{id:'mercan',c:'#ffb4a2',p:220,tr:'Mercan',en:'Coral'}]},
+ {k:'sign',tr:'Tabela',en:'Sign',it:[{id:'kirmizi',c:'#e0392a',p:0,tr:'Kırmızı',en:'Red'},{id:'mavi',c:'#2f7de1',p:120,tr:'Mavi',en:'Blue'},{id:'yesil',c:'#2fa84f',p:120,tr:'Yeşil',en:'Green'},{id:'mor',c:'#8a4ae0',p:160,tr:'Mor',en:'Purple'},{id:'siyah',c:'#26262c',p:240,tr:'Siyah-Altın',en:'Black-Gold'}]},
+ {k:'orn',multi:1,tr:'Süsler',en:'Decorations',it:[{id:'bitki',e:'🪴',p:150,tr:'Bitkiler',en:'Plants'},{id:'balon',e:'🎈',p:200,tr:'Balonlar',en:'Balloons'},{id:'hali',e:'🟥',p:250,tr:'Kırmızı halı',en:'Red carpet'},{id:'isik',e:'💡',p:300,tr:'Işık zinciri',en:'Fairy lights'}]}];
+const DEC_LV=5;
+function D(){return S.dec||(S.dec={floor:'bej',wall:'std',sign:'kirmizi',orn:{},own:{}})}
+const decCol=k=>{const g=DEC.find(x=>x.k===k);return(g.it.find(i=>i.id===D()[k])||g.it[0]).c};
+const decN=()=>Object.keys(D().own).length;
+const decF=()=>1-Math.min(.2,.025*decN());
+function tintObj(o,col,cache){o.traverse(n=>{if(n.isMesh&&n.material){const m=n.material;let t=cache.get(m.uuid);if(!t){t=m.clone();t.color.lerp(new THREE.Color(col),.5);t.emissive=new THREE.Color(col);t.emissiveIntensity=.42;cache.set(m.uuid,t)}n.material=t}})}
+function decorate(W,H){const o=D().orn;
+ if(o.bitki)for(const[x,z]of[[.42,.42],[W-.45,.42],[.4,H-1.65],[W-.45,H-3.4]]){const g=new THREE.Group();wbox(.26,.22,.26,'#c0703a',0,.11,0,g);wbox(.3,.05,.3,'#a65a2a',0,.22,0,g);
+  const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,0),mat('#3fae4a',{flatShading:true}));l.position.y=.42;l.scale.y=1.3;g.add(l);const l2=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,0),mat('#5cc35a',{flatShading:true}));l2.position.set(.08,.62,.04);g.add(l2);g.position.set(x,0,z);world.add(g)}
+ if(o.balon){const bc=['#ff4d6d','#ffd23f','#4dabf7','#69db7c','#c77dff'],sw=Math.min(4,W*.42);for(const k of[-1,1])for(let i=0;i<4;i++){const b=new THREE.Group(),s=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshStandardMaterial({color:bc[(i+(k>0?2:0))%5],roughness:.3}));s.scale.y=1.18;b.add(s);
+  const y=WALLH+.55+i*.12;b.position.set(W*.55+k*(sw/2+.15+i*.1),y,-.25+(i%2)*.1);world.add(b);BALLOONS.push({o:b,y,ph:i*1.3+k})}}
+ if(o.hali){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.7),mat('#c92a2a'));m.rotation.x=-Math.PI/2;m.position.set(W-1.6,.035,H-.5);m.receiveShadow=true;world.add(m);
+  const e=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.06),mat('#ffcf2e'));e.rotation.x=-Math.PI/2;for(const dz of[-.33,.33]){const c=e.clone();c.position.set(W-1.6,.037,H-.5+dz);world.add(c)}}
+ if(o.isik){const cs=['#ff5d5d','#ffd23f','#5dc8ff','#7dff8a','#ff9df0'],geo=new THREE.SphereGeometry(.065,8,6);let i=0;const bulb=(x,y,z)=>{const c=cs[i++%5];const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.4}));m.position.set(x,y,z);m.castShadow=false;world.add(m)};
+  for(let x=.3;x<W;x+=.4)bulb(x,WALLH+.06-Math.abs(Math.sin(x*3.9))*.1,-.05);for(let z=.3;z<H;z+=.4)bulb(-.05,WALLH+.06-Math.abs(Math.sin(z*3.9))*.1,z)}}
+function openDecor(){const d=D(),h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">🎨 ${L('Dekorasyon','Decorate')}</div><p class="note" style="margin-top:0">${L(`Her yeni dekor müşterileri biraz daha sabırlı yapar. Şu an: <b>+%${Math.round((1-decF())*100)}</b> sabır`,`Each new decor makes customers a bit more patient. Now: <b>+${Math.round((1-decF())*100)}%</b> patience`)}</p>`+
+ DEC.map(g=>`<h4 class="dh">${L(g.tr,g.en)}</h4><div class="dgrid">`+g.it.map(i=>{const key=g.k+':'+i.id,own=!i.p||d.own[key],on=g.multi?!!d.orn[i.id]:d[g.k]===i.id;
+  return`<button class="dc${on?' on':''}" data-g="${g.k}" data-i="${i.id}" ${!own&&S.coins<i.p?'disabled':''}><span class="sw" style="${i.c?`background:${i.c}`:''}">${i.e||''}</span><b>${L(i.tr,i.en)}</b><small>${on?(g.multi?L('Açık ✓','On ✓'):L('Seçili ✓','Selected ✓')):own?(g.multi?L('Kapalı','Off'):L('Kullan','Use')):i.p+' 🪙'}</small></button>`}).join('')+'</div>').join('');
+ openModal(h,b=>b.querySelectorAll('.dc').forEach(x=>x.addEventListener('click',()=>{const g=DEC.find(q=>q.k===x.dataset.g),i=g.it.find(q=>q.id===x.dataset.i),key=g.k+':'+i.id;
+  if(i.p&&!d.own[key]){if(S.coins<i.p)return;S.coins-=i.p;d.own[key]=1;SFX.coin();confetti(30);feel(1);toast(L(`Yeni dekor: ${i.tr}! 🎨`,`New decor: ${i.en}! 🎨`))}else SFX.click();
+  if(g.multi)d.orn[i.id]=!d.orn[i.id];else d[g.k]=i.id;FLOORM=null;buildWorld();save();openDecor()})))}
 function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);world=new THREE.Group();scene.add(world);shelfObj.clear();
  const W=G.W,H=G.H,add=(o,x,z,ry=0)=>{o.position.set(x,0,z);o.rotation.y=ry;world.add(o);return o};
  // dış zemin: şehir
  buildCity(W,H);
  // döşeme
- for(let r=0;r<H;r++)for(let c=0;c<W;c++){const f=add(inst('floor'),c+.5,r+.5);f.traverse(n=>{if(n.isMesh){if(!FLOORM){FLOORM=n.material.clone();FLOORM.color.set('#ffe6c4')}n.material=FLOORM}})}
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const f=add(inst('floor'),c+.5,r+.5);f.traverse(n=>{if(n.isMesh){if(!FLOORM){FLOORM=n.material.clone();FLOORM.color.set(decCol('floor'))}n.material=FLOORM}})}
  // duvarlar
- for(let c=0;c<W;c++)add(inst(c%3===1?'wall-window':'wall'),c+.5,-.3,0);
- for(let r=0;r<H;r++)add(inst(r%3===1?'wall-window':'wall'),-.3,r+.5,Math.PI/2);
+ const wc=decCol('wall'),wcache=new Map(),tw=o=>{if(wc!=='#ffffff')tintObj(o,wc,wcache);return o};
+ for(let c=0;c<W;c++)tw(add(inst(c%3===1?'wall-window':'wall'),c+.5,-.3,0));
+ for(let r=0;r<H;r++)tw(add(inst(r%3===1?'wall-window':'wall'),-.3,r+.5,Math.PI/2));
  add(inst('column'),-.3,-.3);
  // ön çit (kapı boşluklu)
  for(let c=0;c<W;c++)for(const d of[.5,1.02])add(inst('fence'),c+d,H+.06,0);
  for(let r=0;r<H-1;r++)for(const d of[.5,1.02])add(inst('fence'),W+.06,r+d,Math.PI/2);
  // tabela
- const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH+.22,-.3);world.add(sg);
+ const sg=signMesh(Math.min(4,W*.42),decCol('sign'));sg.position.set(W*.55,WALLH+.22,-.3);world.add(sg);
  // raflar
  for(const s of G.shelves){const o=add(shelfMesh(s.dept.id,s.i+1,!G.shelves.some(o=>o.r===s.r&&o.c===s.c-1),!G.shelves.some(o=>o.r===s.r&&o.c===s.c+1),shelfTier()),s.c+.5,s.r+.5,0);
   o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,im:o.userData.im,total:o.userData.total,vis:-1})}
@@ -352,13 +379,13 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  add(st,G.stor.c+.5,G.stor.r+.5);st.traverse(n=>n.userData.obj={k:'stor',acc:G.storAcc});
  // dış süsler + süslü giriş
  add(inst('bottle-return'),W+.55,H-3.3,-Math.PI/2);add(inst('shopping-cart'),W+1.5,H-2.6,-.6);add(inst('shopping-basket'),W+.5,H-2.4,.3);add(inst('freezers-standing'),-1.2,H-1,Math.PI/2);
- buildEntrance(W,H);
+ buildEntrance(W,H);decorate(W,H);
  world.traverse(o=>{if(o.isMesh){o.castShadow=o.castShadow!==false;o.receiveShadow=true}});
 }
 function tree(s){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.BoxGeometry(.14*s,.5*s,.14*s),mat('#8a5a2b'));t.position.y=.25*s;g.add(t);
  const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.42*s,0),mat('#4cae4c',{flatShading:true}));c.position.y=.75*s;g.add(c);const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(.3*s,0),mat('#5cc35a',{flatShading:true}));c2.position.set(.12*s,1.02*s,.05*s);g.add(c2);g.traverse(o=>o.castShadow=true);return g}
-function signMesh(w){const c=document.createElement('canvas');c.width=1024;c.height=200;const x=c.getContext('2d');x.fillStyle='#e0392a';x.beginPath();x.roundRect(6,6,1012,188,40);x.fill();x.lineWidth=10;x.strokeStyle='#fff';x.stroke();
- x.font="800 120px 'Baloo 2',sans-serif";x.textAlign='center';x.textBaseline='middle';x.lineWidth=16;x.strokeStyle='#7a1d14';x.strokeText('KAOS MARKET',512,108);x.fillStyle='#ffcf2e';x.fillText('KAOS MARKET',512,108);
+function signMesh(w,col='#e0392a'){const c=document.createElement('canvas');c.width=1024;c.height=200;const x=c.getContext('2d');x.fillStyle=col;x.beginPath();x.roundRect(6,6,1012,188,40);x.fill();x.lineWidth=10;x.strokeStyle='#fff';x.stroke();
+ x.font="800 120px 'Baloo 2',sans-serif";x.textAlign='center';x.textBaseline='middle';x.lineWidth=16;x.strokeStyle='#0008';x.strokeText('KAOS MARKET',512,108);x.fillStyle='#ffcf2e';x.fillText('KAOS MARKET',512,108);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*200/1024),new THREE.MeshBasicMaterial({map:t,transparent:true}));return m}
 function goatMesh(){const g=new THREE.Group(),wh=mat('#f4f4f4'),gr=mat('#666'),hn=mat('#8a6a3a');const B=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b};
  B(.26,.18,.4,wh,0,.24,0);for(const[x,z]of[[-.08,-.13],[.08,-.13],[-.08,.13],[.08,.13]])B(.06,.16,.06,gr,x,.08,z);
@@ -539,7 +566,7 @@ function updCust(c,dt){
  if(c.state==='leave'){if(c.out||move(c,dt)){c.out=1;c.face=Math.PI/2;c.x+=dt*c.sp;c.fade+=dt*1.2;if(c.fade>=1)c.dead=1}return}
  c.face=(c.state==='pick'||c.state==='wait')?Math.PI:null;
  const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt();let mess=1;for(const m of G.messes)if(Math.abs(m.c+.5-c.x)+Math.abs(m.r+.5-c.y)<1.6){mess=1.3;break}
- const drain=(c.state==='wait'?1.7:c.state==='queue'?1:.55)*c.pm*ast*mess*(c.type==='angry'?1.2:1);
+ const drain=(c.state==='wait'?1.7:c.state==='queue'?1:.55)*c.pm*ast*mess*(c.type==='angry'?1.2:1)*decF();
  c.pat-=dt*drain;
  if(c.pat<=0){leave(c,true);return}
  if(c.type==='funny'&&!c.say&&Math.random()<dt*.06)say(c,L(...pick(JOKES)),2.6);
@@ -880,7 +907,7 @@ function update(dt){
  const maxC=maxCustOf(S.up.cust);const alive=G.cust.filter(c=>c.state!=='leave').length;
  if((G.spawnT-=dt)<=0){const base=7.5/(1+.22*S.up.cust)*(1.35-S.sat/100*.6);G.spawnT=G.rushT>0?.9:Math.max(1.6,base)*rnd(.7,1.3);if(alive<maxC+(G.rushT>0?4:0)&&(S.tut>=1||alive<1))spawnCust()}
  if(G.rushT>0)G.rushT-=dt;
- for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt()*(G.emps.some(e=>e.role==='cashier'&&hasT(e,'guler'))?.85:1);c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1);if(c.pat<=0)leave(c,true)}
+ for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt()*(G.emps.some(e=>e.role==='cashier'&&hasT(e,'guler'))?.85:1);c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1)*decF();if(c.pat<=0)leave(c,true)}
  updQueue(dt);G.cust=G.cust.filter(c=>!c.dead);
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
@@ -918,7 +945,7 @@ function setQuality(low){R3.shadowMap.enabled=!low;sun.castShadow=!low;DPRMAX=lo
 function applyGfx(){setQuality(S.gfx==='low')}
 function fpsTick(dt){if(dt<=0)return;FPS=FPS*.95+(1/dt)*.05;if(!fpsCheck||S.gfx!=='auto')return;fpsS+=dt;fpsN++;if(fpsS>=6){fpsCheck=false;const avg=fpsN/fpsS;if(avg<28&&R3.shadowMap.enabled){setQuality(true);toast(L('Telefonun için grafik ayarı hafifletildi ⚙️','Graphics lightened for your phone ⚙️'))}}}
 function clock(){const d=S.st.play||0,day=1+Math.floor(d/180),m=8*60+Math.floor((d%180)/180*14*60);return L('Gün','Day')+' '+day+' · '+String(m/60|0).padStart(2,'0')+':'+String(Math.floor(m%60/10)*10).padStart(2,'0')}
-function hud(){$('clk').textContent='🕒 '+clock();gateUI();ordUI();$('topDot').hidden=!(depOn()&&S.dep<20&&!S.trk);
+function hud(){$('clk').textContent='🕒 '+clock();gateUI();if(S.lvl>=DEC_LV&&running&&!paused&&S.seen.c_up)tipOnce('dec','🎨','Dekorasyon açıldı! Yükselt menüsünden marketini boya ve süsle. Her süs müşterileri daha sabırlı yapar.','Decorating unlocked! Paint and decorate your store from the Upgrade menu. Each decor makes customers more patient.');ordUI();$('topDot').hidden=!(depOn()&&S.dep<20&&!S.trk);
  $('coins').textContent=fmt(S.coins);$('gems').textContent=fmt(S.gems);$('lvN').textContent=S.lvl;
  const gs=curGoals();let tot=0,have=0;gs.forEach(g=>{const[v,n]=gProg(g);tot+=n;have+=v});$('lvB').style.width=(have/tot*100).toFixed(0)+'%';
  const s=Math.round(S.sat);$('sat').textContent=s+'%';$('satE').textContent=s>=75?'😄':s>=50?'🙂':s>=30?'😐':'😠';
@@ -935,7 +962,7 @@ function canUp(u){const l=S.up[u.id];if(l>=u.max)return false;if(u.req&&S.lvl<u.
 const box2=$('box'),mod=$('mod');let modOnClose=null;
 function openModal(html,bind,onClose){box2.innerHTML=html;mod.classList.add('on');paused=true;modOnClose=onClose||null;bind&&bind(box2);const x=box2.querySelector('.x');if(x)x.addEventListener('click',()=>{SFX.click();closeModal()})}
 function closeModal(){mod.classList.remove('on');box2.innerHTML='';paused=false;const f=modOnClose;modOnClose=null;f&&f();if(G)hud()}
-function openUpgrades(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib g">⬆️ ${L('Marketini Geliştir!','Upgrade Your Store!')}</div><div class="cards">`+UPG.map(u=>{const l=S.up[u.id],mx=l>=u.max,p=mx?0:upPrice(u,l),lock=!mx&&u.req&&S.lvl<u.req[l];
+function openUpgrades(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib g">⬆️ ${L('Marketini Geliştir!','Upgrade Your Store!')}</div>${S.lvl>=DEC_LV?`<button class="btn p" id="goDec" style="margin:0 auto 10px;display:flex;min-height:40px">🎨 ${L('Dekorasyon','Decorate')}</button>`:''}<div class="cards">`+UPG.map(u=>{const l=S.up[u.id],mx=l>=u.max,p=mx?0:upPrice(u,l),lock=!mx&&u.req&&S.lvl<u.req[l];
  return`<div class="cd${lock?' lock':''}"><div class="ic">${u.ic}</div><b>${nm(u)}</b><span class="lv">${L('Seviye','Level')} ${l}/${u.max}</span><small>${u.eff(l)}${mx?'':' → <b>'+u.eff(l+1)+'</b>'}</small>
  <button class="buy" data-u="${u.id}" ${mx||lock||S.coins<p?'disabled':''}>${mx?L('Maks','Max'):lock?'🔒 '+L('Seviye','Level')+' '+u.req[l]:COIN+fmt(p)}</button></div>`}).join('')+`</div><p class="note">${L('Jeton: ','Coins: ')}<b>${fmt(S.coins)}</b></p>`;
  openModal(h,b=>b.querySelectorAll('[data-u]').forEach(x=>x.addEventListener('click',()=>{const u=UPG.find(q=>q.id===x.dataset.u),l=S.up[u.id],p=upPrice(u,l);if(S.coins<p)return;const t0=shelfTier();S.coins-=p;S.up[u.id]++;if(u.id==='cap'&&shelfTier()!==t0){buildWorld();setTimeout(()=>{confetti(50);feel(2);toast(L('Raflar büyüdü! Daha çok ürün sığıyor 🎉','Shelves grew! More products fit 🎉'))},300)}S.c.upgrade++;SFX.level();
@@ -1011,10 +1038,10 @@ cv.addEventListener('pointermove',e=>{if(!PD||e.pointerId!==PD.id)return;const d
  if(PD.drag&&CAMC){CAMC.x-=dx/SC;CAMC.y+=dy/SC;MANUAL=true;PD.x=e.clientX;PD.y=e.clientY;camFollow(0)}});
 const pEnd=e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD.drag;PD=null;if(!d){MANUAL=false;tapWorld(e.clientX,e.clientY)}};
 cv.addEventListener('pointerup',pEnd);cv.addEventListener('pointercancel',e=>{PD=null});
-$('bPause').onclick=()=>{SFX.click();openPause()};$('cPlus').onclick=$('gPlus').onclick=e=>{e.stopPropagation();SFX.click();openDaily()};$('bUp').onclick=()=>{SFX.click();seenF('up');openUpgrades()};$('bStaff').onclick=()=>{SFX.click();seenF('staff');openStaff()};$('bProd').onclick=()=>{SFX.click();seenF('prod');openProducts()};$('mgA').onclick=()=>{if(!G||!G.mgOff)return;SFX.click();const k=G.mgOff.k;G.mgOff=null;$('mgA').hidden=true;G.mgCd=45;k==='scan'?scanGame():sortGame()};$('bTop').onclick=()=>{SFX.click();seenF('top');openTop()};$('coach').querySelector('button').onclick=()=>{SFX.click();$('coach').hidden=true};
+$('bPause').onclick=()=>{SFX.click();openPause()};$('cPlus').onclick=$('gPlus').onclick=e=>{e.stopPropagation();SFX.click();openDaily()};$('bUp').onclick=()=>{SFX.click();seenF('up');openUpgrades()};$('bStaff').onclick=()=>{SFX.click();seenF('staff');openStaff()};$('bProd').onclick=()=>{SFX.click();seenF('prod');openProducts()};$('mgA').onclick=()=>{if(!G||!G.mgOff)return;SFX.click();const k=G.mgOff.k;G.mgOff=null;$('mgA').hidden=true;G.mgCd=45;k==='scan'?scanGame():sortGame()};document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#goDec')){SFX.click();openDecor()}});$('bTop').onclick=()=>{SFX.click();seenF('top');openTop()};$('coach').querySelector('button').onclick=()=>{SFX.click();$('coach').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(running&&!paused)openPause()}});
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={bw:()=>buildWorld(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={bw:()=>buildWorld(),dec:()=>openDecor(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
