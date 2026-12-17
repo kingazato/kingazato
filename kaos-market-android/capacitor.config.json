@@ -1,0 +1,6 @@
+{
+  "appId": "com.kingazato.kaosmarket",
+  "appName": "Kaos Market",
+  "webDir": "www",
+  "android": { "backgroundColor": "#7fd35b" }
+}
