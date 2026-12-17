@@ -12,7 +12,7 @@ Gece yarısı, boş evde bir kapı kendi kendine kapandı! Bir izleyicimizin kar
 Bu video @yiğiteaboneol'un kardeşinin sorusuyla hazırlandı. Teşekkürler! Senin de bir sorun var mı? Yorumlara yaz!
 Not: Evde baş ağrısı, baş dönmesi ya da sobadan koku fark edersen ortamı havalandır ve yetişkinlere haber ver; karbonmonoksit dedektörü hayat kurtarır.
 Kaynaklar: Vic Tandy & Tony Lawrence, "The Ghost in the Machine", Journal of the Society for Psychical Research (1998); W. H. Wilmer, "Effects of Carbon Monoxide upon the Eye", American Journal of Ophthalmology (1921); yüz pareidolisi üzerine bilişsel bilim çalışmaları.
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi; kapanış kanal sahibinin kendi sesi.
 
 #shorts #hayalet #hayaletvarmı #perili #bilim #gerçekmi #KuzgundDefteri
 

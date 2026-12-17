@@ -11,7 +11,7 @@ Yüklenecek dosya: `renders/vangolu-gercek-hizli.mp4` (kapaksız, ana sürüm) �
 1997'de Van Gölü'nde dev bir yaratık kameraya çekildi! Bu efsaneyi bir izleyicimiz istedi, biz de iz sürdük. Birinci kanıt: tanıklar; balıkçılar suda kapkara hörgüçler gördüklerini anlattı. İkinci kanıt: kamera; görüntüde suyun üstünde dev bir baş ve bir göz vardı. Ama şüpheciler görüntüyü inceledi ve bunun bir maket olabileceğini söyledi. Üçüncü kanıt: gölün kendisi; Van Gölü sodalıdır ve içinde yalnızca inci kefali yaşar. Bu kadar az yiyecekle dev bir yaratık hayatta kalamaz. Yani bilim "kanıt yok" diyor, ama tanıklar hâlâ ısrarlı.
 Bu video @yiğiteaboneol'un isteğiyle hazırlandı. Senin de görmek istediğin bir efsane var mı? Yorumlara yaz!
 Kaynaklar: 1997 Van Gölü görüntüsüne dair haberler ve sonraki tartışmalar; Van Gölü'nün sodalı suyu ve inci kefali (Alburnus tarichi) üzerine yayımlanmış bilimsel çalışmalar.
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi; kapanış kanal sahibinin kendi sesi.
 
 #shorts #vangölü #vangölücanavarı #gerçekmi #anadoluefsaneleri #KuzgundDefteri
 

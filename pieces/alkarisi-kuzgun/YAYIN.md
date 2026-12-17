@@ -10,7 +10,7 @@ Yüklenecek dosya: `renders/alkarisi-kuzgun-hizli.mp4` (kapaksız, ana sürüm) 
 ## Açıklama
 Kırk gün dolmadan, anneyle bebeği asla yalnız bırakma! Bu sefer efsaneyi kuzgunumuz anlatıyor, çünkü o gece pencereden her şeyi gördü. Köyde yeni doğum yapmış bir kadın odada yalnız kaldı. Kapı kendi kendine açıldı, yerde uzun sarı saçlar sürünüyordu, ayakları ters dönüktü: bu, Al Karısı'ydı. Anlatılara göre lohusanın ciğerini söküp suya götürür; ciğer suya değerse kadın ölür. Ama nine içeri daldı ve yakasına bir iğne sapladı. Al Karısı demirden korkar. Bu yüzden eskiler yastık altına demir, bebeğe kırmızı kurdele koyardı.
 Not: Al Karısı (Albastı) anlatıları yöreden yöreye değişir.
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi; kapanış kanal sahibinin kendi sesi.
 
 #shorts #alkarısı #albastı #anadoluefsaneleri #korkuefsaneleri #KuzgundDefteri
 

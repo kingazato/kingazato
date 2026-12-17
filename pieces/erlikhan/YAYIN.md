@@ -12,7 +12,7 @@ Yer altında bir han var ve ruhları tek tek topluyor! Adı Erlik Han. Ama o ba�
 Sence Erlik kötü mü, yoksa haksızlığa mı uğradı? Yorumlara yaz!
 Not: Altay Türklerinin yaratılış anlatısının farklı sürümleri vardır; bu video en bilinen sürümü kısaca anlatır.
 Kaynaklar: Wilhelm Radloff, Proben der Volkslitteratur der türkischen Stämme Süd-Sibiriens (1866) ve Aus Sibirien (1884); Bahaeddin Ögel, Türk Mitolojisi (1971); Abdülkadir İnan, Tarihte ve Bugün Şamanizm (1954).
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi; giriş ve kapanış kanal sahibinin kendi sesi.
 
 #shorts #erlikhan #türkmitolojisi #ülgen #yeraltı #efsaneler #KuzgundDefteri
 

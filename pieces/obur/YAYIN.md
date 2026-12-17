@@ -11,7 +11,7 @@ Yüklenecek dosya: `renders/obur-hizli.mp4` (kapaksız, ana sürüm) · kapaklı
 Bu mezardaki ölü her gece kalkıp kapıları çalıyordu! Başa saralım: köyde huysuz bir adam öldü ve gömüldü. O geceden sonra köpekler sabaha kadar uludu, ahırdaki hayvanlar kansız bulundu. Eskiler buna Obur der: mezarından kalkan, kan emen ölü. Evliya Çelebi bile Seyahatname'de oburlardan söz eder. Köylüler mezarı açtı: ölü çürümemişti, ağzı kan içindeydi! Kalbine bir kazık çaktılar. Peki bilim ne diyor? Çürüyen bedende gaz birikir, beden şişer ve ağızdan kanlı sıvı sızar. Yani eskiler, ölümün doğal hâlini Obur sandı.
 Not: Obur (hortlak) anlatıları Anadolu'dan Balkanlar'a ve Kafkasya'ya kadar yöreden yöreye değişir.
 Kaynaklar: Evliya Çelebi, Seyahatname (7. cilt, Kafkasya anlatıları); Paul Barber, Vampires, Burial, and Death (1988).
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: yapay zekâ sesi; kapanış kanal sahibinin kendi sesi.
 
 #shorts #obur #hortlak #anadoluefsaneleri #korkuefsaneleri #KuzgundDefteri
 
