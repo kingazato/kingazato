@@ -17,8 +17,16 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run sync
+      - name: Imza anahtarini hazirla
+        env:
+          KS_B64: ${{ secrets.KM_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > $RUNNER_TEMP/upload.jks; echo "KM_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> $GITHUB_ENV; echo "Imzali derleme"; else echo "Anahtar yok: imzasiz derleme"; fi
       - name: Build APK (test) + AAB (Play)
         working-directory: kaos-market-android/android
+        env:
+          KM_KEYSTORE_PASSWORD: ${{ secrets.KM_KEYSTORE_PASSWORD }}
+          KM_KEY_ALIAS: ${{ secrets.KM_KEY_ALIAS }}
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
@@ -26,5 +34,5 @@ jobs:
           path: kaos-market-android/android/app/build/outputs/apk/debug/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: kaos-market-aab-imzasiz
+          name: kaos-market-aab-play
           path: kaos-market-android/android/app/build/outputs/bundle/release/*.aab
