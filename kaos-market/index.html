@@ -40,6 +40,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sb.g{background:linear-gradient(#7be05a,#36a62f);box-shadow:0 4px 0 #23711e}
 .sb.p{background:linear-gradient(#c38bff,#8a4ae0);box-shadow:0 4px 0 #5d2aa6}
 .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff3b30;border:2px solid #fff}
+@keyframes pul{to{transform:scale(1.06)}}
+#ord{position:fixed;left:calc(8px + env(safe-area-inset-left));top:56px;z-index:5;background:#fffbee;border-radius:14px;padding:6px 9px;width:172px;box-shadow:0 3px 0 #0003;border:3px solid #a04fd0;font-size:14px}
+#ord .oh{display:flex;justify-content:space-between;font-weight:800;color:#6a2a90}#ord .oh b.late{color:#e0392a;animation:pul .6s infinite alternate}
+#ord .obar{height:6px;background:#0001;border-radius:4px;margin:3px 0 4px;overflow:hidden}#ord .obar i{display:block;height:100%;background:linear-gradient(90deg,#ffb02e,#3fbf3a);transition:width .3s}
+#ord .oit{display:flex;flex-wrap:wrap;gap:3px}#ord .oit span{background:#f0e6ff;border-radius:8px;padding:1px 6px;font-weight:700}#ord .oit span.ok{background:#c9f5c0;color:#1e7a1a}
+#ord .og{margin-top:5px;width:100%;border:0;border-radius:10px;padding:6px;font:800 14px 'Baloo 2',sans-serif;color:#fff;background:#3fbf3a;box-shadow:0 3px 0 #23801f;animation:pul .6s infinite alternate}
+body.chaos #ord{opacity:.6}
 #carry{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));z-index:4}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2a44e6;color:#fff;padding:6px 16px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap;z-index:4;pointer-events:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -192,7 +199,7 @@ html[lang=en] .sb.new::after{content:'NEW'}
  <span class="sp"></span>
  <button class="rb" id="bPause" aria-label="Duraklat">❚❚</button>
 </div>
-<div id="goal" hidden></div>
+<div id="goal" hidden></div><div id="ord" hidden></div>
 <div id="vig"></div>
 <div id="chB" hidden><i class="ex">!</i><div><b id="chT"></b><span id="chS"></span></div><em id="chTm" hidden></em></div>
 <button id="chAct" class="btn y" hidden></button>

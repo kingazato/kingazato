@@ -207,14 +207,19 @@ const PGEO={};function prodGeo(d){if(PGEO[d])return PGEO[d];let g;
  else if(d==='atistir'){g=new THREE.BoxGeometry(.12,.17,.07);g.translate(0,.085,0)}
  else{g=new THREE.CylinderGeometry(.05,.045,.09,8);g.translate(0,.045,0)}
  return PGEO[d]=g}
-function shelfMesh(dept,seed,endL=true,endR=true){const g=new THREE.Group(),col=DEPTS.find(x=>x.id===dept).col,fr=dept==='donuk';
- const SH=.98,WD=1.0,DP=.56,LV=[.1,.4,.7];
+const shelfTier=()=>{const l=S.up.cap;return l>=5?3:l>=3?2:l>=1?1:0};
+const TIER_SH=[.7,.98,1.22,1.46],TIER_LV=[[.1,.4],[.1,.4,.7],[.1,.37,.64,.91],[.1,.36,.62,.88,1.14]];
+function shelfMesh(dept,seed,endL=true,endR=true,tier=1){const g=new THREE.Group(),col=DEPTS.find(x=>x.id===dept).col,fr=dept==='donuk';
+ const SH=TIER_SH[tier],WD=1.0,DP=.56,LV=TIER_LV[tier];
  const bx=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(o)Object.assign(m.material,{});g.add(m);return m};
  bx(WD,.08,DP,fr?'#5f7d95':'#59657a',0,.04,0);                       // kaide
  bx(WD,SH-.08,.04,fr?'#dff4ff':'#e8ebf0',0,SH/2+.04,0);              // orta panel
  if(endL)bx(.05,SH,DP,col,-WD/2+.025,SH/2,0);if(endR)bx(.05,SH,DP,col,WD/2-.025,SH/2,0);     // renkli yan paneller
  for(const y of LV)bx(WD-.06,.025,DP,fr?'#b9d7ea':'#c5ccd8',0,y,0);   // raflar
  bx(WD,.06,DP*.6,col,0,SH+.03,0);                                     // üst şerit
+ if(tier>=2){bx(WD*.9,.2,.05,col,0,SH+.16,0);bx(WD*.78,.13,.055,'#fffbee',0,SH+.16,0)}   // reyon tabelası
+ if(tier>=3){const lm=new THREE.Mesh(new THREE.BoxGeometry(WD-.08,.025,.03),new THREE.MeshStandardMaterial({color:'#fff6c8',emissive:'#ffe27a',emissiveIntensity:1.2}));for(const z of[DP/2-.02,-DP/2+.02]){const m=lm.clone();m.position.set(0,SH-.04,z);g.add(m)}
+  for(const y of LV)for(const z of[DP/2,-DP/2])bx(WD-.08,.035,.012,'#ffcf2e',0,y-.015,z)}   // ışık + fiyat şeridi
  if(fr){const gm=new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:.28,roughness:.1});for(const z of[DP/2,-DP/2]){const m=new THREE.Mesh(new THREE.BoxGeometry(WD-.06,SH-.12,.015),gm);m.position.set(0,SH/2+.06,z);g.add(m)}}
  if(dept==='meyve')for(const y of LV)for(const z of[.14,-.14])bx(WD-.1,.06,.22,'#b9824a',0,y+.04,z); // kasalar
  const geo=prodGeo(dept),pal=PALS[dept],pos=[];
@@ -333,7 +338,7 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  // tabela
  const sg=signMesh(Math.min(4,W*.42));sg.position.set(W*.55,WALLH+.22,-.3);world.add(sg);
  // raflar
- for(const s of G.shelves){const o=add(shelfMesh(s.dept.id,s.i+1,!G.shelves.some(o=>o.r===s.r&&o.c===s.c-1),!G.shelves.some(o=>o.r===s.r&&o.c===s.c+1)),s.c+.5,s.r+.5,0);
+ for(const s of G.shelves){const o=add(shelfMesh(s.dept.id,s.i+1,!G.shelves.some(o=>o.r===s.r&&o.c===s.c-1),!G.shelves.some(o=>o.r===s.r&&o.c===s.c+1),shelfTier()),s.c+.5,s.r+.5,0);
   o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,im:o.userData.im,total:o.userData.total,vis:-1})}
  // duvar dibi süs rafları (hep dolu)
  {const back=['icecek','icecek','donuk','donuk','atistir','atistir','icecek','donuk','firin','firin','atistir','icecek','donuk'];
@@ -399,6 +404,8 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
  const cap=capOf(S.up.cap);for(const s of G.shelves){const[x,y]=P(s.c+.5,s.r+.5,.85);
   if(s.stock===0){const yy=y-8*u+Math.sin(tt*5)*3*u;ctx.fillStyle='#e0392a';ctx.beginPath();ctx.arc(x,yy,11*u,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5*u;ctx.stroke();ctx.fillStyle='#fff';ctx.font=`800 ${16*u}px 'Baloo 2',sans-serif`;ctx.fillText('!',x,yy+1*u)}
   else if(s.stock/cap<.34){ctx.fillStyle='#ffcf2e';ctx.beginPath();ctx.arc(x,y-6*u,6*u,0,7);ctx.fill();ctx.strokeStyle='#b9770f';ctx.lineWidth=1.5*u;ctx.stroke()}}
+ if(G.ord){const rd=ordReady();const dn=new Set();for(const s of G.shelves)if(!rd&&!dn.has(s.dept.id)&&G.ord.it.some(o=>o.d.id===s.dept.id&&o.h<o.n)){dn.add(s.dept.id);const[x,y]=P(s.c+.5,s.r+.5,1.2);ctx.font=`${20*u}px sans-serif`;ctx.fillText('🛍️',x,y-22*u+Math.sin(tt*4+s.c)*3*u)}
+  const[x,y]=P(G.door.c+.5,G.door.r+.5,.6);ctx.font=`${(rd?38:28)*u}px sans-serif`;ctx.fillText('🛵',x,y-10*u+(rd?Math.sin(tt*7)*5*u:0));if(rd){ctx.font=`${18*u}px sans-serif`;ctx.fillText('📦',x+18*u,y-34*u)}}
  // kasa
  {const[x,y]=P(G.reg.c+.5,G.reg.r+.5,.9);if(G.chk>0){ctx.strokeStyle='#fff';ctx.lineWidth=7*u;ctx.beginPath();ctx.arc(x,y-6*u,11*u,0,7);ctx.stroke();ctx.strokeStyle='#3fbf3a';ctx.lineWidth=5*u;ctx.beginPath();ctx.arc(x,y-6*u,11*u,-Math.PI/2,-Math.PI/2+G.chk*Math.PI*2);ctx.stroke()}
   if(!operator()&&G.queue.length&&!G.emps.some(e=>e.role==='cashier')){ctx.font=`${22*u}px sans-serif`;ctx.fillText('🔔',x,y-8*u+Math.sin(tt*5)*3*u)}}
@@ -570,11 +577,12 @@ function updPlayer(dt){
  const moving=p.path.length>0;const arrived=move(p,dt);
  if(moving&&(G.stepT=(G.stepT||0)-dt)<=0){G.stepT=.32;SFX.step()}
  const t=p.task;if(!t)return;
+ if(t.k==='ord'){if(!p.path.length){p.task=null;if(G.ord&&ordReady())ordDeliver()}return}
  if(t.k==='goat'){if(!G.goat){p.task=null;return}if((p.rt=(p.rt||0)-dt)<=0){p.rt=.3;const[c,r]=cellOf(G.goat);goTo(p,c,r)}if(Math.hypot(p.x-G.goat.x,p.y-G.goat.y)<.9){catchGoat(p);p.task=null}return}
  if(!arrived||!nearOK(p,t))return;
  if(t.k==='stor'){const cap=carryOf(S.up.serv);if(p.carry<cap){p.carry=cap;SFX.box();fx(p.x,p.y,'+'+cap+' 📦');if(S.tut===0)S.tut=1}p.task=null}
- else if(t.k==='shelf'){const s=t.o,cap=capOf(S.up.cap);if(!p.carry){say(p,L('Önce depodan koli!','Grab a box first!'));SFX.err();p.task=null;return}
-  const add=Math.min(p.carry,cap-s.stock);if(add>0){s.stock+=add;p.carry-=add;S.c.restock++;SFX.stock();fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e);if(S.tut===1)S.tut=2}else say(p,L('Bu raf dolu!','Shelf is full!'));p.task=null}
+ else if(t.k==='shelf'){const s=t.o,cap=capOf(S.up.cap);if(!p.carry){if(!ordPick(s)){say(p,L('Önce depodan koli!','Grab a box first!'));SFX.err()}p.task=null;return}
+  const add=Math.min(p.carry,cap-s.stock);if(add>0){s.stock+=add;p.carry-=add;S.c.restock++;SFX.stock();fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e);if(S.tut===1)S.tut=2}const pk=ordPick(s);if(!add&&!pk)say(p,L('Bu raf dolu!','Shelf is full!'));p.task=null}
  else if(t.k==='cash'){p.task=null}
  else if(t.k==='mess'||t.k==='cart'){p.work+=dt;if(p.work>=.7){if(t.k==='mess'){const i=G.messes.indexOf(t.o);if(i>=0){G.messes.splice(i,1);S.c.clean++;SFX.clean();fx(t.o.c+.5,t.o.r+.5,'✨')}}else{const i=G.carts.indexOf(t.o);if(i>=0){G.carts.splice(i,1);S.c.clean++;SFX.clean();fx(t.o.c+.5,t.o.r+.5,'🛒✓')}}p.task=null;p.work=0}}
 }
@@ -749,6 +757,28 @@ function checkLevel(){const gs=curGoals();if(gs.every(g=>{const[v,n]=gProg(g);re
 // ---------- update ----------
 let lastT=0;
 function loop(now){const t=now/1000,dt=Math.min(.05,t-(lastT||t));lastT=t;if(running&&!paused&&G)for(let i=0;i<(window.__ff||1)&&!paused;i++)update(dt);if(G&&running){draw(dt);if(!paused)fpsTick(dt)}shakeStep(dt);if(G)comboUI();requestAnimationFrame(loop)}
+// ---------- müşteri siparişleri ----------
+const ORD_LV=5;
+function ordNew(){const ds=[...new Map(G.shelves.map(s=>[s.dept.id,s.dept])).values()];if(!ds.length)return;
+ const n=Math.min(ds.length,1+Math.floor(Math.random()*Math.min(3,ds.length))),pick=ds.sort(()=>Math.random()-.5).slice(0,n);
+ const it=pick.map(d=>({d,n:1+Math.floor(Math.random()*(S.lvl>=12?3:2)),h:0})),tot=it.reduce((a,o)=>a+o.n,0),T=Math.round(35+tot*10);
+ G.ord={it,T,t:T,val:Math.round(it.reduce((a,o)=>a+o.n*o.d.p,0)*1.6+S.lvl)};G.ordH='';
+ [0,.18,.5,.68].forEach(d=>tone(1320,.12,'sine',.07,d));toast(L('📱 Yeni sipariş geldi!','📱 New order!'));
+ tipOnce('ord','🛵','Sipariş geldi! Listedeki ürünlerin rafına git, poşete topla. Hepsi tamam olunca kuryeye götür. Hızlı olursan bahşiş!','Order in! Walk to the shelves on the list to pack items, then take the bag to the courier. Be quick for a tip!')}
+function ordReady(){return G.ord&&G.ord.it.every(o=>o.h>=o.n)}
+function ordPick(s){if(!G.ord)return 0;const o=G.ord.it.find(x=>x.d.id===s.dept.id&&x.h<x.n);if(!o||s.stock<=0)return 0;
+ const k=Math.min(o.n-o.h,s.stock);s.stock-=k;o.h+=k;SFX.box();fx(s.c+.5,s.r+.5,'🛍️ +'+k+' '+s.dept.e,'#7a2ea0');
+ if(ordReady()){SFX.happy();toast(L('Sipariş hazır! Kuryeye götür 🛵','Order ready! Take it to the courier 🛵'))}return k}
+function ordGo(){const p=G.player;if(!G.ord||!ordReady())return;p.task={k:'ord'};p.work=0;if(!goTo(p,G.door.c,G.door.r))goTo(p,G.serve.c,G.serve.r)}
+function ordDeliver(){const o=G.ord,tip=Math.round(o.val*.6*o.t/o.T);earn(o.val+tip);S.st.ord=(S.st.ord||0)+1;G.ord=null;G.ordT=rnd(40,70);G.ordH='';
+ SFX.coin();confetti(24);feel(1);const r=$('ord').getBoundingClientRect();flyCoins(r.left+r.width/2,r.top+20,6);
+ toast(tip>0?L(`Teslim edildi! +${o.val} 🪙  Bahşiş +${tip} 🎁`,`Delivered! +${o.val} 🪙  Tip +${tip} 🎁`):L(`Teslim edildi! +${o.val} 🪙`,`Delivered! +${o.val} 🪙`))}
+function updOrd(dt){if(S.lvl<ORD_LV||S.tut<3)return;
+ if(!G.ord){if(G.chaos)return;if((G.ordT=(G.ordT??20)-dt)<=0)ordNew();return}
+ if((G.ord.t-=dt)<=0){G.ord=null;G.ordT=rnd(50,80);G.ordH='';S.sat-=4;SFX.angry();toast(L('Kurye bekleyemedi, sipariş iptal 😞','Courier left, order cancelled 😞'))}}
+function ordUI(){const el=$('ord');if(!G||!G.ord){if(!el.hidden){el.hidden=true;el.innerHTML=''}return}el.hidden=false;const gb=$('goal').getBoundingClientRect();el.style.top=(gb.height?gb.bottom+8:56)+'px';const o=G.ord,rd=ordReady(),sec=Math.max(0,Math.ceil(o.t));
+ const h=`<div class="oh">🛵 ${L('Sipariş','Order')}<b class="${sec<=10?'late':''}">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div><div class="obar"><i style="width:${(o.t/o.T*100).toFixed(0)}%"></i></div><div class="oit">${o.it.map(x=>`<span class="${x.h>=x.n?'ok':''}">${x.d.e} ${x.h}/${x.n}</span>`).join('')}</div>`+(rd?`<button class="og">${L('Kuryeye götür','Deliver')} ➜</button>`:'');
+ if(h!==G.ordH){G.ordH=h;el.innerHTML=h;const b=el.querySelector('.og');if(b)b.onclick=e=>{e.stopPropagation();SFX.click();ordGo()}}}
 function update(dt){
  S.st.play+=dt;S.sat=Math.max(0,Math.min(100,S.sat));
  // spawn
@@ -760,7 +790,7 @@ function update(dt){
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
  if(G.cmbT>0&&(G.cmbT-=dt)<=0)G.cmb=0;
- updChaos(dt);
+ updChaos(dt);updOrd(dt);
  if(G.ring&&(G.ring.t-=dt)<=0)G.ring=null;
  // events
  if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80);triggerEvent();return}
@@ -793,7 +823,7 @@ function setQuality(low){R3.shadowMap.enabled=!low;sun.castShadow=!low;DPRMAX=lo
 function applyGfx(){setQuality(S.gfx==='low')}
 function fpsTick(dt){if(dt<=0)return;FPS=FPS*.95+(1/dt)*.05;if(!fpsCheck||S.gfx!=='auto')return;fpsS+=dt;fpsN++;if(fpsS>=6){fpsCheck=false;const avg=fpsN/fpsS;if(avg<28&&R3.shadowMap.enabled){setQuality(true);toast(L('Telefonun için grafik ayarı hafifletildi ⚙️','Graphics lightened for your phone ⚙️'))}}}
 function clock(){const d=S.st.play||0,day=1+Math.floor(d/180),m=8*60+Math.floor((d%180)/180*14*60);return L('Gün','Day')+' '+day+' · '+String(m/60|0).padStart(2,'0')+':'+String(Math.floor(m%60/10)*10).padStart(2,'0')}
-function hud(){$('clk').textContent='🕒 '+clock();gateUI();
+function hud(){$('clk').textContent='🕒 '+clock();gateUI();ordUI();
  $('coins').textContent=fmt(S.coins);$('gems').textContent=fmt(S.gems);$('lvN').textContent=S.lvl;
  const gs=curGoals();let tot=0,have=0;gs.forEach(g=>{const[v,n]=gProg(g);tot+=n;have+=v});$('lvB').style.width=(have/tot*100).toFixed(0)+'%';
  const s=Math.round(S.sat);$('sat').textContent=s+'%';$('satE').textContent=s>=75?'😄':s>=50?'🙂':s>=30?'😐':'😠';
@@ -813,7 +843,7 @@ function closeModal(){mod.classList.remove('on');box2.innerHTML='';paused=false;
 function openUpgrades(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib g">⬆️ ${L('Marketini Geliştir!','Upgrade Your Store!')}</div><div class="cards">`+UPG.map(u=>{const l=S.up[u.id],mx=l>=u.max,p=mx?0:upPrice(u,l),lock=!mx&&u.req&&S.lvl<u.req[l];
  return`<div class="cd${lock?' lock':''}"><div class="ic">${u.ic}</div><b>${nm(u)}</b><span class="lv">${L('Seviye','Level')} ${l}/${u.max}</span><small>${u.eff(l)}${mx?'':' → <b>'+u.eff(l+1)+'</b>'}</small>
  <button class="buy" data-u="${u.id}" ${mx||lock||S.coins<p?'disabled':''}>${mx?L('Maks','Max'):lock?'🔒 '+L('Seviye','Level')+' '+u.req[l]:COIN+fmt(p)}</button></div>`}).join('')+`</div><p class="note">${L('Jeton: ','Coins: ')}<b>${fmt(S.coins)}</b></p>`;
- openModal(h,b=>b.querySelectorAll('[data-u]').forEach(x=>x.addEventListener('click',()=>{const u=UPG.find(q=>q.id===x.dataset.u),l=S.up[u.id],p=upPrice(u,l);if(S.coins<p)return;S.coins-=p;S.up[u.id]++;S.c.upgrade++;SFX.level();
+ openModal(h,b=>b.querySelectorAll('[data-u]').forEach(x=>x.addEventListener('click',()=>{const u=UPG.find(q=>q.id===x.dataset.u),l=S.up[u.id],p=upPrice(u,l);if(S.coins<p)return;const t0=shelfTier();S.coins-=p;S.up[u.id]++;if(u.id==='cap'&&shelfTier()!==t0){buildWorld();setTimeout(()=>{confetti(50);feel(2);toast(L('Raflar büyüdü! Daha çok ürün sığıyor 🎉','Shelves grew! More products fit 🎉'))},300)}S.c.upgrade++;SFX.level();
   if(u.id==='size'){persist();build();toast(L('Market büyüdü! 🏪','Store expanded! 🏪'))}if(u.id==='variety'){assignDepts();buildWorld();toast(L('Yeni reyon açıldı: ','New department: ')+DEPTS[1+S.up.variety].e)}
   persist();openUpgrades()})))}
 function openStaff(){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👥 ${L('Çalışanlar','Staff')}</div><div class="cards st">`+EMP.map(e=>{const l=S.emp[e.id],st=S.staff[e.id],p=Math.round(e.hire*Math.pow(1.8,l)/10)*10,mx=l>=5;
@@ -891,5 +921,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={bw:()=>buildWorld(),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
