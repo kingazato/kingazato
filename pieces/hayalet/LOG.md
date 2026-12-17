@@ -8,3 +8,5 @@
 - Kapak: pieces/hayalet-kapak → renders/kapak.png ("HAYALET / VAR MI?").
 - 2026-12-16: SES HATASI düzeltildi: mix.py müzik ducking (sidechaincompress) sesin son ~2.75 sn kısmını kesiyordu, kuzgunun son satırı (Tahmin et, abone ol!) duyulmuyordu. Tüm mix.py kopyaları düzeltildi (sc girişi apad); Al Karısı, Obur, Van Gölü, Hayalet yeniden mikslendi.
 - 2026-12-16: Kuzgun tahtadan indirildi (KUZGUNUN TÜNEĞİ kuralı): sahneye uyan yerlere konuyor; kapak da güncellendi. Yeniden render.
+
+- 2026-12-17: Son satır "Sıradaki efsane bir sır." (Emel) + kullanıcının "Tahmin et ve abone ol" kaydı; mix.py iki adımlı (önceki sürümde son ses kayboluyordu); kesim son kelimeye göre.
