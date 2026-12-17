@@ -199,3 +199,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Hayalet Var mı? Bilimin 3 Cevabı
 - Açıklama: Boş evde kendi kendine kapanan kapı, soğuk esinti, gölge ve fısıltı… Bilim üç cevap veriyor: duyulmayan ses (1998'deki vantilatör), bozuk sobadan sızan gaz ve perdede yüz gören beynimiz. Kısa, çizgi animasyon bir izleyici sorusu. #hayalet #perili #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: karanlık bir odada aralık bir kapının önünde süzülen beyaz çarşaflı bir hayalet, solda kollarını kaldırmış korkmuş bir çocuk, sağda yanan bir mum ve rafta küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Hayalet var mı?" başlığı ve Kuzgun Defteri yazısı var.
+
+### 25. Erlik Han: Yer Altının Hanı Neden Kötü Oldu?
+- Görsel: `pieces/pinterest/anadolu/25-erlikhan.png`
+- Başlık: Erlik Han: Yer Altının Hanı Neden Kötü Oldu?
+- Açıklama: Türk mitolojisinde yer altının hanı Erlik, başta kötü değildi. Ülgen'in istediği toprağın bir avucunu ağzına sakladı, toprak büyüdü, tükürünce bataklıklar oldu ve yerin dokuz kat altına sürüldü. Kısa, çizgi animasyon bir efsane. #erlikhan #türkmitolojisi #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kızıl ışıklı bir yer altı mağarasında, demir taçlı, uzun kara sakallı, boynuz gibi kıvrık bıyıklı ve sarı parlayan gözlü Erlik Han elini kaldırmış; etrafında beyaz küçük ruhlar süzülüyor. Sağda bir sarkıtın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Yer altının hanı Erlik" başlığı ve Kuzgun Defteri yazısı var.

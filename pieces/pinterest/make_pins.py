@@ -88,6 +88,7 @@ V = [
  ('anadolu', 'obur', 'obur/renders/kapak.png', 'Mezarından kalkan ölü', None),
  ('anadolu', 'vangolu-gercek', 'vangolu-gercek/renders/kapak.png', 'Van Gölü canavarı gerçek mi?', None),
  ('anadolu', 'hayalet', 'hayalet/renders/kapak.png', 'Hayalet var mı?', None),
+ ('anadolu', 'erlikhan', 'erlikhan/renders/kapak.png', 'Yer altının hanı Erlik', None),
 ]
 AV = Image.open(f'{P}/brand/avatar.png').convert('RGBA').resize((96, 96), Image.LANCZOS)
 mask = Image.new('L', (96, 96), 0); ImageDraw.Draw(mask).ellipse((0, 0, 95, 95), fill=255)
