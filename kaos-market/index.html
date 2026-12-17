@@ -54,6 +54,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ord .oit{display:flex;flex-wrap:wrap;gap:3px}#ord .oit span{background:#f0e6ff;border-radius:8px;padding:1px 6px;font-weight:700}#ord .oit span.ok{background:#c9f5c0;color:#1e7a1a}
 #ord .og{margin-top:5px;width:100%;border:0;border-radius:10px;padding:6px;font:800 14px 'Baloo 2',sans-serif;color:#fff;background:#3fbf3a;box-shadow:0 3px 0 #23801f;animation:pul .6s infinite alternate}
 body.chaos #ord{opacity:.6}
+body.dark::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 55%,#0000 25%,#000a 85%)}
 #carry{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));z-index:4}
 #hint{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2a44e6;color:#fff;padding:6px 16px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap;z-index:4;pointer-events:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
