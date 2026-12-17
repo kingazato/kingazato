@@ -399,7 +399,7 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
  const tg=tutTarget();if(tg){const[x,y]=P(tg.c+.5,tg.r+.5,.9);const b=Math.sin(tt*6)*6;ctx.font=`${30*u}px sans-serif`;ctx.fillText('👇',x,y-14*u+b);ring(tg.c+.5,tg.r+.5,.45+.06*Math.sin(tt*6),'#ffcf2e')}
  if(G.ring)ring(G.ring.c+.5,G.ring.r+.5,.5-G.ring.t*.4,`rgba(255,255,255,${G.ring.t*1.5})`);
  // depo
- {const[x,y]=P(G.stor.c+.5,G.stor.r+.5,.95);label(x,y,L('DEPO','STOCK'),'#8a5a2b')}
+ {const[x,y]=P(G.stor.c+.5,G.stor.r+.5,.95);label(x,y,L('DEPO','STOCK')+(depOn()?' '+S.dep:''),depOn()&&S.dep<20?'#e0392a':'#8a5a2b');if(S.trk){ctx.font=`800 ${15*u}px 'Baloo 2',sans-serif`;ctx.fillStyle='#1d2a44';ctx.fillText('🚚 '+Math.ceil(S.trk.t)+L(' sn',' s'),x,y-24*u)}}
  // raflar
  const cap=capOf(S.up.cap);for(const s of G.shelves){const[x,y]=P(s.c+.5,s.r+.5,.85);
   if(s.stock===0){const yy=y-8*u+Math.sin(tt*5)*3*u;ctx.fillStyle='#e0392a';ctx.beginPath();ctx.arc(x,yy,11*u,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5*u;ctx.stroke();ctx.fillStyle='#fff';ctx.font=`800 ${16*u}px 'Baloo 2',sans-serif`;ctx.fillText('!',x,yy+1*u)}
@@ -580,7 +580,7 @@ function updPlayer(dt){
  if(t.k==='ord'){if(!p.path.length){p.task=null;if(G.ord&&ordReady())ordDeliver()}return}
  if(t.k==='goat'){if(!G.goat){p.task=null;return}if((p.rt=(p.rt||0)-dt)<=0){p.rt=.3;const[c,r]=cellOf(G.goat);goTo(p,c,r)}if(Math.hypot(p.x-G.goat.x,p.y-G.goat.y)<.9){catchGoat(p);p.task=null}return}
  if(!arrived||!nearOK(p,t))return;
- if(t.k==='stor'){const cap=carryOf(S.up.serv);if(p.carry<cap){p.carry=cap;SFX.box();fx(p.x,p.y,'+'+cap+' 📦');if(S.tut===0)S.tut=1}p.task=null}
+ if(t.k==='stor'){const cap=carryOf(S.up.serv);if(p.carry<cap){const k=depTake(cap-p.carry);if(k>0){p.carry+=k;SFX.box();fx(p.x,p.y,'+'+k+' 📦');if(S.tut===0)S.tut=1}else{say(p,L('Depo boş! 🚚 Toptancıdan sipariş ver','Stock room empty! 🚚 Order from wholesaler'));SFX.err();tipOnce('depE','🚚','Depo boşaldı! Alttaki 🚚 Toptancı düğmesinden kamyonla mal sipariş et.','Stock room is empty! Order goods by truck with the 🚚 Wholesale button.')}}p.task=null}
  else if(t.k==='shelf'){const s=t.o,cap=capOf(S.up.cap);if(!p.carry){if(!ordPick(s)){say(p,L('Önce depodan koli!','Grab a box first!'));SFX.err()}p.task=null;return}
   const add=Math.min(p.carry,cap-s.stock);if(add>0){s.stock+=add;p.carry-=add;S.c.restock++;SFX.stock();fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e);if(S.tut===1)S.tut=2}const pk=ordPick(s);if(!add&&!pk)say(p,L('Bu raf dolu!','Shelf is full!'));p.task=null}
  else if(t.k==='cash'){p.task=null}
@@ -604,7 +604,7 @@ function updEmp(e,dt){
  if(e.role==='cashier'){if(!e.goal||e.goal[0]!==G.cash.c||e.goal[1]!==G.cash.r)goTo(e,G.cash.c,G.cash.r);return}
  if(e.role==='stocker'){
   if(!e.task){if(!e.carry){e.task={k:'stor',acc:G.storAcc};goTo(e,G.storAcc.c,G.storAcc.r)}else{const cap=capOf(S.up.cap);let best=null,br=.7;for(const s of G.shelves){const r=s.stock/cap;if(r<br&&!G.shelves.some(()=>false)){br=r;best=s}}if(best){e.task={k:'shelf',o:best,acc:best.acc};goTo(e,best.acc.c,best.acc.r)}else idle(e,dt)}return}
-  if(arrived&&nearOK(e,e.task)){if(e.task.k==='stor'){e.carry=carryOf(Math.max(0,lv-1))+(hasT(e,'dikkatli')?3:0);SFX.box()}else{const s=e.task.o,add=Math.min(e.carry,capOf(S.up.cap)-s.stock);if(add>0){s.stock+=add;e.carry-=add;fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e,'#23711e');if(hasT(e,'sakar')&&Math.random()<.2){s.stock=Math.max(0,s.stock-1);addMess(s.acc.c+.5,s.acc.r+.5);say(e,L('Ups! 🙈','Oops! 🙈'),1.8)}}}e.task=null}return}
+  if(arrived&&nearOK(e,e.task)){if(e.task.k==='stor'){e.carry=depTake(carryOf(Math.max(0,lv-1))+(hasT(e,'dikkatli')?3:0));if(e.carry)SFX.box();else{e.nap=4;e.napK='no';say(e,L('📦 Depo boş!','📦 No stock!'),3)}}else{const s=e.task.o,add=Math.min(e.carry,capOf(S.up.cap)-s.stock);if(add>0){s.stock+=add;e.carry-=add;fx(s.c+.5,s.r+.5,'+'+add+' '+s.dept.e,'#23711e');if(hasT(e,'sakar')&&Math.random()<.2){s.stock=Math.max(0,s.stock-1);addMess(s.acc.c+.5,s.acc.r+.5);say(e,L('Ups! 🙈','Oops! 🙈'),1.8)}}}e.task=null}return}
  if(e.role==='cleaner'){
   if(!e.task||(e.task.o&&!G.messes.includes(e.task.o)&&!G.carts.includes(e.task.o))){e.task=null;e.work=0;let best=null,bd=1e9;for(const m of G.messes){const d=Math.abs(m.c-e.x)+Math.abs(m.r-e.y);if(d<bd){bd=d;best={k:'mess',o:m,acc:{c:m.c,r:m.r}}}}
    for(const k of G.carts){const n=[[0,1],[1,0],[0,-1],[-1,0]].map(([a,b])=>({c:k.c+a,r:k.r+b})).find(q=>!blocked(q.c,q.r));if(n){best={k:'cart',o:k,acc:n};break}}
@@ -779,6 +779,27 @@ function updOrd(dt){if(S.lvl<ORD_LV||S.tut<3)return;
 function ordUI(){const el=$('ord');if(!G||!G.ord){if(!el.hidden){el.hidden=true;el.innerHTML=''}return}el.hidden=false;const gb=$('goal').getBoundingClientRect();el.style.top=(gb.height?gb.bottom+8:56)+'px';const o=G.ord,rd=ordReady(),sec=Math.max(0,Math.ceil(o.t));
  const h=`<div class="oh">🛵 ${L('Sipariş','Order')}<b class="${sec<=10?'late':''}">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div><div class="obar"><i style="width:${(o.t/o.T*100).toFixed(0)}%"></i></div><div class="oit">${o.it.map(x=>`<span class="${x.h>=x.n?'ok':''}">${x.d.e} ${x.h}/${x.n}</span>`).join('')}</div>`+(rd?`<button class="og">${L('Kuryeye götür','Deliver')} ➜</button>`:'');
  if(h!==G.ordH){G.ordH=h;el.innerHTML=h;const b=el.querySelector('.og');if(b)b.onclick=e=>{e.stopPropagation();SFX.click();ordGo()}}}
+// ---------- toptancı / kamyon ----------
+const TOP_LV=7,TOPP=[{e:'📦',n:30,c:45,tr:'Küçük koli',en:'Small load'},{e:'🗃️',n:80,c:110,tr:'Orta yük',en:'Medium load'},{e:'🚛',n:180,c:230,tr:'Büyük yük',en:'Big load'}],TOP_ECO=60,TOP_FAST=15,TOP_FM=1.6;
+const depOn=()=>S.dep!=null;
+function depTake(n){if(!depOn())return n;const k=Math.min(n,S.dep);S.dep-=k;return k}
+function truckMesh(){const g=new THREE.Group();wbox(1.25,.62,.62,'#f4f1ea',-.2,.5,0,g);wbox(1.26,.12,.63,'#e0392a',-.2,.62,0,g);wbox(.46,.5,.6,'#ff8a1c',.66,.42,0,g);wbox(.08,.22,.5,'#9fd8ff',.9,.52,0,g);
+ for(const x of[-.6,.1,.66])for(const z of[.29,-.29])wbox(.24,.24,.08,'#26262c',x,.13,z,g);g.scale.setScalar(1.25);return g}
+function openTop(){const tr=S.trk,h=`<button class="x" aria-label="Kapat">✕</button><div class="rib">🚚 ${L('Toptancı','Wholesaler')}</div><p class="note" style="margin-top:0">${L(`Depoda <b>${S.dep}</b> ürün var.`,`<b>${S.dep}</b> items in stock room.`)}${tr?' · '+L(`🚚 Kamyon yolda (${Math.ceil(tr.t)} sn)`,`🚚 Truck on the way (${Math.ceil(tr.t)}s)`):''}</p><div class="cards">`+
+ TOPP.map((o,i)=>{const fc=Math.round(o.c*TOP_FM);return`<div class="cd"><div class="ic">${o.e}</div><b>${L(o.tr,o.en)}</b><small>${o.n} ${L('ürün','items')}</small><div class="sbr"><button class="buy tb" data-t="${i}" data-f="0" ${tr||S.coins<o.c?'disabled':''}>${o.c} 🪙<small>🐢 ${TOP_ECO} ${L('sn','s')}</small></button><button class="buy tb" data-t="${i}" data-f="1" ${tr||S.coins<fc?'disabled':''} style="background:linear-gradient(#ffb02e,#f07a12);box-shadow:0 3px 0 #a84f00">${fc} 🪙<small>⚡ ${TOP_FAST} ${L('sn','s')}</small></button></div></div>`}).join('')+
+ `</div><p class="note">${L('🐢 Ekonomik: ucuz ama yavaş. ⚡ Hızlı: pahalı ama hemen gelir.','🐢 Economy: cheap but slow. ⚡ Express: pricey but fast.')}</p>`;
+ openModal(h,b=>b.querySelectorAll('[data-t]').forEach(x=>x.addEventListener('click',()=>{topOrder(+x.dataset.t,x.dataset.f==='1');closeModal()})))}
+function topOrder(i,fast){const o=TOPP[i],c=fast?Math.round(o.c*TOP_FM):o.c;if(S.trk||S.coins<c)return;S.coins-=c;const T=fast?TOP_FAST:TOP_ECO;S.trk={n:o.n,t:T,T};S.st.trk=(S.st.trk||0)+1;SFX.coin();toast(L(`🚚 Sipariş verildi! ${T} sn içinde gelir`,`🚚 Ordered! Arrives in ${T}s`));save()}
+function updTruck(dt){if(S.lvl>=TOP_LV&&!depOn()){S.dep=60}
+ if(depOn()&&S.dep<20&&!S.trk)tipOnce('depL','🚚','Depo azalıyor! 🚚 Toptancıdan yeni mal sipariş et, yoksa raflar boş kalır.','Stock room running low! Order more from the 🚚 Wholesaler.');
+ const k=S.trk,stopX=G.stor.c+.6,z=G.H+2.85;
+ if(!k&&G.trkO&&G.trkO.ph!=='leave'){G.trkO=null}
+ if(G.trkO){const o=G.trkO;if(o.m.parent!==world)world.add(o.m);if(o.ph==='leave'){o.m.position.x+=dt*4;if(o.m.position.x>G.W+14){world.remove(o.m);G.trkO=null}}}
+ if(!k)return;k.t-=dt;
+ if(k.t<6&&!G.trkO){const m=truckMesh();m.position.set(-16,0,z);world.add(m);G.trkO={m,ph:'in'}}
+ if(G.trkO&&G.trkO.ph==='in'){const f=Math.max(0,Math.min(1,1-k.t/6)),e=1-Math.pow(1-f,2.2);G.trkO.m.position.set(-16+(stopX+16)*e,0,z)}
+ if(k.t<=0){S.dep+=k.n;S.trk=null;if(G.trkO)G.trkO.ph='leave';SFX.box();setTimeout(()=>SFX.stock(),180);feel(1);
+  for(let i=0;i<5;i++)fx(G.stor.c+.5+rnd(-.3,.3),G.stor.r+.3,'📦','#8a5a2b');toast(L(`🚚 Toptancı geldi! +${k.n} ürün depoda`,`🚚 Delivery! +${k.n} items in stock`));save()}}
 function update(dt){
  S.st.play+=dt;S.sat=Math.max(0,Math.min(100,S.sat));
  // spawn
@@ -790,7 +811,7 @@ function update(dt){
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
  if(G.cmbT>0&&(G.cmbT-=dt)<=0)G.cmb=0;
- updChaos(dt);updOrd(dt);
+ updChaos(dt);updOrd(dt);updTruck(dt);
  if(G.ring&&(G.ring.t-=dt)<=0)G.ring=null;
  // events
  if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80);triggerEvent();return}
@@ -801,7 +822,7 @@ function persist(){if(G)S.stock=G.shelves.map(s=>s.stock);if(running||!S.last)S.
 
 // ---------- HUD ----------
 // ---------- açılan özellikler + rehber kartları ----------
-const FEAT=[{k:'up',lv:4,btn:'bUp',ic:'⬆️',t:['Yükseltmeler açıldı! Raf, kasa ve taşıma kapasiteni buradan büyüt.','Upgrades unlocked! Grow shelves, till speed and carrying here.']},
+const FEAT=[{k:'top',lv:TOP_LV,btn:'bTop',ic:'🚚',t:['Toptancı açıldı! Depodaki mal artık sınırlı. Bitince kamyonla sipariş ver: ekonomik ya da hızlı.','Wholesaler unlocked! Stock room is now limited. Order by truck: economy or express.']},{k:'up',lv:4,btn:'bUp',ic:'⬆️',t:['Yükseltmeler açıldı! Raf, kasa ve taşıma kapasiteni buradan büyüt.','Upgrades unlocked! Grow shelves, till speed and carrying here.']},
  {k:'staff',lv:6,btn:'bStaff',ic:'👥',t:['Çalışan alabilirsin! Her adayın bir artısı bir eksisi var: "hızlı ama sakar" gibi. Dikkatli seç!','You can hire staff! Each candidate has a plus and a minus, like "fast but clumsy". Choose wisely!']},
  {k:'prod',lv:8,btn:'bProd',ic:'🛒',t:['Fiyatları ayarlayabilirsin. Pahalı = daha çok jeton ama kızgın müşteri!','You can set prices. Expensive = more coins but angrier customers!']}];
 function gateUI(){document.documentElement.lang=S.lang;for(const f of FEAT){const on=S.lvl>=f.lv,b=$(f.btn);b.hidden=!on;b.classList.toggle('new',on&&!S.seen[f.k]);if(on&&!S.seen['c_'+f.k]&&running&&!paused){S.seen['c_'+f.k]=1;coach(f.ic,L(...f.t))}}}
@@ -823,7 +844,7 @@ function setQuality(low){R3.shadowMap.enabled=!low;sun.castShadow=!low;DPRMAX=lo
 function applyGfx(){setQuality(S.gfx==='low')}
 function fpsTick(dt){if(dt<=0)return;FPS=FPS*.95+(1/dt)*.05;if(!fpsCheck||S.gfx!=='auto')return;fpsS+=dt;fpsN++;if(fpsS>=6){fpsCheck=false;const avg=fpsN/fpsS;if(avg<28&&R3.shadowMap.enabled){setQuality(true);toast(L('Telefonun için grafik ayarı hafifletildi ⚙️','Graphics lightened for your phone ⚙️'))}}}
 function clock(){const d=S.st.play||0,day=1+Math.floor(d/180),m=8*60+Math.floor((d%180)/180*14*60);return L('Gün','Day')+' '+day+' · '+String(m/60|0).padStart(2,'0')+':'+String(Math.floor(m%60/10)*10).padStart(2,'0')}
-function hud(){$('clk').textContent='🕒 '+clock();gateUI();ordUI();
+function hud(){$('clk').textContent='🕒 '+clock();gateUI();ordUI();$('topDot').hidden=!(depOn()&&S.dep<20&&!S.trk);
  $('coins').textContent=fmt(S.coins);$('gems').textContent=fmt(S.gems);$('lvN').textContent=S.lvl;
  const gs=curGoals();let tot=0,have=0;gs.forEach(g=>{const[v,n]=gProg(g);tot+=n;have+=v});$('lvB').style.width=(have/tot*100).toFixed(0)+'%';
  const s=Math.round(S.sat);$('sat').textContent=s+'%';$('satE').textContent=s>=75?'😄':s>=50?'🙂':s>=30?'😐':'😠';
@@ -832,7 +853,7 @@ function hud(){$('clk').textContent='🕒 '+clock();gateUI();ordUI();
  $('upDot').hidden=!UPG.some(u=>canUp(u));
  const h=$('hint');const tips=[L('Depoya dokun, koli al 📦','Tap storage to grab a box 📦'),L('Boş rafa dokun, doldur','Tap an empty shelf to restock'),L('Kasaya dokun, müşterilere hizmet et','Tap the register to serve customers')];
  h.hidden=S.tut>=3;if(S.tut<3)h.textContent=tips[S.tut];
- $('lUp').textContent=L('Yükselt','Upgrade');$('lStaff').textContent=L('Çalışan','Staff');$('lProd').textContent=L('Ürünler','Products');}
+ $('lUp').textContent=L('Yükselt','Upgrade');$('lStaff').textContent=L('Çalışan','Staff');$('lProd').textContent=L('Ürünler','Products');$('lTop').textContent=L('Toptancı','Wholesale');}
 function upPrice(u,l){return Math.round(u.base*Math.pow(u.mult||1.6,l)/10)*10}
 function canUp(u){const l=S.up[u.id];if(l>=u.max)return false;if(u.req&&S.lvl<u.req[l])return false;return S.coins>=upPrice(u,l)}
 
@@ -916,10 +937,10 @@ cv.addEventListener('pointermove',e=>{if(!PD||e.pointerId!==PD.id)return;const d
  if(PD.drag&&CAMC){CAMC.x-=dx/SC;CAMC.y+=dy/SC;MANUAL=true;PD.x=e.clientX;PD.y=e.clientY;camFollow(0)}});
 const pEnd=e=>{if(!PD||e.pointerId!==PD.id)return;const d=PD.drag;PD=null;if(!d){MANUAL=false;tapWorld(e.clientX,e.clientY)}};
 cv.addEventListener('pointerup',pEnd);cv.addEventListener('pointercancel',e=>{PD=null});
-$('bPause').onclick=()=>{SFX.click();openPause()};$('cPlus').onclick=$('gPlus').onclick=e=>{e.stopPropagation();SFX.click();openDaily()};$('bUp').onclick=()=>{SFX.click();seenF('up');openUpgrades()};$('bStaff').onclick=()=>{SFX.click();seenF('staff');openStaff()};$('bProd').onclick=()=>{SFX.click();seenF('prod');openProducts()};$('coach').querySelector('button').onclick=()=>{SFX.click();$('coach').hidden=true};
+$('bPause').onclick=()=>{SFX.click();openPause()};$('cPlus').onclick=$('gPlus').onclick=e=>{e.stopPropagation();SFX.click();openDaily()};$('bUp').onclick=()=>{SFX.click();seenF('up');openUpgrades()};$('bStaff').onclick=()=>{SFX.click();seenF('staff');openStaff()};$('bProd').onclick=()=>{SFX.click();seenF('prod');openProducts()};$('bTop').onclick=()=>{SFX.click();seenF('top');openTop()};$('coach').querySelector('button').onclick=()=>{SFX.click();$('coach').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(running&&!paused)openPause()}});
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={bw:()=>buildWorld(),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={bw:()=>buildWorld(),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
