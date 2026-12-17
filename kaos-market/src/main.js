@@ -348,6 +348,50 @@ function openDecor(){if(!S.seen.dec2){S.seen.dec2=1;save()}const d=D(),h=`<butto
  openModal(h,b=>b.querySelectorAll('.dc').forEach(x=>x.addEventListener('click',()=>{const g=DEC.find(q=>q.k===x.dataset.g),i=g.it.find(q=>q.id===x.dataset.i),key=g.k+':'+i.id;
   if(i.p&&!d.own[key]){if(S.coins<i.p)return;S.coins-=i.p;d.own[key]=1;SFX.coin();confetti(30);feel(1);toast(L(`Yeni dekor: ${i.tr}! 🎨`,`New decor: ${i.en}! 🎨`))}else SFX.click();
   if(g.multi)d.orn[i.id]=!d.orn[i.id];else d[g.k]=i.id;FLOORM=null;buildWorld();save();openDecor()})))}
+// ---------- kuryeler (önizleme) ----------
+const COUR=[
+ {id:'hasan',tr:'Hızlı Hasan',m:'character-male-a',helm:'#ffcf2e',vest:'#ffcf2e',box:'#e0392a',sc:'#ffcf2e'},
+ {id:'yaprak',tr:'Yeşil Yaprak',m:'character-female-b',helm:'#3fbf3a',vest:'#8ce99a',box:'#2f9e44',sc:'#3fbf3a',x:'leaf'},
+ {id:'turbo',tr:'Turbo Tarık',m:'character-male-c',helm:'#1c64d6',vest:'#2f7de1',box:'#f4f1ea',sc:'#1c3f8a',x:'siren'},
+ {id:'pizza',tr:'Pizzacı Pelin',m:'character-female-d',helm:'#ffffff',vest:'#e0392a',box:'#e8a54b',sc:'#e0392a',x:'pizza'},
+ {id:'super',tr:'Süper Kurye',m:'character-male-e',helm:'#8a4ae0',vest:'#8a4ae0',box:'#ffcf2e',sc:'#5d2aa6',x:'cape'},
+ {id:'robo',tr:'Robo-K',m:'character-male-f',helm:'#c5ccd8',vest:'#9aa5b8',box:'#5dc8ff',sc:'#6b7a99',x:'robot'},
+ {id:'panda',tr:'Panda Pınar',m:'character-female-a',helm:'#ffffff',vest:'#26262c',box:'#ffffff',sc:'#26262c',x:'panda'},
+ {id:'noel',tr:'Noel Nuri',m:'character-male-b',helm:'#e0392a',vest:'#e0392a',box:'#2f9e44',sc:'#e0392a',x:'santa'}];
+function scooterMesh(col){const g=new THREE.Group(),dk='#2a2a30';
+ const wheel=z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.08,14),mat(dk));w.rotation.z=Math.PI/2;w.position.set(0,.13,z);g.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.09,10),mat('#d0d4dc'));h.rotation.z=Math.PI/2;h.position.set(0,.13,z);g.add(h)};
+ wheel(.36);wheel(-.34);wbox(.22,.08,.62,col,0,.24,0,g);wbox(.24,.2,.3,col,0,.36,-.2,g);wbox(.2,.06,.3,'#3a2a22',0,.49,-.2,g);
+ const st=wbox(.07,.42,.07,'#8a93a3',0,.47,.36,g);st.rotation.x=-.25;wbox(.42,.04,.05,dk,0,.68,.42,g);wbox(.12,.14,.06,col,0,.58,.42,g);
+ const lt=new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),new THREE.MeshStandardMaterial({color:'#fff8c0',emissive:'#ffe27a',emissiveIntensity:1.5}));lt.position.set(0,.6,.46);g.add(lt);
+ wbox(.24,.04,.22,'#8a93a3',0,.47,-.42,g);return g}
+function boneWrap(ch,name){const b=ch.o.getObjectByName(name);ch.o.updateMatrixWorld(true);const ws=new THREE.Vector3();b.getWorldScale(ws);const g=new THREE.Group();g.scale.setScalar(1/ws.x);b.add(g);return[g,b]}
+function courierMesh(v){const root=new THREE.Group();const sc=scooterMesh(v.sc);root.add(sc);
+ const ch=mkChar(v.m,1);const a=ch.mixer.clipAction(clipOf(v.m,'drive'));a.play();ch.mixer.update(.3);bigHead(ch);root.add(ch.w);ch.w.position.set(0,.3,-.12);
+ root.updateMatrixWorld(true);
+ const hm=ch.o.getObjectByName('head-mesh'),hb=new THREE.Box3().setFromObject(hm,true),hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3());
+ const[hg,hbone]=boneWrap(ch,'head');const loc=hbone.worldToLocal(hc.clone()).multiplyScalar(hbone.getWorldScale(new THREE.Vector3()).x);
+ const r=Math.max(hs.x,hs.z)*.56,top=loc.y+hs.y*.2;
+ const add=(m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=true;hg.add(m);return m};
+ if(v.x!=='santa'){const hel=add(new THREE.Mesh(new THREE.SphereGeometry(r,16,10,0,Math.PI*2,0,Math.PI/2),mat(v.helm)),loc.x,top,loc.z);hel.scale.y=.85;
+  const pk=add(new THREE.Mesh(new THREE.BoxGeometry(r*1.25,r*.09,r*.55),mat(v.x==='panda'?'#26262c':'#2a2a35')),loc.x,top+r*.02,loc.z+r*.92);pk.rotation.x=-.12}
+ if(v.x==='siren'){add(new THREE.Mesh(new THREE.BoxGeometry(r*.5,r*.25,r*.3),new THREE.MeshStandardMaterial({color:'#ff3030',emissive:'#ff2020',emissiveIntensity:1.5})),loc.x-r*.28,top+r*.9,loc.z);add(new THREE.Mesh(new THREE.BoxGeometry(r*.5,r*.25,r*.3),new THREE.MeshStandardMaterial({color:'#3080ff',emissive:'#2060ff',emissiveIntensity:1.5})),loc.x+r*.28,top+r*.9,loc.z)}
+ if(v.x==='panda'){for(const s of[-1,1])add(new THREE.Mesh(new THREE.SphereGeometry(r*.34,10,8),mat('#26262c')),loc.x+s*r*.72,top+r*.72,loc.z);}
+ if(v.x==='robot'){add(new THREE.Mesh(new THREE.CylinderGeometry(r*.05,r*.05,r*.7,6),mat('#555')),loc.x,top+r*1.1,loc.z);add(new THREE.Mesh(new THREE.SphereGeometry(r*.15,8,6),new THREE.MeshStandardMaterial({color:'#ff4040',emissive:'#ff2020',emissiveIntensity:1.4})),loc.x,top+r*1.48,loc.z)}
+ if(v.x==='leaf'){const l=add(new THREE.Mesh(new THREE.SphereGeometry(r*.32,8,6),mat('#2f9e44')),loc.x+r*.2,top+r*1.05,loc.z);l.scale.set(.6,1.4,.25);l.rotation.z=-.5}
+ if(v.x==='santa'){const hat=add(new THREE.Mesh(new THREE.ConeGeometry(r*.95,r*1.6,14),mat('#e0392a')),loc.x,top+r*.55,loc.z);hat.rotation.x=-.25;add(new THREE.Mesh(new THREE.TorusGeometry(r*.9,r*.16,8,18),mat('#ffffff')),loc.x,top-r*.15,loc.z).rotation.x=Math.PI/2;add(new THREE.Mesh(new THREE.SphereGeometry(r*.22,8,6),mat('#ffffff')),loc.x,top+r*1.3,loc.z-r*.4);
+  const bd=add(new THREE.Mesh(new THREE.SphereGeometry(r*.55,12,8),mat('#ffffff')),loc.x,loc.y-hs.y*.45,loc.z+r*.7);bd.scale.set(1.1,.7,.4)}
+ // gövde: yelek + sırt kutusu
+ const bm=ch.o.getObjectByName('body-mesh'),bb=new THREE.Box3().setFromObject(bm,true),bs=bb.getSize(new THREE.Vector3());
+ const[tg,tb]=boneWrap(ch,'torso');const tw=hs.x*.78,th=hs.y*.62;
+ const vest=new THREE.Mesh(new THREE.BoxGeometry(tw*1.02,th,tw*.62),mat(v.vest));vest.position.set(0,th*.55,0);tg.add(vest);
+ if(v.x==='pizza'){for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(tw*.2,th*1.01,tw*.63),mat('#ffffff'));s.position.set(-tw*.34+i*tw*.34,th*.55,0);tg.add(s)}}
+ if(v.x==='cape'){const c=new THREE.Mesh(new THREE.BoxGeometry(tw*1.1,th*1.9,tw*.06),mat('#e0392a'));c.position.set(0,-th*.2,-tw*.4);c.rotation.x=.35;tg.add(c)}
+ if(v.x==='robot'){const p=new THREE.Mesh(new THREE.BoxGeometry(tw*.4,th*.3,tw*.05),new THREE.MeshStandardMaterial({color:'#5dc8ff',emissive:'#2fa0e0',emissiveIntensity:1}));p.position.set(0,th*.6,tw*.33);tg.add(p)}
+ if(v.x==='santa'){const belt=new THREE.Mesh(new THREE.BoxGeometry(tw*1.06,th*.16,tw*.66),mat('#26262c'));belt.position.set(0,th*.3,0);tg.add(belt)}
+ const bx=new THREE.Mesh(new THREE.BoxGeometry(tw*1.1,tw*1.05,tw*.75),mat(v.box));bx.position.set(0,th*.7,-tw*.72);tg.add(bx);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(tw*1.12,tw*.12,tw*.77),mat('#0003'));lid.position.set(0,th*.7+tw*.47,-tw*.72);tg.add(lid);
+ if(v.x==='pizza'){const pz=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.3),mat('#f4e2c0'));pz.position.set(0,.53,-.44);root.add(pz)}
+ toonify(sc);return root}
 function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);world=new THREE.Group();scene.add(world);shelfObj.clear();
  const W=G.W,H=G.H,add=(o,x,z,ry=0)=>{o.position.set(x,0,z);o.rotation.y=ry;world.add(o);return o};
  // dış zemin: şehir
@@ -1043,5 +1087,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={bw:()=>buildWorld(),dec:()=>openDecor(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={bw:()=>buildWorld(),cour:(i,cv)=>{const o=courierMesh(COUR[i]);o.rotation.y=window.__cy??.6;portraitObj(o,cv,{zoom:1.35});return COUR[i].tr},dec:()=>openDecor(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
