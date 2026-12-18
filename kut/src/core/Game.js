@@ -18,6 +18,24 @@ import { mulberry32 } from '../util/noise.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES } from '../data/classes.js';
 
+const seenErrors = new Set();
+/** Hatayı bir kez, ekranın altında küçük bir kutuda gösterir. */
+function reportError(err) {
+  const msg = String(err?.message || err);
+  console.error(err);
+  if (seenErrors.has(msg) || seenErrors.size > 3) return;
+  seenErrors.add(msg);
+  let box = document.getElementById('errbox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'errbox';
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:rgba(60,0,0,.9);color:#fff;font:12px/1.4 monospace;padding:8px 10px;border:1px solid #c44;border-radius:6px;white-space:pre-wrap;pointer-events:auto';
+    box.onclick = () => box.remove();
+    document.body.appendChild(box);
+  }
+  box.textContent += (box.textContent ? '\n' : 'Hata (bu kutunun ekran görüntüsünü gönder, kapatmak için dokun):\n') + msg + (err?.stack ? '\n' + String(err.stack).split('\n').slice(1, 3).join('\n') : '');
+}
+
 export class Game {
   constructor(container) {
     const params = new URLSearchParams(location.search);
@@ -76,7 +94,15 @@ export class Game {
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
       this.start(true);
     }
-    renderer.r.setAnimationLoop(() => this.frame());
+    // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
+    renderer.r.setAnimationLoop(() => {
+      try { this.frame(); } catch (err) { reportError(err); }
+    });
+    const cv = renderer.r.domElement;
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); reportError(new Error('Grafik bağlamı kayboldu (telefon belleği dolmuş olabilir). Sayfayı yenile ya da Grafik ayarını Düşük yap.')); });
+    cv.addEventListener('webglcontextrestored', () => location.reload());
+    addEventListener('error', (e) => reportError(e.error || new Error(e.message)));
+    addEventListener('unhandledrejection', (e) => reportError(e.reason));
   }
 
   enemyName(type) { return ENEMY_TYPES[type].name; }

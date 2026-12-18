@@ -12,6 +12,10 @@ import * as THREE from 'three';
 // ---------------------------------------------------------------------------
 
 const TAU = Math.PI * 2;
+// Eski tarayıcılarda roundRect yoksa düz dikdörtgen çiz
+function rrect(g, x, y, w, h, r) {
+  if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+}
 
 function M(color, o = {}, slot) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
@@ -64,10 +68,10 @@ const lamellarTex = (r) => canvasTex('lamel', 128, 128, (g, w, h) => {
     const gr = g.createLinearGradient(x, y, x + pw, y);
     gr.addColorStop(0, '#9aa0a8'); gr.addColorStop(0.5, '#d4d8dc'); gr.addColorStop(1, '#7c828a');
     g.fillStyle = gr;
-    g.beginPath(); g.roundRect(x + 1.5, y + 1, pw - 3, ph - 2, [2, 2, 7, 7]); g.fill();
+    g.beginPath(); rrect(g, x + 1.5, y + 1, pw - 3, ph - 2, [2, 2, 7, 7]); g.fill();
     g.fillStyle = '#3a3a3e';
     g.beginPath(); g.arc(x + pw / 2, y + 5, 1.4, 0, TAU); g.fill();
-    if (x + pw > w) { g.save(); g.translate(-w, 0); g.fillStyle = gr; g.beginPath(); g.roundRect(x + 1.5, y + 1, pw - 3, ph - 2, [2, 2, 7, 7]); g.fill(); g.restore(); }
+    if (x + pw > w) { g.save(); g.translate(-w, 0); g.fillStyle = gr; g.beginPath(); rrect(g, x + 1.5, y + 1, pw - 3, ph - 2, [2, 2, 7, 7]); g.fill(); g.restore(); }
   }
 }, r);
 // Zincir örgü
