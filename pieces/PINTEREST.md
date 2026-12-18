@@ -211,3 +211,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Van Kedisi: Tufandan Sağ Çıkan Kedi
 - Açıklama: Anlatıya göre Nuh'un gemisi Ağrı Dağı'na oturunca bembeyaz bir kedi Van'a kadar yüzdü. Peki gözleri neden iki renk? Cevap genlerde. Kısa, çizgi animasyon bir izleyici isteği. #vankedisi #efsane #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: fırtınalı bir gecede tufan sularında yüzen bembeyaz bir kedinin başı; bir gözü kehribar, bir gözü mavi parlıyor. Arkada ahşap bir gemi, sağda yüzen bir kütüğün üstünde bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Tufandan sağ çıkan kedi" başlığı ve Kuzgun Defteri yazısı var.
+
+### 27. Drakula Rehin Bir Çocuktu
+- Görsel: `pieces/pinterest/anadolu/27-drakula.png`
+- Başlık: Drakula Rehin Bir Çocuktu
+- Açıklama: Kazık ormanının sahibi Drakula, on bir yaşında Osmanlı'ya rehin verilen bir çocuktu. Babasını bir daha göremedi; o sessizlik öfkeye dönüştü. Kısa, çizgi animasyon tarih. #drakula #tarih #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kırmızı bir parıltının içinde kürk yakalı, kalpaklı, bıyıklı Drakula; önünde ağlayan küçük bir çocuk. Arkada sisli kazık siluetleri, bir kütüğün üstünde bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Rehin bir çocuktu" başlığı ve Kuzgun Defteri yazısı var.

@@ -1,0 +1,2 @@
+# Drakula (Short) — log
+- 2026-12-18: "Herkesin bildiği" konu; insani duygular öne alındı (rehin çocuk, babanın eli, haber, sessizlik → öfke). 12 satır; satır 2 ve 9 kullanıcının kendi kaydı (kuzgun), son satır Emel + kullanıcının "Tahmin et ve abone ol". Uzunluk için Radu satırı çıkarıldı (uzun videoda var), 3, 5, 8, 10, 11 kısaltıldı. Kazıklar yalnızca uzak siluet; ceset/kan yok. Kuzgun tünekleri: kütük, duvar, sandık, sütun, taht finali, kitap yığını, kaya. Ham 55 sn → 1.12x ile 49,6 sn, −13,5 LUFS.
