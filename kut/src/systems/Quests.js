@@ -38,7 +38,7 @@ export const QUESTS = [
     offer: [
       [KAM, 'Ninelerimizin masallarındaki Tepegöz uyandı. Erlik Han onu inine kadar karanlığıyla besledi.'],
       [KAM, 'Ona yaklaşırsan yeri dövecek. Yerde kızıl bir halka görürsen hemen dışarı kaç!'],
-      [KAM, 'Kuzeybatıdaki ine git. Hazır olduğunda... Tengri Şimşeği\'ni ondan esirgeme.'],
+      [KAM, 'Kuzeybatıdaki ine git. Hazır olduğunda... kutunun bütün gücünü ondan esirgeme.'],
     ],
     progress: [[KAM, 'Tepegöz hâlâ yaşıyor. Kuzeybatıdaki ine git — ve tetikte ol.']],
     done: [

@@ -192,3 +192,61 @@ body.touch .controls { font-size: 11px; }
 .ebar.locked span { color: #ffcf3a; font-weight: bold; }
 .ebar.locked span::before { content: '◆ '; color: #ff7a5a; }
 .ebar.locked div { border-color: #ffcf3a; }
+
+/* =================== Karakter oluşturma =================== */
+#pname { position: absolute; left: 74px; top: -2px; font-size: 13px; letter-spacing: 1px; color: var(--gold); text-shadow: 0 1px 3px #000; }
+#stats { padding-top: 12px; }
+body.touch #pname { left: 52px; top: -4px; font-size: 11px; }
+#select { justify-content: space-between; align-items: stretch; padding: 18px; box-sizing: border-box; gap: 18px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(10,6,2,.8), rgba(10,6,2,0) 32%, rgba(10,6,2,0) 68%, rgba(10,6,2,.8)); }
+.sel-col { pointer-events: auto; width: 300px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 14px 16px; text-align: left;
+  background: rgba(16,10,4,.82); border: 1px solid var(--gold-d); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.6); }
+.sel-col h3 { margin: 0 0 10px; color: var(--gold); font-weight: normal; letter-spacing: 3px; font-size: 18px; }
+.cls-list { display: flex; flex-direction: column; gap: 8px; }
+button.cls { text-align: left; padding: 9px 12px; letter-spacing: 0; font-size: 14px; background: rgba(40,26,10,.85); border-color: var(--gold-d); }
+button.cls.on { border-color: var(--gold); background: linear-gradient(#6a4618, #2e1c08); box-shadow: 0 0 0 1px var(--gold), 0 4px 14px rgba(0,0,0,.5); }
+.cls .cn { font-size: 18px; color: var(--paper); }
+.cls .cn small { font-size: 12px; color: var(--gold); margin-left: 6px; }
+.cls .cd { font-size: 12px; color: #cdbf9e; font-style: italic; margin: 3px 0 6px; }
+.cls .st { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cdbf9e; margin-top: 2px; }
+.cls .st span { width: 34px; }
+.cls .st i { flex: 1; height: 6px; background: rgba(0,0,0,.5); border-radius: 3px; overflow: hidden; }
+.cls .st b { display: block; height: 100%; background: linear-gradient(90deg, #8a6a2a, var(--gold)); }
+.sel-name { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #cdbf9e; margin-bottom: 10px; }
+.sel-name input { font-family: var(--serif); font-size: 17px; padding: 7px 10px; color: var(--paper); background: rgba(0,0,0,.45); border: 1px solid var(--gold-d); border-radius: 3px; outline: none; user-select: text; -webkit-user-select: text; }
+.sel-name input:focus { border-color: var(--gold); }
+.sw-title { font-size: 13px; color: #cdbf9e; margin: 8px 0 5px; }
+.sw-row { display: flex; flex-wrap: wrap; gap: 7px; }
+button.sw { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(0,0,0,.6); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+button.sw.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.sel-skill { margin: 14px 0 0; padding: 8px 10px; font-size: 14px; color: var(--paper); background: rgba(0,0,0,.35); border-left: 3px solid var(--gold); }
+.sel-skill small { color: #cdbf9e; font-size: 12px; }
+#select .buttons { margin: 14px 0 0; gap: 8px; }
+#select .buttons button { padding: 10px 14px; font-size: 15px; letter-spacing: 1px; }
+#btn-start { flex: 1; }
+.sel-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; color: #cdbf9e; text-shadow: 0 1px 3px #000; pointer-events: none; }
+/* Telefon (yatay): sütunlar dar ve kompakt */
+@media (max-height: 500px) {
+  #select { padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+  .sel-col { width: 236px; padding: 8px 10px; }
+  .sel-col h3 { font-size: 14px; margin-bottom: 6px; }
+  .cls-list { gap: 5px; }
+  button.cls { padding: 5px 9px; }
+  .cls .cn { font-size: 15px; } .cls .cd { display: none; }
+  .cls .st { font-size: 10px; margin-top: 1px; }
+  .sel-name { margin-bottom: 4px; font-size: 12px; } .sel-name input { font-size: 15px; padding: 4px 8px; }
+  .sw-title { margin: 4px 0 3px; font-size: 12px; }
+  button.sw { width: 24px; height: 24px; }
+  .sw-row { gap: 5px; }
+  .sel-skill { margin-top: 6px; padding: 4px 8px; font-size: 12px; }
+  #select .buttons { margin-top: 6px; }
+  #select .buttons button { padding: 7px 10px; font-size: 13px; }
+  .sel-hint { display: none; }
+}
+/* Telefon (dikey): üst ve alt şeritler */
+@media (orientation: portrait) and (max-width: 600px) {
+  #select { flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(10,6,2,.8), rgba(10,6,2,0) 35%, rgba(10,6,2,0) 55%, rgba(10,6,2,.85)); }
+  .sel-col { width: 100%; max-height: 44%; }
+  .cls-list { flex-direction: row; } button.cls { flex: 1; } .cls .cd, .cls .st { display: none; }
+  .sel-hint { display: none; }
+}

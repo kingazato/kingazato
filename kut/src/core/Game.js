@@ -15,6 +15,7 @@ import { TouchControls, isTouchDevice } from '../ui/Touch.js';
 import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
+import { CLASSES } from '../data/classes.js';
 
 export class Game {
   constructor(container) {
@@ -67,8 +68,12 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
-    this.ui.showTitle(hasSave(), () => this.start(true), () => this.start(false));
-    if (this.testMode) this.start(true);
+    this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
+    if (this.testMode) {
+      const cls = params.get('cls');
+      if (CLASSES[cls]) this.player.setClass(cls);
+      this.start(true);
+    }
     renderer.r.setAnimationLoop(() => this.frame());
   }
 
@@ -133,10 +138,31 @@ export class Game {
   }
 
   // ----------------------------------------------------------- akış
+  /** Yeni oyun: karakter oluşturma ekranı (sınıf, isim, renkler). */
+  openSelect() {
+    this.sfx.init();
+    this.state = 'select';
+    const P = this.player;
+    P.setClass('alp');
+    P.name = CLASSES.alp.name;
+    P.respawn();
+    const sel = { cls: P.cls, look: { ...P.look }, name: P.name };
+    this.ui.showSelect(sel, {
+      pick: (id, look) => { P.setClass(id, look); P.respawn(); },
+      look: (look) => P.setLook(look),
+      start: (name) => { P.name = name; this.start(true); },
+      back: () => { this.state = 'title'; },
+    });
+  }
+
   start(fresh) {
     this.sfx.init();
-    if (fresh) clearSave();
-    else {
+    if (fresh) {
+      clearSave();
+      this.player.level = 1; this.player.xp = 0;
+      this.player.recalc();
+      this.player.respawn();
+    } else {
       const s = loadSave();
       if (s) {
         this.player.load(s.player || {});
@@ -144,7 +170,10 @@ export class Game {
         this.cam.yaw = this.player.facing;
       }
     }
+    this.ui.hideSelect();
     this.ui.hideTitle();
+    this.ui.setName(this.player.name);
+    this.cam.yaw = this.player.facing;
     this.state = 'play';
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
@@ -212,8 +241,9 @@ export class Game {
     let dt = rawDt;
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
 
-    if (this.state === 'play' || this.state === 'title') {
-      if (this.state === 'play') this.player.update(dt);
+    if (this.state === 'play' || this.state === 'title' || this.state === 'select') {
+      if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
+      if (this.state !== 'title') this.player.update(dt);
       for (const e of this.enemies) e.update(dt);
       this.separate();
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.quests.markerFor(n.id)); }
@@ -234,7 +264,7 @@ export class Game {
 
     this.updateCamera(rawDt);
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
-    if (this.state !== 'title') this.ui.update(rawDt, this.camera);
+    if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     this.renderer.render();
     this.checkPerf(rawDt);
     inp.endFrame();
@@ -304,6 +334,17 @@ export class Game {
       c.target.set(0, heightAt(0, 0) + 3, 0);
       const d = 34;
       this.camera.position.set(Math.sin(c.yaw) * -d, c.target.y + 9, Math.cos(c.yaw) * -d);
+      this.camera.lookAt(c.target);
+      return;
+    }
+    if (this.state === 'select') {
+      // Karakterin önünden, hafif aşağıdan bakan vitrin kamerası
+      const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
+      const portrait = innerHeight > innerWidth;
+      const d = portrait ? 6.2 : 4.4;
+      c.target.set(P.pos.x, P.pos.y + 1.05, P.pos.z);
+      const want = new THREE.Vector3(P.pos.x + Math.sin(a) * d, P.pos.y + 1.55, P.pos.z + Math.cos(a) * d);
+      this.camera.position.lerp(want, 1 - Math.exp(-6 * dt));
       this.camera.lookAt(c.target);
       return;
     }

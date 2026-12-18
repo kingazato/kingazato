@@ -38,6 +38,14 @@ Telefon veya tablette dokunmatik kontroller kendiliğinden açılır:
 - Üstteki **Grafik** düğmesi kaliteyi değiştirir (telefonda Düşük ile başlar), **Tam ekran** oyunu tam ekrana alır.
 - Yatay tutmak önerilir. Bilgisayarda dokunmatik görünümü denemek için adrese `?touch` ekle.
 
+## Karakterler
+
+"Yeni Oyun" karakter oluşturma ekranını açar: sınıf seçilir (şimdilik taslak: Alp, Batur,
+Börü), isim ve renkler belirlenir. Sınıfların değerleri ve yetenekleri
+`src/data/classes.js` dosyasından okunur. Karakterler iskeletli `.glb` modellerdir
+(`public/models/`); geçici model Quaternius'un CC0 animasyon mankenidir. Kendi
+modellerini üretmek için: [docs/MODEL_REHBERI.md](docs/MODEL_REHBERI.md).
+
 ## Belgeler
 Hikâye, sistemler ve yol haritası: [docs/TASARIM.md](docs/TASARIM.md)
 

@@ -1,4 +1,3 @@
-import { SKILL } from '../entities/Player.js';
 
 /** Dokunmatik ekranlı cihaz mı (telefon/tablet)? */
 export function isTouchDevice() {
@@ -170,8 +169,9 @@ export class TouchControls {
     const active = g.state === 'play' && !g.ui.dialogOpen && !P.dead;
     this.root.classList.toggle('off', !active);
     this.btn.talk.classList.toggle('hidden', !g.nearestNpc());
-    this.cd.style.height = `${(P.skillCd / SKILL.cooldown) * 100}%`;
-    this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < SKILL.cost);
+    this.cd.style.height = `${(P.skillCd / P.skill.cooldown) * 100}%`;
+    if (this.skillName !== P.skill.short) { this.skillName = P.skill.short; this.btn.skill.querySelector('span').textContent = P.skill.short; }
+    this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < P.skill.cost);
     this.btn.pot.classList.toggle('dim', P.potions <= 0);
     this.pot.textContent = P.potions;
     this.btn.lock.classList.toggle('on', !!g.lockTarget);

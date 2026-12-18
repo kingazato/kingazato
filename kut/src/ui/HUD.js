@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
-import { SKILL } from '../entities/Player.js';
+import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 
 const MAP_PX = 220; // ön hesaplanmış dünya haritası çözünürlüğü
 const VIEW = 85; // mini haritada gösterilen yarıçap (metre)
@@ -19,6 +19,7 @@ export class HUD {
       <div id="hud" class="hidden">
         <div id="stats">
           <div id="lvl"><small>SEVİYE</small><span>1</span></div>
+          <div id="pname"></div>
           <div class="bars">
             <div class="bar hp"><i></i><b></b></div>
             <div class="bar sta"><i></i></div>
@@ -32,7 +33,7 @@ export class HUD {
           <div class="slot"><kbd>Sol Tık</kbd><span>Kılıç</span></div>
           <div class="slot"><kbd>Sağ Tık</kbd><span>Ağır Vuruş</span></div>
           <div class="slot"><kbd>Boşluk</kbd><span>Kaçış</span></div>
-          <div class="slot" id="s-skill"><kbd>Q</kbd><span>Tengri Şimşeği</span><div class="cd"></div></div>
+          <div class="slot" id="s-skill"><kbd>Q</kbd><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
           <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
         </div>
         <div id="xp"><i></i><span></span></div>
@@ -49,7 +50,7 @@ export class HUD {
           <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
           <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> Kılıç (3'lü kombo)</li>
           <li><kbd>Sağ Tık</kbd> Ağır vuruş</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
-          <li><kbd>Q</kbd> Tengri Şimşeği</li><li><kbd>R</kbd> Kımız iç (can)</li>
+          <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
           <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li>
@@ -68,6 +69,21 @@ export class HUD {
           <p class="controls">WASD hareket · Fare kamera · Sol tık saldırı · Sağ tık ağır vuruş · Boşluk kaçış · Q şimşek · R kımız · E konuş</p>
         </div>
       </div>
+      <div id="select" class="screen hidden">
+        <div class="sel-col sel-left">
+          <h3>Sınıfını Seç</h3>
+          <div class="cls-list"></div>
+        </div>
+        <div class="sel-col sel-right">
+          <h3>Görünüş</h3>
+          <label class="sel-name">Adın <input id="in-name" maxlength="14" autocomplete="off" spellcheck="false" /></label>
+          <div class="sw-title">Giysi</div><div class="sw-row" data-slot="main"></div>
+          <div class="sw-title">Süs / Zırh</div><div class="sw-row" data-slot="accent"></div>
+          <div class="sel-skill"></div>
+          <div class="buttons"><button id="btn-back">Geri</button><button id="btn-start">Bozkıra Çık</button></div>
+        </div>
+        <div class="sel-hint">Karakteri döndürmek için sürükle</div>
+      </div>
       <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><p>Devam etmek için tıkla</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
@@ -82,7 +98,7 @@ export class HUD {
       prompt: $('#prompt'), toasts: $('#toasts'), floaters: $('#floaters'), dialog: $('#dialog'),
       who: $('#dialog .who'), text: $('#dialog .text'), boss: $('#boss'), bossBar: $('#boss i'),
       vignette: $('#vignette'), flash: $('#flash'), banner: $('#banner'), place: $('#place'),
-      title: $('#title'), pause: $('#pause'), death: $('#death'), help: $('#help'),
+      title: $('#title'), select: $('#select'), pname: $('#pname'), pause: $('#pause'), death: $('#death'), help: $('#help'),
     };
     this.map = $('#minimap');
     this.mapCtx = this.map.getContext('2d');
@@ -96,6 +112,57 @@ export class HUD {
     c.classList.toggle('hidden', !hasSave);
     c.onclick = onContinue;
     this.$('#btn-new').onclick = onNew;
+  }
+  /** Karakter oluşturma: sınıf + isim + renkler. cb: { pick(id), look(look), start(name), back() } */
+  showSelect(state, cb) {
+    const el = this.el.select;
+    this.el.title.classList.add('hidden');
+    el.classList.remove('hidden');
+    const list = el.querySelector('.cls-list');
+    const bar = (label, v, max) => `<div class="st"><span>${label}</span><i><b style="width:${Math.round(Math.min(1, v / max) * 100)}%"></b></i></div>`;
+    list.innerHTML = CLASS_IDS.map((id) => {
+      const c = CLASSES[id], s = c.stats;
+      return `<button class="cls" data-id="${id}"><div class="cn">${c.name} <small>${c.title}</small></div>
+        <div class="cd">${c.desc}</div>
+        ${bar('Can', s.hp, 150)}${bar('Güç', s.dmg / s.atkSpeed, 22)}${bar('Hız', s.speed, 7.5)}</button>`;
+    }).join('');
+    const name = el.querySelector('#in-name');
+    name.value = state.name || '';
+    const refresh = () => {
+      for (const b of list.children) b.classList.toggle('on', b.dataset.id === state.cls);
+      for (const row of el.querySelectorAll('.sw-row')) {
+        const slot = row.dataset.slot;
+        row.innerHTML = PALETTE[slot].map((c) => `<button class="sw${state.look[slot] === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('');
+      }
+      const sk = CLASSES[state.cls].skill;
+      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`;
+    };
+    list.onclick = (e) => {
+      const b = e.target.closest('.cls');
+      if (!b) return;
+      state.cls = b.dataset.id;
+      state.look = { ...CLASSES[state.cls].look };
+      if (!name.value.trim() || CLASS_IDS.some((id) => CLASSES[id].name === name.value.trim())) name.value = CLASSES[state.cls].name;
+      cb.pick(state.cls, state.look);
+      refresh();
+    };
+    for (const row of el.querySelectorAll('.sw-row')) {
+      row.onclick = (e) => {
+        const b = e.target.closest('.sw');
+        if (!b) return;
+        state.look[row.dataset.slot] = b.dataset.c;
+        cb.look(state.look);
+        refresh();
+      };
+    }
+    el.querySelector('#btn-start').onclick = () => cb.start(name.value.trim().slice(0, 14) || CLASSES[state.cls].name);
+    el.querySelector('#btn-back').onclick = () => { el.classList.add('hidden'); this.el.title.classList.remove('hidden'); cb.back(); };
+    refresh();
+  }
+  hideSelect() { this.el.select.classList.add('hidden'); }
+  setName(n) { this.el.pname.textContent = n || ''; }
+  setSkill(sk) {
+    for (const e of this.root.querySelectorAll('.sname')) e.textContent = sk.name;
   }
   hideTitle() { this.el.title.classList.add('hidden'); this.el.hud.classList.remove('hidden'); }
   showPause(on, onResume) {
@@ -294,8 +361,8 @@ export class HUD {
     el.kutT.textContent = `Kut ${Math.floor(P.kut)}`;
     el.xp.style.width = `${(P.xp / P.xpToNext()) * 100}%`;
     el.xpT.textContent = `${P.xp} / ${P.xpToNext()} TP`;
-    el.skillCd.style.height = `${(P.skillCd / SKILL.cooldown) * 100}%`;
-    el.skill.classList.toggle('off', P.skillCd > 0 || P.kut < SKILL.cost);
+    el.skillCd.style.height = `${(P.skillCd / P.skill.cooldown) * 100}%`;
+    el.skill.classList.toggle('off', P.skillCd > 0 || P.kut < P.skill.cost);
     el.pot.textContent = P.potions;
     el.potSlot.classList.toggle('off', P.potions <= 0);
     el.vignette.classList.toggle('low', P.hp / P.maxHp < 0.3 && !P.dead);

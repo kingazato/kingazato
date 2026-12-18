@@ -1,0 +1,251 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+// İskeletli .glb karakterleri yükler, animasyonlarını oyun rollerine eşler ve oynatır.
+// Aynı dosya bir kez indirilir; her karakter kendi kopyasını (iskelet dahil) alır.
+
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map();
+
+export function loadGltf(url) {
+  if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
+  return cache.get(url);
+}
+
+// Rol -> animasyon adında aranacak kalıplar (sırayla denenir). Meshy, Mixamo, Quaternius
+// ve KayKit adlandırmalarının çoğunu yakalar; gerekirse sınıf tanımında clips ile ezilir.
+const ROLE_PATTERNS = {
+  idle: [/^idle(_loop)?$/i, /idle/i],
+  combatIdle: [/sword_?idle|combat_?idle|2h_?melee_?idle|battle_?idle|fight_?idle/i],
+  walk: [/^walk(ing)?(_loop|_a)?$/i, /walk(?!.*back)/i],
+  run: [/jog/i, /^run(ning)?(_loop|_a)?$/i, /run(?!.*attack)/i],
+  sprint: [/sprint/i, /run/i],
+  attack: [/sword_?attack$/i, /slash|attack|swing|stab|chop|strike/i, /punch/i],
+  heavy: [/heavy|2h_?melee_?attack_?chop|smash|slam/i, /sword_?attack$/i, /attack/i],
+  dodge: [/^roll$/i, /roll|dodge|dash/i],
+  cast: [/spell_?simple_?shoot|spell.*shoot|cast/i, /spell|magic/i, /attack/i],
+  drink: [/interact|drink|use_?item|pickup/i],
+  hit: [/hit_?chest|hit|hurt|damage|recieve|receive/i],
+  death: [/death0?1|death_?a$|^death/i, /die|dead|death/i],
+};
+
+function findClip(clips, role, explicit) {
+  if (explicit?.[role]) return clips.find((c) => c.name === explicit[role]) || null;
+  for (const re of ROLE_PATTERNS[role] || []) {
+    const c = clips.find((k) => re.test(k.name.replace(/^.*\|/, '')));
+    if (c) return c;
+  }
+  return null;
+}
+
+function findBone(root, side) {
+  const s = side === 'R' ? 'r' : 'l';
+  const S = side === 'R' ? 'right' : 'left';
+  const tests = [
+    new RegExp(`(^|[^a-z])hand[._-]?${s}$`, 'i'),
+    new RegExp(`${S}_?hand$`, 'i'),
+    new RegExp(`hand[._-]?${s}([^a-z]|$)`, 'i'),
+    new RegExp(`${S}.*hand`, 'i'),
+  ];
+  let found = null;
+  for (const re of tests) {
+    root.traverse((o) => { if (!found && o.isBone && re.test(o.name)) found = o; });
+    if (found) return found;
+  }
+  return null;
+}
+
+export class CharacterModel {
+  /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
+  static async create(def, look) {
+    const gltf = await loadGltf(def.model.url);
+    const cm = new CharacterModel(gltf, def);
+    cm.applyLook(look);
+    await cm.attachWeapons(def.weapons || []);
+    return cm;
+  }
+
+  constructor(gltf, def) {
+    this.def = def;
+    const model = SkeletonUtils.clone(gltf.scene);
+    this.mats = [];
+    this.tintMats = [];
+    const seen = new Map();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.isSkinnedMesh) o.frustumCulled = false; // animasyonlu kemikler sınırların dışına taşabilir
+      const src = o.material;
+      if (!seen.has(src)) {
+        const m = src.clone();
+        if (m.isMeshStandardMaterial) { m.envMapIntensity = 1; this.mats.push(m); }
+        seen.set(src, m);
+        const slot = def.model.tint?.[src.name];
+        if (slot) this.tintMats.push({ m, slot });
+      }
+      o.material = seen.get(src);
+    });
+
+    // Boyu normalize et, ayaklar y=0'da olsun
+    const box = new THREE.Box3().setFromObject(model);
+    const h = box.max.y - box.min.y || 1;
+    const k = (def.model.height || 1.9) / h;
+    model.scale.setScalar(k);
+    model.position.y = -box.min.y * k;
+    if (def.model.rotY) model.rotation.y = def.model.rotY;
+
+    this.root = new THREE.Group();
+    this.root.add(model);
+    this.model = model;
+
+    // Animasyonlar
+    this.mixer = new THREE.AnimationMixer(model);
+    this.actions = {};
+    for (const role of Object.keys(ROLE_PATTERNS)) {
+      const clip = findClip(gltf.animations, role, def.model.clips);
+      if (clip) this.actions[role] = this.mixer.clipAction(clip);
+    }
+    this.missing = Object.keys(ROLE_PATTERNS).filter((r) => !this.actions[r]);
+    this.current = null;
+    this.oneShot = null;
+    this.play('idle', 0);
+  }
+
+  applyLook(look = {}) {
+    for (const { m, slot } of this.tintMats) if (look[slot]) m.color.set(look[slot]);
+  }
+
+  /**
+   * Eldeki tutuşu parmak kemiklerinden hesaplar (kemiğin kendi koordinatlarında):
+   * sap, serçe parmaktan işaret parmağına uzanan boğum çizgisi boyuncadır.
+   */
+  gripFrame(bone) {
+    const find = (re) => {
+      let f = null;
+      bone.traverse((o) => { if (!f && o !== bone && o.isBone && re.test(o.name)) f = o; });
+      return f;
+    };
+    const idx = find(/index[^a-z]*(0?1|_1)\b|index1/i), pky = find(/pinky[^a-z]*(0?1|_1)\b|pinky1|little/i), mid = find(/middle[^a-z]*(0?1|_1)\b|middle1/i);
+    if (!idx || !pky || !mid) return null;
+    this.model.updateMatrixWorld(true);
+    const local = (o) => bone.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+    const pi = local(idx), pp = local(pky), pm = local(mid);
+    const along = pi.clone().sub(pp).normalize(); // sapın yönü (bıçak başparmak tarafından çıkar)
+    const fingers = pm.clone().sub(along.clone().multiplyScalar(pm.dot(along))).normalize(); // parmaklara doğru
+    const palm = new THREE.Vector3().crossVectors(fingers, along).normalize();
+    const center = pi.clone().add(pp).multiplyScalar(0.5);
+    return { along, fingers, palm, center };
+  }
+
+  async attachWeapons(list) {
+    for (const w of list) {
+      const bone = findBone(this.model, w.hand);
+      if (!bone) continue;
+      const g = await loadGltf(w.url);
+      const mesh = g.scene.clone(true);
+      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); this.mats.push(o.material); } });
+      // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
+      const b = new THREE.Box3().setFromObject(mesh);
+      const size = b.getSize(new THREE.Vector3());
+      const len = Math.max(size.x, size.y, size.z);
+      this.model.updateMatrixWorld(true);
+      const wScale = bone.getWorldScale(new THREE.Vector3()).x || 1;
+      const k = w.length / len / wScale; // dünya metresi -> kemik birimi
+      mesh.scale.setScalar(k);
+      if (w.shield) mesh.position.set(-(b.min.x + b.max.x) / 2 * k, -(b.min.y + b.max.y) / 2 * k, -(b.min.z + b.max.z) / 2 * k);
+      else mesh.position.set(-(w.handleX ?? (b.min.x + b.max.x) / 2) * k, -(b.min.y + (w.grip ?? 0.1) * size.y) * k, -(b.min.z + b.max.z) / 2 * k);
+      const holder = new THREE.Group();
+      holder.add(mesh);
+      holder.userData.shield = !!w.shield;
+      const f = this.gripFrame(bone);
+      if (f && !w.rot) {
+        const m = new THREE.Matrix4();
+        if (w.shield) {
+          // Kalkan yüzü elin sırtına bakar
+          const out = f.palm.clone().multiplyScalar(w.hand === 'L' ? -1 : 1);
+          const y = f.along.clone(), x = new THREE.Vector3().crossVectors(y, out);
+          m.makeBasis(x, y, out);
+          holder.position.copy(f.center).multiplyScalar(0.5).addScaledVector(out, 0.07 / wScale);
+        } else {
+          const y = f.along, x = f.fingers, z = new THREE.Vector3().crossVectors(x, y);
+          m.makeBasis(x, y, z);
+          holder.position.copy(f.center).addScaledVector(f.fingers, 0.012 / wScale).addScaledVector(f.palm, (w.hand === 'L' ? 1 : -1) * 0.02 / wScale);
+        }
+        holder.quaternion.setFromRotationMatrix(m);
+      } else {
+        // Parmak kemiği olmayan iskeletler (ör. Meshy): sınıf tanımındaki rot/pos ya da varsayılan
+        holder.rotation.set(...(w.rot || (w.shield ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0])));
+        holder.position.set(...(w.pos || [0, 0.08, 0]).map((v) => v / wScale));
+      }
+      if (w.spin) holder.rotateY(w.spin);
+      bone.add(holder);
+      (this.weaponHolders ||= []).push(holder);
+    }
+  }
+
+  has(role) { return !!this.actions[role]; }
+
+  /** Döngüsel bir durumu (idle/walk/run...) yumuşak geçişle oynat. */
+  play(role, fade = 0.2, timeScale = 1) {
+    const a = this.actions[role] || this.actions.idle;
+    if (!a) return;
+    a.timeScale = timeScale;
+    if (this.current === a) return;
+    a.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveWeight(1);
+    a.clampWhenFinished = false;
+    if (this.current && !this.oneShot) a.crossFadeFrom(this.current, fade, false);
+    a.play();
+    this.current = a;
+  }
+
+  /** Bir kerelik hareket (saldırı, kaçış...). dur verilirse animasyon o süreye sığdırılır. */
+  once(role, dur, fade = 0.08, opts = {}) {
+    const a = this.actions[role];
+    if (!a) return false;
+    const clip = a.getClip();
+    const from = this.oneShot?.action || this.current;
+    a.reset();
+    a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.timeScale = dur ? clip.duration / dur : 1;
+    if (opts.startAt) a.time = clip.duration * opts.startAt;
+    a.setEffectiveWeight(1);
+    if (from && from !== a) a.crossFadeFrom(from, fade, false);
+    a.play();
+    this.oneShot = { action: a, hold: !!opts.hold };
+    this.current = null;
+    return true;
+  }
+
+  /** Bir kerelik hareket bitince döngüye dön. */
+  release(role, fade = 0.18) {
+    if (!this.oneShot || this.oneShot.hold) return;
+    const prev = this.oneShot.action;
+    this.oneShot = null;
+    const a = this.actions[role] || this.actions.idle;
+    a.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveWeight(1);
+    a.crossFadeFrom(prev, fade, false);
+    a.play();
+    this.current = a;
+  }
+
+  /** Ölüm gibi kalıcı pozdan çık (yeniden doğuş). */
+  resetPose() {
+    this.mixer.stopAllAction();
+    this.oneShot = null;
+    this.current = null;
+    this.play('idle', 0);
+  }
+
+  update(dt) { this.mixer.update(dt); }
+
+  dispose() {
+    this.mixer.stopAllAction();
+    this.root.removeFromParent();
+    for (const m of this.mats) m.dispose();
+  }
+}

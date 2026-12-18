@@ -20,6 +20,21 @@ export class Particles {
     this.boltMat.color.multiplyScalar(6);
     this.flashLight = new THREE.PointLight('#bcdcff', 0, 40, 1.2);
     scene.add(this.flashLight);
+    // Yere yayılan şok dalgaları
+    this.waves = [];
+    this.waveGeo = new THREE.RingGeometry(0.75, 1, 56);
+    this.waveGeo.rotateX(-Math.PI / 2);
+  }
+
+  /** Yerde genişleyip sönen halka (Batur'un Yer Sarsıntısı vb.). */
+  shockwave(pos, radius, color = '#ffcf7a') {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    mat.color.multiplyScalar(2.5);
+    const mesh = new THREE.Mesh(this.waveGeo, mat);
+    mesh.position.copy(pos).setY(pos.y + 0.2);
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+    this.waves.push({ mesh, t: 0, dur: 0.45, radius });
   }
 
   burst(pos, o = {}) {
@@ -86,6 +101,14 @@ export class Particles {
         b.group.traverse((o) => o.geometry?.dispose());
         this.bolts.splice(i, 1);
       }
+    }
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      w.t += dt;
+      const k = Math.min(1, w.t / w.dur);
+      w.mesh.scale.setScalar(0.3 + w.radius * (1 - (1 - k) * (1 - k)));
+      w.mesh.material.opacity = 1 - k;
+      if (k >= 1) { this.scene.remove(w.mesh); w.mesh.material.dispose(); this.waves.splice(i, 1); }
     }
     this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 900);
   }

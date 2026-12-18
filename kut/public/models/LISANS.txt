@@ -1,0 +1,6 @@
+manken.glb  - Quaternius, Universal Animation Library (Standard), CC0 1.0
+              https://quaternius.com/packs/universalanimationlibrary.html
+sword.glb, axe_double.glb, dagger.glb, shield_round.glb
+            - Quaternius, Medieval Weapons Pack, CC0 1.0
+              https://quaternius.com/packs/medievalweapons.html
+Dosyalar oyun için küçültüldü (gereksiz animasyonlar çıkarıldı, meshopt ile sıkıştırıldı).
