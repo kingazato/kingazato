@@ -1,3 +1,4 @@
+import { DIFFICULTY } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { Sfx } from './Sfx.js';
@@ -54,6 +55,7 @@ export class Game {
     this.world = new World(this.scene, renderer.r);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this);
+    this.setDifficulty(null);
     this.ui = new HUD(this);
     this.player = new Player(this);
     this.quests = new Quests(this);
@@ -134,6 +136,16 @@ export class Game {
     const i = LEVELS.indexOf(this.quality);
     if (fps < 32 && i > 0) this.setQuality(LEVELS[i - 1]);
     else if (fps >= 32) this.autoQuality = false; // akıcı: ayarı sabitle
+  }
+
+  /** Zorluğu seçer (null: kayıtlıyı ya da Normal'i kullanır) ve düşmanları yeniden ölçekler. */
+  setDifficulty(id) {
+    if (!id) { try { id = localStorage.getItem('kut-zorluk'); } catch { /* yok say */ } }
+    if (!DIFFICULTY[id]) id = 'normal';
+    this.diffId = id;
+    this.diff = DIFFICULTY[id];
+    try { localStorage.setItem('kut-zorluk', id); } catch { /* yok say */ }
+    for (const e of this.enemies || []) if (!e.dead) e.rescale();
   }
 
   spawnEnemies() {

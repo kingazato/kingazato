@@ -97,7 +97,7 @@ export class Enemy {
     }
     this.scale = this.def.scale;
     this.radius = this.def.radius;
-    this.maxHp = this.def.hp;
+    this.rescale();
     this.home = new THREE.Vector3(x, heightAt(x, z), z);
     this.pos = new THREE.Vector3();
     this.knock = new THREE.Vector2();
@@ -115,7 +115,20 @@ export class Enemy {
     this.reset();
   }
 
+  /** Zorluğa ve oyuncunun seviyesine göre can, hasar ve saldırı hızı. Can oranı korunur. */
+  rescale() {
+    const D = this.game.diff, L = (this.game.player?.level ?? 1) - 1;
+    const frac = this.maxHp ? this.hp / this.maxHp : 1;
+    this.maxHp = Math.round(this.def.hp * D.hp * (1 + D.lvlHp * L));
+    this.hp = Math.max(1, Math.round(this.maxHp * frac));
+    this.dmg = this.def.dmg * D.dmg * (1 + D.lvlDmg * L);
+    this.tempo = D.tempo * (this.enraged ? 0.72 : 1);
+  }
+
   reset() {
+    this.enraged = false;
+    this.rescale();
+    if (this.mats) setFlash(this.mats, 0);
     this.pos.copy(this.home);
     this.hp = this.maxHp;
     this.dead = false;
@@ -147,7 +160,11 @@ export class Enemy {
     this.stateT += dt;
     if (this.rocks.length) this.updateRocks(dt);
     for (const k in this.cds) this.cds[k] -= dt;
-    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt); setFlash(this.mats, this.flash * 6); }
+    if (this.flash > 0) {
+      this.flash = Math.max(0, this.flash - dt);
+      if (this.flash > 0 || !this.enraged) setFlash(this.mats, this.flash * 6);
+      else setFlash(this.mats, 0.5, '#8a1400'); // öfkeli boss kızıl kalır
+    }
 
     if (this.dead) {
       this.respawnT -= dt;
@@ -229,7 +246,7 @@ export class Enemy {
       }
       case 'chain':
         this.facing = dampAngle(this.facing, toP, d.boss ? 2 : 6, dt);
-        if (this.stateT >= this.move.recover) this.nextMove();
+        if (this.stateT >= this.move.recover * this.tempo) this.nextMove();
         break;
       case 'recover':
         if (this.stateT >= (this.recoverDur ?? d.recover)) this.setState('chase');
@@ -280,7 +297,7 @@ export class Enemy {
     if (pt) return this.startPattern(pt);
     this.move = null; this.pattern = null;
     this.slam = !!this.def.boss && this.attackCount % 3 === 0;
-    this.windupDur = this.slam ? 1.5 : this.def.windup;
+    this.windupDur = (this.slam ? 1.5 : this.def.windup) * this.tempo;
     this.setState('windup');
   }
 
@@ -295,7 +312,7 @@ export class Enemy {
     const m = this.def.moves[this.pattern.def.moves[this.pattern.i]];
     this.move = m;
     this.slam = !!m.ring;
-    this.windupDur = m.windup;
+    this.windupDur = m.windup * this.tempo;
     this.hitDone = 0;
     this.setState('windup');
   }
@@ -304,7 +321,7 @@ export class Enemy {
   endMove() {
     const pt = this.pattern;
     if (pt && pt.i < pt.def.moves.length - 1) { this.setState('chain'); return; }
-    this.recoverDur = this.move?.recover ?? this.def.recover;
+    this.recoverDur = (this.move?.recover ?? this.def.recover) * this.tempo;
     this.pattern = null;
     this.setState('recover');
   }
@@ -319,7 +336,7 @@ export class Enemy {
     if (dist > m.range + P.radius + 0.4 * this.scale) return;
     if (m.arc < 6 && Math.abs(angleDiff(this.facing, toP)) > m.arc / 2) return;
     this.hitDone = seg + 1;
-    if (P.takeDamage(Math.round(this.def.dmg * m.mult * (0.9 + Math.random() * 0.2))) && this.def.boss) this.game.cam.shake = 0.6;
+    if (P.takeDamage(Math.round(this.dmg * m.mult * (0.9 + Math.random() * 0.2))) && this.def.boss) this.game.cam.shake = 0.6;
   }
 
   doStrike() {
@@ -338,7 +355,7 @@ export class Enemy {
       g.particles.burst(c.clone().setY(c.y + 0.3), { count: d.boss ? 40 : 18, color: '#8a7a5a', speed: d.boss ? 10 : 6, up: 3, size: d.boss ? 0.3 : 0.15, life: 0.9, spread: d.boss ? 4 : 1.5 });
       g.sfx.slam();
       g.cam.shake = Math.max(g.cam.shake, d.boss ? 0.9 : 0.35);
-      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(d.dmg * m.mult));
+      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult));
     }
     if (m.rock) this.throwRock(m);
   }
@@ -351,13 +368,13 @@ export class Enemy {
       g.sfx.slam();
       g.cam.shake = 0.9;
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.3), { count: 40, color: '#8a7a5a', speed: 10, up: 3, size: 0.3, life: 0.9, spread: 4 });
-      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < d.slamRadius) P.takeDamage(Math.round(d.dmg * 1.4));
+      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < d.slamRadius) P.takeDamage(Math.round(this.dmg * 1.4));
       return;
     }
     const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z;
     const dist = Math.hypot(dx, dz);
     if (dist < d.range + P.radius + 0.4 && Math.abs(angleDiff(this.facing, Math.atan2(dx, dz))) < 1.1) {
-      if (P.takeDamage(Math.round(d.dmg * (0.9 + Math.random() * 0.2))) && d.boss) g.cam.shake = 0.6;
+      if (P.takeDamage(Math.round(this.dmg * (0.9 + Math.random() * 0.2))) && d.boss) g.cam.shake = 0.6;
     }
   }
 
@@ -374,7 +391,7 @@ export class Enemy {
     ring.rotation.x = -Math.PI / 2;
     ring.position.copy(to).setY(to.y + 0.2);
     g.scene.add(mesh, ring);
-    this.rocks.push({ mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.def.dmg * m.mult) });
+    this.rocks.push({ mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
   }
 
   updateRocks(dt) {
@@ -410,6 +427,16 @@ export class Enemy {
     const k = this.def.boss ? kb * 0.12 : kb;
     this.knock.set(Math.sin(dir) * k, Math.cos(dir) * k);
     if (this.hp <= 0) { this.die(); return; }
+    if (this.def.boss && !this.enraged && this.hp < this.maxHp * 0.5) {
+      // Öfke: canı yarıya inen boss daha hızlı saldırır, gözü ve teni kızarır
+      this.enraged = true;
+      this.rescale();
+      g.ui.banner(`${this.def.name} öfkelendi!`, 'Saldırıları hızlandı — uyarı halkalarına dikkat');
+      g.sfx.slam();
+      g.cam.shake = 0.8;
+      g.particles.shockwave(this.pos.clone(), 6, '#ff4a1a');
+      setFlash(this.mats, 0.5, '#8a1400');
+    }
     if (this.state === 'idle' || this.state === 'return') this.aggro();
     // Boss ve vuruş anındaki düşmanlar sendelemez
     const armored = this.move?.armor && (this.state === 'windup' || this.state === 'strike');

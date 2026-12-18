@@ -522,6 +522,7 @@ export class Player {
     while (this.xp >= this.xpToNext()) {
       this.xp -= this.xpToNext();
       this.level++;
+      for (const e of g.enemies) if (!e.dead && !e.engaged) e.rescale(); // düşmanlar da güçlenir
       this.recalc();
       this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
       g.sfx.levelUp();

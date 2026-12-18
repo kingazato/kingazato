@@ -1,3 +1,4 @@
+import { DIFFICULTY, DIFF_IDS } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
@@ -82,11 +83,12 @@ export class HUD {
           <div class="sw-title">Giysi</div><div class="sw-row" data-slot="main"></div>
           <div class="sw-title">Süs / Zırh</div><div class="sw-row" data-slot="accent"></div>
           <div class="sel-skill"></div>
+          <div class="sw-title">Zorluk</div><div class="diff-row"></div>
           <div class="buttons"><button id="btn-back">Geri</button><button id="btn-start">Bozkıra Çık</button></div>
         </div>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><p>Devam etmek için tıkla</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
@@ -159,6 +161,7 @@ export class HUD {
         refresh();
       };
     }
+    this.renderDiff();
     el.querySelector('#btn-start').onclick = () => cb.start(name.value.trim().slice(0, 14) || CLASSES[state.cls].name);
     el.querySelector('#btn-back').onclick = () => { el.classList.add('hidden'); this.el.title.classList.remove('hidden'); cb.back(); };
     refresh();
@@ -173,7 +176,22 @@ export class HUD {
     for (const e of this.root.querySelectorAll('.cname')) e.textContent = names || '4\'lü kombo';
   }
   hideTitle() { this.el.title.classList.add('hidden'); this.el.hud.classList.remove('hidden'); }
+  /** Zorluk düğmeleri (seçim ekranı ve duraklatma). */
+  renderDiff() {
+    const g = this.game;
+    for (const row of this.root.querySelectorAll('.diff-row')) {
+      row.innerHTML = DIFF_IDS.map((id) => `<button class="diff${g.diffId === id ? ' on' : ''}" data-d="${id}">${DIFFICULTY[id].name}</button>`).join('');
+      row.onclick = (e) => {
+        e.stopPropagation();
+        const b = e.target.closest('.diff');
+        if (!b) return;
+        g.setDifficulty(b.dataset.d);
+        this.renderDiff();
+      };
+    }
+  }
   showPause(on, onResume) {
+    if (on) this.renderDiff();
     this.el.pause.classList.toggle('hidden', !on);
     this.el.pause.onclick = onResume;
   }
