@@ -53,3 +53,75 @@ Her sınıf için şunları yaz; ben oyuna işlerim:
 - Silahlar el kemiğine takılır. Parmak kemiği olan iskeletlerde tutuş otomatik hesaplanır;
   parmaksız iskeletlerde (Meshy otomatik iskeleti gibi) `rot` / `pos` ile bir kez ayarlanır.
 - Renk değiştirme `model.tint` ile malzeme adına göre yapılır (ör. `{ Armor: 'main' }`).
+
+## 4. Sınıf görünüşleri ve Meshy tarifleri
+
+Hepsinde ortak kurallar: tam boy, önden, **T-poz**, **elinde silah yok**, tek karakter,
+kaide yok. Tarifler İngilizce (Meshy İngilizceyi daha iyi anlıyor). Her tarifin sonuna
+ortak ek kısmını yapıştır.
+
+**Ortak ek (her tarifin sonuna):**
+```
+full body, front view, T-pose, arms straight out, empty hands, no weapon, single character,
+realistic human proportions, stylized hand-painted textures, fantasy MMORPG art style,
+game-ready low poly, clean silhouette, no base, no pedestal
+```
+**Negatif tarif (Meshy'de "negative prompt" alanı varsa):**
+```
+weapon, sword, shield, staff, chibi, big head, cartoon, multiple characters, cropped,
+pedestal, base, text, watermark
+```
+
+### Yiğit (Savaşçı) — Göktürk ağır piyadesi
+Sivri tepeli demir miğfer, tepesinde kırmızı at kılı püskül, yanlardan zincir boyunluk.
+Gök mavisi kaftanın üstünde pul pul lamel zırh, altın kurt başı kemer tokası, sade
+çelik omuzluklar, deri çizme. Renkler: gök mavisi, çelik, kırmızı, altın.
+```
+Gokturk steppe warrior man, pointed iron spangenhelm helmet with red horsehair plume and
+chainmail aventail, lamellar scale armor over a sky-blue kaftan with red felt trim, golden
+wolf-head belt buckle, simple steel pauldrons, leather riding boots, short dark beard,
+determined face, colors sky blue, steel, red and gold,
+```
+
+### Barbar — Bozkırın yaban savaşçısı
+İri yapılı, üst gövdesi çıplak. Kollarında ve göğsünde Pazırık tarzı mavi hayvan dövmeleri
+(kurt, geyik, dağ keçisi). Sol omzunda boz ayı postu, uzun örgülü saç ve sakal, kemik ve
+diş kolye, kalın deri kemer, kürklü dolak, bileklerde deri sargı.
+Renkler: güneş yanığı ten, kürk kahvesi, koyu kırmızı, dövme mavisi.
+```
+huge muscular barbarian man of the Central Asian steppe, bare chest and arms covered in
+blue Scythian Pazyryk style animal tattoos of wolves and stags, grizzly bear pelt over left
+shoulder, long braided hair and braided beard, necklace of bones and wolf teeth, thick
+leather belt, fur-wrapped trousers and boots, leather bracers, fierce face, scars, colors
+tanned skin, brown fur, dark red cloth, blue tattoos,
+```
+
+### Suikastçı — Kara Gölge
+İnce ve çevik yapı. Kat kat koyu keçe giysi, kapüşon, yüzünde yalnızca gözleri açıkta
+bırakan peçe. Göğsünde ve belinde çapraz hançer kınları (boş), kan kırmızısı kuşak, deri
+bileklikler, yumuşak keçe çizme. Renkler: siyah, kömür grisi, kan kırmızısı, gümüş.
+```
+lean agile assassin of the steppe, layered dark felt and leather clothing, deep hood, face
+covered by a black cloth mask leaving only the eyes visible, crossed empty dagger sheaths
+on chest and belt, blood-red sash, leather bracers with silver studs, soft felt boots,
+light build, stealthy look, colors black, charcoal grey, blood red, silver,
+```
+
+### Şaman — Kam
+Kartal ve baykuş tüylü başlık, önünden yüzü yarı örten saçaklar. Üzerinde yüzlerce
+kırmızı-mavi-beyaz kumaş şerit, bronz çıngırak ve küçük aynalarla (küzgü) süslü deri cüppe.
+Boynunda büyük bronz ayna (toli), deri çizme. Renkler: deri kahvesi, kırmızı, mavi, beyaz, bronz.
+```
+Altai Siberian shaman (kam), headdress of eagle and owl feathers with a fringe of beads
+hanging over the eyes, long leather ritual robe covered with hundreds of red, blue and white
+cloth ribbons, small bronze bells and tiny mirrors sewn on, large round bronze mirror
+pendant on the chest, leather boots, mystical weathered face, colors leather brown, red,
+blue, white, bronze,
+```
+
+## 5. Renk seçenekleri
+
+Meshy modellerinin renkleri dokuya işlenmiş olur, bu yüzden mankende olduğu gibi serbest
+renk seçimi zor. Bunun yerine her sınıf için Meshy'nin **Retexture** özelliğiyle 2–3 renk
+çeşidi üret (ör. Yiğit için "crimson kaftan" ve "black kaftan"). Oyunda bunlar karakter
+ekranında "Görünüş" seçeneği olarak çıkar.
