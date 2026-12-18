@@ -43,7 +43,7 @@ export const TAKES: Take[] = [
   {name: 'far', why: 'the gelin realises', keys: [K(R.far, 'gelin', 'CU', 15, 2, 38, {push: 1.12})]},
   {name: 'feet', why: 'tilt down: her feet point backwards', keys: [
     K(R.feet, 'anne', 'MS', 0, 3, 40),
-    K(at('feet', 0.35), 'pos:-0.55,0.12,0.15,0.45', 'MS', 0, 4, 38, {move: 'pullpush', dur: 0.7, ecu: true})]},
+    K(at('feet', 0.4), 'pos:-0.6,0.12,0.15,0.3', 'MS', 0, 8, 36, {move: 'pullpush', dur: 0.6, ecu: true, push: 1.12})]},
   {name: 'stab', why: 'eyes open, the needle, the stab', keys: [
     K(R.stab, 'nene', 'MCU', 40, 3, 40, {push: 1.08}),
     K(at('stab', 0.48), ['nene', 'anne'], 'MS', 8, 4, 40, {move: 'whip', dur: 0.3}),

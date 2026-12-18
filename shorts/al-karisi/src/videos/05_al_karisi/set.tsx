@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type {Tod} from '../../engine/look/look';
 import {useVillageMats, Room, Square, Creek, Needle, Bowl, type VMats} from '../../engine/kits/village/village';
 import type {Stage} from './stage';
-export const AUDIO: {voice: string | null; bed: string | null} = {voice: null, bed: null};
+export const AUDIO: {voice: string | null; bed: string | null} = {voice: 'al_karisi/mix.m4a', bed: null};   // voice + synthesized score, pre-mixed at -14 LUFS
 export const useSetData = () => useVillageMats();
 type P = {d: VMats; f: number; st: Stage; cam: THREE.Vector3; vel: (THREE.Vector3 | null)[]; tod: Tod};
 export const SetBefore: React.FC<P> = ({d, f, st}) => (<>

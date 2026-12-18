@@ -21,6 +21,7 @@ const GELIN_BED: V3 = [ROOM.sedir.x + 0.25, 0, ROOM.sedir.z + 0.42];
 const PILLOW_SIDE: V3 = [-0.35, 0, -0.95];
 const DOOR_OUT: V3 = [-3.7, 0, ROOM.door.z], DOOR_IN: V3 = [-2.3, 0, ROOM.door.z];
 const ANNE_STOP: V3 = [-1.1, 0, 0.35];
+export const AN_END: V3 = [-0.6, 0, 0.15];
 const SQ = (x: number, z: number): V3 => [SQ_X + x, 0, z];
 const CR = (x: number, z: number): V3 => [CR_X + x, 0, z];
 
@@ -102,28 +103,28 @@ export function stage(f: number): Stage {
       break; }
     case 'feet': {   // ...and her feet point backwards (she steps toward the bed, seen from the side)
       st.lampK = 0.45; st.door = 1;
-      const p = walk(lf, 6, n - 6, ANNE_STOP, [ANNE_STOP[0] + 0.75, 0, ANNE_STOP[2] - 0.35]);
-      P.push({who: 'anne', p, act: moving(lf, 6, n - 6) ? 'walk' : 'idle', pace: 0.55, expr: 'smirk', revFeet: true, view: 'side', dir: 1});
+      const e1 = Math.round(n * 0.45), p = walk(lf, 4, e1, ANNE_STOP, AN_END);
+      P.push({who: 'anne', p, act: moving(lf, 4, e1) ? 'walk' : 'idle', pace: 0.55, expr: 'smirk', revFeet: true, view: 'side', dir: 1});
       P.push(gelinSit('shock', {gaze: [p[0], 1.3, p[2]]}));
       P.push({who: 'nene', p: STOOL, sit: true, act: 'slump', expr: 'closed'});
       break; }
     case 'stab': {   // nene opens her eyes, pulls the needle from the door and stabs it into the woman's collar
       st.lampK = 0.6; st.door = 1;
-      const AN: V3 = [ANNE_STOP[0] + 0.75, 0, ANNE_STOP[2] - 0.35], up = Math.round(n * 0.25), go = Math.round(n * 0.5), hit = Math.round(n * 0.78);
+      const AN: V3 = AN_END, up = Math.round(n * 0.25), go = Math.round(n * 0.5), hit = Math.round(n * 0.78);
       const np = lf < go ? STOOL : L([STOOL[0] + 0.05, 0, STOOL[2] + 0.02], [AN[0] - 0.62, 0, AN[2] + 0.1], (lf - go) / (hit - go));
       P.push({who: 'nene', p: np, ...seq(lf, [[0, 'slump', 'closed'], [8, 'idle', 'surprised'], [up, 'pull', 'angry'], [go, 'walk', 'rage'], [hit, 'point', 'rage']]), sit: lf < up, gaze: [AN[0], 1.2, AN[2]], view: lf >= go ? 'side' : 'auto', dir: 1});
       P.push({who: 'anne', p: AN, act: 'idle', expr: lf < hit ? 'smirk' : 'shock', revFeet: true, view: 'side', dir: -1});
       // needle: in the frame -> in nene's hand -> in the collar
-      const hand: V3 = [np[0] + 0.3, 1.0, np[2] + 0.05], collar: V3 = [AN[0] - 0.12, 1.12, AN[2] + 0.06];
+      const hand: V3 = [np[0] + 0.3, 1.0, np[2] + 0.05], collar: V3 = [AN[0] - 0.14, 0.86, AN[2] + 0.08];
       st.needle = lf < up ? ROOM.needle : lf < hit ? hand : collar; st.needleRot = lf < up ? 0 : Math.PI;
       P.push(gelinSit('shock'));
       break; }
     case 'frozen': {   // the woman freezes like stone
       st.lampK = 0.6; st.door = 1;
-      const AN: V3 = [ANNE_STOP[0] + 0.75, 0, ANNE_STOP[2] - 0.35];
+      const AN: V3 = AN_END;
       P.push({who: 'anne', p: AN, act: 'idle', expr: 'shock', revFeet: true, view: 'front'});
       P.push({who: 'nene', p: [AN[0] - 0.62, 0, AN[2] + 0.1], act: 'point', expr: 'angry', gaze: [AN[0], 1.2, AN[2]]});
-      st.needle = [AN[0] - 0.12, 1.12, AN[2] + 0.06]; st.needleRot = Math.PI;
+      st.needle = [AN[0] - 0.14, 0.86, AN[2] + 0.08]; st.needleRot = Math.PI;
       P.push(gelinSit('surprised'));
       break; }
     case 'morning': {   // next morning the village sees a strange woman carrying water for nene
@@ -146,7 +147,7 @@ export function stage(f: number): Stage {
       const AN: V3 = [-0.6, 0, 0.6], G: V3 = [0.15, 0, 0.75], hit = Math.round(n * 0.7);
       P.push({who: 'anne', p: AN, act: 'idle', expr: lf < hit ? 'sad' : 'smirk', gaze: G});
       P.push({who: 'gelin', p: G, ...seq(lf, [[0, 'idle', 'sad'], [Math.round(n * 0.45), 'pull', 'worried']]), gaze: [AN[0], 1.2, AN[2]]});
-      const collar: V3 = [AN[0] + 0.12, 1.12, AN[2] + 0.06], hand: V3 = [G[0] - 0.28, 1.05, G[2] + 0.05];
+      const collar: V3 = [AN[0] + 0.14, 0.86, AN[2] + 0.08], hand: V3 = [G[0] - 0.28, 1.05, G[2] + 0.05];
       st.needle = lf < hit ? collar : hand; st.needleRot = 0;
       break; }
     case 'end': {   // she smiles... and walks toward the water
