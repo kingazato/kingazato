@@ -485,6 +485,7 @@ function draw(dt){tt+=dt;frameId++;
  for(const m of G.messes){const o=dyn(m,()=>{const o=messMesh(m);if(m.k==='#4dabf7')o.scale.setScalar(1.7);return o});o.position.set(m.c+.5,0,m.r+.5)}
  if(G.goat){const g=G.goat,o=dyn(g,()=>{const o=goatMesh();o.traverse(n=>n.userData.obj={k:'goat'});return o});o.position.set(g.x,Math.abs(Math.sin(g.ph))*.05,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
  if(G.panda){const g=G.panda,o=dyn(g,()=>{const o=pandaMesh();o.traverse(n=>n.userData.obj={k:'panda'});return o});o.position.set(g.x,(g.jump>0?Math.sin(g.jump/.35*Math.PI)*.35:0)+Math.abs(Math.sin(g.t*6))*.03,g.y);const dx=g.x-(g.px??g.x),dz=g.y-(g.pz??g.y);g.px=g.x;g.pz=g.y;if(dx*dx+dz*dz>1e-6)o.rotation.y=Math.atan2(dx,dz)}
+ if(G.rival){const e=G.rival,ch=dyn(e,()=>{const ch=regDress(mkChar(e.model,1),null,RIVAL_V);ch.w.traverse(n=>n.userData.obj={k:'rival'});return ch});ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
  if(G.thief){const e=G.thief,ch=dyn(e,()=>{const ch=thiefDress(mkChar(e.model,1));ch.w.traverse(n=>n.userData.obj={k:'thief'});return ch});ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt)}
  sweep();
  if(MG_ON)return;updCity(dt);camFollow(Math.min(1,dt*4));R3.render(scene,cam);
@@ -502,6 +503,7 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
   else if(s.stock/cap<.34){ctx.fillStyle='#ffcf2e';ctx.beginPath();ctx.arc(x,y-6*u,6*u,0,7);ctx.fill();ctx.strokeStyle='#b9770f';ctx.lineWidth=1.5*u;ctx.stroke()}}
  if(G.ord){const rd=ordReady();const dn=new Set();for(const s of G.shelves)if(!rd&&!dn.has(s.dept.id)&&G.ord.it.some(o=>o.d.id===s.dept.id&&o.h<o.n)){dn.add(s.dept.id);const[x,y]=P(s.c+.5,s.r+.5,1.2);ctx.font=`${20*u}px sans-serif`;ctx.fillText('🛍️',x,y-22*u+Math.sin(tt*4+s.c)*3*u)}
   if(G.courO&&G.courO.ph==='wait'){const[x,y]=P(G.courO.m.position.x,G.courO.m.position.z,1.25);ctx.font=`${(rd?30:22)*u}px sans-serif`;ctx.fillText(rd?'📦':'⏳',x,y+(rd?Math.sin(tt*7)*5*u:0))}}
+ if(G.rival){const e=G.rival,[x,y]=P(e.x,e.y,CHAR_H+.35);if(e.say)bubble(x,y,e.say,u,true);else if(!e.esc){ctx.font=`${22*u}px sans-serif`;ctx.fillText('😈👆',x,y+Math.sin(tt*8)*3*u)}}
  if(G.thief){const[x,y]=P(G.thief.x,G.thief.y,CHAR_H+.35);ctx.font=`${24*u}px sans-serif`;ctx.fillText('🦹💰',x,y+Math.sin(tt*8)*3*u)}
  if(G.panda&&G.panda.hp>0){const[x,y]=P(G.panda.x,G.panda.y,1.9);ctx.font=`${16*u}px sans-serif`;ctx.fillText('❤️'.repeat(G.panda.hp),x,y);ctx.font=`${22*u}px sans-serif`;ctx.fillText('👆',x+18*u,y+26*u+Math.sin(tt*7)*4*u)}
  if(G.dark){const[x,y]=P(-.1,G.H-1.5,1.3);ctx.font=`${26*u}px sans-serif`;ctx.fillText('⚡',x,y+Math.sin(tt*6)*4*u)}
@@ -541,15 +543,16 @@ function pickAt(px,py){_p.set(px/CW*2-1,-(py/CH)*2+1);RAY.setFromCamera(_p,cam);
 function hitTest(px,py){let h=pickAt(px,py);if(!h)return null;
  if(h.k==='cell'){const{c,r}=h;const s=G.shelves.find(s=>s.c===c&&s.r===r);if(s)h={k:'shelf',o:s,acc:s.acc};else if(c===G.stor.c&&r===G.stor.r)h={k:'stor',acc:G.storAcc};else if((c===G.reg.c||c===G.cash.c)&&r===G.reg.r)h={k:'cash',acc:G.cash};
   else{const m=G.messes.find(m=>m.c===c&&m.r===r);if(m)h={k:'mess',o:m,acc:{c,r}};else{const k=G.carts.find(k=>k.c===c&&k.r===r);if(k)h={k:'cart',o:k};else return h}}}
- if(h.k==='goat')return{k:'goat',acc:null};if(h.k==='panda')return{k:'panda'};if(h.k==='thief')return{k:'thief',acc:null};
+ if(h.k==='goat')return{k:'goat',acc:null};if(h.k==='panda')return{k:'panda'};if(h.k==='thief')return{k:'thief',acc:null};if(h.k==='rival')return{k:'rival'};
  if(h.k==='emp')return h;
  if(h.k==='cart'){const k=h.o;const n=[[0,1],[1,0],[0,-1],[-1,0]].map(([a,b])=>({c:k.c+a,r:k.r+b})).find(q=>!blocked(q.c,q.r));h.acc=n||{c:k.c,r:k.r}}
  return h}
 function tapWorld(px,py){
  if(!G||paused)return;ac();
+ if(G.rival&&!G.rival.esc){const[rx,ry]=P(G.rival.x,G.rival.y,.9);if(Math.hypot(px-rx,py-ry)<70){rivalHit();return}}
  const p=G.player;const hit=hitTest(px,py);
  p.task=null;p.work=0;if(!hit)return;
- if(hit.k==='emp'){cheer(hit.o);return}if(hit.k==='panda'){pandaHit();return}
+ if(hit.k==='emp'){cheer(hit.o);return}if(hit.k==='panda'){pandaHit();return}if(hit.k==='rival'){rivalHit();return}
  if(hit.k!=='cell'){p.task=hit;const a=hit.acc;if(a)goTo(p,a.c,a.r);return}
  const{c,r}=hit;if(c>=0&&r>=0&&c<G.W&&r<G.H&&!blocked(c,r)){goTo(p,c,r);G.ring={c,r,t:.6}}}
 
@@ -659,7 +662,7 @@ function opBase(p,base){let best=0;
  const ca=G.emps.find(e=>e.role==='cashier');if(ca&&!(ca.nap>0)&&at(ca,G.cash.c,G.cash.r)){const t=base*Math.pow(.9,S.emp.cashier-1)*1.15*(hasT(ca,'hizli')?.78:1)*(hasT(ca,'yavas')?1.35:1)*(hasT(ca,'caliskan')?.88:1)/(ca.mf||1);best=best?Math.min(best,t):t}
  return best}
 function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat);let amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(c.payM||1)*(.85+.35*frac)));
- G.cmb=G.cmbT>0?Math.min(6,(G.cmb||1)+1):1;G.cmbT=CMBT;const k=G.cmb;if(k>=2)amt+=Math.round(amt*.1*(k-1));if(c.gold)amt*=3;
+ G.cmb=G.cmbT>0?Math.min(6,(G.cmb||1)+1):1;G.cmbT=CMBT;const k=G.cmb;if(k>=2)amt+=Math.round(amt*.1*(k-1));if(c.gold)amt*=3;if(satTier()===2)amt=Math.round(amt*1.1);if(G.discT>0)amt=Math.max(1,Math.round(amt*.8));
  earn(amt);S.c.serve++;S.st.served++;qa('serve');fx(c.x,c.y,(c.gold?'⭐+':'+')+amt,'#b9770f',true);SFX.till();if(c.reg)regServed(c);
  {const[sx,sy]=P(c.x,c.y,CHAR_H);flyCoins(sx,sy,c.gold?7:2+Math.min(4,amt/8|0))}
  if(c.gold){SFX.gold();feel(2);confetti(30);tipOnce('gold','⭐','Altın müşteri 3 kat öder! Onları hiç bekletme.','Golden customers pay 3x! Never keep them waiting.')}else if(k>=2){if(k===2)tipOnce('combo','🔥','Kombo! Müşterilere art arda hızlı hizmet et, her satış daha çok jeton getirir.','Combo! Serve customers back to back for more coins each time.');setTimeout(()=>SFX.combo(k),120);feel(k>=5?2:k>=3?1:0);if(k===6)confetti(24)}
@@ -755,8 +758,10 @@ const EVENTS=[
   ch:()=>[{t:L('Sigortaya Koşuyorum!','Running to the fuse!'),s:L('Depodaki sigortayı onar','Fix the fuse by the stock room'),c:'y',f:()=>null}]},
  {id:'su',w:()=>S.lvl>=3?1:0,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Boru patladı! Her yer su oldu, kayıyoruz!','A pipe burst! Water everywhere, we\'re slipping!'),
   ch:()=>[{t:L('Hemen kuruturum!','Mopping now!'),s:L('Su birikintilerini temizle','Clean the puddles'),c:'g',f:()=>null}]},
- {id:'hirsiz',w:()=>S.lvl>=5&&!(G&&G.cust.some(c=>c.reg==='kemal'))?1:0,who:()=>evWho('angry'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Hırsız var! Raflardan mal çalıyor, yakalayın!','Thief! He\'s stealing from the shelves, catch him!'),
+ {id:'hirsiz',w:()=>S.lvl>=(satTier()===0?3:5)&&!(G&&G.cust.some(c=>c.reg==='kemal'))?(satTier()===0?4:1):0,who:()=>evWho('angry'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Hırsız var! Raflardan mal çalıyor, yakalayın!','Thief! He\'s stealing from the shelves, catch him!'),
   ch:()=>[{t:L('Yakalayacağım!','I\'ll catch him!'),s:L('Hırsıza dokun, peşine düş','Tap the thief to chase'),c:'r',f:()=>null}]},
+ {id:'rakip',w:()=>S.lvl>=4?(satTier()===2?3:1):0,who:()=>evWho('angry'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Rakip marketten biri girdi, rafları deviriyor!','Someone from the rival store is knocking over shelves!'),
+  ch:()=>[{t:L('Hemen durduracağım!','I\'ll stop him!'),s:L('Rakibe dokun, kovala, yerleri topla','Tap the rival, then clean up'),c:'r',f:()=>null}]},
  {id:'sut',w:()=>S.lvl>=2?1:0,who:null,title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Süt kolisi patladı!','A milk crate burst!'),ch:()=>[]},
  {id:'dustu',w:()=>1,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Raftaki ürünler yere düştü!','Products fell on the floor!'),
   ch:()=>[{t:L('Toplarım!','I\'ll pick them up!'),s:L('Yerdekileri temizle','Clean the floor'),c:'g',f:()=>{if(!G.chaos){const s=pick(G.shelves);s.stock=Math.max(0,s.stock-2);addMess(s.acc.c+.5,s.acc.r+.5);addMess(s.acc.c+.5,s.acc.r+.5)}return null}}]}];
@@ -815,9 +820,9 @@ function stainGame(){const[W,H]=mgSize(),DUR=15,GX=24,GY=14;let t=DUR,done=false
 let lastEv=null;
 function triggerEvent(){const l=EVENTS.filter(e=>e.id!==lastEv&&e.w()>0);let tot=l.reduce((a,e)=>a+e.w(),0),r=Math.random()*tot,ev=l[0];for(const e of l){r-=e.w();if(r<=0){ev=e;break}}lastEv=ev.id;duck(3);if(ev.title[0]==='Kaos Anı!')return chaosStart(ev);SFX.event();feel(1);openEvent(ev)}
 // ---------- KAOS ANI (sahne içi) ----------
-const CSUB={panda:['Markete dev bir panda girdi!','A giant panda got in!'],elektrik:['Elektrikler kesildi!','Power outage!'],su:['Boru patladı, her yer su!','A pipe burst, water everywhere!'],hirsiz:['Markette hırsız var!','There\'s a thief in the store!'],sut:['Süt kolisi patladı, her yer süt!','A milk crate burst!'],iade:['Kızgın müşteri kasaya dayandı!','An angry customer stormed the till!'],cocuk:['Bir çocuk ürünleri devirdi!','A kid knocked the products over!'],bos:['Raf bomboş, müşteriler isyanda!','Empty shelf, customers riot!'],
+const CSUB={rakip:['Rakip market sabotaj yapıyor!','The rival store is sabotaging you!'],panda:['Markete dev bir panda girdi!','A giant panda got in!'],elektrik:['Elektrikler kesildi!','Power outage!'],su:['Boru patladı, her yer su!','A pipe burst, water everywhere!'],hirsiz:['Markette hırsız var!','There\'s a thief in the store!'],sut:['Süt kolisi patladı, her yer süt!','A milk crate burst!'],iade:['Kızgın müşteri kasaya dayandı!','An angry customer stormed the till!'],cocuk:['Bir çocuk ürünleri devirdi!','A kid knocked the products over!'],bos:['Raf bomboş, müşteriler isyanda!','Empty shelf, customers riot!'],
  araba:['Koridor arabayla tıkandı!','The aisle is blocked by a cart!'],keci:['Marketin içine bir keçi girdi!','A goat got into the store!'],dustu:['Raftaki ürünler yere düştü!','Products fell off the shelves!']};
-const CTASK={panda:['Pandaya dokun, dışarı kovala!','Tap the panda to shoo it!'],elektrik:['Sigortayı onar!','Fix the fuse!'],su:['Suları temizle!','Mop up the water!'],hirsiz:['Hırsızı yakala!','Catch the thief!'],sut:['Sütü temizle!','Clean the milk!'],cocuk:['Yerleri temizle!','Clean the floor!'],dustu:['Yerleri temizle!','Clean the floor!'],bos:['Boş rafı doldur!','Restock the empty shelf!'],araba:['Arabayı kaldır!','Move the cart!'],keci:['Keçiyi yakala!','Catch the goat!']};
+const CTASK={rakip:['Rakibi kovala, yerleri topla!','Chase the rival, clean up!'],panda:['Pandaya dokun, dışarı kovala!','Tap the panda to shoo it!'],elektrik:['Sigortayı onar!','Fix the fuse!'],su:['Suları temizle!','Mop up the water!'],hirsiz:['Hırsızı yakala!','Catch the thief!'],sut:['Sütü temizle!','Clean the milk!'],cocuk:['Yerleri temizle!','Clean the floor!'],dustu:['Yerleri temizle!','Clean the floor!'],bos:['Boş rafı doldur!','Restock the empty shelf!'],araba:['Arabayı kaldır!','Move the cart!'],keci:['Keçiyi yakala!','Catch the goat!']};
 function siren(){for(let i=0;i<3;i++){tone(740,.22,'sawtooth',.05,i*.46,1.25);tone(988,.22,'sawtooth',.05,i*.46+.23,.8)}noise(.5,.08,300,0,null,.5)}
 function spill(n,mess){const sh=G.shelves.slice().sort(()=>Math.random()-.5).slice(0,Math.max(1,Math.min(3,n/4|0)));const made=[];
  for(let i=0;i<n;i++){const s=sh[i%sh.length],a=Math.random()*Math.PI*2,v=rnd(1.2,2.6);G.spill.push({x:s.c+.5+rnd(-.3,.3),y:s.r+.5+rnd(-.2,.2),h:.9,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2.2,3.6),e:s.dept.e,rot:rnd(0,6),vr:rnd(-12,12),life:22});
@@ -827,16 +832,16 @@ function panic(){for(const c of G.cust){if(c.state==='leave'||c.dead)continue;sa
 function chaosStart(ev){const id=ev.id;G.chaos={ev,id,t:0,T:id==='keci'?25:id==='iade'?0:30,phase:'intro',obj:null,list:null};
  document.body.classList.add('chaos');$('chB').hidden=false;$('chT').textContent=L('Kaos Anı!','Chaos Moment!');$('chS').textContent=L(...CSUB[id]);$('chTm').hidden=true;
  siren();feel(2);SHK=Math.max(SHK,.85);panic();
- const big=id==='cocuk'||id==='dustu';const ms=spill(big?16:id==='keci'?10:id==='su'||id==='elektrik'?0:6,big?3:0);if(big)G.chaos.list=ms;
- if(id==='su')G.chaos.list=waterBurst();if(id==='panda')spawnPanda();if(id==='hirsiz')spawnThief();if(id==='elektrik'){setDark(true);tone(90,.6,'sawtooth',.08,0,.3)}
+ const big=id==='cocuk'||id==='dustu';const ms=spill(big?16:id==='keci'?10:id==='su'||id==='elektrik'||id==='rakip'?0:6,big?3:0);if(big)G.chaos.list=ms;
+ if(id==='su')G.chaos.list=waterBurst();if(id==='rakip'){G.chaos.list=[];G.chaos.T=40;spawnRival()}if(id==='panda')spawnPanda();if(id==='hirsiz')spawnThief();if(id==='elektrik'){setDark(true);tone(90,.6,'sawtooth',.08,0,.3)}
  if(id==='sut'){G.chaos.T=30;for(let i=0;i<10;i++)G.spill.push({x:rnd(2,G.W-2),y:rnd(2,G.H-2),h:.5,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(2,3.5),e:'🥛',rot:0,vr:rnd(-8,8),life:10})}
  if(id==='keci'||id==='sut'){if(id==='keci')spawnGoat();G.chaos.phase='task';chTaskUI()}
  else{const go=()=>{if(!G||!G.chaos||G.chaos.ev!==ev)return;if(mod.classList.contains('on')||MG_ON)return setTimeout(go,700);SFX.event();openEvent(ev);modOnClose=()=>{if(!G||!G.chaos)return;if(G.chaos.T>0){G.chaos.phase='task';chTaskUI()}else chaosEnd(true,true)}};setTimeout(go,1500)}}
 $('chAct').onclick=()=>{if(!G||!G.chaos)return;const id=G.chaos.id;SFX.click();if(id==='keci'){$('chAct').hidden=true;goatGame()}else if(id==='sut'){$('chAct').hidden=true;stainGame()}else if(id==='elektrik')fuseGo()};
 function chTaskUI(){const c=G.chaos;tipOnce('chaos','⚠️','Kaos anı! Süre bitmeden üstteki görevi yap, bonus jeton kazan. Süre biterse memnuniyet düşer.','Chaos moment! Finish the task before time runs out for bonus coins.');$('chTm').hidden=false;$('chS').textContent=L(...CTASK[c.id]);const b=$('chAct');if(c.id==='keci'){b.hidden=false;b.textContent='🐐 '+L('Keçiyi Yakala!','Catch the Goat!')}else if(c.id==='sut'){b.hidden=false;b.textContent='🧽 '+L('Temizle!','Clean it!')}else if(c.id==='elektrik'){b.hidden=false;b.textContent='⚡ '+L('Sigortaya Koş!','Run to the Fuse!')}}
-function chaosDone(){const c=G.chaos;if(c.id==='keci')return!G.goat;if(c.id==='panda')return!G.panda||G.panda.hp<=0;if(c.id==='hirsiz')return!G.thief;if(c.id==='elektrik')return!G.dark;if(c.id==='sut')return!!c.won;if(c.list)return!c.list.some(m=>G.messes.includes(m));if(c.id==='bos')return!c.obj||c.obj.stock>0;if(c.id==='araba')return!c.obj||!G.carts.includes(c.obj);return true}
+function chaosDone(){const c=G.chaos;if(c.id==='keci')return!G.goat;if(c.id==='panda')return!G.panda||G.panda.hp<=0;if(c.id==='hirsiz')return!G.thief;if(c.id==='rakip')return!G.rival&&!c.list.some(m=>G.messes.includes(m));if(c.id==='elektrik')return!G.dark;if(c.id==='sut')return!!c.won;if(c.list)return!c.list.some(m=>G.messes.includes(m));if(c.id==='bos')return!c.obj||c.obj.stock>0;if(c.id==='araba')return!c.obj||!G.carts.includes(c.obj);return true}
 function chaosEnd(ok,quiet){const c=G.chaos;if(!c)return;if(ok)qa('chs');G.chaos=null;document.body.classList.remove('chaos');$('chB').hidden=true;$('chAct').hidden=true;
- if(G.dark)setDark(false);if(G.panda&&!ok){G.panda.hp=0;toast(L('Panda karnını doyurup gitti 🐼','The panda ate and left 🐼'))}
+ if(G.dark)setDark(false);if(G.rival&&!ok)G.rival=null;if(G.panda&&!ok){G.panda.hp=0;toast(L('Panda karnını doyurup gitti 🐼','The panda ate and left 🐼'))}
  if(G.thief){const n=Math.min(S.coins,20+S.lvl*3+(G.thief.loot||0)*3);S.coins-=n;G.thief=null;if(!ok)setTimeout(()=>toast(L(`🦹 Hırsız kaçtı! -${n} 🪙`,`🦹 The thief escaped! -${n} 🪙`)),1300)}
  if(quiet)return;if(ok){const n=15+S.lvl*2;earn(n);S.sat=Math.min(100,S.sat+3);toast(L(`✅ Kaos çözüldü! +${n} 🪙`,`✅ Chaos solved! +${n} 🪙`));SFX.level();confetti(30);feel(1);const p=G.player;flyCoins(...P(p.x,p.y,CHAR_H),5)}
  else{S.sat=Math.max(0,S.sat-6);toast(L('⏰ Süre doldu! Müşteriler memnun değil 😠','⏰ Time up! Customers are unhappy 😠'));SFX.angry()}}
@@ -1044,17 +1049,17 @@ function update(dt){
  S.st.play+=dt;S.sat=Math.max(0,Math.min(100,S.sat));
  // spawn
  const maxC=maxCustOf(S.up.cust);const alive=G.cust.filter(c=>c.state!=='leave').length;
- if((G.spawnT-=dt)<=0){const base=7.5/(1+.22*S.up.cust)*(1.35-S.sat/100*.6);G.spawnT=G.rushT>0?.9:Math.max(1.6,base)*rnd(.7,1.3);if(alive<maxC+(G.rushT>0?4:0)&&(S.tut>=1||alive<1))spawnCust()}
+ if((G.spawnT-=dt)<=0){const base=7.5/(1+.22*S.up.cust)*(1.35-S.sat/100*.6);G.spawnT=G.rushT>0?.9:Math.max(1.4,base*(satTier()===2?.8:1)*(G.discT>0?.65:1))*rnd(.7,1.3);if(alive<maxC+(G.rushT>0?4:0)&&(S.tut>=1||alive<1))spawnCust()}
  if(G.rushT>0)G.rushT-=dt;if(G.regCd>0)G.regCd-=dt;
  for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt()*(G.emps.some(e=>e.role==='cashier'&&hasT(e,'guler'))?.85:1);c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1)*decF();if(c.pat<=0)leave(c,true)}
  updQueue(dt);G.cust=G.cust.filter(c=>!c.dead);
- updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);if(G.panda)updPanda(dt);if(G.thief)updThief(dt);
+ updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);if(G.panda)updPanda(dt);if(G.thief)updThief(dt);if(G.rival)updRival(dt);updSat(dt);
  for(const f of G.fx)f.a+=dt;G.fx=G.fx.filter(f=>f.a<1.2);
  if(G.cmbT>0&&(G.cmbT-=dt)<=0)G.cmb=0;
  updChaos(dt);updOrd(dt);updTruck(dt);updMG(dt);updCour(dt);
  if(G.ring&&(G.ring.t-=dt)<=0)G.ring=null;
  // events
- if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80);triggerEvent();return}
+ if(S.lvl>=3&&S.tut>=3&&(G.evT-=dt)<=0){G.evT=rnd(45,80)*(satTier()===0?.65:1);triggerEvent();return}
  if((G.lvT-=dt)<=0){G.lvT=.5;checkLevel();hud()}
  if((G.saveT-=dt)<=0){G.saveT=5;persist()}
 }
@@ -1148,6 +1153,29 @@ function openSettings(back){const tg=(id,on,lab)=>`<div class="row2"><span>${lab
 function openSkins(back){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👕 ${L('Karakter Kostümleri','Outfits')}</div><div class="cards">`+SKINS.map(k=>{const own=S.skins.includes(k.id),on=S.skin===k.id;return`<div class="cd"><canvas width="160" height="190" data-sk="${k.id}" style="width:80px;height:95px"></canvas><b>${nm(k)}</b><button class="buy" data-k="${k.id}" ${on||(!own&&S.gems<k.g)?'disabled':''}>${on?L('Giyildi ✓','Worn ✓'):own?L('Giy','Wear'):GEM+k.g}</button></div>`}).join('')+`</div><p class="note">${L('Elmas: ','Gems: ')}<b>${S.gems}</b> · ${L('Elmasları seviye atlayarak ve günlük ödülle kazanırsın.','Earn gems by leveling up and daily rewards.')}</p>`;
  openModal(h,b=>{b.querySelectorAll('[data-sk]').forEach(c=>{const k=SKINS.find(s=>s.id===c.dataset.sk);portrait(k.m,c,{anim:'idle',t:.3})});
   b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=SKINS.find(s=>s.id===x.dataset.k);if(!S.skins.includes(k.id)){if(S.gems<k.g)return;S.gems-=k.g;S.skins.push(k.id)}S.skin=k.id;SFX.coin();save();if(G){const d=DYN.get(G.player);if(d){scene.remove(d.w);DYN.delete(G.player)}G.player.model=playerModel()}drawMenuChar();openSkins(back)})},back)}
+// ===== Rakip sabotajcı + memnuniyet seviyeleri (v4.0) =====
+const RIVAL_V={acc:'beanie',col:'#2f9e44'};
+function spawnRival(){const sh=G.shelves.slice().sort(()=>Math.random()-.5).slice(0,3);G.rival=mkPerson({role:'rival',model:'character-male-e',x:G.door.c+.5,y:G.door.r+.5,sp:3.2,tg:sh,k:0});say(G.rival,L('Rakip Market\'ten selamlar! 😈','Greetings from the rival store! 😈'),2.6);rivalNext()}
+function rivalNext(){const e=G.rival,s=e.tg[e.k];if(!s||e.esc){e.esc=1;goTo(e,G.door.c,G.door.r);return}goTo(e,s.acc.c,s.acc.r)}
+function updRival(dt){const e=G.rival;if(e.say&&(e.sayT-=dt)<=0)e.say=null;
+ if(e.esc){if(e.gone||move(e,dt)){e.gone=(e.gone||0)+dt;e.face=Math.PI/2;e.x+=dt*e.sp;if(e.gone>1.3)G.rival=null}return}
+ if(move(e,dt)){if((e.wt=(e.wt||0)+dt)<.5)return;e.wt=0;knock(e.tg[e.k]);e.k++;rivalNext()}}
+function knock(s){if(!s)return;const n=s.stock;s.stock=0;const c=G.chaos&&G.chaos.id==='rakip'?G.chaos:null;
+ for(let i=0;i<2;i++){const m=addMess(s.acc.c+.5+rnd(-1,1),s.acc.r+.5+rnd(-.6,.6));if(m){m.k='#8d6e63';if(c)c.list.push(m)}}
+ for(let i=0;i<Math.max(4,Math.min(10,n));i++){const a=Math.random()*6.28,v=rnd(1,2.2);G.spill.push({x:s.acc.c+.5,y:s.acc.r+.5,h:.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2.5,4),e:s.dept.e,rot:0,vr:rnd(-8,8),life:3})}
+ fx(s.acc.c+.5,s.acc.r+.5,'💥','#c92a2a');noise(.35,.12,500,0,null,.4);feel(1);say(G.rival,pick([L('Hoppala! 😈','Oopsie! 😈'),L('Bizim market daha iyi!','Our store is better!'),L('Raflar devrildi!','Shelves down!')]),2)}
+function rivalHit(){const e=G.rival;if(!e||e.esc)return;e.esc=1;e.sp=4;const n=10+S.lvl*2;say(e,L('Kaçaaar! 😱','Run! 😱'),2);earn(n);fx(e.x,e.y,'👋 +'+n,'#2f9e44',true);SFX.coin();feel(2);goTo(e,G.door.c,G.door.r)}
+function satTier(){return S.sat>=90?2:S.sat<40?0:1}
+const EV_DISC={id:'indirim',who:()=>evWho('rich'),title:['Özel Olay!','Special Event!'],say:()=>L('Marketin şehrin en iyisi oldu! Madem bu kadar ünlüsün, herkese indirim yap!','Your store is the best in town! Since you\'re so famous, give everyone a discount!'),
+ ch:()=>[{t:L('Herkese İndirim','Discount for All'),s:L('60 sn %20 indirim, kalabalık gelir','20% off for 60s, crowds come'),c:'g',f:()=>{G.discT=60;return L('🏷️ İndirim başladı, herkes alışverişte!','🏷️ Discount on, everyone is shopping!')}},{t:L('Reddet','Refuse'),s:'-15 😊',c:'b',f:()=>{S.sat-=15;return L('Müşteriler söylene söylene gitti...','Customers grumbled...')}}]};
+function updSat(dt){const t=satTier();if(G.satT===undefined)G.satT=t;
+ if(t!==G.satT){const up=t>G.satT;G.satT=t;
+  if(t===2){toast(L('😍 Ünlü Market! Daha çok müşteri, herkes %10 fazla öder','😍 Famous Store! More customers, +10% pay'));confetti(40);tipOnce('c_sat2','😍','Marketin ünlü! Daha çok müşteri, %10 fazla para. Ama %100\'de herkes indirim ister, rakipler sabotaj yapar!','Over 90%: your store is famous! More customers, +10% pay. But at 100% everyone wants a discount and jealous rivals sabotage you!')}
+  else if(t===0){toast(L('😟 Kötü ün! Hırsızlar fırsat kolluyor...','😟 Bad reputation! Thieves are watching...'));tipOnce('c_sat0','😟','Memnuniyet %40 altında! Hırsızlar ve kaos sıklaşır. Hızlı servis yap, temiz tut.','Under 40%! Thieves come much more often to bad-reputation stores and chaos gets more frequent. Serve fast, keep it clean.')}
+  else toast(up?L('🙂 Market toparlanıyor!','🙂 Store is recovering!'):L('🙂 Ünün biraz söndü','🙂 Your fame faded a bit'))}
+ if(G.discT>0)G.discT-=dt;G.discCd=(G.discCd||0)-dt;
+ if(S.sat>=99.5&&S.lvl>=3&&S.tut>=3&&G.discCd<=0&&!(G.discT>0)&&!G.chaos&&!MG_ON&&!$('mod').classList.contains('on')){G.discCd=150;duck(3);SFX.event();openEvent(EV_DISC)}
+ const sp=$('sat').parentElement;sp.classList.toggle('st2',t===2);sp.classList.toggle('st0',t===0)}
 // ===== Müdavim müşteriler (v3.9) =====
 const REG_LV=3,REG_HT=[1,3,6,10,15],REG_GIFT=[{c:50},{g:2},{c:150},{g:5},{g:10}];
 const REG=[
@@ -1166,7 +1194,7 @@ const REG=[
 function RG(){return S.reg||(S.reg={})}
 function regOf(id){const r=RG();return r[id]||(r[id]={p:0,v:0,h:0})}
 function regHearts(p){let h=0;for(const t of REG_HT)if(p>=t)h++;return h}
-function regDress(ch,id){const v=REG.find(r=>r.id===id);if(!v)return ch;const ia=ch.cur?null:ch.mixer.clipAction(clipOf(ch.model,'idle'));if(ia){ia.play();ch.mixer.update(.01)}bigHead(ch);const s0=ch.o.scale.x;ch.o.scale.setScalar(1);ch.o.updateMatrixWorld(true);const hm=ch.o.getObjectByName('head-mesh');if(!hm){ch.o.scale.setScalar(s0);return ch}if(hm.skeleton)hm.skeleton.update();
+function regDress(ch,id,vv){const v=vv||REG.find(r=>r.id===id);if(!v)return ch;const ia=ch.cur?null:ch.mixer.clipAction(clipOf(ch.model,'idle'));if(ia){ia.play();ch.mixer.update(.01)}bigHead(ch);const s0=ch.o.scale.x;ch.o.scale.setScalar(1);ch.o.updateMatrixWorld(true);const hm=ch.o.getObjectByName('head-mesh');if(!hm){ch.o.scale.setScalar(s0);return ch}if(hm.skeleton)hm.skeleton.update();
  const hb=new THREE.Box3().setFromObject(hm,true),hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3());const[hg,hbone]=boneWrap(ch,'head');
  const loc=hbone.worldToLocal(hc.clone()).multiplyScalar(hbone.getWorldScale(new THREE.Vector3()).x),r=hs.x*.5,top=loc.y+hs.y*.24;loc.z+=Math.max(0,hs.z-hs.x)*.5;
  const add=(g,c,x,y,z)=>{const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;hg.add(m);return m};
