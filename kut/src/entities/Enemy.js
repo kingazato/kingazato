@@ -4,22 +4,71 @@ import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CharacterModel } from './CharacterModel.js';
 
+// Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
+// move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
+//   mult (hasar çarpanı), range/arc (menzil, yay), lunge (vuruşta ileri atılma hızı), yaw [baş, son] gövde dönüşü,
+//   jump (hazırlıkta zıplama, model birimi), hits (vuruş penceresinde darbe sayısı), wave (yere dalga yarıçapı),
+//   ring (hazırlıkta yerde uyarı halkası), armor (vurulunca sendelemez), rock (fırlatılan kaya), fx (pençe/gürz izi),
+//   hitAt (animasyonun vuruş anı, 0-1), strikeAnim (vuruş sırasında oynayan ayrı animasyon), trail (iz rengi)
+// pattern: name (düşmanın üstünde görünür), moves (sırayla), w (seçilme ağırlığı), min/max (bu uzaklıkta
+//   kullanılır; yoksa yakın dövüş menzilinde), cd (tekrar kullanma süresi)
+const TAU = Math.PI * 2;
 export const ENEMY_TYPES = {
   abasi: {
     name: 'Abası', make: makeAbasi, outfit: 'abasi', model: { url: 'models/manken.glb', height: 2.05, tint: { M_Main: '#4a3a5e', M_Joints: '#2c2238' } }, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
-    windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40,
+    windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40, fx: '#c04aff',
+    moves: {
+      claw1: { anim: 'jab', windup: 0.5, strike: 0.14, recover: 0.22, mult: 0.7, range: 2.3, arc: 1.3, lunge: 3, fx: { a0: -0.7, a1: 0.7, tilt: 0.9 } },
+      claw2: { anim: 'thrust', windup: 0.26, strike: 0.14, recover: 0.25, mult: 0.8, range: 2.4, arc: 1.3, lunge: 4, fx: { a0: 0.7, a1: -0.7, tilt: -0.9 } },
+      smash: { anim: 'attack', windup: 0.6, strike: 0.2, recover: 0.85, mult: 1.5, range: 2.6, arc: TAU, wave: 2.6, ring: 2.6, jump: 0.45, armor: true, lunge: 2 },
+      charge: { anim: 'thrust', windup: 0.75, strike: 0.55, recover: 0.9, mult: 1.3, range: 1.7, arc: 1.8, lunge: 13, armor: true, hitAt: 0.75, trail: '#5a2a7a' },
+    },
+    patterns: [
+      { name: 'Pençe Serisi', moves: ['claw1', 'claw2', 'smash'], w: 3, cd: 3 },
+      { moves: ['claw1', 'claw2'], w: 3 },
+      { name: 'Boynuz Hücumu', moves: ['charge'], min: 4.5, max: 10, cd: 6, w: 1 },
+    ],
   },
   albasti: {
     name: 'Albastı', make: makeAlbasti, outfit: 'albasti', model: { url: 'models/manken.glb', height: 1.95, tint: { M_Main: '#c9cfbf', M_Joints: '#aab3a2' } }, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
-    windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40,
+    windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40, fx: '#7dffb0',
+    moves: {
+      slash1: { anim: 'attack', windup: 0.4, strike: 0.12, recover: 0.12, mult: 0.6, range: 2.2, arc: 1.5, lunge: 4, fx: { a0: -1.2, a1: 1.2, tilt: -0.8 } },
+      slash2: { anim: 'attack', windup: 0.2, strike: 0.14, recover: 0.14, mult: 0.6, range: 2.3, arc: 1.7, lunge: 4, yaw: [0.7, -0.7], fx: { a0: 1.3, a1: -1.3, tilt: 0.2 } },
+      whirl: { anim: 'attack', windup: 0.24, strike: 0.36, recover: 0.7, mult: 0.55, range: 2.5, arc: TAU, hits: 2, yaw: [0, TAU], fx: { a0: 0, a1: TAU, r: 1.9, w: 0.7 } },
+      scream: { anim: 'cast', windup: 0.65, strike: 0.2, recover: 0.8, mult: 0.9, range: 3.4, arc: TAU, wave: 3.4, ring: 3.4, armor: true },
+      glide: { anim: 'combatIdle', strikeAnim: 'dodge', windup: 0.35, strike: 0.45, recover: 0.12, mult: 0.7, range: 1.6, arc: TAU, lunge: 14, trail: '#9fe8c0' },
+    },
+    patterns: [
+      { name: 'Pençe Fırtınası', moves: ['slash1', 'slash2', 'whirl'], w: 3, cd: 3 },
+      { moves: ['slash1', 'slash2'], w: 2 },
+      { name: 'Çığlık', moves: ['scream'], w: 1.5, cd: 8 },
+      { name: 'Hayalet Atılışı', moves: ['glide', 'slash2'], min: 4, max: 11, cd: 5, w: 1 },
+    ],
   },
   tepegoz: {
     name: 'Tepegöz', make: makeTepegoz, outfit: 'tepegoz', model: { url: 'models/manken.glb', height: 2.0, tint: { M_Main: '#9b7556', M_Joints: '#8a6648' } },
     weapons: [{ build: 'gurz', hand: 'R', length: 1.25, grip: 0.12, handleX: 0 }], hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
-    windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180,
+    windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180, fx: '#ff7a3a',
     boss: true, slamRadius: 7,
+    moves: {
+      sweep: { anim: 'attack', windup: 0.95, strike: 0.24, recover: 0.35, mult: 1.0, range: 5.4, arc: 2.6, yaw: [0.9, -0.9], fx: { a0: 1.5, a1: -1.5, r: 2.1, w: 0.8, tilt: 0.1 } },
+      back: { anim: 'attack', windup: 0.5, strike: 0.24, recover: 0.4, mult: 1.0, range: 5.4, arc: 2.6, yaw: [-0.9, 0.9], fx: { a0: -1.5, a1: 1.5, r: 2.1, w: 0.8, tilt: -0.1 } },
+      slam: { anim: 'heavy', windup: 1.4, strike: 0.25, recover: 1.2, mult: 1.4, range: 7, arc: TAU, wave: 7, ring: 7, jump: 0.35 },
+      rock: { anim: 'cast', windup: 0.9, strike: 0.2, recover: 0.6, mult: 1.1, rock: { radius: 2.8, time: 1.05 } },
+    },
+    patterns: [
+      { name: 'Gürz Serisi', moves: ['sweep', 'back', 'slam'], w: 2, cd: 5 },
+      { moves: ['sweep'], w: 2 },
+      { name: 'Deprem', moves: ['slam'], w: 1, cd: 6 },
+      { name: 'Kaya Fırlatma', moves: ['rock', 'rock'], min: 8, max: 26, cd: 5, w: 1 },
+    ],
   },
 };
+
+const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
+const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
+const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
 
 export class Enemy {
   constructor(game, type, x, z) {
@@ -52,9 +101,11 @@ export class Enemy {
     this.home = new THREE.Vector3(x, heightAt(x, z), z);
     this.pos = new THREE.Vector3();
     this.knock = new THREE.Vector2();
-    if (this.def.boss) {
+    this.rocks = [];
+    this.cds = {};
+    if (this.def.boss || this.def.patterns?.some((pt) => pt.moves.some((m) => this.def.moves[m].ring))) {
       this.ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.82, 1, 48),
+        RING_GEO,
         new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
       );
       this.ring.rotation.x = -Math.PI / 2;
@@ -77,6 +128,7 @@ export class Enemy {
     this.walkPhase = Math.random() * 10;
     this.flash = 0;
     this.attackCount = 0;
+    this.pattern = null; this.move = null; this.cds = {};
     this.knock.set(0, 0);
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
@@ -86,13 +138,15 @@ export class Enemy {
     if (this.cm) { this.cm.resetPose(); this.animState = null; }
   }
 
-  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'recover', 'hurt'].includes(this.state); }
+  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt'].includes(this.state); }
 
   setState(s) { this.state = s; this.stateT = 0; }
 
   update(dt) {
     const g = this.game, P = g.player, d = this.def;
     this.stateT += dt;
+    if (this.rocks.length) this.updateRocks(dt);
+    for (const k in this.cds) this.cds[k] -= dt;
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt); setFlash(this.mats, this.flash * 6); }
 
     if (this.dead) {
@@ -142,27 +196,43 @@ export class Enemy {
       case 'chase': {
         if (P.dead || fromHome > 48) { this.setState('return'); break; }
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : 7, dt);
+        // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
+        const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 ? this.pickPattern(dist, true) : null;
+        if (far) { this.startPattern(far); break; }
         if (dist > d.range + P.radius - 0.2) speed = d.run;
-        else if (this.stateT > 0.15) this.startAttack();
+        else if (this.stateT > 0.15) this.startAttack(dist);
         break;
       }
       case 'windup': {
-        this.facing = dampAngle(this.facing, toP, d.boss ? 1.4 : 2.6, dt);
-        if (this.slam) {
+        const m = this.move;
+        this.facing = dampAngle(this.facing, toP, d.boss ? 1.4 : m?.lunge > 8 ? 5 : 2.6, dt);
+        if (this.slam && this.ring) {
+          const R = m?.ring ?? d.slamRadius;
           this.ring.visible = true;
           const k = clamp(this.stateT / this.windupDur, 0, 1);
-          this.ring.scale.setScalar(d.slamRadius * k);
+          this.ring.scale.setScalar(R * k);
           this.ring.position.set(this.pos.x, heightAt(this.pos.x, this.pos.z) + 0.25, this.pos.z);
           this.ring.material.opacity = 0.35 + k * 0.4;
         }
         if (this.stateT >= this.windupDur) { this.setState('strike'); this.doStrike(); }
         break;
       }
-      case 'strike':
-        if (this.stateT >= d.strike) this.setState('recover');
+      case 'strike': {
+        const m = this.move;
+        if (m?.lunge) {
+          g.world.move(this.pos, Math.sin(this.facing) * m.lunge * dt, Math.cos(this.facing) * m.lunge * dt, this.radius);
+          if (m.trail) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.8 * this.scale), { count: 2, color: m.trail, speed: 0.6, up: 0.5, gravity: 0, size: 0.18, life: 0.45, spread: 0.5 });
+        }
+        if (m && !m.wave && !m.rock) this.meleeCheck(m, dist, toP);
+        if (this.stateT >= (m ? m.strike : d.strike)) this.endMove();
+        break;
+      }
+      case 'chain':
+        this.facing = dampAngle(this.facing, toP, d.boss ? 2 : 6, dt);
+        if (this.stateT >= this.move.recover) this.nextMove();
         break;
       case 'recover':
-        if (this.stateT >= d.recover) this.setState('chase');
+        if (this.stateT >= (this.recoverDur ?? d.recover)) this.setState('chase');
         break;
       case 'hurt':
         if (this.stateT >= 0.32) this.setState('chase');
@@ -192,14 +262,89 @@ export class Enemy {
     }
   }
 
-  startAttack() {
+  /** Uzaklığa uyan, beklemede olmayan bir kombo kalıbı seçer (ağırlıklı rastgele). */
+  pickPattern(dist, farOnly) {
+    const P = this.game.player, d = this.def;
+    const close = dist <= d.range + P.radius - 0.2;
+    const ok = d.patterns.filter((pt) => (this.cds[pt.name || pt.moves.join()] ?? 0) <= 0
+      && (pt.min ? dist >= pt.min && dist <= pt.max : !farOnly && close));
+    if (!ok.length) return null;
+    let r = Math.random() * ok.reduce((t, pt) => t + (pt.w ?? 1), 0);
+    for (const pt of ok) { r -= pt.w ?? 1; if (r <= 0) return pt; }
+    return ok[ok.length - 1];
+  }
+
+  startAttack(dist) {
     this.attackCount++;
+    const pt = this.def.patterns && this.pickPattern(dist, false);
+    if (pt) return this.startPattern(pt);
+    this.move = null; this.pattern = null;
     this.slam = !!this.def.boss && this.attackCount % 3 === 0;
     this.windupDur = this.slam ? 1.5 : this.def.windup;
     this.setState('windup');
   }
 
+  startPattern(pt) {
+    this.pattern = { def: pt, i: 0 };
+    if (pt.cd) this.cds[pt.name || pt.moves.join()] = pt.cd;
+    if (pt.name) this.game.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), pt.name, 'emove');
+    this.startMove();
+  }
+
+  startMove() {
+    const m = this.def.moves[this.pattern.def.moves[this.pattern.i]];
+    this.move = m;
+    this.slam = !!m.ring;
+    this.windupDur = m.windup;
+    this.hitDone = 0;
+    this.setState('windup');
+  }
+
+  /** Hareket bitti: kalıpta sıradaki varsa kısa geçişle ona, yoksa toparlanmaya. */
+  endMove() {
+    const pt = this.pattern;
+    if (pt && pt.i < pt.def.moves.length - 1) { this.setState('chain'); return; }
+    this.recoverDur = this.move?.recover ?? this.def.recover;
+    this.pattern = null;
+    this.setState('recover');
+  }
+
+  nextMove() { this.pattern.i++; this.startMove(); }
+
+  /** Yakın dövüş vuruşu: vuruş penceresinde oyuncu menzil ve yay içindeyse (çoklu darbede her parçada bir kez). */
+  meleeCheck(m, dist, toP) {
+    const P = this.game.player;
+    const n = m.hits || 1, seg = Math.min(n - 1, Math.floor(this.stateT / (m.strike / n)));
+    if (this.hitDone > seg) return;
+    if (dist > m.range + P.radius + 0.4 * this.scale) return;
+    if (m.arc < 6 && Math.abs(angleDiff(this.facing, toP)) > m.arc / 2) return;
+    this.hitDone = seg + 1;
+    if (P.takeDamage(Math.round(this.def.dmg * m.mult * (0.9 + Math.random() * 0.2))) && this.def.boss) this.game.cam.shake = 0.6;
+  }
+
   doStrike() {
+    const g = this.game, P = g.player, d = this.def, m = this.move;
+    if (!m) return this.doStrikeOld();
+    if (this.ring) this.ring.visible = false;
+    const sc = this.scale;
+    if (m.fx) {
+      const f = m.fx, h = this.pos.y + 1.05 * sc, at = new THREE.Vector3(this.pos.x, h, this.pos.z);
+      g.particles.slash(at, this.facing, { ...f, r: (f.r ?? 1.7) * sc, w: (f.w ?? 0.65) * sc, color: d.fx, glow: 1.8, dur: 0.3 });
+    }
+    g.sfx.swing?.();
+    if (m.wave) {
+      const c = this.pos.clone();
+      g.particles.shockwave(c, m.wave, d.fx);
+      g.particles.burst(c.clone().setY(c.y + 0.3), { count: d.boss ? 40 : 18, color: '#8a7a5a', speed: d.boss ? 10 : 6, up: 3, size: d.boss ? 0.3 : 0.15, life: 0.9, spread: d.boss ? 4 : 1.5 });
+      g.sfx.slam();
+      g.cam.shake = Math.max(g.cam.shake, d.boss ? 0.9 : 0.35);
+      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(d.dmg * m.mult));
+    }
+    if (m.rock) this.throwRock(m);
+  }
+
+  /** Kalıbı olmayan düşmanlar için eski tek vuruş. */
+  doStrikeOld() {
     const g = this.game, P = g.player, d = this.def;
     if (this.slam) {
       this.ring.visible = false;
@@ -216,6 +361,46 @@ export class Enemy {
     }
   }
 
+  /** Oyuncunun durduğu yere kaya fırlatır; düşeceği yerde uyarı halkası çıkar. */
+  throwRock(m) {
+    const g = this.game, P = g.player;
+    const from = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
+    const to = P.pos.clone();
+    to.y = heightAt(to.x, to.z);
+    const mesh = new THREE.Mesh(ROCK_GEO, ROCK_MAT);
+    mesh.scale.setScalar(0.55);
+    mesh.castShadow = true;
+    const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.copy(to).setY(to.y + 0.2);
+    g.scene.add(mesh, ring);
+    this.rocks.push({ mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.def.dmg * m.mult) });
+  }
+
+  updateRocks(dt) {
+    const g = this.game, P = g.player;
+    for (let i = this.rocks.length - 1; i >= 0; i--) {
+      const r = this.rocks[i];
+      r.t += dt;
+      const k = Math.min(1, r.t / r.T);
+      r.mesh.position.lerpVectors(r.from, r.to, k);
+      r.mesh.position.y += Math.sin(Math.PI * k) * 6;
+      r.mesh.rotation.x += dt * 7; r.mesh.rotation.z += dt * 5;
+      r.ring.scale.setScalar(r.R * (0.3 + 0.7 * k));
+      r.ring.material.opacity = 0.3 + 0.5 * k;
+      if (k >= 1) {
+        g.particles.shockwave(r.to, r.R, '#ff8a4a');
+        g.particles.burst(r.to.clone().setY(r.to.y + 0.4), { count: 22, color: '#7a6a58', speed: 7, up: 4, gravity: -12, size: 0.2, life: 0.8, spread: 1 });
+        g.sfx.slam();
+        g.cam.shake = Math.max(g.cam.shake, 0.4);
+        if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R + P.radius) P.takeDamage(r.dmg);
+        g.scene.remove(r.mesh, r.ring);
+        r.ring.material.dispose();
+        this.rocks.splice(i, 1);
+      }
+    }
+  }
+
   takeDamage(amount, dir, kb, crit = false, color) {
     if (this.dead) return;
     const g = this.game;
@@ -227,8 +412,10 @@ export class Enemy {
     if (this.hp <= 0) { this.die(); return; }
     if (this.state === 'idle' || this.state === 'return') this.aggro();
     // Boss ve vuruş anındaki düşmanlar sendelemez
-    if (!this.def.boss && this.state !== 'strike') {
+    const armored = this.move?.armor && (this.state === 'windup' || this.state === 'strike');
+    if (!this.def.boss && this.state !== 'strike' && !armored) {
       if (this.ring) this.ring.visible = false;
+      this.pattern = null; this.move = null; // vurulan düşmanın kombosu bozulur
       this.setState('hurt');
     }
   }
@@ -240,6 +427,8 @@ export class Enemy {
     this.setState('dead');
     this.respawnT = this.def.respawn;
     if (this.ring) this.ring.visible = false;
+    this.pattern = null; this.move = null;
+    if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
     g.sfx.enemyDie();
     g.particles.burst(this.pos.clone().setY(this.pos.y + 1 * this.scale), {
       count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * this.scale, life: 1.4, spread: this.scale,
@@ -256,15 +445,30 @@ export class Enemy {
     if (this.animState !== this.state) {
       this.animState = this.state;
       // Vuruş anı klibin ortasına denk gelsin: hazırlık süresi klibin yarısı
-      if (this.state === 'windup') cm.once(this.slam ? 'heavy' : 'attack', this.windupDur / 0.5, 0.12);
+      const m = this.move;
+      if (this.state === 'windup') {
+        const role = m ? m.anim : this.slam ? 'heavy' : 'attack';
+        if (m?.strikeAnim) cm.once(cm.has(role) ? role : 'idle', this.windupDur + 0.2, 0.1);
+        else cm.once(cm.has(role) ? role : 'attack', this.windupDur / (m?.hitAt ?? 0.5), 0.12);
+      } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
       else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
     }
     const sp = this.speedNow, sc = this.scale;
     const loco = sp < 0.25 ? (this.engaged ? 'combatIdle' : 'idle') : sp < (d.speed + d.run) / 2 ? 'walk' : 'run';
     const ts = loco === 'walk' ? clamp(sp / (1.5 * sc), 0.6, 1.6) : loco === 'run' ? clamp(sp / (4.2 * sc), 0.7, 1.5) : 1;
-    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'hurt' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
+    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'chain' || this.state === 'hurt' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
     if (cm.oneShot && !busy) cm.release(cm.has(loco) ? loco : 'idle');
     if (!cm.oneShot) cm.play(cm.has(loco) ? loco : 'idle', 0.25, ts);
+    // Kombo gövde dönüşü ve zıplama
+    const mv = this.move, act = mv && (this.state === 'windup' || this.state === 'strike');
+    let yaw = 0, jy = 0;
+    if (act && mv.yaw) {
+      yaw = this.state === 'windup' ? mv.yaw[0] * clamp(this.stateT / this.windupDur, 0, 1)
+        : mv.yaw[0] + (mv.yaw[1] - mv.yaw[0]) * clamp(this.stateT / mv.strike, 0, 1);
+    }
+    if (act && mv.jump && this.state === 'windup') jy = mv.jump * Math.sin(Math.PI * clamp(this.stateT / this.windupDur, 0, 1));
+    cm.root.position.y = jy;
+    cm.root.rotation.y = act && mv.yaw ? yaw : damp(cm.root.rotation.y % TAU, 0, 14, dt);
     // Uzaktaki düşmanların animasyonunu seyrek güncelle (telefonda işlemciyi korur)
     const far = this.pos.distanceToSquared(this.game.player.pos) > 55 * 55;
     this.animAcc = (this.animAcc || 0) + dt;

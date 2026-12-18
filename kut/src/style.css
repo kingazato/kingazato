@@ -91,6 +91,7 @@ body.touch #combo { top: 24%; right: 14px; } body.touch #combo b { font-size: 40
 #floaters { position: absolute; inset: 0; overflow: hidden; }
 .dmg { position: absolute; left: 0; top: 0; font-weight: bold; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; white-space: nowrap; }
 .dmg.crit { color: #ffcf3a; font-size: 28px; }
+.dmg.emove { color: #ff8a5a; font-size: 17px; letter-spacing: 1px; font-style: italic; }
 .dmg.player { color: #ff5a4a; }
 .dmg.xp { color: #b9e88a; font-size: 15px; }
 .ebar { position: absolute; left: 0; top: 0; text-align: center; font-size: 11px; text-shadow: 0 1px 2px #000; }
@@ -179,7 +180,7 @@ body.touch #toasts { top: 70px; } body.touch .toast { font-size: 12px; }
 body.touch #banner { top: 18%; padding: 10px 40px; } body.touch #banner .t { font-size: 24px; } body.touch #banner .s { font-size: 13px; }
 body.touch #dialog { bottom: calc(12px + env(safe-area-inset-bottom)); padding: 12px 18px 10px; }
 body.touch #dialog .text { font-size: 15px; }
-body.touch .dmg { font-size: 16px; } body.touch .dmg.crit { font-size: 22px; }
+body.touch .dmg { font-size: 16px; } body.touch .dmg.emove { font-size: 13px; } body.touch .dmg.crit { font-size: 22px; }
 body.touch h1 { font-size: 64px; letter-spacing: 14px; padding-left: 14px; }
 body.touch h2 { font-size: 20px; margin-bottom: 10px; }
 body.touch .lore { font-size: 14px; }
