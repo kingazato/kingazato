@@ -1,0 +1,364 @@
+import * as THREE from 'three';
+import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
+import { SKILL } from '../entities/Player.js';
+
+const MAP_PX = 220; // ön hesaplanmış dünya haritası çözünürlüğü
+const VIEW = 85; // mini haritada gösterilen yarıçap (metre)
+
+export class HUD {
+  constructor(game) {
+    this.game = game;
+    this.dialogOpen = false;
+    this.floaters = [];
+    this.bars = new Map();
+    this.v = new THREE.Vector3();
+    const root = document.createElement('div');
+    root.id = 'ui';
+    root.innerHTML = `
+      <div id="vignette"></div><div id="flash"></div>
+      <div id="hud" class="hidden">
+        <div id="stats">
+          <div id="lvl"><small>SEVİYE</small><span>1</span></div>
+          <div class="bars">
+            <div class="bar hp"><i></i><b></b></div>
+            <div class="bar sta"><i></i></div>
+            <div class="bar kut"><i></i><b></b></div>
+          </div>
+        </div>
+        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><i></i></div></div>
+        <div id="mapwrap"><canvas id="minimap" width="180" height="180"></canvas><div class="n">K</div><div id="place"></div></div>
+        <div id="quest"></div>
+        <div id="skills">
+          <div class="slot"><kbd>Sol Tık</kbd><span>Kılıç</span></div>
+          <div class="slot"><kbd>Sağ Tık</kbd><span>Ağır Vuruş</span></div>
+          <div class="slot"><kbd>Boşluk</kbd><span>Kaçış</span></div>
+          <div class="slot" id="s-skill"><kbd>Q</kbd><span>Tengri Şimşeği</span><div class="cd"></div></div>
+          <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
+        </div>
+        <div id="xp"><i></i><span></span></div>
+        <div id="prompt" class="hidden"></div>
+        <div id="toasts"></div>
+        <div id="banner" class="hidden"><div class="t"></div><div class="s"></div></div>
+        <div id="hint">H — Kontroller</div>
+      </div>
+      <div id="floaters"></div>
+      <div id="dialog" class="hidden"><div class="who"></div><div class="text"></div><div class="next">E · Boşluk · Tık ▸</div></div>
+      <div id="help" class="hidden panel">
+        <h3>Kontroller</h3>
+        <ul>
+          <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
+          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> Kılıç (3'lü kombo)</li>
+          <li><kbd>Sağ Tık</kbd> Ağır vuruş</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
+          <li><kbd>Q</kbd> Tengri Şimşeği</li><li><kbd>R</kbd> Kımız iç (can)</li>
+          <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
+          <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
+        </ul>
+      </div>
+      <div id="title" class="screen">
+        <div class="inner">
+          <div class="orn">✦ ✦ ✦</div>
+          <h1>KUT</h1>
+          <h2>Bozkır Efsanesi</h2>
+          <p class="lore">Erlik Han yeraltının kapılarını araladı.<br/>Tengri'nin kutunu taşıyan son Alp sensin.</p>
+          <div class="buttons">
+            <button id="btn-continue" class="hidden">Devam Et</button>
+            <button id="btn-new">Yeni Oyun</button>
+          </div>
+          <p class="controls">WASD hareket · Fare kamera · Sol tık saldırı · Sağ tık ağır vuruş · Boşluk kaçış · Q şimşek · R kımız · E konuş</p>
+        </div>
+      </div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><p>Devam etmek için tıkla</p></div></div>
+      <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
+    `;
+    document.getElementById('app').appendChild(root);
+    this.root = root;
+    const $ = (s) => root.querySelector(s);
+    this.$ = $;
+    this.el = {
+      hud: $('#hud'), lvl: $('#lvl span'), hp: $('.bar.hp i'), hpT: $('.bar.hp b'), sta: $('.bar.sta i'),
+      kut: $('.bar.kut i'), kutT: $('.bar.kut b'), xp: $('#xp i'), xpT: $('#xp span'), quest: $('#quest'),
+      skillCd: $('#s-skill .cd'), skill: $('#s-skill'), pot: $('#s-pot em'), potSlot: $('#s-pot'),
+      prompt: $('#prompt'), toasts: $('#toasts'), floaters: $('#floaters'), dialog: $('#dialog'),
+      who: $('#dialog .who'), text: $('#dialog .text'), boss: $('#boss'), bossBar: $('#boss i'),
+      vignette: $('#vignette'), flash: $('#flash'), banner: $('#banner'), place: $('#place'),
+      title: $('#title'), pause: $('#pause'), death: $('#death'), help: $('#help'),
+    };
+    this.map = $('#minimap');
+    this.mapCtx = this.map.getContext('2d');
+    this.buildWorldMap();
+    this.el.dialog.addEventListener('click', () => this.advanceDialog());
+  }
+
+  // --------------------------------------------------------------- ekranlar
+  showTitle(hasSave, onNew, onContinue) {
+    const c = this.$('#btn-continue');
+    c.classList.toggle('hidden', !hasSave);
+    c.onclick = onContinue;
+    this.$('#btn-new').onclick = onNew;
+  }
+  hideTitle() { this.el.title.classList.add('hidden'); this.el.hud.classList.remove('hidden'); }
+  showPause(on, onResume) {
+    this.el.pause.classList.toggle('hidden', !on);
+    this.el.pause.onclick = onResume;
+  }
+  showDeath(on, onRespawn) {
+    this.el.death.classList.toggle('hidden', !on);
+    this.$('#btn-respawn').onclick = onRespawn;
+  }
+  toggleHelp() { this.el.help.classList.toggle('hidden'); }
+
+  // ---------------------------------------------------------------- diyalog
+  openDialog(lines, onDone) {
+    this.dialog = { lines, i: 0, onDone };
+    this.dialogOpen = true;
+    this.el.dialog.classList.remove('hidden');
+    this.showLine();
+  }
+  showLine() {
+    const [who, text] = this.dialog.lines[this.dialog.i];
+    this.el.who.textContent = who;
+    this.el.text.textContent = text;
+  }
+  advanceDialog() {
+    if (!this.dialog) return;
+    this.dialog.i++;
+    if (this.dialog.i >= this.dialog.lines.length) {
+      const done = this.dialog.onDone;
+      this.dialog = null;
+      this.dialogOpen = false;
+      this.el.dialog.classList.add('hidden');
+      done?.();
+    } else this.showLine();
+  }
+
+  // ------------------------------------------------------------ bildirimler
+  toast(text, kind = 'info', dur = 2.5) {
+    if ([...this.el.toasts.children].some((c) => c.textContent === text)) return;
+    const d = document.createElement('div');
+    d.className = `toast ${kind}`;
+    d.textContent = text;
+    this.el.toasts.appendChild(d);
+    setTimeout(() => d.classList.add('out'), dur * 1000);
+    setTimeout(() => d.remove(), dur * 1000 + 400);
+  }
+  banner(title, sub) {
+    const b = this.el.banner;
+    b.querySelector('.t').textContent = title;
+    b.querySelector('.s').textContent = sub;
+    b.classList.remove('hidden');
+    b.classList.remove('show');
+    void b.offsetWidth;
+    b.classList.add('show');
+    clearTimeout(this.bannerT);
+    this.bannerT = setTimeout(() => b.classList.add('hidden'), 3200);
+  }
+  prompt(text) {
+    this.el.prompt.classList.toggle('hidden', !text);
+    if (text && this.el.prompt.textContent !== text) this.el.prompt.textContent = text;
+  }
+  hurt() {
+    const v = this.el.vignette;
+    v.classList.remove('hit');
+    void v.offsetWidth;
+    v.classList.add('hit');
+  }
+  flash() {
+    const f = this.el.flash;
+    f.classList.remove('on');
+    void f.offsetWidth;
+    f.classList.add('on');
+  }
+  damageNumber(pos, value, kind = 'hit', color) {
+    const d = document.createElement('div');
+    d.className = `dmg ${kind}`;
+    d.textContent = value;
+    if (color) d.style.color = color;
+    this.el.floaters.appendChild(d);
+    this.floaters.push({ el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30 });
+  }
+
+  // ------------------------------------------------------------- mini harita
+  buildWorldMap() {
+    const c = document.createElement('canvas');
+    c.width = c.height = MAP_PX;
+    const x = c.getContext('2d');
+    const img = x.createImageData(MAP_PX, MAP_PX);
+    const col = new THREE.Color();
+    for (let j = 0; j < MAP_PX; j++) {
+      for (let i = 0; i < MAP_PX; i++) {
+        const wx = (i / MAP_PX - 0.5) * WORLD.size, wz = (j / MAP_PX - 0.5) * WORLD.size;
+        const h = heightAt(wx, wz);
+        if (h < WORLD.water) col.set('#3d7fa8');
+        else groundColor(wx, wz, h, slopeAt(wx, wz), col);
+        const shade = 0.75 + Math.min(h, 40) / 160;
+        const k = (j * MAP_PX + i) * 4;
+        col.convertLinearToSRGB();
+        img.data[k] = Math.min(255, col.r * 255 * shade);
+        img.data[k + 1] = Math.min(255, col.g * 255 * shade);
+        img.data[k + 2] = Math.min(255, col.b * 255 * shade);
+        img.data[k + 3] = 255;
+      }
+    }
+    x.putImageData(img, 0, 0);
+    this.worldMap = c;
+  }
+
+  drawMinimap() {
+    const g = this.game, P = g.player, ctx = this.mapCtx;
+    const W = this.map.width, half = W / 2, scale = half / VIEW;
+    const pxPerM = MAP_PX / WORLD.size;
+    ctx.clearRect(0, 0, W, W);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(half, half, half, 0, Math.PI * 2);
+    ctx.clip();
+    const sx = (P.pos.x + WORLD.size / 2 - VIEW) * pxPerM, sz = (P.pos.z + WORLD.size / 2 - VIEW) * pxPerM;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.worldMap, sx, sz, VIEW * 2 * pxPerM, VIEW * 2 * pxPerM, 0, 0, W, W);
+    const toMap = (x, z) => [half + (x - P.pos.x) * scale, half + (z - P.pos.z) * scale];
+
+    // Görev bölgesi
+    const q = g.quests.current();
+    const goal = q ? (g.quests.state[q.id].status === 'ready' ? { ...PLACES.camp, r: 8 } : q.area) : (g.quests.nextAvailable() ? { ...PLACES.camp, r: 8 } : null);
+    if (goal) {
+      const [gx, gz] = toMap(goal.x, goal.z);
+      const dist = Math.hypot(gx - half, gz - half);
+      if (dist < half - 8) {
+        ctx.strokeStyle = 'rgba(255,215,90,0.95)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(gx, gz, Math.max(6, goal.r * scale), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const a = Math.atan2(gz - half, gx - half);
+        const ex = half + Math.cos(a) * (half - 10), ez = half + Math.sin(a) * (half - 10);
+        ctx.save();
+        ctx.translate(ex, ez);
+        ctx.rotate(a);
+        ctx.fillStyle = '#ffd75a';
+        ctx.strokeStyle = '#2a1a08';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.closePath();
+        ctx.stroke(); ctx.fill();
+        ctx.restore();
+      }
+    }
+    // Düşmanlar
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      const [ex, ez] = toMap(e.pos.x, e.pos.z);
+      if (Math.hypot(ex - half, ez - half) > half) continue;
+      ctx.fillStyle = e.def.boss ? '#ff3b1f' : '#d8343a';
+      ctx.beginPath();
+      ctx.arc(ex, ez, e.def.boss ? 5 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // NPC'ler
+    for (const n of g.npcs) {
+      const [nx, nz] = toMap(n.pos.x, n.pos.z);
+      ctx.fillStyle = '#ffd75a';
+      ctx.font = 'bold 13px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText(g.quests.markerFor(n.id) || '•', nx, nz + 4);
+    }
+    // Oyuncu oku
+    ctx.translate(half, half);
+    ctx.rotate(Math.PI - P.facing);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#1a1208';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(0, 3); ctx.lineTo(-6, 6); ctx.closePath();
+    ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------- güncelle
+  update(dt, camera) {
+    const g = this.game, P = g.player, el = this.el;
+    el.lvl.textContent = P.level;
+    el.hp.style.width = `${(P.hp / P.maxHp) * 100}%`;
+    el.hpT.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
+    el.sta.style.width = `${(P.sta / P.maxSta) * 100}%`;
+    el.kut.style.width = `${(P.kut / P.maxKut) * 100}%`;
+    el.kutT.textContent = `Kut ${Math.floor(P.kut)}`;
+    el.xp.style.width = `${(P.xp / P.xpToNext()) * 100}%`;
+    el.xpT.textContent = `${P.xp} / ${P.xpToNext()} TP`;
+    el.skillCd.style.height = `${(P.skillCd / SKILL.cooldown) * 100}%`;
+    el.skill.classList.toggle('off', P.skillCd > 0 || P.kut < SKILL.cost);
+    el.pot.textContent = P.potions;
+    el.potSlot.classList.toggle('off', P.potions <= 0);
+    el.vignette.classList.toggle('low', P.hp / P.maxHp < 0.3 && !P.dead);
+
+    // Görev takibi
+    const q = g.quests.current();
+    let html = '';
+    if (q) {
+      const st = g.quests.state[q.id];
+      html = st.status === 'ready'
+        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">Obaya dön, Kam Bögü ile konuş</div>`
+        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
+    } else if (g.quests.nextAvailable()) {
+      html = `<div class="qt">GÖREV</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+    } else if (g.quests.allDone()) {
+      html = `<div class="qt">BÖLÜM 1</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+    }
+    if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
+
+    // Yer adı
+    let place = 'Bozkır';
+    for (const p of Object.values(PLACES)) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r + 12) place = p.name;
+    if (place !== this.lastPlace) { el.place.textContent = place; this.lastPlace = place; }
+
+    // Boss barı
+    const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45);
+    el.boss.classList.toggle('hidden', !boss);
+    if (boss) el.bossBar.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+
+    this.updateFloaters(dt, camera);
+    this.updateEnemyBars(camera);
+    this.mapT = (this.mapT || 0) + dt;
+    if (this.mapT > 0.05) { this.mapT = 0; this.drawMinimap(); }
+  }
+
+  project(pos, camera) {
+    this.v.copy(pos).project(camera);
+    if (this.v.z > 1 || this.v.z < -1) return null;
+    return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight];
+  }
+
+  updateFloaters(dt, camera) {
+    for (let i = this.floaters.length - 1; i >= 0; i--) {
+      const f = this.floaters[i];
+      f.t += dt;
+      const s = this.project(f.pos, camera);
+      if (f.t > 1 || !s) { f.el.remove(); this.floaters.splice(i, 1); continue; }
+      f.el.style.transform = `translate(${s[0] + f.dx * f.t}px, ${s[1] - f.t * 60}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
+      f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
+    }
+  }
+
+  updateEnemyBars(camera) {
+    const g = this.game, P = g.player;
+    for (const e of g.enemies) {
+      let b = this.bars.get(e);
+      const show = !e.dead && !e.def.boss && (e.hp < e.maxHp || e.engaged) && e.pos.distanceTo(P.pos) < 40;
+      if (!show) { if (b) b.style.display = 'none'; continue; }
+      const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
+      if (!s) { if (b) b.style.display = 'none'; continue; }
+      if (!b) {
+        b = document.createElement('div');
+        b.className = 'ebar';
+        b.innerHTML = `<span>${e.def.name}</span><div><i></i></div>`;
+        this.el.floaters.appendChild(b);
+        this.bars.set(e, b);
+      }
+      b.style.display = '';
+      b.style.transform = `translate(${s[0]}px, ${s[1]}px) translate(-50%,-100%)`;
+      b.querySelector('i').style.width = `${(e.hp / e.maxHp) * 100}%`;
+    }
+  }
+}

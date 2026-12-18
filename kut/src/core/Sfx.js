@@ -1,0 +1,59 @@
+/** Dosya gerektirmeyen, Web Audio ile üretilen ses efektleri. */
+export class Sfx {
+  constructor() { this.ctx = null; }
+  init() {
+    if (this.ctx) { this.ctx.resume?.(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.35;
+    this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  noise(dur, freq, type = 'bandpass', gain = 0.5, q = 1) {
+    const c = this.ctx;
+    if (!c) return null;
+    const t = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = c.createBiquadFilter();
+    f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur);
+    return f;
+  }
+  tone(freq, dur, type = 'sine', gain = 0.3, slideTo = null, delay = 0) {
+    const c = this.ctx;
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  swing() { const f = this.noise(0.2, 900, 'bandpass', 0.3, 0.8); f?.frequency.exponentialRampToValueAtTime(3200, this.ctx.currentTime + 0.16); }
+  hit() { this.tone(150, 0.14, 'square', 0.18, 60); this.noise(0.09, 2400, 'highpass', 0.3); }
+  hurt() { this.tone(240, 0.25, 'sawtooth', 0.15, 90); this.noise(0.15, 500, 'lowpass', 0.3); }
+  dodge() { this.noise(0.28, 500, 'lowpass', 0.35); }
+  thunder() { this.noise(1.4, 260, 'lowpass', 0.9); this.noise(0.18, 4200, 'highpass', 0.5); this.tone(60, 0.8, 'sine', 0.4, 30); }
+  levelUp() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.4, 'triangle', 0.22, null, i * 0.09)); }
+  quest() { [392, 523, 659].forEach((f, i) => this.tone(f, 0.32, 'triangle', 0.2, null, i * 0.1)); }
+  drink() { this.tone(300, 0.3, 'sine', 0.18, 520); this.tone(420, 0.3, 'sine', 0.12, 700, 0.18); }
+  death() { this.tone(220, 1.4, 'sawtooth', 0.2, 45); }
+  enemyDie() { this.tone(170, 0.55, 'sawtooth', 0.12, 40); this.noise(0.4, 700, 'lowpass', 0.25); }
+  slam() { this.tone(70, 0.7, 'sine', 0.6, 28); this.noise(0.6, 220, 'lowpass', 0.8); }
+  drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
+}

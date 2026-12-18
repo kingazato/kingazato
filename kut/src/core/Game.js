@@ -1,0 +1,277 @@
+import * as THREE from 'three';
+import { Input } from './Input.js';
+import { Sfx } from './Sfx.js';
+import { Particles } from './Particles.js';
+import { World } from '../world/World.js';
+import { heightAt, PLACES } from '../world/Terrain.js';
+import { makeKam } from '../world/models.js';
+import { Player } from '../entities/Player.js';
+import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
+import { NPC } from '../entities/NPC.js';
+import { Quests } from '../systems/Quests.js';
+import { HUD } from '../ui/HUD.js';
+import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
+import { mulberry32 } from '../util/noise.js';
+import { clamp, damp } from '../util/math.js';
+
+export class Game {
+  constructor(container) {
+    const params = new URLSearchParams(location.search);
+    this.testMode = params.has('test');
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+    this.renderer = renderer;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1200);
+    this.cam = { yaw: Math.PI, pitch: 0.32, dist: 7.5, shake: 0, target: new THREE.Vector3() };
+
+    this.input = new Input(renderer.domElement);
+    this.sfx = new Sfx();
+    this.world = new World(this.scene);
+    this.particles = new Particles(this.scene);
+    this.ui = new HUD(this);
+    this.player = new Player(this);
+    this.quests = new Quests(this);
+    this.npcs = [new NPC(this, { id: 'kam', name: 'Kam Bögü', make: makeKam, x: 3.8, z: 3.2, facing: -2.3 })];
+    this.enemies = [];
+    this.spawnEnemies();
+
+    this.state = 'title';
+    this.time = 0;
+    this.hitStop = 0;
+    this.saveT = 0;
+    this.drumT = 0;
+    this.last = performance.now();
+
+    this.input.onLockChange = (locked) => {
+      if (!locked && this.state === 'play' && !this.player.dead) this.pause(true);
+      if (locked && this.state === 'paused') this.pause(false);
+    };
+    addEventListener('resize', () => this.resize());
+    this.ui.showTitle(hasSave(), () => this.start(true), () => this.start(false));
+    if (this.testMode) this.start(true);
+    renderer.setAnimationLoop(() => this.frame());
+  }
+
+  enemyName(type) { return ENEMY_TYPES[type].name; }
+
+  spawnEnemies() {
+    const rng = mulberry32(777);
+    const group = (type, cx, cz, r, n) => {
+      let placed = 0;
+      for (let i = 0; i < 400 && placed < n; i++) {
+        const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * r;
+        const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+        if (!this.world.canWalk(x, z) || !this.world.isClear(x, z, 1.2)) continue;
+        if (Math.hypot(x - PLACES.camp.x, z - PLACES.camp.z) < 45) continue;
+        if (this.enemies.some((e) => e.home.distanceTo(new THREE.Vector3(x, e.home.y, z)) < 4)) continue;
+        this.enemies.push(new Enemy(this, type, x, z));
+        placed++;
+      }
+    };
+    group('abasi', PLACES.hills.x, PLACES.hills.z, 24, 8);
+    group('abasi', PLACES.balbal.x + 12, PLACES.balbal.z + 10, 18, 4);
+    // Albastılar gölün kıyısında
+    const L = PLACES.lake;
+    let n = 0;
+    for (let i = 0; i < 64 && n < 7; i++) {
+      const a = (i / 64) * Math.PI * 2 * 3 + i * 0.37, r = L.r * 0.85 + (i % 5) * 3;
+      const x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r;
+      if (!this.world.canWalk(x, z) || heightAt(x, z) > 6 || !this.world.isClear(x, z, 1.2)) continue;
+      if (this.enemies.some((e) => Math.hypot(e.home.x - x, e.home.z - z) < 7)) continue;
+      this.enemies.push(new Enemy(this, 'albasti', x, z));
+      n++;
+    }
+    group('abasi', PLACES.lair.x + 26, PLACES.lair.z + 26, 8, 3);
+    this.enemies.push(new Enemy(this, 'tepegoz', PLACES.lair.x, PLACES.lair.z));
+  }
+
+  // ----------------------------------------------------------- akış
+  start(fresh) {
+    this.sfx.init();
+    if (fresh) clearSave();
+    else {
+      const s = loadSave();
+      if (s) {
+        this.player.load(s.player || {});
+        this.quests.load(s.quests);
+        this.cam.yaw = this.player.facing;
+      }
+    }
+    this.ui.hideTitle();
+    this.state = 'play';
+    if (!this.testMode) this.input.requestLock();
+    if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve E\'ye bas', 'quest', 6), 600);
+  }
+
+  pause(on) {
+    if (on) {
+      this.state = 'paused';
+      this.ui.showPause(true, () => { this.input.requestLock(); this.pause(false); });
+    } else {
+      this.state = 'play';
+      this.ui.showPause(false);
+    }
+  }
+
+  save() {
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize() });
+  }
+
+  onEnemyKilled(e) {
+    this.player.gainXp(e.def.xp);
+    this.quests.onKill(e.type);
+    if (e.def.boss) this.ui.banner('Tepegöz Yenildi!', 'Bozkır derin bir nefes aldı');
+  }
+
+  onPlayerDeath() {
+    this.ui.showDeath(true, () => {
+      this.ui.showDeath(false);
+      this.player.respawn();
+      for (const e of this.enemies) if (!e.dead && e.engaged) e.setState('return');
+      this.cam.yaw = Math.PI;
+      if (!this.testMode) this.input.requestLock();
+    });
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  resize() {
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(innerWidth, innerHeight);
+  }
+
+  // ------------------------------------------------------------ döngü
+  frame() {
+    const now = performance.now();
+    const rawDt = Math.min((now - this.last) / 1000, 0.05);
+    this.last = now;
+    this.time += rawDt;
+    const inp = this.input;
+
+    if (this.state === 'play') {
+      if (inp.pressed('KeyH')) this.ui.toggleHelp();
+      if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
+      else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
+        const n = this.nearestNpc();
+        if (n) this.quests.talk(n.id);
+      }
+    }
+
+    // Vuruş duraksaması (hit-stop) sadece oyun nesnelerini yavaşlatır
+    let dt = rawDt;
+    if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
+
+    if (this.state === 'play' || this.state === 'title') {
+      if (this.state === 'play') this.player.update(dt);
+      for (const e of this.enemies) e.update(dt);
+      this.separate();
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.quests.markerFor(n.id)); }
+      this.particles.update(dt);
+    }
+
+    if (this.state === 'play') {
+      const n = this.nearestNpc();
+      this.ui.prompt(!this.ui.dialogOpen && n ? `E — ${n.name} ile konuş` : null);
+      if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
+        this.player.potions = this.player.maxPotions;
+        this.ui.toast('Ateşin başında dinlendin — kımız tulumun doldu', 'quest', 3);
+      }
+      this.saveT += rawDt;
+      if (this.saveT > 15 && !this.player.dead) { this.saveT = 0; this.save(); }
+    }
+
+    this.updateCamera(rawDt);
+    this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
+    if (this.state !== 'title') this.ui.update(rawDt, this.camera);
+    this.renderer.render(this.scene, this.camera);
+    inp.endFrame();
+  }
+
+  nearestNpc() {
+    if (this.player.dead) return null;
+    let best = null, bd = 3.6;
+    for (const n of this.npcs) {
+      const d = n.pos.distanceTo(this.player.pos);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+
+  /** Düşmanların birbirinin içine girmesini engeller. */
+  separate() {
+    const list = this.enemies.filter((e) => !e.dead);
+    const P = this.player;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+        const rr = a.radius + b.radius;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr && d2 > 1e-6) {
+          const d = Math.sqrt(d2), push = (rr - d) / 2;
+          a.pos.x -= (dx / d) * push; a.pos.z -= (dz / d) * push;
+          b.pos.x += (dx / d) * push; b.pos.z += (dz / d) * push;
+        }
+      }
+      // Oyuncuyla çakışma: düşman itilir
+      const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z;
+      const rr = a.radius + P.radius, d2 = dx * dx + dz * dz;
+      if (!P.dead && d2 < rr * rr && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        a.pos.x += (dx / d) * (rr - d); a.pos.z += (dz / d) * (rr - d);
+      }
+    }
+  }
+
+  updateCamera(dt) {
+    const c = this.cam, inp = this.input, P = this.player;
+    if (this.state === 'title') {
+      c.yaw += dt * 0.06;
+      c.target.set(0, heightAt(0, 0) + 3, 0);
+      const d = 34;
+      this.camera.position.set(Math.sin(c.yaw) * -d, c.target.y + 9, Math.cos(c.yaw) * -d);
+      this.camera.lookAt(c.target);
+      return;
+    }
+    if (this.state === 'play') {
+      c.yaw -= inp.dx * 0.0026;
+      c.pitch = clamp(c.pitch + inp.dy * 0.002, -0.25, 1.2);
+      if (inp.down('ArrowLeft')) c.yaw += 2.2 * dt;
+      if (inp.down('ArrowRight')) c.yaw -= 2.2 * dt;
+      if (inp.down('ArrowUp')) c.pitch = clamp(c.pitch - 1.2 * dt, -0.25, 1.2);
+      if (inp.down('ArrowDown')) c.pitch = clamp(c.pitch + 1.2 * dt, -0.25, 1.2);
+      c.dist = clamp(c.dist + inp.wheel * 0.8, 3.5, 16);
+    }
+    const boss = this.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 40);
+    const dist = c.dist + (boss ? 4 : 0);
+    c.curDist = damp(c.curDist || dist, dist, 3, dt);
+    const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
+    c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
+    if (c.target.distanceTo(new THREE.Vector3(tx, ty, tz)) > 10) c.target.set(tx, ty, tz);
+    const cp = Math.cos(c.pitch);
+    const pos = this.camera.position;
+    pos.set(
+      c.target.x - Math.sin(c.yaw) * cp * c.curDist,
+      c.target.y + Math.sin(c.pitch) * c.curDist,
+      c.target.z - Math.cos(c.yaw) * cp * c.curDist,
+    );
+    const ground = heightAt(pos.x, pos.z) + 0.6;
+    if (pos.y < ground) pos.y = ground;
+    if (c.shake > 0) {
+      const s = c.shake * 0.35;
+      pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s;
+      c.shake = Math.max(0, c.shake - dt * 2.2);
+    }
+    this.camera.lookAt(c.target);
+  }
+}

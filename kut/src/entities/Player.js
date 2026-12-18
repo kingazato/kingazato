@@ -1,0 +1,353 @@
+import * as THREE from 'three';
+import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
+import { heightAt } from '../world/Terrain.js';
+import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
+
+// Saldırı tanımları: süreler saniye, arc radyan cinsinden toplam açı.
+const COMBO = [
+  { kind: 'down', dur: 0.46, hitStart: 0.15, hitEnd: 0.27, mult: 1.0, range: 2.9, arc: 1.5, sta: 10, kb: 3.5 },
+  { kind: 'sweep', dur: 0.46, hitStart: 0.13, hitEnd: 0.27, mult: 1.1, range: 3.0, arc: 2.2, sta: 10, kb: 3.5 },
+  { kind: 'down', dur: 0.62, hitStart: 0.24, hitEnd: 0.36, mult: 1.7, range: 3.2, arc: 1.6, sta: 14, kb: 7 },
+];
+const HEAVY = { kind: 'heavy', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 };
+export const SKILL = { name: 'Tengri Şimşeği', cost: 40, cooldown: 8, radius: 6, mult: 3.2 };
+
+export class Player {
+  constructor(game) {
+    this.game = game;
+    this.mesh = makeAlp();
+    this.parts = this.mesh.userData.parts;
+    this.mats = uniqueMaterials(this.mesh);
+    game.scene.add(this.mesh);
+    this.pos = new THREE.Vector3();
+    this.radius = 0.5;
+    this.level = 1;
+    this.xp = 0;
+    this.maxPotions = 3;
+    this.potions = 3;
+    this.recalc();
+    this.respawn();
+  }
+
+  recalc() {
+    this.maxHp = 100 + (this.level - 1) * 18;
+    this.maxSta = 100 + (this.level - 1) * 4;
+    this.maxKut = 60 + (this.level - 1) * 6;
+    this.dmg = 14 + (this.level - 1) * 4;
+  }
+  xpToNext() { return Math.floor(100 * Math.pow(this.level, 1.5)); }
+
+  respawn() {
+    this.pos.set(0, 0, 8);
+    this.pos.y = heightAt(this.pos.x, this.pos.z);
+    this.facing = Math.PI;
+    this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
+    this.potions = this.maxPotions;
+    this.dead = false; this.deadT = 0;
+    this.action = null; this.buffered = null;
+    this.combo = 0; this.comboWindow = 0;
+    this.staDelay = 0; this.combatT = 99; this.skillCd = 0; this.iframes = 0;
+    this.speedNow = 0; this.walkPhase = 0; this.flash = 0;
+    this.mesh.rotation.set(0, 0, 0);
+  }
+
+  serialize() {
+    return { level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: this.pos.x, z: this.pos.z };
+  }
+  load(d) {
+    this.level = d.level || 1;
+    this.xp = d.xp || 0;
+    this.recalc();
+    this.hp = clamp(d.hp ?? this.maxHp, 1, this.maxHp);
+    this.potions = d.potions ?? this.maxPotions;
+    if (Number.isFinite(d.x) && this.game.world.canWalk(d.x, d.z)) this.pos.set(d.x, heightAt(d.x, d.z), d.z);
+  }
+
+  // ------------------------------------------------------------------ güncelle
+  update(dt) {
+    const g = this.game, inp = g.input;
+    this.pos.y = heightAt(this.pos.x, this.pos.z);
+    this.skillCd = Math.max(0, this.skillCd - dt);
+    this.iframes = Math.max(0, this.iframes - dt);
+    this.comboWindow = Math.max(0, this.comboWindow - dt);
+    this.staDelay = Math.max(0, this.staDelay - dt);
+    this.combatT += dt;
+    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt); setFlash(this.mats, this.flash * 4, '#ff2a1a'); }
+
+    if (this.dead) {
+      this.deadT += dt;
+      this.mesh.rotation.x = damp(this.mesh.rotation.x, -Math.PI / 2, 6, dt);
+      this.mesh.position.y = damp(this.mesh.position.y, this.pos.y + 0.25, 6, dt);
+      return;
+    }
+
+    const blocked = g.ui.dialogOpen || g.state !== 'play';
+    // Kameraya göre yön
+    let ix = 0, iz = 0;
+    if (!blocked) {
+      if (inp.down('KeyW')) iz += 1;
+      if (inp.down('KeyS')) iz -= 1;
+      if (inp.down('KeyA')) ix -= 1;
+      if (inp.down('KeyD')) ix += 1;
+    }
+    const yaw = g.cam.yaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix;
+    const ml = Math.hypot(mx, mz);
+    if (ml > 0) { mx /= ml; mz /= ml; }
+    const moving = ml > 0;
+
+    // Yeni eylem başlat
+    if (!blocked) {
+      const wantAtk = inp.click(0), wantHeavy = inp.click(2);
+      const wantDodge = inp.pressed('Space'), wantSkill = inp.pressed('KeyQ'), wantDrink = inp.pressed('KeyR');
+      if (this.action) {
+        if (this.action.type === 'attack' && this.action.t > this.action.def.hitStart) {
+          if (wantAtk) this.buffered = 'attack';
+          if (wantDodge) this.buffered = 'dodge';
+        }
+      } else {
+        const next = this.buffered || (wantDodge ? 'dodge' : wantAtk ? 'attack' : wantHeavy ? 'heavy' : wantSkill ? 'skill' : wantDrink ? 'drink' : null);
+        this.buffered = null;
+        if (next) this.tryStart(next, moving ? Math.atan2(mx, mz) : this.facing);
+      }
+    }
+
+    // Hareket
+    let speed = 0;
+    const a = this.action;
+    if (a) {
+      a.t += dt;
+      if (a.type === 'dodge') {
+        speed = 15 * Math.max(0, 1 - a.t / a.dur) + 2;
+        g.world.move(this.pos, Math.sin(a.dir) * speed * dt, Math.cos(a.dir) * speed * dt, this.radius);
+        this.facing = dampAngle(this.facing, a.dir, 20, dt);
+      } else if (a.type === 'attack' || a.type === 'heavy') {
+        const d = a.def;
+        if (a.t > d.hitStart - 0.08 && a.t < d.hitEnd) { // ileri atılma
+          const lunge = a.type === 'heavy' ? 5 : 3.5;
+          g.world.move(this.pos, Math.sin(this.facing) * lunge * dt, Math.cos(this.facing) * lunge * dt, this.radius);
+        }
+        if (a.t >= d.hitStart && a.t <= d.hitEnd) this.applyHits(a);
+        if (a.t >= d.hitStart && !a.swung) { a.swung = true; g.sfx.swing(); }
+      } else if (a.type === 'skill') {
+        if (a.t >= 0.38 && !a.fired) { a.fired = true; this.castSkill(); }
+      } else if (a.type === 'drink') {
+        if (a.t >= 0.55 && !a.fired) {
+          a.fired = true;
+          this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.45);
+          g.sfx.drink();
+          g.particles.burst(this.pos.clone().setY(this.pos.y + 1.5), { count: 14, color: '#f3ead2', speed: 2, up: 2.5, gravity: -3, size: 0.08 });
+        }
+      }
+      if (moving && a.type !== 'dodge') { // eylem sırasında yavaş yürüme
+        const sp = a.type === 'drink' ? 2.2 : 1.2;
+        g.world.move(this.pos, mx * sp * dt, mz * sp * dt, this.radius);
+      }
+      if (a.t >= a.dur) {
+        if (a.type === 'attack') { this.combo = (this.combo + 1) % COMBO.length; this.comboWindow = 0.45; }
+        this.action = null;
+      }
+    } else if (moving) {
+      const sprint = inp.down('ShiftLeft') || inp.down('ShiftRight');
+      const canSprint = sprint && this.sta > 1;
+      speed = canSprint ? 10 : 6;
+      if (canSprint) { this.sta -= 18 * dt; this.staDelay = 0.6; }
+      g.world.move(this.pos, mx * speed * dt, mz * speed * dt, this.radius);
+      this.facing = dampAngle(this.facing, Math.atan2(mx, mz), 14, dt);
+    }
+    this.speedNow = damp(this.speedNow, a && a.type !== 'dodge' ? 0 : speed, 12, dt);
+    if (!this.comboWindow && !this.action) this.combo = 0;
+
+    // Yenilenme
+    if (this.staDelay <= 0) this.sta = Math.min(this.maxSta, this.sta + 34 * dt);
+    this.kut = Math.min(this.maxKut, this.kut + 2.2 * dt);
+    if (this.combatT > 6) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.02 * dt);
+    if (this.pos.distanceTo(g.world.firePos) < 7) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.12 * dt);
+
+    this.animate(dt);
+  }
+
+  tryStart(type, dir) {
+    const g = this.game;
+    if (type === 'dodge') {
+      if (this.sta < 20) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
+      this.sta -= 20; this.staDelay = 0.7;
+      this.action = { type, t: 0, dur: 0.5, dir };
+      this.iframes = 0.38;
+      g.sfx.dodge();
+      g.particles.burst(this.pos.clone().setY(this.pos.y + 0.2), { count: 8, color: '#c8b58a', speed: 3, up: 1, gravity: -4, size: 0.15 });
+    } else if (type === 'attack' || type === 'heavy') {
+      const def = type === 'heavy' ? HEAVY : COMBO[this.combo];
+      if (this.sta < def.sta) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
+      this.sta -= def.sta; this.staDelay = 0.7;
+      this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false };
+      // Yumuşak hedef kilidi: önündeki en yakın düşmana dön
+      const target = this.findTarget(dir);
+      this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
+    } else if (type === 'skill') {
+      if (this.skillCd > 0) return g.ui.toast(`${SKILL.name} hazır değil`, 'warn', 1);
+      if (this.kut < SKILL.cost) return g.ui.toast('Yeterli kut yok', 'warn', 1);
+      this.kut -= SKILL.cost; this.skillCd = SKILL.cooldown;
+      this.action = { type, t: 0, dur: 0.75, fired: false };
+      const target = this.findTarget(dir, 10);
+      if (target) this.facing = Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z);
+    } else if (type === 'drink') {
+      if (this.potions <= 0) return g.ui.toast('Kımız tulumun boş — obadaki ateşe dön', 'warn', 2);
+      if (this.hp >= this.maxHp) return g.ui.toast('Canın zaten dolu', 'warn', 1);
+      this.potions--;
+      this.action = { type, t: 0, dur: 0.9, fired: false };
+    }
+  }
+
+  findTarget(dir, maxDist = 5.5) {
+    let best = null, bestScore = Infinity;
+    for (const e of this.game.enemies) {
+      if (e.dead) continue;
+      const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
+      const d = Math.hypot(dx, dz) - e.radius;
+      if (d > maxDist) continue;
+      const ang = Math.abs(angleDiff(dir, Math.atan2(dx, dz)));
+      if (ang > 1.9) continue;
+      const score = d + ang * 2;
+      if (score < bestScore) { bestScore = score; best = e; }
+    }
+    return best;
+  }
+
+  applyHits(a) {
+    const g = this.game, d = a.def;
+    for (const e of g.enemies) {
+      if (e.dead || a.hit.has(e)) continue;
+      const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > d.range + e.radius) continue;
+      if (dist > e.radius + 0.6 && Math.abs(angleDiff(this.facing, Math.atan2(dx, dz))) > d.arc / 2) continue;
+      a.hit.add(e);
+      const crit = Math.random() < 0.1;
+      const dmg = Math.round(this.dmg * d.mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+      e.takeDamage(dmg, Math.atan2(dx, dz), d.kb, crit);
+      g.sfx.hit();
+      g.hitStop = a.type === 'heavy' ? 0.09 : 0.05;
+      g.cam.shake = Math.max(g.cam.shake, a.type === 'heavy' ? 0.35 : 0.15);
+      g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: 10, color: e.def.blood, speed: 5, size: 0.1, life: 0.5 });
+    }
+  }
+
+  castSkill() {
+    const g = this.game;
+    const c = new THREE.Vector3(this.pos.x + Math.sin(this.facing) * 4, 0, this.pos.z + Math.cos(this.facing) * 4);
+    c.y = heightAt(c.x, c.z);
+    g.particles.lightning(c);
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 3;
+      const p = new THREE.Vector3(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r);
+      p.y = heightAt(p.x, p.z);
+      setTimeout(() => g.particles.lightning(p), 60 + i * 90);
+    }
+    g.sfx.thunder();
+    g.ui.flash();
+    g.cam.shake = 0.6;
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z);
+      if (d > SKILL.radius + e.radius) continue;
+      const dmg = Math.round(this.dmg * SKILL.mult * (0.9 + Math.random() * 0.2));
+      e.takeDamage(dmg, Math.atan2(e.pos.x - c.x, e.pos.z - c.z), 6, false, '#9fd0ff');
+    }
+  }
+
+  takeDamage(amount) {
+    const g = this.game;
+    if (this.dead || this.iframes > 0) return false;
+    this.hp -= amount;
+    this.combatT = 0;
+    this.flash = 0.18;
+    g.ui.hurt();
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.2), amount, 'player');
+    g.sfx.hurt();
+    g.cam.shake = Math.max(g.cam.shake, 0.35);
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.dead = true;
+      this.action = null;
+      g.sfx.death();
+      g.onPlayerDeath();
+    }
+    return true;
+  }
+
+  gainXp(n) {
+    const g = this.game;
+    this.xp += n;
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6), `+${n} TP`, 'xp');
+    while (this.xp >= this.xpToNext()) {
+      this.xp -= this.xpToNext();
+      this.level++;
+      this.recalc();
+      this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
+      g.sfx.levelUp();
+      g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
+      g.particles.burst(this.pos.clone().setY(this.pos.y + 0.5), { count: 40, color: '#ffd76a', speed: 4, up: 5, gravity: -2, size: 0.12, life: 1.3, spread: 1.5 });
+      g.save();
+    }
+  }
+
+  // ------------------------------------------------------------- animasyon
+  animate(dt) {
+    const P = this.parts, m = this.mesh;
+    m.position.copy(this.pos);
+    m.rotation.y = this.facing;
+    const spd = this.speedNow;
+    this.walkPhase += dt * (2 + spd * 1.5);
+    const k = clamp(spd / 6, 0, 1);
+    const sw = Math.sin(this.walkPhase) * k * 0.85;
+
+    let armR = -0.35 + sw * 0.5, armRz = 0, armL = -0.5 - sw * 0.5, armLz = 0;
+    let legL = sw, legR = -sw, lean = k * 0.12, twist = 0, bob = Math.abs(Math.sin(this.walkPhase)) * 0.07 * k, crouch = 0;
+    const a = this.action;
+    if (a) {
+      const t = a.t;
+      if (a.type === 'attack' || a.type === 'heavy') {
+        const d = a.def;
+        const pre = t < d.hitStart, act = t >= d.hitStart && t <= d.hitEnd;
+        if (d.kind === 'sweep') {
+          armR = -1.45; armRz = 0;
+          twist = pre ? -1.2 : act ? 1.3 : 0.9;
+          legL = 0.3; legR = -0.3;
+        } else if (d.kind === 'heavy') {
+          armR = pre ? -3.0 : act ? 0.1 : -0.2;
+          armL = pre ? -2.6 : -0.6;
+          lean = pre ? -0.25 : 0.5;
+          crouch = pre ? 0.15 : 0.22;
+          legL = 0.5; legR = -0.4;
+        } else {
+          armR = pre ? -2.8 : act ? -0.15 : -0.3;
+          lean = pre ? -0.12 : 0.32;
+          legL = 0.4; legR = -0.3;
+        }
+      } else if (a.type === 'dodge') {
+        lean = 1.0; crouch = 0.45; legL = 1.2; legR = 1.0; armR = -1.0; armL = -1.2;
+      } else if (a.type === 'skill') {
+        const up = t < 0.38;
+        armR = up ? -3.05 : -1.6; armL = up ? -3.05 : -1.6;
+        armRz = up ? 0.25 : 0; armLz = up ? -0.25 : 0;
+        lean = up ? -0.25 : 0.25;
+      } else if (a.type === 'drink') {
+        armL = -2.5; armLz = 0.5; lean = -0.15;
+      }
+    }
+    const r = a ? 26 : 12;
+    P.armR.rotation.x = damp(P.armR.rotation.x, armR, r, dt);
+    P.armR.rotation.z = damp(P.armR.rotation.z, armRz, r, dt);
+    P.armL.rotation.x = damp(P.armL.rotation.x, armL, r, dt);
+    P.armL.rotation.z = damp(P.armL.rotation.z, armLz, r, dt);
+    P.legL.rotation.x = damp(P.legL.rotation.x, legL, 16, dt);
+    P.legR.rotation.x = damp(P.legR.rotation.x, legR, 16, dt);
+    P.body.rotation.x = damp(P.body.rotation.x, lean, 14, dt);
+    P.body.rotation.y = damp(P.body.rotation.y, twist, 22, dt);
+    P.body.position.y = damp(P.body.position.y, bob - crouch, 18, dt);
+    P.cape.rotation.x = 0.1 + k * 0.35 + Math.sin(this.walkPhase * 0.5) * 0.05;
+    this.mesh.visible = !(this.iframes > 0 && a?.type !== 'dodge' && Math.floor(this.iframes * 30) % 2);
+  }
+}

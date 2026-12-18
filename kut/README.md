@@ -1,0 +1,32 @@
+# Kut: Bozkır Efsanesi
+
+Türk ve Orta Asya mitolojisi temalı, tarayıcıda çalışan 3D aksiyon RPG (Three.js).
+
+## Çalıştırma
+```bash
+cd kut
+npm install
+npm run dev      # geliştirme sunucusu: http://localhost:5173
+npm run build    # dist/ klasörüne üretim derlemesi
+```
+
+## Kontroller
+| Tuş | Eylem |
+|---|---|
+| W A S D | Hareket |
+| Fare (veya basılı tutup sürükle / ← →) | Kamera |
+| Shift | Koş |
+| Sol tık | Kılıç (3'lü kombo) |
+| Sağ tık | Ağır vuruş |
+| Boşluk | Kaçış (kısa süre dokunulmaz) |
+| Q | Tengri Şimşeği |
+| R | Kımız iç (can) |
+| E | Konuş |
+| Tekerlek | Yakınlaştır / uzaklaştır |
+| H | Kontroller penceresi |
+| Esc | Duraklat |
+
+## Belgeler
+Hikâye, sistemler ve yol haritası: [docs/TASARIM.md](docs/TASARIM.md)
+
+Test için `?test=1` adresi başlık ekranını atlar; tarayıcı konsolunda `window.__game` oyun nesnesidir.
