@@ -15,6 +15,7 @@ const BUTTONS = [
   { id: 'skill', label: 'Şimşek', key: 'KeyQ' },
   { id: 'pot', label: 'Kımız', key: 'KeyR' },
   { id: 'talk', label: 'Konuş', key: 'KeyE', cls: 'talk' },
+  { id: 'lock', label: 'Kilit', key: 'KeyT' },
 ];
 
 /**
@@ -119,23 +120,36 @@ export class TouchControls {
 
   /** Sağ yarıda sürükleme kamerayı döndürür; ekrana dokunmak saldırı sayılmaz. */
   bindCamera(canvas) {
-    let id = null, lx = 0, ly = 0;
+    let id = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0, moved = false, lastTap = 0;
+    const alive = (list) => { for (const t of list) if (t.identifier === id) return true; return false; };
     canvas.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      if (id !== null) return;
+      if (id !== null && alive(e.touches)) return; // zaten bir parmak kamerayı tutuyor
       const t = e.changedTouches[0];
-      id = t.identifier; lx = t.clientX; ly = t.clientY;
+      id = t.identifier; lx = sx = t.clientX; ly = sy = t.clientY;
+      st = performance.now(); moved = false;
     }, { passive: false });
     canvas.addEventListener('touchmove', (e) => {
       e.preventDefault();
       for (const t of e.changedTouches) {
         if (t.identifier !== id) continue;
-        this.input.dx += (t.clientX - lx) * 1.9;
-        this.input.dy += (t.clientY - ly) * 1.6;
+        this.input.dx += (t.clientX - lx) * 2.2;
+        this.input.dy += (t.clientY - ly) * 1.7;
+        if (Math.hypot(t.clientX - sx, t.clientY - sy) > 12) moved = true;
         lx = t.clientX; ly = t.clientY;
       }
     }, { passive: false });
-    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) id = null; };
+    const end = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== id) continue;
+        id = null;
+        // Kısa, kıpırdamayan dokunuş = "tap"; iki tap 350ms içinde = kamerayı ortala
+        const now = performance.now();
+        if (e.type === 'touchend' && !moved && now - st < 250) {
+          if (now - lastTap < 350) { this.game.recenterCamera(); lastTap = 0; } else lastTap = now;
+        } else lastTap = 0;
+      }
+    };
     canvas.addEventListener('touchend', end);
     canvas.addEventListener('touchcancel', end);
   }
@@ -160,5 +174,6 @@ export class TouchControls {
     this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < SKILL.cost);
     this.btn.pot.classList.toggle('dim', P.potions <= 0);
     this.pot.textContent = P.potions;
+    this.btn.lock.classList.toggle('on', !!g.lockTarget);
   }
 }

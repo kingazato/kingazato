@@ -185,14 +185,14 @@ export class Player {
       this.sta -= def.sta; this.staDelay = 0.7;
       this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false };
       // Yumuşak hedef kilidi: önündeki en yakın düşmana dön
-      const target = this.findTarget(dir);
+      const target = this.lockedTarget(6) || this.findTarget(dir);
       this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
     } else if (type === 'skill') {
       if (this.skillCd > 0) return g.ui.toast(`${SKILL.name} hazır değil`, 'warn', 1);
       if (this.kut < SKILL.cost) return g.ui.toast('Yeterli kut yok', 'warn', 1);
       this.kut -= SKILL.cost; this.skillCd = SKILL.cooldown;
       this.action = { type, t: 0, dur: 0.75, fired: false };
-      const target = this.findTarget(dir, 10);
+      const target = this.lockedTarget(12) || this.findTarget(dir, 10);
       if (target) this.facing = Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z);
     } else if (type === 'drink') {
       if (this.potions <= 0) return g.ui.toast('Kımız tulumun boş — obadaki ateşe dön', 'warn', 2);
@@ -200,6 +200,12 @@ export class Player {
       this.potions--;
       this.action = { type, t: 0, dur: 0.9, fired: false };
     }
+  }
+
+  /** Kilitli hedef menzildeyse onu döndürür. */
+  lockedTarget(maxDist) {
+    const L = this.game.lockTarget;
+    return L && !L.dead && L.pos.distanceTo(this.pos) < maxDist + L.radius ? L : null;
   }
 
   findTarget(dir, maxDist = 5.5) {

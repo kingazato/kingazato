@@ -52,7 +52,7 @@ export class HUD {
           <li><kbd>Q</kbd> Tengri Şimşeği</li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
-          <li><kbd>G</kbd> Grafik kalitesi</li>
+          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li>
         </ul>
       </div>
       <div id="title" class="screen">
@@ -352,7 +352,8 @@ export class HUD {
     const g = this.game, P = g.player;
     for (const e of g.enemies) {
       let b = this.bars.get(e);
-      const show = !e.dead && !e.def.boss && (e.hp < e.maxHp || e.engaged) && e.pos.distanceTo(P.pos) < 40;
+      const locked = g.lockTarget === e;
+      const show = !e.dead && (locked || (!e.def.boss && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       if (!show) { if (b) b.style.display = 'none'; continue; }
       const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
       if (!s) { if (b) b.style.display = 'none'; continue; }
@@ -364,6 +365,7 @@ export class HUD {
         this.bars.set(e, b);
       }
       b.style.display = '';
+      b.classList.toggle('locked', locked);
       b.style.transform = `translate(${s[0]}px, ${s[1]}px) translate(-50%,-100%)`;
       b.querySelector('i').style.width = `${(e.hp / e.maxHp) * 100}%`;
     }

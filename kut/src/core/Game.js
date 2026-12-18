@@ -14,7 +14,7 @@ import { HUD } from '../ui/HUD.js';
 import { TouchControls, isTouchDevice } from '../ui/Touch.js';
 import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
-import { clamp, damp } from '../util/math.js';
+import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 
 export class Game {
   constructor(container) {
@@ -200,6 +200,7 @@ export class Game {
     if (this.state === 'play') {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
       if (inp.pressed('KeyG')) this.cycleQuality();
+      if (inp.pressed('KeyT')) this.toggleLock();
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -276,6 +277,26 @@ export class Game {
     }
   }
 
+  /** Hedef kilidi: kameranın baktığı yöndeki en yakın düşmana kilitlen / bırak. */
+  toggleLock() {
+    if (this.lockTarget) { this.lockTarget = null; return; }
+    const P = this.player;
+    let best = null, bestScore = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 22) continue;
+      const score = d + Math.abs(angleDiff(this.cam.yaw, Math.atan2(dx, dz))) * 8;
+      if (score < bestScore) { bestScore = score; best = e; }
+    }
+    if (best) this.lockTarget = best;
+    else this.ui.toast('Yakında kilitlenecek düşman yok', 'warn', 1.5);
+  }
+
+  /** Kamerayı karakterin arkasına hızla getir (telefonda çift dokunuş). */
+  recenterCamera() { this.cam.recenter = true; }
+
   updateCamera(dt) {
     const c = this.cam, inp = this.input, P = this.player;
     if (this.state === 'title') {
@@ -294,6 +315,26 @@ export class Game {
       if (inp.down('ArrowUp')) c.pitch = clamp(c.pitch - 1.2 * dt, -0.25, 1.2);
       if (inp.down('ArrowDown')) c.pitch = clamp(c.pitch + 1.2 * dt, -0.25, 1.2);
       c.dist = clamp(c.dist + inp.wheel * 0.8, 3.5, 16);
+
+      // Kilitli hedef geçersizse bırak
+      const L = this.lockTarget;
+      if (L && (L.dead || L.pos.distanceTo(P.pos) > 30 || P.dead)) this.lockTarget = null;
+      const manual = Math.abs(inp.dx) + Math.abs(inp.dy) > 0;
+      if (manual) { c.manualT = 0; c.recenter = false; } else c.manualT = (c.manualT || 0) + dt;
+
+      if (this.lockTarget) {
+        // Kamera, oyuncu ile hedef arasındaki çizgiyi izler
+        const T = this.lockTarget;
+        c.yaw = dampAngle(c.yaw, Math.atan2(T.pos.x - P.pos.x, T.pos.z - P.pos.z), 5, dt);
+        c.pitch = damp(c.pitch, 0.38, 3, dt);
+      } else if (c.recenter) {
+        c.yaw = dampAngle(c.yaw, P.facing, 10, dt);
+        if (Math.abs(angleDiff(c.yaw, P.facing)) < 0.03) c.recenter = false;
+      } else if (this.touch && c.manualT > 1 && P.speedNow > 1.5 && !P.action) {
+        // Otomatik takip: yürürken kamera yavaşça karakterin arkasına döner
+        const d = angleDiff(c.yaw, P.facing);
+        if (Math.abs(d) < 2.4) c.yaw += d * (1 - Math.exp(-1.3 * dt)) * Math.min(1, P.speedNow / 6);
+      }
     }
     const boss = this.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 40);
     const dist = c.dist + (boss ? 4 : 0);

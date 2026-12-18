@@ -138,7 +138,9 @@ html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select:
 .tb[data-id="dodge"] { right: 92px; bottom: 76px; }
 .tb[data-id="skill"] { right: 24px; bottom: 108px; }
 .tb[data-id="pot"] { right: 170px; bottom: 56px; width: 56px; height: 56px; font-size: 11px; }
-.tb.talk { right: 110px; bottom: 160px; width: 84px; height: 48px; border-radius: 24px; font-size: 14px; border-color: #9fe07a; }
+.tb.talk { right: 100px; bottom: 156px; width: 74px; height: 46px; border-radius: 23px; font-size: 14px; border-color: #9fe07a; }
+.tb[data-id="lock"] { right: 178px; bottom: 124px; width: 54px; height: 54px; font-size: 11px; }
+.tb[data-id="lock"].on { border-color: #ff7a5a; background: radial-gradient(circle at 40% 35%, rgba(150,50,30,.95), rgba(50,14,8,.95)); }
 #tmenu { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
 #tmenu button { font-size: 11px; padding: 4px 10px; letter-spacing: 1px; min-height: 30px; }
 #rotate { display: none; }
@@ -185,3 +187,8 @@ body.touch .controls { font-size: 11px; }
 @media (max-height: 420px) {
   body.touch #tbtns { transform: scale(.85); transform-origin: right bottom; }
 }
+
+/* Kilitli hedef */
+.ebar.locked span { color: #ffcf3a; font-weight: bold; }
+.ebar.locked span::before { content: '◆ '; color: #ff7a5a; }
+.ebar.locked div { border-color: #ffcf3a; }
