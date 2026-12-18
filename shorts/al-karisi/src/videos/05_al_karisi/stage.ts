@@ -115,7 +115,7 @@ export function stage(f: number): Stage {
       P.push({who: 'nene', p: np, ...seq(lf, [[0, 'slump', 'closed'], [8, 'idle', 'surprised'], [up, 'pull', 'angry'], [go, 'walk', 'rage'], [hit, 'point', 'rage']]), sit: lf < up, gaze: [AN[0], 1.2, AN[2]], view: lf >= go ? 'side' : 'auto', dir: 1});
       P.push({who: 'anne', p: AN, act: 'idle', expr: lf < hit ? 'smirk' : 'shock', revFeet: true, view: 'side', dir: -1});
       // needle: in the frame -> in nene's hand -> in the collar
-      const hand: V3 = [np[0] + 0.3, 1.0, np[2] + 0.05], collar: V3 = [AN[0] - 0.14, 0.86, AN[2] + 0.08];
+      const hand: V3 = [np[0] + 0.28, 0.8, np[2] + 0.22], collar: V3 = [AN[0] - 0.14, 0.86, AN[2] + 0.08];
       st.needle = lf < up ? ROOM.needle : lf < hit ? hand : collar; st.needleRot = lf < up ? 0 : Math.PI;
       P.push(gelinSit('shock'));
       break; }

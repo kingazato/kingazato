@@ -4,9 +4,11 @@ import {SHOT_REAL as R, END_REAL} from './timeline';
 import {ROOM, CREEK, CR_X} from '../../engine/kits/village/village';
 const next = (s: string) => { const v = Object.values(R).sort((a, b) => a - b), i = v.indexOf(R[s]); return i + 1 < v.length ? v[i + 1] : END_REAL; };
 const at = (s: string, k: number) => R[s] + (next(s) - R[s]) * k;   // a fraction of the beat
+/** v2: a clean hard cut inside a take (was whip pans: their blur read as the picture 'mixing'); smooth 0 so no frame averages across it */
+const CUT = {move: 'pan' as const, dur: 0.034, lead: 0, smooth: 0};
 export const PROPS: Props = {
   pillow: [[ROOM.pillow[0] + 0.2, ROOM.pillow[1], ROOM.pillow[2] + 0.1], 0.3],
-  needle: [ROOM.needle, 0.12],
+  needle: [ROOM.needle, 0.25],
   door: [[ROOM.door.x, 1.05, ROOM.door.z], [0.1, 1.05, 0.55]],
   window: [[ROOM.window.x, ROOM.window.y, ROOM.z0], [0.5, 0.6, 0.1]],
   cradle: [[ROOM.cradle[0], 0.55, ROOM.cradle[2]], 0.45],
@@ -19,15 +21,15 @@ export const TAKES: Take[] = [
     K(at('hook', 0.5), 'nene', 'FS', 30, 8, 40, {move: 'arc', dur: 1.2}),
     K(at('hook', 0.82), 'nene', 'MS', 30, 4, 40, {move: 'pullpush', dur: 0.6, push: 1.06})]},
   {name: 'laugh', why: 'the village laughs; whip to nene walking past', keys: [
-    K(R.laugh, ['koylu1', 'koylu2', 'koylu3'], 'FS', 12, 6, 40, {push: 1.08}),
-    K(at('laugh', 0.6), 'nene', 'MS', -20, 5, 40, {move: 'whip', dur: 0.4})]},
+    K(R.laugh, ['koylu1', 'koylu2', 'koylu3'], 'FS', 12, 6, 40, {push: 1.08, smooth: 0}),
+    K(at('laugh', 0.6), 'nene', 'MS', -20, 5, 40, CUT)]},
   {name: 'ribbon', why: 'red tulbent on the gelin', keys: [K(R.ribbon, ['gelin', 'nene'], 'MS', 18, 8, 40, {push: 1.1})]},
   {name: 'needle', why: 'needle into the door frame: hero prop push-in', keys: [
     K(R.needle, 'nene', 'MS', 45, 5, 40),
     K(at('needle', 0.5), 'prop:needle', 'CU', 60, 2, 34, {move: 'pullpush', dur: 0.45, ecu: true, push: 1.1})]},
   {name: 'son', why: 'son scolds, she does not move', keys: [
-    K(R.son, 'ogul', 'MCU', 25, 3, 40, {push: 1.06}),
-    K(at('son', 0.55), 'nene', 'MCU', 0, 5, 40, {move: 'whip', dur: 0.35})]},
+    K(R.son, 'ogul', 'MCU', 25, 3, 40, {push: 1.06, smooth: 0}),
+    K(at('son', 0.55), 'nene', 'MCU', 0, 5, 40, CUT)]},
   {name: 'legend', why: 'she stares at the dark window', keys: [
     K(R.legend, 'nene', 'MCU', 40, 3, 40),
     K(at('legend', 0.45), 'prop:window', 'MS', 5, 0, 38, {move: 'dolly', dur: 1.6, push: 1.15})]},
@@ -44,10 +46,12 @@ export const TAKES: Take[] = [
   {name: 'feet', why: 'tilt down: her feet point backwards', keys: [
     K(R.feet, 'anne', 'MS', 0, 3, 40),
     K(at('feet', 0.4), 'pos:-0.6,0.12,0.15,0.3', 'MS', 0, 8, 36, {move: 'pullpush', dur: 0.6, ecu: true, push: 1.12})]},
-  {name: 'stab', why: 'eyes open, the needle, the stab', keys: [
-    K(R.stab, 'nene', 'MCU', 40, 3, 40, {push: 1.08}),
-    K(at('stab', 0.48), ['nene', 'anne'], 'MS', 8, 4, 40, {move: 'whip', dur: 0.3}),
-    K(at('stab', 0.8), 'anne', 'MCU', 20, 3, 38, {move: 'pullpush', dur: 0.25, push: 1.1})]},
+  {name: 'stab', why: 'eyes open -> the needle in the door -> in her hand -> walk -> into the collar (clean cuts, the needle always readable)', keys: [
+    K(R.stab, 'nene', 'MCU', 40, 3, 40, {push: 1.08, smooth: 0}),
+    K(at('stab', 0.14), 'prop:needle', 'CU', 60, 2, 34, {...CUT, ecu: true, push: 1.12}),
+    K(at('stab', 0.3), 'arms:nene', 'MCU', 35, 4, 38, {...CUT, push: 1.06}),
+    K(at('stab', 0.58), 'nene', 'MS', 0, 4, 40, {...CUT, push: 1.05}),
+    K(at('stab', 0.77), 'anne', 'MCU', 25, 3, 38, {...CUT, push: 1.12})]},
   {name: 'frozen', why: 'frozen like stone: arc', keys: [
     K(R.frozen, 'anne', 'MS', -30, 4, 40),
     K(at('frozen', 0.4), 'anne', 'MS', 30, 4, 40, {move: 'arc', dur: 0.9})]},
@@ -60,8 +64,8 @@ export const TAKES: Take[] = [
     K(at('pull', 0.6), 'arms:gelin', 'MCU', 30, 3, 38, {move: 'pullpush', dur: 0.5})]},
   {name: 'end', why: 'she smiles... and walks to the water', keys: [
     K(R.end, 'anne', 'MCU', 0, 2, 38, {push: 1.08}),
-    K(at('end', 0.4), 'anne', 'FS', 8, 12, 40, {move: 'pullpush', dur: 1.4})]},
+    K(at('end', 0.4), 'anne', 'FS', 28, 12, 40, {move: 'pullpush', dur: 1.4})]},
 ];
-export const KICKS: Kick[] = [];
+export const KICKS: Kick[] = [{t: at('stab', 0.78), a: 1.2, z: 0.03}];
 export const WHIPS: Whip[] = [];
-export const FLASHES: Flash[] = [];
+export const FLASHES: Flash[] = [{t: at('stab', 0.78), a: 0.3}];

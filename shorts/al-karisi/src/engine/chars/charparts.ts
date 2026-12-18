@@ -558,8 +558,8 @@ export function hatTex(who: Who, view: View): PartTex | null {
   const k = L.headK ?? 1, rx = SK.RX * k, ry = SK.RY * k, col = L.hatCol!, band = L.hatBand ?? INK, by0 = -ry * 0.58;
   if (L.hat === 'scarf') {   // AL KARISI: village headscarf (yemeni / tulbent): a hood that hugs the head, face opening, knot under the chin
     const col = L.hatCol!, band = L.hatBand ?? INK, sd = view === 'side', bk = view === 'back';
-    return mk(`scarf2:${who}:${view}`, rx * 3.0, ry * 3.2, rx * 1.5, ry * 1.6, 1100, (g) => {
-      const outer = () => { if (bk) { g.ellipse(0, -ry * 0.02, rx * 1.1, ry * 1.08, 0, Math.PI * 0.92, Math.PI * 2.08); g.quadraticCurveTo(rx * 0.85, ry * 1.12, 0, ry * 1.32); g.quadraticCurveTo(-rx * 0.85, ry * 1.12, -rx * 1.09, ry * 0.25); g.closePath(); return; }
+    return mk(`scarf3:${who}:${view}`, rx * 3.0, ry * 3.2, rx * 1.5, ry * 1.6, 1100, (g) => {
+      const outer = () => { if (bk) { g.ellipse(0, -ry * 0.04, rx * 1.04, ry * 1.04, 0, Math.PI * 0.94, Math.PI * 2.06); g.quadraticCurveTo(rx * 0.97, ry * 0.72, rx * 0.6, ry * 0.98); g.lineTo(0, ry * 1.52); g.lineTo(-rx * 0.6, ry * 0.98); g.quadraticCurveTo(-rx * 0.97, ry * 0.72, -rx * 1.03, ry * 0.3); g.closePath(); return; }
         if (sd) { g.ellipse(-rx * 0.04, -ry * 0.02, rx * 1.1, ry * 1.09, 0, Math.PI * 1.65, Math.PI * 0.62, true); g.quadraticCurveTo(-rx * 0.6, ry * 1.25, -rx * 0.2, ry * 1.2); g.quadraticCurveTo(rx * 0.3, ry * 1.12, rx * 0.5, ry * 0.85); g.closePath(); return; }
         g.ellipse(0, -ry * 0.02, rx * 1.1, ry * 1.09, 0, Math.PI * 0.86, Math.PI * 2.14); g.quadraticCurveTo(rx * 0.85, ry * 0.95, rx * 0.25, ry * 1.12); g.lineTo(0, ry * 1.18); g.lineTo(-rx * 0.25, ry * 1.12); g.quadraticCurveTo(-rx * 0.85, ry * 0.95, -rx * 1.08, ry * 0.32); g.closePath(); };
       const hole = () => { if (sd) g.ellipse(rx * 0.42, ry * 0.16, rx * 0.78, ry * 0.88, -0.1, 0, Math.PI * 2); else g.ellipse(0, ry * 0.14, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2); };
@@ -567,6 +567,14 @@ export function hatTex(who: Who, view: View): PartTex | null {
       g.beginPath(); outer(); g.fillStyle = col; g.fill();
       g.save(); g.beginPath(); outer(); g.clip();
       g.fillStyle = 'rgba(40,20,30,.15)'; g.beginPath(); g.ellipse(rx * 0.55, ry * 0.75, rx * 0.95, ry * 0.8, 0, 0, Math.PI * 2); g.fill();   // soft shade lower-right
+      if (bk) {   // back view: reads as a folded yazma (crown highlight, folds converging on the hanging triangle, oya hem), not a plain ball
+        g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.ellipse(-rx * 0.35, -ry * 0.5, rx * 0.5, ry * 0.32, -0.4, 0, Math.PI * 2); g.fill();
+        g.lineCap = 'round'; g.strokeStyle = 'rgba(30,15,25,.38)'; g.lineWidth = 0.007;
+        for (const sx of [-1, -0.45, 0.45, 1]) { g.beginPath(); g.moveTo(sx * rx * 0.62, -ry * 0.55 + Math.abs(sx) * ry * 0.25); g.quadraticCurveTo(sx * rx * 0.42, ry * 0.55, sx * rx * 0.1, ry * 1.25); g.stroke(); }
+        g.fillStyle = 'rgba(30,15,25,.22)'; g.beginPath(); g.moveTo(-rx * 0.6, ry * 0.98); g.quadraticCurveTo(0, ry * 0.78, rx * 0.6, ry * 0.98); g.lineTo(0, ry * 1.52); g.closePath(); g.fill();   // the triangle hangs in its own shade
+        g.lineWidth = 0.012; g.strokeStyle = band; g.setLineDash([0.014, 0.012]);
+        g.beginPath(); g.moveTo(-rx * 0.56, ry * 1.0); g.lineTo(0, ry * 1.46); g.lineTo(rx * 0.56, ry * 1.0); g.stroke();
+        g.beginPath(); g.moveTo(-rx * 0.94, ry * 0.62); g.quadraticCurveTo(0, ry * 0.86, rx * 0.94, ry * 0.62); g.stroke(); g.setLineDash([]); }
       if (!bk) { g.beginPath(); if (sd) g.ellipse(rx * 0.42, ry * 0.16, rx * 0.86, ry * 0.96, -0.1, Math.PI * 0.95, Math.PI * 1.55); else g.ellipse(0, ry * 0.14, rx * 0.95, ry * 0.95, 0, Math.PI * 1.08, Math.PI * 1.92);
         g.lineWidth = 0.012; g.strokeStyle = band; g.setLineDash([0.014, 0.012]); g.stroke(); g.setLineDash([]); }   // oya edging
       if (!bk) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); hole(); g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over';

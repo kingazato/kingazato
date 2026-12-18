@@ -13,6 +13,6 @@ export const SetBefore: React.FC<P> = ({d, f, st}) => (<>
   {st.place === 'creek' && <Creek m={d} f={f} />}
 </>);
 export const SetAfter: React.FC<P> = ({d, st}) => (<>
-  {st.needle && <Needle m={d} p={st.needle} ry={st.needleRot} />}
+  {st.needle && <Needle m={d} p={st.needle} ry={st.needleRot} s={2.2} />}
   {st.bowl && <Bowl m={d} p={[st.bowl[0], st.bowl[1] - 0.08, st.bowl[2]]} />}
 </>);

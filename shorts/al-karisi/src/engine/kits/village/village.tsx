@@ -193,7 +193,7 @@ export const OilLamp: React.FC<{m: VMats; p: V3; k: number}> = ({m, p, k}) => (<
   <mesh geometry={new THREE.PlaneGeometry(1, 1)} material={m.lampGlow} position={[0, 0.2, 0.05]} scale={0.9} />
 </group>);
 /** sewing needle (big enough to read: ~16 cm, a hero prop) with a red thread */
-export const Needle: React.FC<{m: VMats; p: V3; ry?: number; rz?: number}> = ({m, p, ry = 0, rz = 0}) => (<group position={p} rotation={[0, ry, rz]}>
+export const Needle: React.FC<{m: VMats; p: V3; ry?: number; rz?: number; s?: number}> = ({m, p, ry = 0, rz = 0, s = 1}) => (<group position={p} rotation={[0, ry, rz]} scale={s}>
   <M g={C(0.006, 0.0015, 0.16, 8)} m={m.steel} p={[0.08, 0, 0]} r={[0, 0, -Math.PI / 2]} />
   <M g={new THREE.TorusGeometry(0.008, 0.002, 6, 10)} m={m.steel} p={[0.004, 0, 0]} r={[0, Math.PI / 2, 0]} />
   <M g={new THREE.TorusGeometry(0.05, 0.004, 6, 20, Math.PI * 1.3)} m={m.red} p={[-0.01, -0.045, 0]} r={[0, 0, 1.2]} />
@@ -248,6 +248,9 @@ export const Square: React.FC<{m: VMats}> = ({m}) => {
 };
 
 // ============ CREEK (night) ============
+const FIRE = new THREE.MeshBasicMaterial({color: '#fff0a0', fog: false, toneMapped: false});
+const FFG = new THREE.SphereGeometry(0.035, 8, 6);
+const GLITTER = new THREE.MeshBasicMaterial({color: '#e4ecff', transparent: true, opacity: 0.35, depthWrite: false});
 export const CREEK = {water: {z: -2.5, w: 3.2}, bank: [CR_X, 0, -0.6] as V3};
 export const Creek: React.FC<{m: VMats; f: number}> = ({m, f}) => {
   const wz = CREEK.water.z, ww = CREEK.water.w;
@@ -270,5 +273,16 @@ export const Creek: React.FC<{m: VMats; f: number}> = ({m, f}) => {
     </group>)}
     {/* stepping stones */}
     {[[-0.8, 0.2], [0.4, -0.3], [1.5, 0.15]].map(([x, dz], i) => <M key={i} g={new THREE.SphereGeometry(0.3, 10, 6)} m={m.stoneD} p={[CR_X + x, -0.02, wz - ww / 2 - 0.15 + dz]} s={[1, 0.3, 0.8]} />)}
+    {/* v2: near-bank rocks + cattails so the bank is not an empty plane */}
+    {Array.from({length: 14}, (_, i) => { const r = R(i + 91); const x = (r() - 0.5) * 14, z = wz + ww / 2 + 0.4 + r() * 4.5, sc = 0.12 + r() * 0.22;
+      return <M key={'k' + i} g={new THREE.SphereGeometry(1, 9, 6)} m={m.stoneD} p={[CR_X + x, 0, z]} s={[sc * 1.3, sc * 0.55, sc]} />; })}
+    {Array.from({length: 26}, (_, i) => { const r = R(i + 211); const x = (r() - 0.5) * 16, side = r() < 0.7 ? 1 : -1, z = wz + side * (ww / 2 + 0.05 + r() * 0.35), h = 0.7 + r() * 0.6;
+      return <group key={'c' + i} position={[CR_X + x, 0, z]} rotation={[(r() - 0.5) * 0.25, 0, (r() - 0.5) * 0.25]}>
+        <M g={C(0.007, 0.012, h, 5)} m={m.reed} p={[0, h / 2, 0]} cast={false} /><M g={C(0.028, 0.028, 0.14, 7)} m={m.trunk} p={[0, h - 0.05, 0]} cast={false} /></group>; })}
+    {/* moon glitter on the water, fireflies */}
+    <mesh geometry={new THREE.PlaneGeometry(1.1, ww * 0.95)} material={GLITTER} rotation={[-Math.PI / 2, 0, 0]} position={[CR_X + 2.2, -0.04, wz]} />
+    {Array.from({length: 22}, (_, i) => { const r = R(i + 333); const x = (r() - 0.5) * 12, z = wz - 1 + r() * 6, y = 0.5 + r() * 1.3, ph = r() * 6.28, sp = 0.02 + r() * 0.03;
+      const on = 0.5 + 0.5 * Math.sin(f * 0.11 + ph * 3);
+      return <mesh key={'ff' + i} geometry={FFG} material={FIRE} scale={0.6 + 0.6 * on} position={[CR_X + x + Math.sin(f * sp + ph) * 0.35, y + Math.sin(f * sp * 1.7 + ph) * 0.15, z + Math.cos(f * sp + ph) * 0.3]} />; })}
   </group>);
 };
