@@ -248,6 +248,14 @@ export class Game {
 
   // ------------------------------------------------------------ döngü
   frame() {
+    // Bazı uygulama içi tarayıcılar pencere büyüyünce 'resize' göndermiyor (ör. Claude uygulaması):
+    // boyutu her karede kontrol et, sıfır boyuttayken çizme.
+    const vw = innerWidth, vh = innerHeight;
+    if (vw !== this.vw || vh !== this.vh || !(Math.abs(this.camera.aspect - vw / vh) < 0.01)) {
+      this.vw = vw; this.vh = vh;
+      if (vw > 0 && vh > 0) this.resize();
+    }
+    if (!(vw > 0 && vh > 0)) return;
     const now = performance.now();
     const rawDt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;

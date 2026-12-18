@@ -96,6 +96,13 @@ export class Renderer {
 
   resize() {
     this.r.setSize(innerWidth, innerHeight);
+    // Efekt katmanları sıfır boyutta kurulduysa yeniden kur
+    if (this.composer && this.composer.renderTarget1.width < 2 && innerWidth > 0) {
+      this.composer.renderTarget1.dispose();
+      this.composer.renderTarget2.dispose();
+      this.composer = null;
+      this.buildComposer(this.q);
+    }
     if (this.composer) {
       this.composer.setPixelRatio(this.r.getPixelRatio());
       this.composer.setSize(innerWidth, innerHeight);
