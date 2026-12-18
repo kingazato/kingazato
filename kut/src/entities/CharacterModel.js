@@ -10,8 +10,18 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 
+// İsteğe bağlı adres eşlemesi: dosyalar başka bir yerde barındırılıyorsa (ör. Claude
+// artifact varlıkları) asset-map.json "models/x.glb" -> gerçek adres verir. Yoksa yol aynen kullanılır.
+let assetMap = null;
+function resolveUrl(url) {
+  assetMap ||= fetch('./asset-map.json')
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return assetMap.then((m) => (m && typeof m[url] === 'string' ? m[url] : url));
+}
+
 export function loadGltf(url) {
-  if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
+  if (!cache.has(url)) cache.set(url, resolveUrl(url).then((u) => loader.loadAsync(u)));
   return cache.get(url);
 }
 
