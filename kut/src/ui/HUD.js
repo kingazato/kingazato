@@ -124,7 +124,7 @@ export class HUD {
       const c = CLASSES[id], s = c.stats;
       return `<button class="cls" data-id="${id}"><div class="cn">${c.name} <small>${c.title}</small></div>
         <div class="cd">${c.desc}</div>
-        ${bar('Can', s.hp, 150)}${bar('Güç', s.dmg / s.atkSpeed, 22)}${bar('Hız', s.speed, 7.5)}</button>`;
+        ${bar('Can', s.hp, 160)}${bar('Güç', s.dmg / s.atkSpeed, 18)}${bar('Hız', s.speed, 7.5)}${bar('Kut', s.kut, 120)}</button>`;
     }).join('');
     const name = el.querySelector('#in-name');
     name.value = state.name || '';
@@ -135,7 +135,7 @@ export class HUD {
         row.innerHTML = PALETTE[slot].map((c) => `<button class="sw${state.look[slot] === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('');
       }
       const sk = CLASSES[state.cls].skill;
-      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`;
+      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`;
     };
     list.onclick = (e) => {
       const b = e.target.closest('.cls');

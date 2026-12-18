@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
 
 // Saldırı tanımları: süreler saniye, arc radyan cinsinden toplam açı.
@@ -27,14 +27,16 @@ export class Player {
     this.xp = 0;
     this.maxPotions = 3;
     this.potions = 3;
-    this.setClass('alp');
+    this.setClass(CLASS_IDS[0]);
     this.respawn();
   }
 
   /** Sınıfı (görünüş, değerler, yetenek) değiştirir. Gerçek model arka planda yüklenir. */
   setClass(id, look) {
-    const def = CLASSES[id] || CLASSES.alp;
-    this.cls = CLASSES[id] ? id : 'alp';
+    id = CLASS_ALIAS[id] || id;
+    if (!CLASSES[id]) id = CLASS_IDS[0];
+    const def = CLASSES[id];
+    this.cls = id;
     this.def = def;
     this.skill = def.skill;
     this.look = { ...def.look, ...(look || {}) };
@@ -108,7 +110,7 @@ export class Player {
     this.level = d.level || 1;
     this.xp = d.xp || 0;
     if (d.name) this.name = d.name;
-    this.setClass(d.cls || 'alp', d.look);
+    this.setClass(d.cls, d.look);
     this.hp = clamp(d.hp ?? this.maxHp, 1, this.maxHp);
     this.potions = d.potions ?? this.maxPotions;
     if (Number.isFinite(d.x) && this.game.world.canWalk(d.x, d.z)) this.pos.set(d.x, heightAt(d.x, d.z), d.z);
@@ -225,7 +227,7 @@ export class Player {
 
     // Yenilenme
     if (this.staDelay <= 0) this.sta = Math.min(this.maxSta, this.sta + 34 * dt);
-    this.kut = Math.min(this.maxKut, this.kut + 2.2 * dt);
+    this.kut = Math.min(this.maxKut, this.kut + (this.def.stats.kutRegen ?? 2.2) * dt);
     if (this.combatT > 6) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.02 * dt);
     if (this.pos.distanceTo(g.world.firePos) < 7) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.12 * dt);
 
@@ -256,7 +258,7 @@ export class Player {
       if (this.kut < sk.cost) return g.ui.toast('Yeterli kut yok', 'warn', 1);
       this.kut -= sk.cost; this.skillCd = sk.cooldown;
       this.action = { type, t: 0, dur: sk.dur, fired: false, hit: new Set() };
-      const target = this.lockedTarget(12) || this.findTarget(dir, sk.type === 'dash' ? sk.range : 10);
+      const target = this.lockedTarget(12) || this.findTarget(dir, sk.type === 'dash' ? sk.range : (sk.dist ?? 4) + sk.radius);
       this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
     } else if (type === 'drink') {
       if (this.potions <= 0) return g.ui.toast('Kımız tulumun boş — obadaki ateşe dön', 'warn', 2);
@@ -296,8 +298,9 @@ export class Player {
       if (dist > d.range + e.radius) continue;
       if (dist > e.radius + 0.6 && Math.abs(angleDiff(this.facing, Math.atan2(dx, dz))) > d.arc / 2) continue;
       a.hit.add(e);
-      const crit = Math.random() < 0.1;
-      const dmg = Math.round(this.dmg * d.mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+      const back = this.backstabMult(e);
+      const crit = back > 1 || Math.random() < (this.def.stats.crit ?? 0.1);
+      const dmg = Math.round(this.dmg * d.mult * back * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
       e.takeDamage(dmg, Math.atan2(dx, dz), d.kb, crit);
       g.sfx.hit();
       g.hitStop = a.type === 'heavy' ? 0.09 : 0.05;
@@ -319,7 +322,8 @@ export class Player {
       g.cam.shake = 0.7;
     } else {
       // Alp: hedefe yıldırımlar
-      c = new THREE.Vector3(this.pos.x + Math.sin(this.facing) * 4, 0, this.pos.z + Math.cos(this.facing) * 4);
+      const dist = sk.dist ?? 4;
+      c = new THREE.Vector3(this.pos.x + Math.sin(this.facing) * dist, 0, this.pos.z + Math.cos(this.facing) * dist);
       c.y = heightAt(c.x, c.z);
       g.particles.lightning(c);
       for (let i = 0; i < 3; i++) {
@@ -337,11 +341,19 @@ export class Player {
       const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z);
       if (d > sk.radius + e.radius) continue;
       const dmg = Math.round(this.dmg * sk.mult * (0.9 + Math.random() * 0.2));
-      e.takeDamage(dmg, Math.atan2(e.pos.x - c.x, e.pos.z - c.z), sk.type === 'quake' ? 9 : 6, false, sk.color);
+      e.takeDamage(dmg, Math.atan2(e.pos.x - c.x, e.pos.z - c.z), sk.kb ?? 6, false, sk.color);
     }
   }
 
-  /** Börü'nün atılışı: yol boyunca değdiği her düşmana bir kez vurur. */
+  /** Düşmanın arkasından vuruluyorsa sınıfın arkadan vurma çarpanı (Suikastçı), değilse 1. */
+  backstabMult(e) {
+    const k = this.def.stats.backstab;
+    if (!k) return 1;
+    const fromEnemy = Math.atan2(this.pos.x - e.pos.x, this.pos.z - e.pos.z);
+    return Math.abs(angleDiff(e.facing, fromEnemy)) > 2.0 ? k : 1;
+  }
+
+  /** Atılış yeteneği (Kalkan Hücumu, Gölge Adımı): yol boyunca değdiği her düşmana bir kez vurur. */
   dashHits(a) {
     const g = this.game, sk = this.skill;
     for (const e of g.enemies) {
@@ -349,8 +361,9 @@ export class Player {
       const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
       if (Math.hypot(dx, dz) > sk.radius + e.radius) continue;
       a.hit.add(e);
-      const dmg = Math.round(this.dmg * sk.mult * (0.9 + Math.random() * 0.2));
-      e.takeDamage(dmg, Math.atan2(dx, dz), 5, false, sk.color);
+      const back = this.backstabMult(e);
+      const dmg = Math.round(this.dmg * sk.mult * back * (0.9 + Math.random() * 0.2));
+      e.takeDamage(dmg, Math.atan2(dx, dz), sk.kb ?? 5, back > 1, sk.color);
       g.sfx.hit();
       g.hitStop = 0.04;
       g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: 10, color: e.def.blood, speed: 5, size: 0.1, life: 0.5 });

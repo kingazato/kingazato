@@ -1,7 +1,7 @@
 // Oynanabilir sınıflar. Bir sınıfın görünüşü, değerleri ve yeteneği sadece buradan okunur;
 // yeni sınıf eklemek ya da değiştirmek için oyun kodunu değil bu dosyayı düzenlemek yeterli.
 //
-// TASLAK: Bu üç sınıf geçici yer tutuculardır. Asıl sınıfları oyunun sahibi tarif edecek.
+// Sınıflar: Yiğit, Barbar, Suikastçı, Şaman (oyunun sahibinin seçtiği dört sınıf).
 //
 // model.url   : public/models altındaki .glb (iskeletli + animasyonlu). Dosya yoksa ya da
 //               yüklenemezse oyun eski elle yapılmış modele döner.
@@ -12,47 +12,69 @@
 //               döndürme (radyan). Parmak kemiği olmayan iskeletlerde rot/pos ile elle ayarlanır.
 // skill.anim  : yetenek sırasında oynayacak animasyon rolü (cast, heavy, attack...)
 // skill.type  : 'lightning' (önüne yıldırım), 'quake' (çevreye şok dalgası), 'dash' (ileri atılış)
+// stats.crit  : kritik vuruş olasılığı; stats.backstab: arkadan vuruşta hasar çarpanı (yoksa 1)
+// stats.kutRegen: saniyede yenilenen kut
 
 const MANKEN = 'models/manken.glb';
 
 export const CLASSES = {
-  alp: {
-    name: 'Alp',
-    title: 'Kılıç ve Kalkan',
-    desc: 'Dengeli bozkır savaşçısı. Her duruma uyum sağlar.',
-    stats: { hp: 100, sta: 100, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20 },
-    model: { url: MANKEN, height: 1.95, tint: { M_Main: 'main', M_Joints: 'accent' } },
+  yigit: {
+    name: 'Yiğit',
+    title: 'Savaşçı',
+    desc: 'Kılıç ve kalkanlı ön saf savaşçısı. Dayanıklı ve dengeli.',
+    stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
+    model: { url: MANKEN, height: 1.97, tint: { M_Main: 'main', M_Joints: 'accent' } },
     weapons: [
       { url: 'models/sword.glb', hand: 'R', length: 1.15, grip: 0.08 },
       { url: 'models/shield_round.glb', hand: 'L', length: 0.7, shield: true },
     ],
-    skill: { type: 'lightning', name: 'Tengri Şimşeği', short: 'Şimşek', cost: 40, cooldown: 8, radius: 6, mult: 3.2, dur: 0.75, fireAt: 0.38, color: '#9fd0ff', anim: 'cast' },
+    skill: { type: 'dash', name: 'Kalkan Hücumu', short: 'Hücum', desc: 'Kalkanıyla ileri atılır, yolundakileri savurur.',
+      cost: 30, cooldown: 6, radius: 2.6, mult: 2.2, kb: 11, dur: 0.6, fireAt: 0.1, range: 6.5, color: '#ffd98a', anim: 'attack' },
     look: { main: '#2c4f86', accent: '#c9a03a' },
   },
-  batur: {
-    name: 'Batur',
-    title: 'Ağır Savaşçı',
-    desc: 'İki elli baltasıyla yavaş ama yıkıcı. Canı yüksek.',
-    stats: { hp: 140, sta: 110, kut: 50, dmg: 18, speed: 5.3, sprint: 8.8, atkSpeed: 1.2, dodgeCost: 26 },
-    model: { url: MANKEN, height: 2.05, tint: { M_Main: 'main', M_Joints: 'accent' } },
+  barbar: {
+    name: 'Barbar',
+    title: 'Öfkeli Balta',
+    desc: 'İki elli baltasıyla yavaş ama yıkıcı. Canı çok yüksek.',
+    stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
+    model: { url: MANKEN, height: 2.08, tint: { M_Main: 'main', M_Joints: 'accent' } },
     weapons: [{ url: 'models/axe_double.glb', hand: 'R', length: 1.45, grip: 0.3, handleX: 0 }],
-    skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
+    skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', desc: 'Baltasını yere vurur, çevresine şok dalgası yayar.',
+      cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, kb: 9, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
     look: { main: '#8a1f1f', accent: '#3a2a1a' },
   },
-  bori: {
-    name: 'Börü',
-    title: 'Bozkurt Avcısı',
-    desc: 'Çift hançerli, hızlı ve çevik. Az canla çok vurur.',
-    stats: { hp: 82, sta: 120, kut: 70, dmg: 12, speed: 6.8, sprint: 11.5, atkSpeed: 0.8, dodgeCost: 14 },
-    model: { url: MANKEN, height: 1.88, tint: { M_Main: 'main', M_Joints: 'accent' } },
+  suikast: {
+    name: 'Suikastçı',
+    title: 'Gölge Bıçağı',
+    desc: 'Çift hançerli, en hızlı sınıf. Az canlı ama arkadan vurunca ölümcül.',
+    stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
+    model: { url: MANKEN, height: 1.86, tint: { M_Main: 'main', M_Joints: 'accent' } },
     weapons: [
       { url: 'models/dagger.glb', hand: 'R', length: 0.55, grip: 0.12 },
       { url: 'models/dagger.glb', hand: 'L', length: 0.55, grip: 0.12 },
     ],
-    skill: { type: 'dash', name: 'Kurt Hücumu', short: 'Hücum', cost: 30, cooldown: 5, radius: 2.4, mult: 2.4, dur: 0.6, fireAt: 0.12, range: 9, color: '#c8d8c0', anim: 'attack' },
-    look: { main: '#4a5340', accent: '#9a9a9a' },
+    skill: { type: 'dash', name: 'Gölge Adımı', short: 'Gölge', desc: 'Gölge gibi ileri süzülür, değdiği herkese vurur; bu sırada dokunulmazdır.',
+      cost: 30, cooldown: 5, radius: 2.4, mult: 2.6, kb: 4, dur: 0.6, fireAt: 0.12, range: 9, color: '#9a7ac8', anim: 'attack' },
+    look: { main: '#1f1f24', accent: '#7a1f1f' },
+  },
+  saman: {
+    name: 'Şaman',
+    title: 'Kam',
+    desc: 'Asası ve davuluyla gök gücünü çağırır. Kutu bol, bedeni zayıf.',
+    stats: { hp: 85, sta: 90, kut: 110, dmg: 10, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
+    model: { url: MANKEN, height: 1.92, tint: { M_Main: 'main', M_Joints: 'accent' } },
+    weapons: [
+      { build: 'staff', hand: 'R', length: 1.7, grip: 0.45 },
+      { build: 'drum', hand: 'L', length: 0.55, shield: true },
+    ],
+    skill: { type: 'lightning', name: 'Tengri Şimşeği', short: 'Şimşek', desc: 'Uzaktaki düşmanların üstüne gökten yıldırımlar indirir.',
+      cost: 35, cooldown: 6, radius: 6, mult: 4, kb: 6, dist: 7, dur: 0.75, fireAt: 0.38, color: '#9fd0ff', anim: 'cast' },
+    look: { main: '#5a3d26', accent: '#2f6a6a' },
   },
 };
+
+/** Eski kayıtlardaki taslak sınıf adları. */
+export const CLASS_ALIAS = { alp: 'yigit', batur: 'barbar', bori: 'suikast' };
 
 export const CLASS_IDS = Object.keys(CLASSES);
 

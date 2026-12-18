@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { WEAPON_BUILDERS } from '../world/weapons.js';
 
 // İskeletli .glb karakterleri yükler, animasyonlarını oyun rollerine eşler ve oynatır.
 // Aynı dosya bir kez indirilir; her karakter kendi kopyasını (iskelet dahil) alır.
@@ -155,8 +156,7 @@ export class CharacterModel {
     for (const w of list) {
       const bone = findBone(this.model, w.hand);
       if (!bone) continue;
-      const g = await loadGltf(w.url);
-      const mesh = g.scene.clone(true);
+      const mesh = w.build ? WEAPON_BUILDERS[w.build]() : (await loadGltf(w.url)).scene.clone(true);
       mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); this.mats.push(o.material); } });
       // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
       const b = new THREE.Box3().setFromObject(mesh);

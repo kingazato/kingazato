@@ -143,8 +143,9 @@ export class Game {
     this.sfx.init();
     this.state = 'select';
     const P = this.player;
-    P.setClass('alp');
-    P.name = CLASSES.alp.name;
+    const first = Object.keys(CLASSES)[0];
+    P.setClass(first);
+    P.name = CLASSES[first].name;
     P.respawn();
     const sel = { cls: P.cls, look: { ...P.look }, name: P.name };
     this.ui.showSelect(sel, {
