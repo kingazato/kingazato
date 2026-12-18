@@ -1,1 +1,9 @@
 node_modules
+render/s*/
+render/*.mp4
+render/*.wav
+render/list.txt
+render/log.txt
+work/
+shots/local_*.html
+!bulut_final.mp4

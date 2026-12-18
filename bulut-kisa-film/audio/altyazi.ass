@@ -1,0 +1,82 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: C,Archivo Black,86,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,7,3,2,60,60,400,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:00.45,C,,0,0,0,,{\c&H00E5FF&}BU{\c&HFFFFFF&} ŞEHRİN EN
+Dialogue: 0,0:00:00.45,0:00:00.88,C,,0,0,0,,BU {\c&H00E5FF&}ŞEHRİN{\c&HFFFFFF&} EN
+Dialogue: 0,0:00:00.88,0:00:01.07,C,,0,0,0,,BU ŞEHRİN {\c&H00E5FF&}EN{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.07,0:00:01.58,C,,0,0,0,,{\c&H00E5FF&}KURALLARA{\c&HFFFFFF&} UYAN
+Dialogue: 0,0:00:01.58,0:00:01.88,C,,0,0,0,,KURALLARA {\c&H00E5FF&}UYAN{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.88,0:00:02.67,C,,0,0,0,,{\c&H00E5FF&}SÜRÜCÜSÜ,{\c&HFFFFFF&}
+Dialogue: 0,0:00:02.67,0:00:02.86,C,,0,0,0,,{\fs85}{\c&H00E5FF&}BİR{\c&HFFFFFF&} İNSAN DEĞİLDİ.
+Dialogue: 0,0:00:02.86,0:00:03.26,C,,0,0,0,,{\fs85}BİR {\c&H00E5FF&}İNSAN{\c&HFFFFFF&} DEĞİLDİ.
+Dialogue: 0,0:00:03.26,0:00:03.81,C,,0,0,0,,{\fs85}BİR İNSAN {\c&H00E5FF&}DEĞİLDİ.{\c&HFFFFFF&}
+Dialogue: 0,0:00:04.80,0:00:05.05,C,,0,0,0,,{\c&H00E5FF&}ADI{\c&HFFFFFF&} BULUT'TU.
+Dialogue: 0,0:00:05.05,0:00:05.64,C,,0,0,0,,ADI {\c&H00E5FF&}BULUT'TU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:06.61,0:00:06.98,C,,0,0,0,,{\c&H00E5FF&}HER{\c&HFFFFFF&} SABAH SÜT
+Dialogue: 0,0:00:06.98,0:00:07.37,C,,0,0,0,,HER {\c&H00E5FF&}SABAH{\c&HFFFFFF&} SÜT
+Dialogue: 0,0:00:07.37,0:00:07.56,C,,0,0,0,,HER SABAH {\c&H00E5FF&}SÜT{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.56,0:00:08.32,C,,0,0,0,,{\c&H00E5FF&}ARABASINI,{\c&HFFFFFF&}
+Dialogue: 0,0:00:08.32,0:00:08.59,C,,0,0,0,,{\fs71}{\c&H00E5FF&}AYNI{\c&HFFFFFF&} YOLDAN ÇEKERDİ.
+Dialogue: 0,0:00:08.59,0:00:08.99,C,,0,0,0,,{\fs71}AYNI {\c&H00E5FF&}YOLDAN{\c&HFFFFFF&} ÇEKERDİ.
+Dialogue: 0,0:00:08.99,0:00:09.65,C,,0,0,0,,{\fs71}AYNI YOLDAN {\c&H00E5FF&}ÇEKERDİ.{\c&HFFFFFF&}
+Dialogue: 0,0:00:10.62,0:00:11.07,C,,0,0,0,,{\fs82}{\c&H00E5FF&}BİR{\c&HFFFFFF&} SABAH ARABACI
+Dialogue: 0,0:00:11.07,0:00:11.44,C,,0,0,0,,{\fs82}BİR {\c&H00E5FF&}SABAH{\c&HFFFFFF&} ARABACI
+Dialogue: 0,0:00:11.44,0:00:11.84,C,,0,0,0,,{\fs82}BİR SABAH {\c&H00E5FF&}ARABACI{\c&HFFFFFF&}
+Dialogue: 0,0:00:11.84,0:00:12.66,C,,0,0,0,,{\c&H00E5FF&}UYUYAKALDI.{\c&HFFFFFF&}
+Dialogue: 0,0:00:13.64,0:00:14.34,C,,0,0,0,,{\c&H00E5FF&}BULUT,{\c&HFFFFFF&}
+Dialogue: 0,0:00:14.34,0:00:14.65,C,,0,0,0,,{\c&H00E5FF&}YOLA{\c&HFFFFFF&} TEK BAŞINA
+Dialogue: 0,0:00:14.65,0:00:14.87,C,,0,0,0,,YOLA {\c&H00E5FF&}TEK{\c&HFFFFFF&} BAŞINA
+Dialogue: 0,0:00:14.87,0:00:15.24,C,,0,0,0,,YOLA TEK {\c&H00E5FF&}BAŞINA{\c&HFFFFFF&}
+Dialogue: 0,0:00:15.24,0:00:15.62,C,,0,0,0,,{\c&H00E5FF&}DEVAM{\c&HFFFFFF&} ETTİ.
+Dialogue: 0,0:00:15.62,0:00:16.05,C,,0,0,0,,DEVAM {\c&H00E5FF&}ETTİ.{\c&HFFFFFF&}
+Dialogue: 0,0:00:17.03,0:00:17.51,C,,0,0,0,,{\fs72}{\c&H00E5FF&}POLİS{\c&HFFFFFF&} DUR TABELASINI
+Dialogue: 0,0:00:17.51,0:00:17.70,C,,0,0,0,,{\fs72}POLİS {\c&H00E5FF&}DUR{\c&HFFFFFF&} TABELASINI
+Dialogue: 0,0:00:17.70,0:00:18.28,C,,0,0,0,,{\fs72}POLİS DUR {\c&H00E5FF&}TABELASINI{\c&HFFFFFF&}
+Dialogue: 0,0:00:18.28,0:00:19.23,C,,0,0,0,,{\c&H00E5FF&}KALDIRDIĞINDA,{\c&HFFFFFF&}
+Dialogue: 0,0:00:19.23,0:00:19.52,C,,0,0,0,,{\c&H00E5FF&}BULUT{\c&HFFFFFF&} DURDU.
+Dialogue: 0,0:00:19.52,0:00:19.98,C,,0,0,0,,BULUT {\c&H00E5FF&}DURDU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:20.99,0:00:21.67,C,,0,0,0,,{\fs78}{\c&H00E5FF&}ARABALAR{\c&HFFFFFF&} DURMADI.
+Dialogue: 0,0:00:21.67,0:00:22.28,C,,0,0,0,,{\fs78}ARABALAR {\c&H00E5FF&}DURMADI.{\c&HFFFFFF&}
+Dialogue: 0,0:00:23.26,0:00:23.71,C,,0,0,0,,{\c&H00E5FF&}BULUT{\c&HFFFFFF&} DURDU.
+Dialogue: 0,0:00:23.71,0:00:24.20,C,,0,0,0,,BULUT {\c&H00E5FF&}DURDU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.18,0:00:25.71,C,,0,0,0,,{\fs80}{\c&H00E5FF&}BÜTÜN{\c&HFFFFFF&} KAVŞAK ONA
+Dialogue: 0,0:00:25.71,0:00:26.18,C,,0,0,0,,{\fs80}BÜTÜN {\c&H00E5FF&}KAVŞAK{\c&HFFFFFF&} ONA
+Dialogue: 0,0:00:26.18,0:00:26.37,C,,0,0,0,,{\fs80}BÜTÜN KAVŞAK {\c&H00E5FF&}ONA{\c&HFFFFFF&}
+Dialogue: 0,0:00:26.37,0:00:27.08,C,,0,0,0,,{\c&H00E5FF&}BAKIYORDU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:28.08,0:00:28.57,C,,0,0,0,,{\fs74}{\c&H00E5FF&}POLİS{\c&HFFFFFF&} BİLE ŞAPKASINI
+Dialogue: 0,0:00:28.57,0:00:28.77,C,,0,0,0,,{\fs74}POLİS {\c&H00E5FF&}BİLE{\c&HFFFFFF&} ŞAPKASINI
+Dialogue: 0,0:00:28.77,0:00:29.33,C,,0,0,0,,{\fs74}POLİS BİLE {\c&H00E5FF&}ŞAPKASINI{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.33,0:00:29.98,C,,0,0,0,,{\c&H00E5FF&}ÇIKARDI.{\c&HFFFFFF&}
+Dialogue: 0,0:00:30.97,0:00:31.32,C,,0,0,0,,{\fs74}{\c&H00E5FF&}AMA{\c&HFFFFFF&} BULUT TABELAYA
+Dialogue: 0,0:00:31.32,0:00:31.60,C,,0,0,0,,{\fs74}AMA {\c&H00E5FF&}BULUT{\c&HFFFFFF&} TABELAYA
+Dialogue: 0,0:00:31.60,0:00:32.07,C,,0,0,0,,{\fs74}AMA BULUT {\c&H00E5FF&}TABELAYA{\c&HFFFFFF&}
+Dialogue: 0,0:00:32.07,0:00:32.85,C,,0,0,0,,{\c&H00E5FF&}BAKMIYORDU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:33.85,0:00:34.54,C,,0,0,0,,{\c&H00E5FF&}KÖŞEDEKİ{\c&HFFFFFF&} FIRININ
+Dialogue: 0,0:00:34.54,0:00:34.94,C,,0,0,0,,KÖŞEDEKİ {\c&H00E5FF&}FIRININ{\c&HFFFFFF&}
+Dialogue: 0,0:00:34.94,0:00:35.55,C,,0,0,0,,{\c&H00E5FF&}ÇIRAĞI,{\c&HFFFFFF&}
+Dialogue: 0,0:00:35.55,0:00:35.74,C,,0,0,0,,{\c&H00E5FF&}HER{\c&HFFFFFF&} SABAH TAM
+Dialogue: 0,0:00:35.74,0:00:36.12,C,,0,0,0,,HER {\c&H00E5FF&}SABAH{\c&HFFFFFF&} TAM
+Dialogue: 0,0:00:36.12,0:00:36.33,C,,0,0,0,,HER SABAH {\c&H00E5FF&}TAM{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.33,0:00:36.85,C,,0,0,0,,{\c&H00E5FF&}ORADA,{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.85,0:00:37.07,C,,0,0,0,,{\c&H00E5FF&}ONA{\c&HFFFFFF&} BİR ŞEKER
+Dialogue: 0,0:00:37.07,0:00:37.22,C,,0,0,0,,ONA {\c&H00E5FF&}BİR{\c&HFFFFFF&} ŞEKER
+Dialogue: 0,0:00:37.22,0:00:37.61,C,,0,0,0,,ONA BİR {\c&H00E5FF&}ŞEKER{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.61,0:00:38.23,C,,0,0,0,,{\c&H00E5FF&}VERİYORDU.{\c&HFFFFFF&}
+Dialogue: 0,0:00:39.24,0:00:39.75,C,,0,0,0,,{\fs70}{\c&H00E5FF&}ŞEHRİN{\c&HFFFFFF&} EN KURALLARA
+Dialogue: 0,0:00:39.75,0:00:39.94,C,,0,0,0,,{\fs70}ŞEHRİN {\c&H00E5FF&}EN{\c&HFFFFFF&} KURALLARA
+Dialogue: 0,0:00:39.94,0:00:40.45,C,,0,0,0,,{\fs70}ŞEHRİN EN {\c&H00E5FF&}KURALLARA{\c&HFFFFFF&}
+Dialogue: 0,0:00:40.45,0:00:40.74,C,,0,0,0,,{\c&H00E5FF&}UYAN{\c&HFFFFFF&} SÜRÜCÜSÜ...
+Dialogue: 0,0:00:40.74,0:00:41.58,C,,0,0,0,,UYAN {\c&H00E5FF&}SÜRÜCÜSÜ...{\c&HFFFFFF&}
+Dialogue: 0,0:00:41.58,0:00:41.73,C,,0,0,0,,{\c&H00E5FF&}BİR{\c&HFFFFFF&} ŞEKER İÇİN
+Dialogue: 0,0:00:41.73,0:00:42.05,C,,0,0,0,,BİR {\c&H00E5FF&}ŞEKER{\c&HFFFFFF&} İÇİN
+Dialogue: 0,0:00:42.05,0:00:42.28,C,,0,0,0,,BİR ŞEKER {\c&H00E5FF&}İÇİN{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.28,0:00:42.91,C,,0,0,0,,{\c&H00E5FF&}DURUYORDU.{\c&HFFFFFF&}

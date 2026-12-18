@@ -876,7 +876,7 @@ function carriage(op){
  const reins=()=>{G.updateMatrixWorld(true);sd.arms[0].hd.getWorldPosition(_hv);G.worldToLocal(_hv);const HAND=[_hv.x+.02,_hv.y];const th=h.NG.rotation.z,c=Math.cos(th),s=Math.sin(th),[bx,by]=hxy(.62+.885*c+.034*s,1.46+.885*s-.034*c),[tx,ty]=hxy(0,1.64);
   rn.forEach((r,k)=>{const z0=k?.1:.17,z1=k?-.1:.1,z2=k?-.05:.05,P=[];for(let i=0;i<=16;i++){const a=i<8,u=a?i/8:(i-8)/8,x0=a?HAND[0]:tx,y0=a?HAND[1]:ty,x1=a?tx:bx,y1=a?ty:by,sag=a?.07:.03;P.push([x0+(x1-x0)*u,y0+(y1-y0)*u-sag*4*u*(1-u),a?z0+(z1-z0)*u:z1+(z2-z1)*u])}r.set(P)})};
  reins();
- return{g:G,ext:[-1.05,HX+1.74],wheels:W,horse:h,driver:sd,fdrv:fd,view(c){faceView(this,c)},upd(d,t,w,lean,rear){R.forEach(x=>x.rotation.z=-d/.55);F.forEach(x=>x.rotation.z=-d/.4);h.upd(d,w,t,rear);sd.piv.rotation.z=-.03+.01*Math.sin(d*4)+.5*(lean||0);sd.reach(sd.piv.rotation.z);reins()}}}
+ return{nod:0,g:G,ext:[-1.05,HX+1.74],wheels:W,horse:h,driver:sd,fdrv:fd,view(c){faceView(this,c)},upd(d,t,w,lean,rear){R.forEach(x=>x.rotation.z=-d/.55);F.forEach(x=>x.rotation.z=-d/.4);h.upd(d,w,t,rear);h.NG.rotation.z+=this.nod||0;sd.piv.rotation.z=-.03+.01*Math.sin(d*4)+.5*(lean||0);sd.reach(sd.piv.rotation.z);reins()}}}
 // sleepyDriver(wag, o): the wagon driver dozes off. Call once after carriage({driver:o}) and AFTER sunify on the driver rigs.
 // returns set(s): s 0 = awake (o.expr), 1 = asleep (eyes closed, snoring 'o' mouth, head ~25 deg down, body slumped, hands drop to the lap).
 // use: const zz=sleepyDriver(wag,WD); each frame: wag.upd(d,t,w, lean+zz(s))   (zz returns the extra body lean)
@@ -1038,6 +1038,28 @@ const sign=(()=>{const G=new T.Group();G.position.set(.49,1.60,.07);pol.r.root.a
   if(u>.5&&L.H){const g=sm1(ramp(u,.5,.65)),c=sm1(ramp(u,.6,1)),hp=V3(L.H[0]+.02,L.H[1]-.04*c+.03*(1-c),.1);   // u .5: the hand grips the helmet; .5-1: it comes down to the chest
    hm.position.lerpVectors(HAT0,hp,g);hm.rotation.z=-.35*c;hm.scale.setScalar(1-.15*c)}
   else{hm.position.copy(HAT0);hm.rotation.z=0;hm.scale.setScalar(1)}}}}
+// ---- Bulut pieces: bakery storefront (6 m wide, faces +z), sugar cube in a hand ----
+// bakeryFront(x, zFacade): flat painted shop front + striped awning, placed 5 cm in front of a facade line (cross street far side = z -36)
+function bakeryFront(x,z){const G=new T.Group();G.position.set(x,0,z+.05);scene.add(G);const W=6,H=4.3,ppm=90,c=cv(W*ppm,H*ppm),g=c.getContext('2d');g.lineJoin=g.lineCap='round';
+ const P=v=>v*ppm,Y=v=>(H-v)*ppm;g.lineWidth=7;g.strokeStyle=INK;
+ g.fillStyle='#e9d9b8';g.fillRect(0,0,c.width,c.height);for(let y=.25;y<H;y+=.25){g.fillStyle='rgba(150,110,70,.10)';g.fillRect(0,Y(y),c.width,2)}
+ rr(g,P(.15),Y(3.05),P(5.7),P(3.0),8,'#2f5a3d',7);                                   // dark green shop front
+ rr(g,P(.45),Y(3.85),P(5.1),P(.7),10,'#2a2018',7);g.fillStyle='#f0c75a';g.font='bold '+P(.52)+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('BAKERY',P(3),Y(3.5));
+ rr(g,P(.45),Y(2.75),P(3.1),P(2.05),6,'#f6d79a',6);                                   // warm lit window
+ const loaf=(x,y,w,h,col)=>{g.beginPath();g.ellipse(P(x),Y(y),P(w),P(h),0,0,7);g.fillStyle=col;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(P(x+i*w*.45-.04),Y(y+h*.5));g.lineTo(P(x+i*w*.45+.04),Y(y-h*.5));g.lineWidth=3;g.strokeStyle='#7a4a24';g.stroke()}};
+ rr(g,P(.6),Y(1.55),P(2.8),P(.06),2,'#6b4424',4);rr(g,P(.6),Y(2.15),P(2.8),P(.06),2,'#6b4424',4);
+ [[.95,1.72,'#c98a4a'],[1.55,1.72,'#b8783c'],[2.15,1.72,'#d39a58'],[2.8,1.72,'#c98a4a'],[1.1,2.3,'#d8a462'],[1.8,2.3,'#c98a4a'],[2.6,2.3,'#b8783c']].forEach(([x,y,col])=>loaf(x,y,.26,.12,col));
+ g.beginPath();g.arc(P(1.3),Y(1.05),P(.2),0,7);g.fillStyle='#e8b06a';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.beginPath();g.arc(P(2.4),Y(1.05),P(.2),0,7);g.fill();g.stroke();   // pies
+ rr(g,P(3.95),Y(2.75),P(1.25),P(2.7),6,'#5a3a22',6);rr(g,P(4.12),Y(2.55),P(.9),P(1.0),4,'#f6d79a',4);g.beginPath();g.arc(P(4.95),Y(1.1),P(.05),0,7);g.fillStyle='#e6c35a';g.fill();   // door
+ rr(g,P(.15),Y(.25),P(5.7),P(.25),4,'#4a3a2a',6);
+ const m=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshLambertMaterial({map:tex(c)}));m.position.set(0,H/2,0);m.receiveShadow=true;G.add(m);
+ const ac=cv(600,120),ag=ac.getContext('2d');for(let i=0;i<12;i++){ag.fillStyle=i%2?'#f4ecd8':'#b83228';ag.fillRect(i*50,0,50,96)}for(let i=0;i<12;i++){ag.beginPath();ag.arc(i*50+25,96,25,0,Math.PI);ag.fillStyle=i%2?'#f4ecd8':'#b83228';ag.fill();ag.lineWidth=4;ag.strokeStyle=INK;ag.stroke()}ag.lineWidth=6;ag.strokeStyle=INK;ag.strokeRect(0,0,600,96);
+ const aw=new T.Mesh(new T.PlaneGeometry(5.9,1.15),new T.MeshLambertMaterial({map:tex(ac),transparent:true,alphaTest:.05,side:T.DoubleSide}));aw.position.set(0,3.0,.5);aw.rotation.x=-1.0;aw.castShadow=true;G.add(aw);
+ return G}
+// sugarCube(actor, side): a 7 cm (cartoon-size) white sugar cube that sits in the actor's hand ('l' or 'r'); returns the mesh (toggle .visible)
+function sugarCube(a,side){const c=cv(64,64),g=c.getContext('2d');rr(g,6,6,52,52,8,'#fbfaf4',6);g.fillStyle='rgba(200,205,215,.6)';g.fillRect(14,36,36,14);
+ const m=new T.Mesh(new T.PlaneGeometry(.075,.075),new T.MeshBasicMaterial({map:tex(c),transparent:true,alphaTest:.05,side:T.DoubleSide}));a.r.root.add(m);
+ const arm=a.arm.find(x=>(side==='l')?x.s<0:x.s>0);m.follow=()=>{if(arm.H)m.position.set(arm.H[0],arm.H[1]+.05,.11)};return m}   // call cube.follow() each frame after actUpd
 // ================= SHOT: "no signal" crossing, Cleveland 1923, 5.0 s (deterministic: window.__t = seconds) =================
 const SHOT_LEN=5.0,TS=1.1,sm1=x=>x<=0?0:x>=1?1:x*x*(3-2*x),ramp=(t,a,b)=>sm1((t-a)/(b-a)),V3=(x,y,z)=>new T.Vector3(x,y,z);
 scene.add(camera);camera.near=.3;camera.updateProjectionMatrix();
