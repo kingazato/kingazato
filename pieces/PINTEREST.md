@@ -205,3 +205,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Erlik Han: Yer Altının Hanı Neden Kötü Oldu?
 - Açıklama: Türk mitolojisinde yer altının hanı Erlik, başta kötü değildi. Ülgen'in istediği toprağın bir avucunu ağzına sakladı, toprak büyüdü, tükürünce bataklıklar oldu ve yerin dokuz kat altına sürüldü. Kısa, çizgi animasyon bir efsane. #erlikhan #türkmitolojisi #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: kızıl ışıklı bir yer altı mağarasında, demir taçlı, uzun kara sakallı, boynuz gibi kıvrık bıyıklı ve sarı parlayan gözlü Erlik Han elini kaldırmış; etrafında beyaz küçük ruhlar süzülüyor. Sağda bir sarkıtın üstünde küçük bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Yer altının hanı Erlik" başlığı ve Kuzgun Defteri yazısı var.
+
+### 26. Van Kedisi: Tufandan Sağ Çıkan Kedi
+- Görsel: `pieces/pinterest/anadolu/26-vankedisi.png`
+- Başlık: Van Kedisi: Tufandan Sağ Çıkan Kedi
+- Açıklama: Anlatıya göre Nuh'un gemisi Ağrı Dağı'na oturunca bembeyaz bir kedi Van'a kadar yüzdü. Peki gözleri neden iki renk? Cevap genlerde. Kısa, çizgi animasyon bir izleyici isteği. #vankedisi #efsane #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: fırtınalı bir gecede tufan sularında yüzen bembeyaz bir kedinin başı; bir gözü kehribar, bir gözü mavi parlıyor. Arkada ahşap bir gemi, sağda yüzen bir kütüğün üstünde bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Tufandan sağ çıkan kedi" başlığı ve Kuzgun Defteri yazısı var.
