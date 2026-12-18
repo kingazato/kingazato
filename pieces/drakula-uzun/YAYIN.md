@@ -1,6 +1,6 @@
 # Drakula'nın Gerçek Hikâyesi (uzun video, 16:9) — yayın
 
-Yüklenecek dosya: `renders/share-sesli.mp4` (5:13) · kapak: `renders/kapak.png` (16:9)
+Yüklenecek dosya: `renders/drakula-uzun.mp4` (5:13, −13,7 LUFS) · kapak: `renders/kapak.png` (16:9)
 Kuzgun satırı 42 ve kapanış kanal sahibinin kendi sesi. Format sırası: derin tek hikâye.
 
 ## 3 başlık önerisi
