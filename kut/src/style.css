@@ -67,6 +67,11 @@ kbd { font-family: var(--serif); font-size: 11px; padding: 1px 5px; border: 1px 
 .toast.warn { border-color: #d9442c; } .toast.quest { border-color: #9fe07a; }
 .toast.out { opacity: 0; transform: translateY(-8px); }
 @keyframes tin { from { opacity: 0; transform: translateY(8px); } }
+#move { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); font-size: 18px; letter-spacing: 2px; color: #f3e2bd; text-shadow: 0 2px 4px #000, 0 0 10px rgba(0,0,0,.6); pointer-events: none; white-space: nowrap; opacity: 0; }
+#move.show { animation: mv .9s ease-out forwards; }
+#move.fin { color: #ffd36a; font-size: 24px; text-shadow: 0 2px 4px #000, 0 0 16px rgba(255,160,40,.8); }
+@keyframes mv { 0% { opacity: 0; transform: translate(-50%, 8px) scale(1.15); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+body.touch #move { bottom: auto; top: 27%; font-size: 14px; } body.touch #move.fin { font-size: 18px; }
 #combo { position: absolute; right: 24px; top: 38%; text-align: right; pointer-events: none; transition: opacity .3s; font-weight: bold; }
 #combo b { display: block; font-size: 54px; line-height: 1; color: #ffe3a0; text-shadow: 0 3px 0 #5a2c08, 0 0 14px rgba(255,170,60,.7); }
 #combo span { font-size: 15px; letter-spacing: 4px; color: #f3dfb4; text-shadow: 0 2px 3px #000; }

@@ -39,6 +39,7 @@ export class HUD {
         <div id="xp"><i></i><span></span></div>
         <div id="prompt" class="hidden"></div>
         <div id="toasts"></div>
+        <div id="move" class="hidden"></div>
         <div id="combo" class="hidden"><b>0</b><span>VURUŞ</span><i></i></div>
         <div id="banner" class="hidden"><div class="t"></div><div class="s"></div></div>
         <div id="hint">H — Kontroller · G — Grafik</div>
@@ -49,7 +50,7 @@ export class HUD {
         <h3>Kontroller</h3>
         <ul>
           <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
-          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (art arda bas: 4'lü kombo)</li>
+          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (art arda bas: <span class="cname"></span>)</li>
           <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span> (kombonun 2. vuruşundan sonra: kombo bitirici)</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
@@ -136,7 +137,9 @@ export class HUD {
         row.innerHTML = PALETTE[slot].map((c) => `<button class="sw${state.look[slot] === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('');
       }
       const sk = CLASSES[state.cls].skill;
-      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`;
+      const combo = (CLASSES[state.cls].combo || []).map((c) => c.name).join(' → ');
+      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`
+        + (combo ? `<br/><b class="sel-combo">Kombo</b><br/><small>${combo}</small>` : '');
     };
     list.onclick = (e) => {
       const b = e.target.closest('.cls');
@@ -166,6 +169,8 @@ export class HUD {
     for (const e of this.root.querySelectorAll('.sname')) e.textContent = def.skill.name;
     for (const e of this.root.querySelectorAll('.aname')) e.textContent = def.attackName || 'Saldırı';
     for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavyName || 'Ağır Vuruş';
+    const names = (def.combo || []).map((c) => c.name).join(' → ');
+    for (const e of this.root.querySelectorAll('.cname')) e.textContent = names || '4\'lü kombo';
   }
   hideTitle() { this.el.title.classList.add('hidden'); this.el.hud.classList.remove('hidden'); }
   showPause(on, onResume) {
@@ -209,6 +214,15 @@ export class HUD {
   }
 
   // ------------------------------------------------------------ bildirimler
+  /** O an yapılan kombo hareketinin adı (alt ortada kısa süre görünür). */
+  move(name, finisher) {
+    const m = this.el.move || (this.el.move = document.getElementById('move'));
+    m.textContent = name;
+    m.classList.remove('hidden', 'show');
+    m.classList.toggle('fin', !!finisher);
+    void m.offsetWidth;
+    m.classList.add('show');
+  }
   /** Vuruş zinciri sayacı (sağ üstte büyüyen sayı). */
   combo(n, mult) {
     const c = this.el.combo || (this.el.combo = document.getElementById('combo'));

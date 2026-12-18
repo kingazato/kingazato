@@ -15,6 +15,13 @@
 // skill.type  : 'lightning' (önüne yıldırım), 'quake' (çevreye şok dalgası), 'dash' (ileri atılış)
 // stats.crit  : kritik vuruş olasılığı; stats.backstab: arkadan vuruşta hasar çarpanı (yoksa 1)
 // stats.kutRegen: saniyede yenilenen kut
+// combo       : sınıfa özel kombo adımları (saldırı tuşuna art arda basınca sırayla gelir).
+//   name: arayüzde görünen hareket adı; anim: animasyon rolü (attack, thrust, jab, dodge, cast, heavy)
+//   dur/hitStart/hitEnd: saniye (sınıfın atkSpeed'i ile ölçeklenir); mult: hasar çarpanı
+//   range/arc: menzil ve yay açısı; sta: dayanıklılık; kb: geri itme; lunge: ileri atılma hızı
+//   lungeAt: [başla, bitir] atılma zamanı; yaw: [baş, son] gövde dönüşü; jump: zıplama yüksekliği (m)
+//   hits: vuruş penceresindeki darbe sayısı; wave: yere şok dalgası yarıçapı; iframes: dokunulmazlık
+//   bolts/spread: uzak saldırıda mermi sayısı ve aralık açısı; fx: kılıç izi; finisher: kombo sonu
 // ranged      : varsa normal/ağır saldırı yakın dövüş yerine mermi fırlatır (hız, menzil, boyut,
 //               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName/heavyName: arayüz adları
 
@@ -28,6 +35,16 @@ export const CLASSES = {
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
     model: { url: MANKEN, height: 1.97, tint: { M_Main: '#3b3226', M_Joints: '#2b211a' } },
     outfit: 'yigit',
+    combo: [
+      { name: 'Kılıç Kesişi', anim: 'attack', dur: 0.44, hitStart: 0.14, hitEnd: 0.26, mult: 1.0, range: 2.9, arc: 1.7, sta: 8, kb: 3, lunge: 3.5,
+        fx: { a0: -1.3, a1: 1.2, tilt: -0.85 } },
+      { name: 'Kalkan Darbesi', anim: 'jab', dur: 0.4, hitStart: 0.12, hitEnd: 0.22, mult: 0.85, range: 2.6, arc: 1.5, sta: 7, kb: 8, lunge: 6,
+        fx: { a0: -0.6, a1: 0.6, r: 1.6, w: 0.6, tilt: 1.3, color: '#ffd98a' } },
+      { name: 'Ters Kesiş', anim: 'attack', dur: 0.5, hitStart: 0.16, hitEnd: 0.3, mult: 1.25, range: 3.0, arc: 2.7, sta: 10, kb: 4.5, lunge: 2.5,
+        yaw: [0.75, -0.75], fx: { a0: 1.5, a1: -1.5, tilt: 0.12 } },
+      { name: 'Alp Hamlesi', anim: 'attack', dur: 0.82, hitStart: 0.42, hitEnd: 0.52, mult: 2.2, range: 3.6, arc: Math.PI * 2, sta: 14, kb: 9, lunge: 7,
+        lungeAt: [0.05, 0.42], jump: 1.1, wave: 3.4, finisher: true, fx: { a0: -0.15, a1: 0.15, r: 2.6, w: 2.2, tilt: Math.PI / 2 } },
+    ],
     weapons: [
       { build: 'kilic', hand: 'R', length: 1.25, grip: 0.1, handleX: 0 },
       { build: 'kalkan', hand: 'L', length: 0.72, shield: true },
@@ -43,6 +60,16 @@ export const CLASSES = {
     stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
     model: { url: MANKEN, height: 2.08, tint: { M_Main: '#b27b54', M_Joints: '#a36f4a' } },
     outfit: 'barbar',
+    combo: [
+      { name: 'Balta İnişi', anim: 'attack', dur: 0.5, hitStart: 0.2, hitEnd: 0.32, mult: 1.15, range: 3.2, arc: 1.6, sta: 10, kb: 4.5, lunge: 3,
+        fx: { a0: -0.2, a1: 0.2, r: 2.8, w: 2.2, tilt: Math.PI / 2, color: '#ffcf9a' } },
+      { name: 'Yarma Savuruşu', anim: 'attack', dur: 0.52, hitStart: 0.18, hitEnd: 0.32, mult: 1.2, range: 3.3, arc: 2.8, sta: 10, kb: 5, lunge: 2.5,
+        yaw: [0.9, -0.9], fx: { a0: 1.6, a1: -1.6, tilt: 0.1, r: 2.3, color: '#ffcf9a' } },
+      { name: 'Kasırga', anim: 'attack', dur: 0.85, hitStart: 0.2, hitEnd: 0.62, hits: 3, mult: 0.75, range: 3.3, arc: Math.PI * 2, sta: 14, kb: 3, lunge: 2.5,
+        yaw: [0, Math.PI * 4], fx: { a0: 0, a1: Math.PI * 2, r: 2.4, w: 0.9, dur: 0.3, reveal: 0.12, color: '#ffb36a' } },
+      { name: 'Yer Yaran', anim: 'attack', dur: 0.92, hitStart: 0.5, hitEnd: 0.6, mult: 2.6, range: 4.3, arc: Math.PI * 2, sta: 16, kb: 11, lunge: 5,
+        lungeAt: [0.08, 0.5], jump: 1.4, wave: 4.6, finisher: true, fx: { a0: -0.2, a1: 0.2, r: 3, w: 2.6, tilt: Math.PI / 2 } },
+    ],
     weapons: [{ build: 'balta', hand: 'R', length: 1.5, grip: 0.3, handleX: 0 }],
     skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', desc: 'Baltasını yere vurur, çevresine şok dalgası yayar.',
       cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, kb: 9, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
@@ -55,6 +82,18 @@ export const CLASSES = {
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
     model: { url: MANKEN, height: 1.86, tint: { M_Main: '#1a1a1d', M_Joints: '#121214' } },
     outfit: 'suikast',
+    combo: [
+      { name: 'Sağ Hançer', anim: 'thrust', dur: 0.36, hitStart: 0.1, hitEnd: 0.2, mult: 0.8, range: 2.6, arc: 1.3, sta: 5, kb: 1.5, lunge: 6,
+        fx: { a0: -0.08, a1: 0.08, r: 2.5, w: 1.9, color: '#d9c8ff' } },
+      { name: 'Sol Hançer', anim: 'jab', dur: 0.36, hitStart: 0.1, hitEnd: 0.2, mult: 0.8, range: 2.6, arc: 1.3, sta: 5, kb: 1.5, lunge: 6,
+        fx: { a0: 0.12, a1: 0.28, r: 2.5, w: 1.9, color: '#d9c8ff' } },
+      { name: 'Çapraz Kesiş', anim: 'attack', dur: 0.46, hitStart: 0.13, hitEnd: 0.3, hits: 2, mult: 0.75, range: 2.8, arc: 1.9, sta: 7, kb: 2, lunge: 3.5,
+        fx: { a0: -1.2, a1: 1.2, tilt: -0.9, color: '#d9c8ff' } },
+      { name: 'Gölge Taklası', anim: 'dodge', dur: 0.55, hitStart: 0.12, hitEnd: 0.42, mult: 1.0, range: 2.4, arc: Math.PI * 2, sta: 8, kb: 2, lunge: 11,
+        lungeAt: [0.04, 0.42], iframes: 0.4, trail: '#6a4a9a' },
+      { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.9, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
+        yaw: [0, Math.PI * 4], finisher: true, fx: { a0: 0, a1: Math.PI * 2, r: 2.1, w: 0.8, dur: 0.3, reveal: 0.1 } },
+    ],
     weapons: [
       { build: 'hancer', hand: 'R', length: 0.5, grip: 0.18, handleX: 0 },
       { build: 'hancer', hand: 'L', length: 0.5, grip: 0.18, handleX: 0 },
@@ -69,9 +108,16 @@ export const CLASSES = {
     desc: 'Asasından uzağa ışık topları fırlatır. Kutu bol, bedeni zayıf.',
     stats: { hp: 85, sta: 90, kut: 110, dmg: 11, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
     ranged: { speed: 26, range: 20, size: 0.16, color: '#7fd4ff', homing: 5, heavySpeed: 17, heavySize: 0.32, blast: 3, anim: 'cast' },
-    attackName: 'Işık Topu', heavyName: 'Büyük Top',
+    attackName: 'Kam Serisi', heavyName: 'Büyük Top',
     model: { url: MANKEN, height: 1.92, tint: { M_Main: '#4a3322', M_Joints: '#2a1e14' } },
     outfit: 'saman',
+    combo: [
+      { name: 'Işık Topu', anim: 'cast', dur: 0.46, hitStart: 0.15, hitEnd: 0.27, mult: 1.0, sta: 6, kb: 3, bolts: 1 },
+      { name: 'İkiz Top', anim: 'cast', dur: 0.5, hitStart: 0.17, hitEnd: 0.3, mult: 0.75, sta: 8, kb: 3, bolts: 2, spread: 0.2 },
+      { name: 'Davul Dalgası', anim: 'heavy', dur: 0.62, hitStart: 0.26, hitEnd: 0.34, mult: 1.2, range: 3.6, arc: Math.PI * 2, sta: 10, kb: 11, lunge: 0,
+        wave: 3.8 },
+      { name: 'Ruh Yelpazesi', anim: 'cast', dur: 0.72, hitStart: 0.28, hitEnd: 0.4, mult: 0.8, sta: 12, kb: 4, bolts: 5, spread: 0.2, finisher: true },
+    ],
     weapons: [
       { build: 'staff', hand: 'R', length: 1.7, grip: 0.45 },
       { build: 'drum', hand: 'L', length: 0.55, shield: true },
