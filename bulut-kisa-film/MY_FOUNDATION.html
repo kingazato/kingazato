@@ -935,6 +935,109 @@ function person(ax,fix,pos,dir,sp,lo,hi,kind){
 // a walker that crosses the avenue at depth z, kept inside the frame (camera is at about x 6.4, z 15)
 function pacer(z,kind){const d=15-z,axis=6.4-.064*d,hw=.3118*d,lo=Math.max(-9,axis-hw+1.3),hi=Math.min(9.2,axis+hw-1.3);
  person('x',z,rnd(lo,hi),R()<.5?1:-1,rnd(.75,.95),lo,hi,kind)}
+// ================= SHARED HELPERS (Bulut foundation) — used by every SHOT. Do NOT copy or redefine them inside a SHOT section. =================
+const sm1=x=>x<=0?0:x>=1?1:x*x*(3-2*x),ramp=(t,a,b)=>sm1((t-a)/(b-a)),V3=(x,y,z)=>new T.Vector3(x,y,z),lerp3=(a,b,u)=>V3(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
+scene.add(camera);camera.near=.3;camera.updateProjectionMatrix();
+// ---- ONE sun for every character & prop: same direction as the building shadows (SUN) ----
+const SUNU={value:SUN.clone().normalize()};
+function sunify(root){root.traverse(m=>{
+ if(!m.isMesh||!m.material||m.material===shadowM||m.userData.sh)return;
+ const g=m.geometry.type,round=g==='CircleGeometry'||(g==='PlaneGeometry'&&Math.abs(m.scale.x-m.scale.y)<.01*m.scale.x),mt=m.material.clone(),tx=!!mt.map,body=tx&&!round,sc=g==='CircleGeometry'?'.5':'1.';
+ const key='sun'+(round?'R':'C')+(body?'B':'')+(tx?'T':'')+sc;mt.customProgramCacheKey=()=>key;
+ mt.onBeforeCompile=sh=>{sh.uniforms.uSun=SUNU;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uSun;varying vec3 vSL;varying vec2 vLP;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 ax_=normalize((modelMatrix*vec4(1.,0.,0.,0.)).xyz),ay_=normalize((modelMatrix*vec4(0.,1.,0.,0.)).xyz),az_=normalize((modelMatrix*vec4(0.,0.,1.,0.)).xyz);vSL=vec3(dot(uSun,ax_),dot(uSun,ay_),dot(uSun,az_));vLP=position.xy;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSL;varying vec2 vLP;')
+   .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`{
+  vec2 p=vLP*${sc}*2.;float fr=gl_FrontFacing?1.:-1.;vec3 n;
+  ${round?'float r2=min(dot(p,p),.94);n=vec3(p,fr*sqrt(1.-r2));':'float px=clamp(p.x,-.97,.97);n=vec3(px,0.,fr*sqrt(1.-px*px));'}
+  vec3 L=normalize(vec3(vSL.x*1.3,vSL.y,vSL.z));float d=dot(n,L);float lit=smoothstep(-.12,.5,d);
+  vec3 tint=mix(vec3(.72,.77,.99),vec3(1.07,1.0,.88),lit);
+  ${body?'tint*=mix(.88,1.,smoothstep(-1.,.5,p.y));':''}
+  outgoingLight*=tint;
+  ${tx?`float sg=vSL.x>=0.?1.:-1.,rs=.5+.5*smoothstep(0.,.4,abs(vSL.x));vec2 ts=vec2(1./256.,0.);
+  float a5=texture2D(map,vUv+ts*5.*sg).a,a10=texture2D(map,vUv+ts*10.*sg).a;
+  outgoingLight+=vec3(1.,.74,.42)*(1.-a10)*a5*diffuseColor.a*(.55*rs);`:''}
+  gl_FragColor = vec4( outgoingLight, diffuseColor.a );}`)};
+ m.material=mt})}
+// ---- arms: [upper-arm angle, forearm angle, upper scale, fore scale]; 0 = hanging, + = outward/up for that side ----
+const ARM={hang:[.09,.13,1,1],hold:[.45,-2.35,1,1],throw:[2.7,3.0,1,1],up:[1.95,3.05,1,1],chin:[.2,-2.5,.8,1.34],wave:[1.45,2.55,1,1],signUp:[2.05,3.15,1.15,1.25],signFlip:[2.15,3.30,1.15,1.25],
+ toHat:[2.85,-2.9,1.15,1.3],hatChest:[.12,-1.75,1,1.05],give:[.9,1.25,1,1]};   // toHat: hand on top of the head; hatChest: hand (holding the hat) in front of the chest; give: hand held out in front
+function chinPose(o){const U=(o.hem-246)/2,sx=o.wt/2-8,a1=.2,s1=.8,L1=U*s1,ex=L1*Math.sin(a1),ey=-L1*Math.cos(a1),T=[(128+30)-(128+sx),248-236];   // T = where the mitten should sit (just under the chin), px from the shoulder
+ const solve=(hx,hy)=>{const fx=hx-ex,fy=hy-ey;return{fx,fy,d:Math.hypot(fx,fy)}};let q=solve(T[0],T[1]);const h=[T[0]-22*q.fx/q.d,T[1]-22*q.fy/q.d];q=solve(h[0],h[1]);return[a1,Math.atan2(q.fx,-q.fy),s1,q.d/U]}
+function mkArms(a){
+ const o=a.o,{k,X,Y}=common(o),U=Math.max(.3,(o.hem-246)*k)/2,W=(o.kind==='kid'?22:24)*k;
+ a.arm=[-1,1].map(s=>({S:[X(128+s*(o.wt/2-8)),Y(248)],rb:limbMesh(a.r.root,'sleeve',o.coat,.05),mt:mittenMesh(a.r.root,o.glove||o.skin,.58*k,.095),U,s,W}));
+ a.r.arms.forEach(x=>x.visible=false)}
+const mixA=(p,q,u)=>[0,1,2,3].map(i=>{const a=p[i]===undefined?1:p[i],b=q[i]===undefined?1:q[i];return a+(b-a)*u});
+function armPose(a,t){const K=a.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const A=K[i],B=K[Math.min(i+1,K.length-1)],u=B.t>A.t?sm1((t-A.t)/(B.t-A.t)):0;
+ a.arm.forEach(m=>{const side=m.s>0?'r':'l',p=mixA(A[side]||A.r,B[side]||B.r,u),L1=m.U*p[2],L2=m.U*p[3],th1=m.s*p[0],th2=m.s*p[1],
+  E=[m.S[0]+L1*Math.sin(th1),m.S[1]-L1*Math.cos(th1)],H=[E[0]+L2*Math.sin(th2),E[1]-L2*Math.cos(th2)];
+  m.rb.userData.set(m.S,E,H,m.W*1.02,m.W*.86,m.W*.72,m.W*.3);m.mt.userData.set(H,th2,m.s>0?1:-1);m.H=H})}
+const acts=[];
+const CST=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(12,8,30,.62)');gr.addColorStop(.5,'rgba(12,8,30,.30)');gr.addColorStop(1,'rgba(12,8,30,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new T.CanvasTexture(c)})();
+function actor(o,x,z,o2,t0,keys,opt){opt=opt||{};
+ o.prop='none';const r=buildPerson(o),g=new T.Group(),sh=new T.Mesh(shadowGeo,shadowM);sh.rotation.x=-Math.PI/2;sh.scale.set(2.3,.3,1);
+ const cs=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:CST,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));cs.userData.sh=true;cs.rotation.x=-Math.PI/2;{const kk=common(o).k;cs.scale.set(100*kk,42*kk,1)}cs.position.y=.03;
+ g.add(sh,cs,r.root);scene.add(g);const y0=opt.y0!==undefined?opt.y0:gY(x,z);g.position.set(x,y0,z);
+ const a=Object.assign({g,r,o,x0:x,z0:z,y0,t0,hopH:0,dx:0,dz:0,sh,cs,keys},opt);
+ if(o2){const {k,Y}=common(o),L=Array.isArray(o2)?o2:[{t:t0+.03,o:o2}];a.h1=r.root.children[1];a.fc=[{t:-9,m:a.h1}].concat(L.map(f=>{const m=part(r.root,drawHead(Object.assign({},o,f.o),false),256*k,256*k,0,Y(128),.031);m.visible=false;return{t:f.t,m}}))}
+ mkArms(a);sunify(r.root);acts.push(a);return a}
+const actUpd=(a,t)=>{
+ const q=(t-a.t0)/.36,hop=q>0&&q<1?Math.sin(Math.PI*q)*a.hopH:0,bk=ramp(t,a.t0,a.t0+.45);
+ if(a.fc){let j=0;while(j<a.fc.length-1&&t>=a.fc[j+1].t)j++;a.fc.forEach((f,i)=>f.m.visible=i===j)}
+ a.g.position.set(a.x0+a.dx*bk,a.y0+hop,a.z0+a.dz*bk);a.cs.position.y=.03-hop;armPose(a,t);
+ if(a.life){a.r.root.scale.y=1+.0075*Math.sin(6.2832*.32*t);a.r.root.rotation.z=.007*Math.sin(6.2832*.21*t+.8);a.r.root.position.x=.006*Math.sin(6.2832*.21*t+.8)}};
+const mkO=(kind,ov)=>Object.assign(spec(kind),ov);
+const shock=t0=>[{t:0,r:ARM.hang,l:ARM.hang},{t:t0-.02,r:ARM.hang,l:ARM.hang},{t:t0+.22,r:ARM.up,l:ARM.up}];
+// faceActors(): every flat person turns to the camera and drops its ground shadow away from the sun. Call once per frame AFTER the camera is set.
+function faceActors(){for(const a of acts){const g=a.g,gx=g.position.x,gz=g.position.z;g.rotation.y=Math.atan2(camera.position.x-gx,camera.position.z-gz);
+  const ps=g.rotation.y,dx=.45,dz=-.89,lx=dx*Math.cos(ps)-dz*Math.sin(ps),lz=dx*Math.sin(ps)+dz*Math.cos(ps);a.sh.rotation.z=Math.atan2(-lz,lx);a.sh.position.set(lx*1.15,.04-(g.position.y-a.y0),lz*1.15)}}
+// setCam(p,look,fov): place the camera (no lens shift) — use in every shotAt
+function setCam(p,l,f){camera.position.copy(p);camera.fov=f;camera.updateProjectionMatrix();camera.projectionMatrix.elements[9]=0;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();camera.lookAt(l);camera.updateMatrixWorld()}
+// ---- traffic policeman on a round platform: blue uniform, tall helmet, badge, white gloves, two-sided STOP/GO paddle in his right hand ----
+// copPlatform(x,z) -> top height y.   trafficCop(x,z,faceKeys,armKeys,opt) -> {a, sign, hat, upd(t, flip, hatOff)}
+//   flip: paddle turns 0 = GO faces camera side (+z), 1 = STOP.  hatOff 0..1: 0 helmet on head, >0 helmet follows the LEFT hand
+//   (pair with arm keys l: ARM.toHat then l: ARM.hatChest). Call cop.upd(t,...) every frame (it also runs actUpd).
+function copPlatform(x,z){const PLAT_H=.16,PY=gY(x,z),pg=new T.Group();pg.position.set(x,PY,z);scene.add(pg);
+ const sh=new T.Mesh(shadowGeo,shadowM);sh.rotation.x=-Math.PI/2;sh.scale.set(1.25,.85,1);sh.position.y=.02;pg.add(sh);
+ const topC=cv(128,128),tg=topC.getContext('2d');tg.beginPath();tg.arc(64,64,60,0,7);tg.fillStyle='#8c7e6a';tg.fill();tg.lineWidth=6;tg.strokeStyle=INK;tg.stroke();
+ for(let i=0;i<8;i++){const a=i*.785;tg.beginPath();tg.moveTo(64+18*Math.cos(a),64+18*Math.sin(a));tg.lineTo(64+54*Math.cos(a),64+54*Math.sin(a));tg.lineWidth=2;tg.strokeStyle='rgba(28,21,17,.25)';tg.stroke()}
+ const cyl=new T.Mesh(new T.CylinderGeometry(.56,.60,PLAT_H,24),[new T.MeshLambertMaterial({color:0x4a4640}),new T.MeshBasicMaterial({map:tex(topC)}),new T.MeshLambertMaterial({color:0x2b2620})]);
+ cyl.position.y=PLAT_H/2;cyl.castShadow=cyl.receiveShadow=true;pg.add(cyl);
+ const rim=new T.Mesh(new T.CylinderGeometry(.58,.58,.025,24,1,true),new T.MeshBasicMaterial({color:0x1c1511,side:T.DoubleSide}));rim.position.y=PLAT_H-.01;pg.add(rim);
+ return PY+PLAT_H}
+const POL_SPEC=()=>Object.assign(spec('man'),{skin:'#f5dfc4',glove:'#f4f2ec',coat:'#22385e',tie:'#162238',shirt:'#dfe8f2',hc:'#1c2e4f',hairc:'#2a1a12',h:1.80,type:'coat',hat:'none',hair:'short',prop:'none',expr:'calm',glasses:false,stache:true,turn:0});
+function trafficCop(x,z,faces,keys,opt){opt=opt||{};const o=opt.spec||POL_SPEC(),y0=opt.platform===false?gY(x,z):copPlatform(x,z);
+ const pol=actor(o,x,z,faces,opt.t0||0,keys,Object.assign({y0,life:true},opt.actor||{}));
+ const {k,X,Y}=common(o);
+ const hc=cv(256,256),g=hc.getContext('2d');g.lineCap=g.lineJoin='round';
+ const hg=g.createLinearGradient(76,20,180,90);hg.addColorStop(0,'#2c4878');hg.addColorStop(.6,'#1f3458');hg.addColorStop(1,'#14223a');
+ g.beginPath();g.moveTo(64,98);g.quadraticCurveTo(68,14,128,12);g.quadraticCurveTo(188,14,192,98);g.closePath();g.fillStyle=hg;g.fill();g.lineWidth=5;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(128,98,86,13,0,0,7);g.fillStyle='#192a48';g.fill();g.lineWidth=4.5;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.ellipse(128,60,15,20,0,0,7);g.fillStyle='#e6c35a';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ g.beginPath();g.arc(128,13,8,0,7);g.fillStyle='#e6c35a';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke();
+ const hm=part(pol.r.root,hc,256*k,256*k,0,Y(128),.036);sunify(hm);const HAT0=hm.position.clone();
+ const bc=cv(64,64),bg=bc.getContext('2d');bg.beginPath();bg.arc(32,32,20,0,7);bg.fillStyle='#e6c35a';bg.fill();bg.lineWidth=5;bg.strokeStyle=INK;bg.stroke();
+ const bm=part(pol.r.root,bc,50*k,50*k,X(150),Y(262),.025);sunify(bm);
+const sign=(()=>{const G=new T.Group();G.position.set(.49,1.60,.07);pol.r.root.add(G);
+ const poleC=cv(32,192),pg=poleC.getContext('2d');rr(pg,10,4,12,184,4,'#7a5230',4);
+ const pole=new T.Mesh(new T.PlaneGeometry(.08,1.12),new T.MeshBasicMaterial({map:tex(poleC),transparent:true,alphaTest:.05,side:T.DoubleSide}));
+ pole.position.set(0,.42,0);G.add(pole);
+ const mkFace=(txt,col)=>{const c=cv(224,224),g=c.getContext('2d');
+  g.beginPath();g.arc(112,112,104,0,7);g.fillStyle=col;g.fill();g.lineWidth=9;g.strokeStyle=INK;g.stroke();
+  g.beginPath();g.arc(112,112,90,0,7);g.lineWidth=4.5;g.strokeStyle='#f4ecd8';g.stroke();
+  g.fillStyle='#f8f3e4';g.font=(txt==='GO'?'bold 84px':'bold 62px')+' Impact,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=7;g.strokeStyle=INK;g.strokeText(txt,112,116);g.fillText(txt,112,116);
+  return new T.MeshBasicMaterial({map:tex(c),transparent:true,alphaTest:.05,side:T.FrontSide})};
+ const fGO=new T.Mesh(new T.PlaneGeometry(.64,.64),mkFace('GO','#2f6e44'));fGO.position.set(0,.98,.01);
+ const fST=new T.Mesh(new T.PlaneGeometry(.64,.64),mkFace('STOP','#b83228'));fST.position.set(0,.98,-.01);fST.rotation.y=Math.PI;
+ G.add(fGO,fST);sunify(G);return G})();
+ return{a:pol,sign,hat:hm,upd(t,flip,hatOff){actUpd(pol,t);sign.rotation.y=Math.PI*(flip||0);
+  const L=pol.arm.find(m=>m.s<0),u=hatOff||0;
+  if(u>.5&&L.H){const g=sm1(ramp(u,.5,.65)),c=sm1(ramp(u,.6,1)),hp=V3(L.H[0]+.02,L.H[1]-.04*c+.03*(1-c),.1);   // u .5: the hand grips the helmet; .5-1: it comes down to the chest
+   hm.position.lerpVectors(HAT0,hp,g);hm.rotation.z=-.35*c;hm.scale.setScalar(1-.15*c)}
+  else{hm.position.copy(HAT0);hm.rotation.z=0;hm.scale.setScalar(1)}}}}
 // ================= SHOT: "no signal" crossing, Cleveland 1923, 5.0 s (deterministic: window.__t = seconds) =================
 const SHOT_LEN=5.0,TS=1.1,sm1=x=>x<=0?0:x>=1?1:x*x*(3-2*x),ramp=(t,a,b)=>sm1((t-a)/(b-a)),V3=(x,y,z)=>new T.Vector3(x,y,z);
 scene.add(camera);camera.near=.3;camera.updateProjectionMatrix();
