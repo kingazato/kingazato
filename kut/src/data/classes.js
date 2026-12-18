@@ -5,7 +5,8 @@
 //
 // model.url   : public/models altındaki .glb (iskeletli + animasyonlu). Dosya yoksa ya da
 //               yüklenemezse oyun eski elle yapılmış modele döner.
-// model.tint  : malzeme adı -> görünüş yuvası (oyuncunun seçtiği renk o malzemeye uygulanır)
+// model.tint  : malzeme adı -> görünüş yuvası ('main'/'accent': oyuncunun seçtiği renk) ya da sabit renk ('#rrggbb')
+// outfit      : kodla yapılmış kıyafet (world/outfits.js); renk yuvaları kıyafetin malzemelerinde
 // model.clips : (isteğe bağlı) rol -> animasyon adı. Verilmezse adlardan otomatik bulunur.
 // weapons     : el kemiğine takılan silah modelleri (modelin kendi silahı varsa boş bırak).
 //               length: metre, grip: sapın tutulduğu yer (0 alt uç, 1 üst uç), spin: sap ekseninde
@@ -25,7 +26,8 @@ export const CLASSES = {
     title: 'Savaşçı',
     desc: 'Kılıç ve kalkanlı ön saf savaşçısı. Dayanıklı ve dengeli.',
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
-    model: { url: MANKEN, height: 1.97, tint: { M_Main: 'main', M_Joints: 'accent' } },
+    model: { url: MANKEN, height: 1.97, tint: { M_Main: '#3b3226', M_Joints: '#2b211a' } },
+    outfit: 'yigit',
     weapons: [
       { url: 'models/sword.glb', hand: 'R', length: 1.15, grip: 0.08 },
       { url: 'models/shield_round.glb', hand: 'L', length: 0.7, shield: true },
@@ -39,7 +41,8 @@ export const CLASSES = {
     title: 'Öfkeli Balta',
     desc: 'İki elli baltasıyla yavaş ama yıkıcı. Canı çok yüksek.',
     stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
-    model: { url: MANKEN, height: 2.08, tint: { M_Main: 'main', M_Joints: 'accent' } },
+    model: { url: MANKEN, height: 2.08, tint: { M_Main: '#b27b54', M_Joints: '#a36f4a' } },
+    outfit: 'barbar',
     weapons: [{ url: 'models/axe_double.glb', hand: 'R', length: 1.45, grip: 0.3, handleX: 0 }],
     skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', desc: 'Baltasını yere vurur, çevresine şok dalgası yayar.',
       cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, kb: 9, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
@@ -50,7 +53,8 @@ export const CLASSES = {
     title: 'Gölge Bıçağı',
     desc: 'Çift hançerli, en hızlı sınıf. Az canlı ama arkadan vurunca ölümcül.',
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
-    model: { url: MANKEN, height: 1.86, tint: { M_Main: 'main', M_Joints: 'accent' } },
+    model: { url: MANKEN, height: 1.86, tint: { M_Main: '#1a1a1d', M_Joints: '#121214' } },
+    outfit: 'suikast',
     weapons: [
       { url: 'models/dagger.glb', hand: 'R', length: 0.55, grip: 0.12 },
       { url: 'models/dagger.glb', hand: 'L', length: 0.55, grip: 0.12 },
@@ -66,7 +70,8 @@ export const CLASSES = {
     stats: { hp: 85, sta: 90, kut: 110, dmg: 11, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
     ranged: { speed: 26, range: 20, size: 0.16, color: '#7fd4ff', homing: 5, heavySpeed: 17, heavySize: 0.32, blast: 3, anim: 'cast' },
     attackName: 'Işık Topu', heavyName: 'Büyük Top',
-    model: { url: MANKEN, height: 1.92, tint: { M_Main: 'main', M_Joints: 'accent' } },
+    model: { url: MANKEN, height: 1.92, tint: { M_Main: '#4a3322', M_Joints: '#2a1e14' } },
+    outfit: 'saman',
     weapons: [
       { build: 'staff', hand: 'R', length: 1.7, grip: 0.45 },
       { build: 'drum', hand: 'L', length: 0.55, shield: true },

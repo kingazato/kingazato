@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { WEAPON_BUILDERS } from '../world/weapons.js';
+import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 
 // İskeletli .glb karakterleri yükler, animasyonlarını oyun rollerine eşler ve oynatır.
 // Aynı dosya bir kez indirilir; her karakter kendi kopyasını (iskelet dahil) alır.
@@ -74,6 +75,7 @@ export class CharacterModel {
   static async create(def, look) {
     const gltf = await loadGltf(def.model.url);
     const cm = new CharacterModel(gltf, def);
+    cm.attachOutfit(def.outfit);
     cm.applyLook(look);
     await cm.attachWeapons(def.weapons || []);
     return cm;
@@ -96,7 +98,8 @@ export class CharacterModel {
         if (m.isMeshStandardMaterial) { m.envMapIntensity = 1; this.mats.push(m); }
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
-        if (slot) this.tintMats.push({ m, slot });
+        if (slot?.startsWith('#')) { m.color.set(slot); if (m.isMeshStandardMaterial) { m.roughness = 0.62; m.metalness = 0; } }
+        else if (slot) this.tintMats.push({ m, slot });
       }
       o.material = seen.get(src);
     });
@@ -124,6 +127,35 @@ export class CharacterModel {
     this.current = null;
     this.oneShot = null;
     this.play('idle', 0);
+  }
+
+  /** Sınıfın kodla yapılmış kıyafetini (outfits.js) kemiklere tak. Model henüz T-duruşundayken çağrılmalı. */
+  attachOutfit(id) {
+    const build = OUTFITS[id];
+    if (!build) return;
+    const bones = {};
+    this.model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    this.model.updateMatrixWorld(true);
+    const k = 1 / OUTFIT_REF_SCALE;
+    const seen = new Set();
+    for (const { bone, obj } of build()) {
+      const b = bones[bone];
+      if (!b) continue;
+      obj.position.multiplyScalar(k);
+      obj.scale.multiplyScalar(k);
+      this.model.add(obj);
+      obj.updateMatrixWorld(true);
+      b.attach(obj); // dünyadaki yerini koruyarak kemiğe geçir
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        const m = o.material;
+        if (seen.has(m)) return;
+        seen.add(m);
+        if (m.emissive) this.mats.push(m);
+        if (m.userData.slot) this.tintMats.push({ m, slot: m.userData.slot });
+      });
+    }
   }
 
   applyLook(look = {}) {
