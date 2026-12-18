@@ -23,13 +23,13 @@ export const skillCost = (r) => ({ tp: 1, gold: 15 * (r + 1) * (r + 1) });
 
 // Beceriler: her derece için etkiler
 export const ATTRS = {
-  guc: { name: 'Güç', desc: 'Hasar +%4', fx: { dmgPct: 4 } },
-  dayan: { name: 'Dayanıklılık', desc: 'Can +%6, zırh +%0,5', fx: { hpPct: 6, armor: 0.5 } },
-  cevik: { name: 'Çeviklik', desc: 'Kritik +%1,5, saldırı hızı +%1,5', fx: { crit: 1.5, atkSpd: 1.5 } },
-  ruh: { name: 'Ruh', desc: 'Kut +%8, kut yenilenme +%6', fx: { kutPct: 8, regenPct: 6 } },
+  guc: { name: 'Güç', desc: 'Hasar +%4', fx: { dmgPct: 4 }, now: (r) => `Hasar +%${4 * r}` },
+  dayan: { name: 'Dayanıklılık', desc: 'Can +%6, zırh +%0,5', fx: { hpPct: 6, armor: 0.5 }, now: (r) => `Can +%${6 * r}, zırh +%${(0.5 * r).toLocaleString('tr')}` },
+  cevik: { name: 'Çeviklik', desc: 'Kritik +%1,5, saldırı hızı +%1,5', fx: { crit: 1.5, atkSpd: 1.5 }, now: (r) => `Kritik ve saldırı hızı +%${(1.5 * r).toLocaleString('tr')}` },
+  ruh: { name: 'Ruh', desc: 'Kut +%8, kut yenilenme +%6', fx: { kutPct: 8, regenPct: 6 }, now: (r) => `Kut +%${8 * r}, yenilenme +%${6 * r}` },
 };
 export const ATTR_IDS = Object.keys(ATTRS);
-export const attrCost = (r) => ({ tp: 1, gold: 8 * (r + 1) });
+export const attrCost = () => ({ tp: 1, gold: 0 }); // beceriler sadece eğitim puanıyla
 
 /** Binek eğitimi: her derece hız +%5 (sadece akçe). */
 export const mountCost = (r) => ({ tp: 0, gold: 40 * (r + 1) * (r + 1) });

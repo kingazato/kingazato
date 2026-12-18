@@ -78,7 +78,7 @@ export class CharMenu {
     b.innerHTML = `<div class="cm-bag">
       <div class="cm-left"><div class="cm-eqs">${eqHtml}</div>
         <div class="cm-stats">${st('Can', P.maxHp)}${st('Hasar', P.dmg)}${st('Zırh', '%' + Math.round(P.armor * 100))}${st('Kritik', '%' + Math.round(P.critChance * 100))}
-        ${st('Saldırı hızı', '%' + (P.gear.atkSpd || 0))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div></div>
+        ${st('Saldırı hızı', '%' + Math.round((P.gear.atkSpd || 0) + (P.attrFx.atkSpd || 0)))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div></div>
       <div class="cm-right"><div class="cm-grid">${bag.join('')}</div>
         <div class="cm-detail">${this.detail()}</div>
         <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div></div>`;
@@ -133,6 +133,11 @@ export class CharMenu {
     const pips = (r, max) => `<span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span>`;
     const price = (c) => [c.tp ? `${c.tp} puan` : '', c.gold ? `${c.gold} akçe` : ''].filter(Boolean).join(' + ');
     const keys = ['Q', 'Z', 'X'];
+    // Eğit düğmesi: bedel yetmiyorsa kapalı ve neyin eksik olduğunu söyler
+    const btn = (attr, c, label = 'Eğit') => {
+      const miss = P.tp < c.tp ? 'Eğitim puanı yok' : P.gold < c.gold ? `${c.gold - P.gold} akçe eksik` : '';
+      return `<button ${attr}${miss ? ' disabled' : ' class="pri"'}>${miss ? `${label} (${price(c)}) — ${miss}` : `${label} (${price(c)})`}</button>`;
+    };
     const cards = P.skills.map((sk, i) => {
       const r = P.train.skills[i] || 0, locked = P.level < (sk.unlock || 1);
       const nx = r < SKILL_MAX ? rankSkill(this.baseSkill(i), r + 1) : null;
@@ -141,16 +146,16 @@ export class CharMenu {
       return `<div class="tr-card${locked ? ' locked' : ''}" style="--sc:${sk.color}">
         <div class="n"><span>${sk.name}</span><kbd>${this.game.touch ? sk.short : keys[i]}</kbd></div>
         ${pips(r, SKILL_MAX)}<p>${sk.desc}</p><p>${now}</p>
-        ${locked ? `<p>🔒 ${sk.unlock}. seviyede açılır</p>` : r < SKILL_MAX ? `<p class="nx">Sonraki: ${next}</p><button data-s="${i}">Eğit (${price(skillCost(r))})</button>` : `<p class="nx">${next}</p>`}</div>`;
+        ${locked ? `<p>🔒 ${sk.unlock}. seviyede açılır</p>` : r < SKILL_MAX ? `<p class="nx">Sonraki: ${next}</p>${btn(`data-s="${i}"`, skillCost(r))}` : `<p class="nx">${next}</p>`}</div>`;
     }).join('');
     const attrs = ATTR_IDS.map((id) => {
       const r = P.train.attr[id] || 0;
-      return `<div class="tr-row"><div class="t"><b>${ATTRS[id].name} ${r}/${ATTR_MAX}</b><small>Her derece: ${ATTRS[id].desc}</small></div>
-        ${r < ATTR_MAX ? `<button data-a="${id}">+ (${price(attrCost(r))})</button>` : ''}</div>`;
+      return `<div class="tr-row"><div class="t"><b>${ATTRS[id].name} ${r}/${ATTR_MAX}</b><small>${r ? `Şu an: ${ATTRS[id].now(r)} · ` : ''}Her derece: ${ATTRS[id].desc}</small></div>
+        ${r < ATTR_MAX ? btn(`data-a="${id}"`, attrCost(r), '+') : ''}</div>`;
     }).join('');
     const M = MOUNTS[P.cls], mr = P.train.mount || 0;
     const mountRow = `<div class="tr-row"><div class="t"><b>${M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small></div>
-      ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `<button data-m="1">Eğit (${price(mountCost(mr))})</button>` : ''}</div>`;
+      ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
     b.innerHTML = `<div class="tr-head"><span>Eğitim puanı: <b>${P.tp}</b></span><small>Her seviyede 2 puan kazanırsın</small></div>
       <div class="tr-sec">YETENEKLER</div><div class="tr-skills">${cards}</div>
       <div class="tr-sec">BECERİLER</div><div class="tr-attrs">${attrs}</div>
