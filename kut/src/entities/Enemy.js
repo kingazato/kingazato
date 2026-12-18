@@ -2,18 +2,20 @@ import * as THREE from 'three';
 import { makeAbasi, makeAlbasti, makeTepegoz, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
+import { CharacterModel } from './CharacterModel.js';
 
 export const ENEMY_TYPES = {
   abasi: {
-    name: 'Abası', make: makeAbasi, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
+    name: 'Abası', make: makeAbasi, outfit: 'abasi', model: { url: 'models/manken.glb', height: 2.05, tint: { M_Main: '#4a3a5e', M_Joints: '#2c2238' } }, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
     windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40,
   },
   albasti: {
-    name: 'Albastı', make: makeAlbasti, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
+    name: 'Albastı', make: makeAlbasti, outfit: 'albasti', model: { url: 'models/manken.glb', height: 1.95, tint: { M_Main: '#c9cfbf', M_Joints: '#aab3a2' } }, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
     windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40,
   },
   tepegoz: {
-    name: 'Tepegöz', make: makeTepegoz, hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
+    name: 'Tepegöz', make: makeTepegoz, outfit: 'tepegoz', model: { url: 'models/manken.glb', height: 2.0, tint: { M_Main: '#9b7556', M_Joints: '#8a6648' } },
+    weapons: [{ build: 'gurz', hand: 'R', length: 1.25, grip: 0.12, handleX: 0 }], hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
     windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180,
     boss: true, slamRadius: 7,
   },
@@ -24,11 +26,26 @@ export class Enemy {
     this.game = game;
     this.type = type;
     this.def = ENEMY_TYPES[type];
-    this.mesh = this.def.make();
+    // Kap: önce elle yapılmış basit model, iskeletli model yüklenince onun yerini alır
+    this.mesh = new THREE.Group();
+    this.body = this.def.make();
+    this.mesh.add(this.body);
     this.mesh.scale.setScalar(this.def.scale);
-    this.parts = this.mesh.userData.parts;
-    this.mats = uniqueMaterials(this.mesh);
+    this.parts = this.body.userData.parts;
+    this.mats = uniqueMaterials(this.body);
     game.scene.add(this.mesh);
+    if (this.def.outfit) {
+      CharacterModel.create(this.def, undefined, 1).then((cm) => {
+        this.body.removeFromParent();
+        this.cm = cm;
+        this.body = cm.root;
+        this.mats = cm.mats;
+        this.mesh.add(cm.root);
+        this.mesh.rotation.x = 0;
+        this.animState = null;
+        if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
+      }).catch((err) => console.warn('Düşman modeli yüklenemedi, basit model kalıyor:', err));
+    }
     this.scale = this.def.scale;
     this.radius = this.def.radius;
     this.maxHp = this.def.hp;
@@ -66,6 +83,7 @@ export class Enemy {
     this.mesh.position.copy(this.pos);
     for (const m of this.mats) { m.transparent = false; m.opacity = 1; }
     setFlash(this.mats, 0);
+    if (this.cm) { this.cm.resetPose(); this.animState = null; }
   }
 
   get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'recover', 'hurt'].includes(this.state); }
@@ -79,8 +97,13 @@ export class Enemy {
 
     if (this.dead) {
       this.respawnT -= dt;
-      if (this.stateT > 0.9) this.mesh.position.y -= dt * 0.7 * this.scale;
-      this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
+      if (this.cm) {
+        this.cm.update(dt);
+        if (this.stateT > 2.2) this.mesh.position.y -= dt * 0.5 * this.scale; // yere gömül
+      } else {
+        if (this.stateT > 0.9) this.mesh.position.y -= dt * 0.7 * this.scale;
+        this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
+      }
       if (this.stateT > 3) this.mesh.visible = false;
       if (this.respawnT <= 0 && P.pos.distanceTo(this.home) > 35) this.reset();
       return;
@@ -222,9 +245,34 @@ export class Enemy {
       count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * this.scale, life: 1.4, spread: this.scale,
     });
     g.onEnemyKilled(this);
+    if (this.cm) this.cm.once('death', 1.3, 0.1, { hold: true });
+  }
+
+  /** İskeletli model: duruma göre animasyon seç. */
+  animateModel(dt) {
+    const cm = this.cm, d = this.def, m = this.mesh;
+    m.position.copy(this.pos);
+    m.rotation.y = this.facing;
+    if (this.animState !== this.state) {
+      this.animState = this.state;
+      // Vuruş anı klibin ortasına denk gelsin: hazırlık süresi klibin yarısı
+      if (this.state === 'windup') cm.once(this.slam ? 'heavy' : 'attack', this.windupDur / 0.5, 0.12);
+      else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
+    }
+    const sp = this.speedNow, sc = this.scale;
+    const loco = sp < 0.25 ? (this.engaged ? 'combatIdle' : 'idle') : sp < (d.speed + d.run) / 2 ? 'walk' : 'run';
+    const ts = loco === 'walk' ? clamp(sp / (1.5 * sc), 0.6, 1.6) : loco === 'run' ? clamp(sp / (4.2 * sc), 0.7, 1.5) : 1;
+    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'hurt' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
+    if (cm.oneShot && !busy) cm.release(cm.has(loco) ? loco : 'idle');
+    if (!cm.oneShot) cm.play(cm.has(loco) ? loco : 'idle', 0.25, ts);
+    // Uzaktaki düşmanların animasyonunu seyrek güncelle (telefonda işlemciyi korur)
+    const far = this.pos.distanceToSquared(this.game.player.pos) > 55 * 55;
+    this.animAcc = (this.animAcc || 0) + dt;
+    if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; }
   }
 
   animate(dt) {
+    if (this.cm) return this.animateModel(dt);
     const P = this.parts, m = this.mesh;
     m.position.copy(this.pos);
     m.rotation.y = this.facing;

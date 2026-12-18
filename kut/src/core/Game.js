@@ -93,6 +93,8 @@ export class Game {
       const cls = params.get('cls');
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
       this.start(true);
+      const lv = +params.get('lvl');
+      if (lv > 1) { this.player.level = lv; this.player.recalc(); this.player.loadModel(); }
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
     renderer.r.setAnimationLoop(() => {
@@ -190,6 +192,7 @@ export class Game {
       clearSave();
       this.player.level = 1; this.player.xp = 0;
       this.player.recalc();
+      if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.player.respawn();
     } else {
       const s = loadSave();

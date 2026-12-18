@@ -4,6 +4,7 @@ import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
+import { tierFor, TIER_NAMES } from '../world/outfits.js';
 
 // Saldırı tanımları: süreler saniye, arc radyan cinsinden toplam açı.
 const COMBO = [
@@ -46,10 +47,22 @@ export class Player {
     this.heavyDef = scaleDef(HEAVY, k);
     this.recalc();
     this.useFallbackModel();
+    this.loadModel();
+    this.game.ui?.setClassInfo?.(def);
+  }
+
+  /** Görünüş kademesi: seviye atladıkça zırh ve giysi güzelleşir. */
+  get tier() { return tierFor(this.level); }
+
+  /** Sınıfın gerçek modelini (kıyafet ve silahlarla) yükler; hazır olunca eskisinin yerine koyar. */
+  loadModel() {
+    const def = this.def;
     const token = ++this.modelToken;
     this.modelReady = false;
-    CharacterModel.create(def, this.look).then((cm) => {
+    this.modelTier = this.tier;
+    CharacterModel.create(def, this.look, this.tier).then((cm) => {
       if (token !== this.modelToken) return cm.dispose();
+      this.cm?.dispose();
       this.body?.removeFromParent();
       this.cm = cm;
       this.body = cm.root;
@@ -59,7 +72,6 @@ export class Player {
       this.modelReady = true;
       if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
     }).catch((err) => { console.warn('Karakter modeli yüklenemedi, yedek model kullanılıyor:', err); this.modelReady = true; });
-    this.game.ui?.setClassInfo?.(def);
   }
 
   /** Elle yapılmış eski model (gerçek model yüklenene kadar ya da yüklenemezse). */
@@ -425,7 +437,10 @@ export class Player {
       this.recalc();
       this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
       g.sfx.levelUp();
-      g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
+      if (this.tier !== this.modelTier) {
+        g.ui.banner(`Seviye ${this.level}`, TIER_NAMES[this.tier] + ': zırhın ve giysin güzelleşti');
+        this.loadModel();
+      } else g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.5), { count: 40, color: '#ffd76a', speed: 4, up: 5, gravity: -2, size: 0.12, life: 1.3, spread: 1.5 });
       g.save();
     }

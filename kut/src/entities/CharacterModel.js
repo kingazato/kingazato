@@ -4,6 +4,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
 
 // İskeletli .glb karakterleri yükler, animasyonlarını oyun rollerine eşler ve oynatır.
 // Aynı dosya bir kez indirilir; her karakter kendi kopyasını (iskelet dahil) alır.
@@ -105,10 +108,10 @@ const _e = new THREE.Euler();
 
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
-  static async create(def, look) {
+  static async create(def, look, tier = 1) {
     const gltf = await loadGltf(def.model.url);
     const cm = new CharacterModel(gltf, def);
-    cm.attachOutfit(def.outfit);
+    cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
     await cm.attachWeapons(def.weapons || []);
     return cm;
@@ -162,8 +165,12 @@ export class CharacterModel {
     this.play('idle', 0);
   }
 
-  /** Sınıfın kodla yapılmış kıyafetini (outfits.js) kemiklere tak. Model henüz T-duruşundayken çağrılmalı. */
-  attachOutfit(id) {
+  /**
+   * Sınıfın kodla yapılmış kıyafetini (outfits.js) kemiklere takar. Model henüz T-duruşundayken çağrılmalı.
+   * Sabit parçalar kemik ve malzeme başına tek ağda birleştirilir (çizim sayısı düşer); aynı kıyafeti
+   * giyen herkes birleşmiş geometriyi paylaşır. Sallanan ve dönen parçalar ayrı kalır.
+   */
+  attachOutfit(id, tier = 1) {
     const build = OUTFITS[id];
     if (!build) return;
     const bones = {};
@@ -172,27 +179,69 @@ export class CharacterModel {
     this.model.traverse((o) => { if (o.isSkinnedMesh) shrinkHead(o, 0.72); });
     this.model.updateMatrixWorld(true);
     const k = 1 / OUTFIT_REF_SCALE;
-    const seen = new Set();
-    for (const { bone, obj } of build()) {
+    const key = `${id}|${tier}|${this.def.model.height}`;
+    const cached = mergedCache.get(key);
+    const buckets = cached ? null : new Map();
+    const matCopies = new Map();
+    const own = (m) => {
+      // Her karakter kendi malzeme kopyasını alır (renk seçimi ve vuruş parlaması için)
+      if (!matCopies.has(m)) {
+        const c = m.clone();
+        matCopies.set(m, c);
+        const glowing = c.emissive && c.emissive.getHex() !== 0;
+        if (c.emissive && !glowing) this.mats.push(c);
+        if (m.userData.slot) this.tintMats.push({ m: c, slot: m.userData.slot });
+      }
+      return matCopies.get(m);
+    };
+    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4();
+    for (const { bone, obj } of build(tier)) {
       const b = bones[bone];
       if (!b) continue;
+      let live = !!obj.userData.swing;
+      obj.traverse((o) => { if (o.userData.spin) live = true; });
       obj.position.multiplyScalar(k);
       obj.scale.multiplyScalar(k);
+      if (live) {
+        this.model.add(obj);
+        obj.updateMatrixWorld(true);
+        b.attach(obj); // dünyadaki yerini koruyarak kemiğe geçir
+        obj.traverse((o) => { if (o.userData.spin) (this.spinners ||= []).push(o); });
+        if (obj.userData.swing) {
+          (this.swings ||= []).push({ g: obj, rest: obj.quaternion.clone(), ...obj.userData.swing, ax: 0, az: 0, wx: 0, wz: 0, sv: new THREE.Vector3(), prev: null, ph: Math.random() * 6 });
+        }
+        obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = own(o.material); } });
+        continue;
+      }
+      if (cached) { obj.traverse((o) => o.geometry?.dispose()); continue; }
+      // Sabit parça: geometriyi kemiğin kendi koordinatlarına pişir
       this.model.add(obj);
       obj.updateMatrixWorld(true);
-      b.attach(obj); // dünyadaki yerini koruyarak kemiğe geçir
-      if (obj.userData.swing) {
-        (this.swings ||= []).push({ g: obj, rest: obj.quaternion.clone(), ...obj.userData.swing, ax: 0, az: 0, wx: 0, wz: 0, sv: new THREE.Vector3(), prev: null, ph: Math.random() * 6 });
-      }
+      inv.copy(b.matrixWorld).invert();
       obj.traverse((o) => {
         if (!o.isMesh) return;
-        o.castShadow = true;
-        const m = o.material;
-        if (seen.has(m)) return;
-        seen.add(m);
-        if (m.emissive) this.mats.push(m);
-        if (m.userData.slot) this.tintMats.push({ m, slot: m.userData.slot });
+        rel.multiplyMatrices(inv, o.matrixWorld);
+        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        g.applyMatrix4(rel);
+        const bk = bone + '|' + o.material.uuid;
+        if (!buckets.has(bk)) buckets.set(bk, { bone, material: o.material, geos: [] });
+        buckets.get(bk).geos.push(g);
+        o.geometry.dispose();
       });
+      this.model.remove(obj);
+    }
+    let list = cached;
+    if (!list) {
+      list = [...buckets.values()].map(({ bone, material, geos }) => ({ bone, material, geometry: mergeGeometries(geos, false) }));
+      mergedCache.set(key, list);
+    }
+    for (const { bone, material, geometry } of list) {
+      const mesh = new THREE.Mesh(geometry, own(material));
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      bones[bone].add(mesh);
     }
   }
 
@@ -227,7 +276,7 @@ export class CharacterModel {
       const bone = findBone(this.model, w.hand);
       if (!bone) continue;
       const mesh = w.build ? WEAPON_BUILDERS[w.build]() : (await loadGltf(w.url)).scene.clone(true);
-      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.emissive) this.mats.push(o.material); } });
+      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.emissive && o.material.emissive.getHex() === 0) this.mats.push(o.material); } });
       // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
       const b = new THREE.Box3().setFromObject(mesh);
       const size = b.getSize(new THREE.Vector3());
@@ -324,6 +373,7 @@ export class CharacterModel {
   update(dt) {
     this.mixer.update(dt);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
+    if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
   }
 
   /**
