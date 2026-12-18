@@ -15,6 +15,9 @@ const BUTTONS = [
   { id: 'pot', label: 'Kımız', key: 'KeyR' },
   { id: 'talk', label: 'Konuş', key: 'KeyE', cls: 'talk' },
   { id: 'lock', label: 'Kilit', key: 'KeyT' },
+  { id: 'mount', label: 'Binek', key: 'KeyF' },
+  { id: 'skill2', label: '', key: 'KeyZ', cls: 'sk2' },
+  { id: 'skill3', label: '', key: 'KeyX', cls: 'sk2' },
 ];
 
 /**
@@ -35,15 +38,15 @@ export class TouchControls {
     root.className = 'off';
     root.innerHTML = `
       <div id="joyzone"><div id="joy"><div class="knob"></div></div></div>
-      <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><span>${b.label}</span>${b.id === 'skill' ? '<i class="cd"></i>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
-      <div id="tmenu"><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>
+      <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><span>${b.label}</span>${b.id.startsWith('skill') ? '<i class="cd"></i>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
+      <div id="tmenu"><button data-m="bag">Çanta</button><button data-m="train">Eğitim</button><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>
       <div id="rotate">Daha rahat oynamak için telefonu yan çevir</div>`;
     document.getElementById('ui').appendChild(root);
     this.root = root;
     this.joy = root.querySelector('#joy');
     this.knob = root.querySelector('.knob');
     this.btn = Object.fromEntries([...root.querySelectorAll('.tb')].map((b) => [b.dataset.id, b]));
-    this.cd = root.querySelector('.cd');
+    this.cd = this.btn.skill.querySelector('.cd');
     this.pot = root.querySelector('.tb em');
 
     this.bindJoystick(root.querySelector('#joyzone'));
@@ -52,6 +55,8 @@ export class TouchControls {
     root.querySelector('#tmenu').addEventListener('click', (e) => {
       const m = e.target.closest('button')?.dataset.m;
       if (m === 'quality') game.cycleQuality();
+      if (m === 'bag') game.menu.toggle('bag');
+      if (m === 'train') game.menu.toggle('train');
       if (m === 'full') this.fullscreen();
     });
   }
@@ -175,5 +180,16 @@ export class TouchControls {
     this.btn.pot.classList.toggle('dim', P.potions <= 0);
     this.pot.textContent = P.potions;
     this.btn.lock.classList.toggle('on', !!g.lockTarget);
+    this.btn.mount.classList.toggle('hidden', P.level < 2);
+    for (let i = 1; i < 3; i++) {
+      const sk = P.skills[i], b = this.btn['skill' + (i + 1)];
+      const show = sk && P.level >= (sk.unlock || 1);
+      b.classList.toggle('hidden', !show);
+      if (!show) continue;
+      if (b.dataset.n !== sk.short) { b.dataset.n = sk.short; b.querySelector('span').textContent = sk.short; }
+      b.querySelector('.cd').style.height = `${(P.skillCds[i] / sk.cooldown) * 100}%`;
+      b.classList.toggle('dim', P.skillCds[i] > 0 || P.kut < sk.cost);
+    }
+    this.btn.mount.classList.toggle('on', !!P.riding);
   }
 }

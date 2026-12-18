@@ -56,5 +56,12 @@ export class Sfx {
   enemyDie() { this.tone(170, 0.55, 'sawtooth', 0.12, 40); this.noise(0.4, 700, 'lowpass', 0.25); }
   bolt(big) { this.tone(big ? 420 : 760, big ? 0.35 : 0.18, 'sine', 0.16, big ? 900 : 1500); this.noise(big ? 0.3 : 0.12, 2600, 'bandpass', 0.18, 2); }
   slam() { this.tone(70, 0.7, 'sine', 0.6, 28); this.noise(0.6, 220, 'lowpass', 0.8); }
+  mount() { this.noise(0.35, 600, 'lowpass', 0.3); this.tone(180, 0.3, 'sawtooth', 0.06, 260); }
+  coin() { [1320, 1760].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.12, null, i * 0.06)); }
+  equip() { this.noise(0.12, 1800, 'bandpass', 0.25, 3); this.tone(300, 0.1, 'square', 0.08, 200); }
+  loot(r) {
+    const n = { common: 1, good: 2, rare: 3, epic: 4, legend: 5 }[r] || 1;
+    [523, 659, 784, 988, 1175].slice(0, n).forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.13, null, i * 0.07));
+  }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
 }

@@ -23,8 +23,7 @@ export class Projectiles {
     mesh.scale.setScalar(o.size);
     mesh.position.copy(o.from);
     mesh.frustumCulled = false;
-    const light = new THREE.PointLight(o.color, 12, 6, 1.5);
-    mesh.add(light);
+    if (!o.noLight) mesh.add(new THREE.PointLight(o.color, 12, 6, 1.5));
     this.game.scene.add(mesh);
     this.list.push({ ...o, mesh, vel: o.dir.clone().multiplyScalar(o.speed), dist: 0, trailT: 0 });
   }
@@ -90,9 +89,10 @@ export class Projectiles {
       }
     } else if (hit) {
       hit.takeDamage(p.dmg, Math.atan2(p.vel.x, p.vel.z), p.kb, p.crit, p.color);
+      if (p.dot) hit.poison?.(p.dot.dps, p.dot.t, p.color);
       g.sfx.hit();
     }
-    if (hit) g.player.onHitLanded?.();
+    if (hit) g.player.onHitLanded?.(p.dmg);
     if (hit) g.particles.burst(hit.pos.clone().setY(hit.pos.y + 1.3 * hit.scale), { count: 8, color: hit.def.blood, speed: 4, size: 0.1, life: 0.5 });
   }
 }

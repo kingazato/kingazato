@@ -1,3 +1,5 @@
+import { Loot } from '../systems/Loot.js';
+import { CharMenu } from '../ui/CharMenu.js';
 import { DIFFICULTY } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { Input } from './Input.js';
@@ -58,6 +60,8 @@ export class Game {
     this.setDifficulty(null);
     this.ui = new HUD(this);
     this.player = new Player(this);
+    this.loot = new Loot(this);
+    this.menu = new CharMenu(this);
     this.quests = new Quests(this);
     this.npcs = [new NPC(this, { id: 'kam', name: 'Kam Bögü', make: makeKam, x: 3.8, z: 3.2, facing: -2.3 })];
     this.enemies = [];
@@ -203,6 +207,9 @@ export class Game {
     if (fresh) {
       clearSave();
       this.player.level = 1; this.player.xp = 0;
+      this.player.inv = []; this.player.eq = {}; this.player.gold = 0;
+      this.player.tp = 0; this.player.trainFor = {}; this.player.train = { skills: [0, 0, 0], attr: {}, mount: 0 };
+      this.loot.clear();
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.player.respawn();
@@ -239,6 +246,7 @@ export class Game {
 
   onEnemyKilled(e) {
     this.player.gainXp(e.def.xp);
+    this.loot.roll(e);
     this.quests.onKill(e.type);
     if (e.def.boss) this.ui.banner('Tepegöz Yenildi!', 'Bozkır derin bir nefes aldı');
   }
@@ -278,6 +286,11 @@ export class Game {
     const inp = this.input;
     this.touchUI?.beforeFrame();
 
+    if ((this.state === 'play' || this.state === 'menu') && !this.ui.dialogOpen) {
+      if (inp.pressed('KeyI') || inp.pressed('KeyB')) this.menu.toggle('bag');
+      else if (inp.pressed('KeyK')) this.menu.toggle('train');
+      else if (this.state === 'menu' && inp.pressed('Escape')) this.menu.close();
+    }
     if (this.state === 'play') {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
       if (inp.pressed('KeyG')) this.cycleQuality();
@@ -300,6 +313,7 @@ export class Game {
       this.separate();
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.quests.markerFor(n.id)); }
       this.projectiles.update(dt);
+      this.loot.update(dt);
       this.particles.update(dt);
     }
 

@@ -1,0 +1,228 @@
+import * as THREE from 'three';
+
+// Binekler: her sınıfın kendi hayvanı. Kodla yapılmış dört ayaklı gövde + yürüyüş/dörtnala döngüsü.
+// Ölçüler metre; hayvan +Z yönüne bakar, ayakları y=0'da.
+// h: omuz yüksekliği, len: gövde uzunluğu, r: gövde kalınlığı, neck/head: boyun ve baş, speed/sprint: m/sn
+export const MOUNTS = {
+  yigit: {
+    name: 'Boz At', kind: 'horse', speed: 12.5, sprint: 16.5,
+    h: 1.42, len: 1.45, r: 0.36, w: 0.22, neckLen: 0.78, neckAng: 0.72, headLen: 0.55, headR: 0.13, legR: 0.075,
+    body: '#6b4a2e', belly: '#7a5638', mane: '#1e140c', hoof: '#1a1410', eye: '#0d0805',
+    tack: '#7a1f1f', gold: '#c9a03a',
+  },
+  barbar: {
+    name: 'Boz Ayı', kind: 'bear', speed: 11, sprint: 14.5,
+    h: 1.12, len: 1.3, r: 0.5, w: 0.3, neckLen: 0.38, neckAng: 0.25, headLen: 0.42, headR: 0.22, legR: 0.13,
+    body: '#4a3524', belly: '#5a4230', mane: '#3a281a', hoof: '#1a1410', eye: '#0d0805',
+    tack: '#3a2a1a', gold: '#9a9a9a',
+  },
+  suikast: {
+    name: 'Kara Kurt', kind: 'wolf', speed: 13, sprint: 17.5,
+    h: 1.05, len: 1.25, r: 0.3, w: 0.18, neckLen: 0.45, neckAng: 0.45, headLen: 0.48, headR: 0.14, legR: 0.07,
+    body: '#232328', belly: '#3a3a42', mane: '#18181c', hoof: '#111', eye: '#c84aff',
+    tack: '#2a1a2e', gold: '#8a8aa0',
+  },
+  saman: {
+    name: 'Ak Geyik', kind: 'deer', speed: 12, sprint: 16,
+    h: 1.35, len: 1.2, r: 0.3, w: 0.17, neckLen: 0.7, neckAng: 0.95, headLen: 0.42, headR: 0.11, legR: 0.055,
+    body: '#e6e0d2', belly: '#f6f2ea', mane: '#d6cdb8', hoof: '#3a3028', eye: '#1a1410',
+    tack: '#2f6a6a', gold: '#c9a03a',
+  },
+};
+
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, ...o });
+function mesh(geo, m, x = 0, y = 0, z = 0) {
+  const o = new THREE.Mesh(geo, m);
+  o.position.set(x, y, z);
+  o.castShadow = true;
+  return o;
+}
+
+/** Bir sınıfın bineğini kurar. Dönen nesne: { root, def, saddleY, update(dt, speed) } */
+export function buildMount(cls) {
+  const D = MOUNTS[cls] || MOUNTS.yigit;
+  const root = new THREE.Group();
+  const body = new THREE.Group(); // gövde (sallanır)
+  root.add(body);
+  const mBody = mat(D.body), mBelly = mat(D.belly), mMane = mat(D.mane, { roughness: 1 }), mHoof = mat(D.hoof, { roughness: 0.6 });
+  const mTack = mat(D.tack), mGold = mat(D.gold, { metalness: 0.8, roughness: 0.35 });
+  const furry = D.kind === 'bear' || D.kind === 'wolf';
+
+  // Gövde: yatay kapsül + karın
+  const torso = mesh(new THREE.CapsuleGeometry(D.r, D.len, 8, 16), mBody, 0, D.h, 0);
+  torso.rotation.x = Math.PI / 2;
+  torso.scale.set(D.kind === 'bear' ? 1.12 : 0.92, 1, 1);
+  body.add(torso);
+  const belly = mesh(new THREE.SphereGeometry(1, 14, 10), mBelly, 0, D.h - D.r * 0.35, 0);
+  belly.scale.set(D.r * 0.85, D.r * 0.7, D.len * 0.55);
+  body.add(belly);
+  // Omuz/kalça kabarıklığı
+  for (const z of [D.len * 0.42, -D.len * 0.4]) {
+    const s = mesh(new THREE.SphereGeometry(1, 12, 10), mBody, 0, D.h + D.r * 0.08, z);
+    s.scale.set(D.r * (D.kind === 'bear' ? 1.15 : 0.98), D.r * 1.05, D.r * 1.05);
+    body.add(s);
+  }
+  if (D.kind === 'bear') { // ayının omuz kamburu
+    const hump = mesh(new THREE.SphereGeometry(1, 12, 10), mMane, 0, D.h + D.r * 0.55, D.len * 0.35);
+    hump.scale.set(D.r * 0.8, D.r * 0.55, D.r * 0.9);
+    body.add(hump);
+  }
+
+  // Boyun + baş
+  const neck = new THREE.Group();
+  neck.position.set(0, D.h + D.r * 0.35, D.len / 2 + D.r * 0.45);
+  neck.rotation.x = -D.neckAng;
+  body.add(neck);
+  const nk = mesh(new THREE.CylinderGeometry(D.r * 0.42, D.r * 0.62, D.neckLen, 12), mBody, 0, 0, 0);
+  nk.rotation.x = Math.PI / 2;
+  nk.position.z = D.neckLen / 2;
+  neck.add(nk);
+  const head = new THREE.Group();
+  head.position.z = D.neckLen;
+  head.rotation.x = D.neckAng + (D.kind === 'horse' ? 0.55 : D.kind === 'deer' ? 0.25 : 0.05);
+  neck.add(head);
+  const skull = mesh(new THREE.SphereGeometry(1, 14, 10), mBody, 0, 0, 0);
+  skull.scale.set(D.headR * 1.15, D.headR * 1.1, D.headR * 1.3);
+  head.add(skull);
+  const muzzle = mesh(new THREE.CylinderGeometry(D.headR * (D.kind === 'wolf' ? 0.35 : 0.55), D.headR * 0.85, D.headLen, 10), D.kind === 'deer' || D.kind === 'horse' ? mBody : mBelly, 0, -D.headR * 0.15, D.headLen / 2 + D.headR * 0.3);
+  muzzle.rotation.x = Math.PI / 2;
+  head.add(muzzle);
+  head.add(mesh(new THREE.SphereGeometry(D.headR * (D.kind === 'wolf' ? 0.18 : 0.3), 8, 6), mHoof, 0, -D.headR * 0.12, D.headLen + D.headR * 0.32)); // burun
+  // Gözler
+  const mEye = mat(D.eye, D.kind === 'wolf' ? { emissive: D.eye, emissiveIntensity: 1.2 } : { roughness: 0.2 });
+  for (const s of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(D.headR * 0.14, 8, 6), mEye, s * D.headR * 0.82, D.headR * 0.32, D.headR * 0.55));
+  // Kulaklar
+  for (const s of [-1, 1]) {
+    let ear;
+    if (D.kind === 'bear') ear = mesh(new THREE.SphereGeometry(D.headR * 0.32, 8, 6), mBody, s * D.headR * 0.75, D.headR * 0.95, -D.headR * 0.1);
+    else {
+      ear = mesh(new THREE.ConeGeometry(D.headR * 0.3, D.headR * (D.kind === 'wolf' ? 1.1 : 0.9), 6), mBody, s * D.headR * 0.6, D.headR * 1.15, -D.headR * 0.25);
+      ear.rotation.z = -s * (D.kind === 'deer' ? 0.9 : 0.25);
+    }
+    head.add(ear);
+  }
+  // Geyik boynuzu (dallı)
+  if (D.kind === 'deer') {
+    const mAnt = mat('#d8c9a0', { roughness: 0.6, emissive: '#2f6a6a', emissiveIntensity: 0.15 });
+    for (const s of [-1, 1]) {
+      const a = new THREE.Group();
+      a.position.set(s * D.headR * 0.45, D.headR * 0.9, -D.headR * 0.2);
+      a.rotation.set(-0.5, 0, -s * 0.45);
+      head.add(a);
+      const seg = (len, r, p, rx, rz) => {
+        const g = new THREE.Group();
+        g.position.copy(p); g.rotation.set(rx, 0, rz);
+        const c = mesh(new THREE.CylinderGeometry(r * 0.6, r, len, 6), mAnt, 0, len / 2, 0);
+        g.add(c);
+        return g;
+      };
+      const main = seg(0.55, 0.025, new THREE.Vector3(), 0, 0);
+      a.add(main);
+      for (let i = 0; i < 4; i++) main.add(seg(0.22 - i * 0.03, 0.016, new THREE.Vector3(0, 0.14 + i * 0.12, 0), -0.6 + (i % 2) * 1.1, s * (0.3 + i * 0.1)));
+    }
+  }
+  // Yele (at, kurt)
+  if (D.kind === 'horse' || D.kind === 'wolf') {
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const m = mesh(new THREE.BoxGeometry(0.05, D.r * (D.kind === 'horse' ? 0.5 : 0.35), 0.14), mMane, 0, D.r * 0.45, D.neckLen * (0.05 + t * 0.9));
+      m.rotation.x = -0.4;
+      neck.add(m);
+    }
+  }
+  if (D.kind === 'horse') { // at kafa takımı
+    const band = mesh(new THREE.TorusGeometry(D.headR * 0.85, 0.014, 6, 16), mTack, 0, -D.headR * 0.12, D.headLen * 0.55);
+    head.add(band);
+    head.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), mGold, D.headR * 0.82, 0, D.headLen * 0.55));
+    head.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), mGold, -D.headR * 0.82, 0, D.headLen * 0.55));
+  }
+
+  // Kuyruk
+  const tail = new THREE.Group();
+  tail.position.set(0, D.h + D.r * 0.4, -D.len / 2 - D.r * 0.6);
+  body.add(tail);
+  const tailLen = D.kind === 'horse' ? 0.8 : D.kind === 'wolf' ? 0.6 : D.kind === 'deer' ? 0.18 : 0.12;
+  const tl = mesh(new THREE.CylinderGeometry(D.kind === 'wolf' ? 0.09 : 0.06, D.kind === 'horse' ? 0.11 : 0.05, tailLen, 8), D.kind === 'deer' ? mBelly : mMane, 0, -tailLen / 2, 0);
+  tail.add(tl);
+  tail.rotation.x = D.kind === 'horse' ? 0.35 : D.kind === 'wolf' ? 0.9 : -0.6;
+
+  // Ayaklar: üst parça + diz + alt parça + toynak/pati
+  const legs = [];
+  const upL = D.h * 0.5, loL = D.h * 0.5;
+  for (const [sx, sz, front] of [[1, 1, true], [-1, 1, true], [1, -1, false], [-1, -1, false]]) {
+    const hip = new THREE.Group();
+    hip.position.set(sx * D.w, D.h - D.r * 0.1, sz * D.len * 0.45);
+    body.add(hip);
+    const thick = D.legR * (front ? 1 : 1.15) * (furry ? 1.15 : 1);
+    const up = mesh(new THREE.CylinderGeometry(thick * 1.3, thick, upL, 8), mBody, 0, -upL / 2, 0);
+    hip.add(up);
+    if (!front) { // arka bacağın kalça kası
+      const ham = mesh(new THREE.SphereGeometry(1, 10, 8), mBody, 0, -upL * 0.15, 0.02);
+      ham.scale.set(thick * 1.9, upL * 0.45, thick * 2.4);
+      hip.add(ham);
+    }
+    const knee = new THREE.Group();
+    knee.position.y = -upL;
+    hip.add(knee);
+    knee.add(mesh(new THREE.CylinderGeometry(thick * 0.85, thick * 0.7, loL, 8), furry ? mBody : mBody, 0, -loL / 2, 0));
+    const foot = furry
+      ? mesh(new THREE.SphereGeometry(thick * 1.25, 8, 6), mMane, 0, -loL + thick * 0.4, thick * 0.4)
+      : mesh(new THREE.CylinderGeometry(thick * 0.85, thick * 1.05, 0.08, 8), mHoof, 0, -loL + 0.04, 0);
+    if (furry) foot.scale.set(1, 0.6, 1.3);
+    knee.add(foot);
+    legs.push({ hip, knee, front, side: sx });
+  }
+
+  // Eyer ve koşum
+  const saddleY = D.h + D.r * 0.88;
+  const saddle = mesh(new THREE.CylinderGeometry(D.r * 0.75, D.r * 0.8, 0.09, 16, 1, false, 0, Math.PI * 2), mTack, 0, saddleY - 0.02, 0.02);
+  saddle.scale.set(1, 1, 1.3);
+  body.add(saddle);
+  const cantle = mesh(new THREE.TorusGeometry(D.r * 0.4, 0.04, 6, 12, Math.PI), mTack, 0, saddleY + 0.03, -D.r * 0.75);
+  body.add(cantle);
+  const pommel = mesh(new THREE.SphereGeometry(0.06, 8, 6), mGold, 0, saddleY + 0.06, D.r * 0.85);
+  body.add(pommel);
+  const cloth = mesh(new THREE.BoxGeometry(D.r * 2.3, 0.02, D.r * 2.3), mTack, 0, saddleY - 0.08, 0.02);
+  body.add(cloth);
+  for (const s of [-1, 1]) { // yan örtü + üzengi
+    const flap = mesh(new THREE.PlaneGeometry(D.r * 1.6, D.r * 1.1), new THREE.MeshStandardMaterial({ color: D.tack, roughness: 0.9, side: THREE.DoubleSide }), s * D.r * 1.0, saddleY - D.r * 0.6, 0.02);
+    flap.rotation.y = s * Math.PI / 2;
+    flap.rotation.x = 0;
+    body.add(flap);
+    const trim = mesh(new THREE.BoxGeometry(0.012, 0.035, D.r * 1.6), mGold, s * D.r * 1.02, saddleY - D.r * 1.12, 0.02);
+    body.add(trim);
+    const stir = mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 10), mGold, s * D.r * 1.05, saddleY - D.r * 1.45, 0.05);
+    body.add(stir);
+  }
+
+  root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+
+  let phase = 0, gallop = 0;
+  /** Yürüyüş/dörtnala döngüsü. speed: m/sn */
+  function update(dt, speed) {
+    const run = THREE.MathUtils.clamp((speed - 4) / 6, 0, 1);
+    gallop += (run - gallop) * Math.min(1, dt * 5);
+    const moving = speed > 0.3;
+    phase += dt * (moving ? 2.2 + speed * 0.55 : 0.8);
+    const amp = moving ? THREE.MathUtils.lerp(0.45, 0.85, gallop) : 0;
+    for (let i = 0; i < 4; i++) {
+      const L = legs[i];
+      // yürüyüş: çapraz eşler; dörtnala: önler ve arkalar birlikte
+      const walkOff = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i];
+      const galOff = [0, 0.35, Math.PI, Math.PI + 0.35][i];
+      const off = walkOff + (galOff - walkOff) * gallop;
+      const s = Math.sin(phase + off);
+      L.hip.rotation.x = THREE.MathUtils.lerp(L.hip.rotation.x, s * amp, Math.min(1, dt * 14));
+      const bend = moving ? Math.max(0, Math.cos(phase + off)) * (0.6 + gallop * 0.6) : 0;
+      L.knee.rotation.x = THREE.MathUtils.lerp(L.knee.rotation.x, (L.front ? 1 : -1) * bend, Math.min(1, dt * 14));
+    }
+    // Gövde inip kalkar, dörtnalada öne-arkaya yalpalar; nefes
+    const bob = moving ? Math.abs(Math.sin(phase)) * (0.04 + gallop * 0.08) : Math.sin(phase * 1.2) * 0.012;
+    body.position.y = bob;
+    body.rotation.x = moving ? Math.sin(phase + 0.6) * 0.06 * gallop : 0;
+    neck.rotation.x = -D.neckAng + (moving ? Math.sin(phase + 1.2) * (0.06 + gallop * 0.1) : Math.sin(phase * 0.5) * 0.03);
+    tail.rotation.z = Math.sin(phase * 0.7) * (moving ? 0.25 : 0.12);
+  }
+
+  return { root, def: D, saddleY, update, body };
+}

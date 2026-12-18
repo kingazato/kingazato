@@ -374,6 +374,14 @@ export class CharacterModel {
 
   update(dt) {
     this.mixer.update(dt);
+    // Animasyonun üstüne elle duruş (ör. binekte oturma): { kemikAdı: [x, y, z] } yerel dönüşler
+    if (this.pose) {
+      if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
+      for (const [name, r] of Object.entries(this.pose)) {
+        const b = this.bones[name];
+        if (b) b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0], r[1], r[2])));
+      }
+    }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
   }

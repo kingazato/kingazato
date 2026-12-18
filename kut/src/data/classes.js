@@ -15,6 +15,8 @@
 // skill.type  : 'lightning' (önüne yıldırım), 'quake' (çevreye şok dalgası), 'dash' (ileri atılış)
 // stats.crit  : kritik vuruş olasılığı; stats.backstab: arkadan vuruşta hasar çarpanı (yoksa 1)
 // stats.kutRegen: saniyede yenilenen kut
+// extra       : ek yetenekler (Z ve X tuşları; unlock: açıldığı seviye). type: buff, whirl, leap, stealth,
+//               volley, heal, storm. Eğitimle güçlenir (data/training.js).
 // combo       : sınıfa özel kombo adımları (saldırı tuşuna art arda basınca sırayla gelir).
 //   name: arayüzde görünen hareket adı; anim: animasyon rolü (attack, thrust, jab, dodge, cast, heavy)
 //   dur/hitStart/hitEnd: saniye (sınıfın atkSpeed'i ile ölçeklenir); mult: hasar çarpanı
@@ -35,6 +37,12 @@ export const CLASSES = {
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
     model: { url: MANKEN, height: 1.97, tint: { M_Main: '#3b3226', M_Joints: '#2b211a' } },
     outfit: 'yigit',
+    extra: [
+      { type: 'buff', name: 'Savaş Narası', short: 'Nara', unlock: 3, desc: 'Haykırır: 8 sn hasarı %30, zırhı %20 artar; yakındaki düşmanları sendeletir.',
+        cost: 25, cooldown: 16, dur: 0.6, fireAt: 0.25, color: '#ff9a4a', anim: 'cast', radius: 4, mult: 0.4, kb: 7, buff: { t: 8, dmg: 0.3, armor: 0.2 } },
+      { type: 'whirl', name: 'Kılıç Kasırgası', short: 'Kasırga', unlock: 5, desc: '1,6 sn boyunca dönerek çevresindeki herkese tekrar tekrar vurur.',
+        cost: 40, cooldown: 10, dur: 1.7, fireAt: 0.1, color: '#ffe9c2', anim: 'attack', radius: 3.3, mult: 0.6, ticks: 6, kb: 2 },
+    ],
     combo: [
       { name: 'Kılıç Kesişi', anim: 'attack', dur: 0.44, hitStart: 0.14, hitEnd: 0.26, mult: 1.0, range: 2.9, arc: 1.7, sta: 8, kb: 3, lunge: 3.5,
         fx: { a0: -1.3, a1: 1.2, tilt: -0.85 } },
@@ -60,6 +68,12 @@ export const CLASSES = {
     stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
     model: { url: MANKEN, height: 2.08, tint: { M_Main: '#b27b54', M_Joints: '#a36f4a' } },
     outfit: 'barbar',
+    extra: [
+      { type: 'buff', name: 'Kan Öfkesi', short: 'Öfke', unlock: 3, desc: '8 sn boyunca saldırı hızın %35 artar, vurduğun hasarın %12\'si can olarak döner.',
+        cost: 25, cooldown: 18, dur: 0.5, fireAt: 0.2, color: '#ff4a2a', anim: 'heavy', buff: { t: 8, atkSpd: 0.35, leech: 0.12 } },
+      { type: 'leap', name: 'Yıkım Sıçrayışı', short: 'Sıçra', unlock: 5, desc: 'Hedefe doğru sıçrar, indiği yeri yarıp çevresindekileri savurur.',
+        cost: 40, cooldown: 11, dur: 0.95, fireAt: 0.6, color: '#ffbf6a', anim: 'attack', range: 9, radius: 4.2, mult: 3, kb: 10 },
+    ],
     combo: [
       { name: 'Balta İnişi', anim: 'attack', dur: 0.5, hitStart: 0.2, hitEnd: 0.32, mult: 1.15, range: 3.2, arc: 1.6, sta: 10, kb: 4.5, lunge: 3,
         fx: { a0: -0.2, a1: 0.2, r: 2.8, w: 2.2, tilt: Math.PI / 2, color: '#ffcf9a' } },
@@ -82,6 +96,12 @@ export const CLASSES = {
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
     model: { url: MANKEN, height: 1.86, tint: { M_Main: '#1a1a1d', M_Joints: '#121214' } },
     outfit: 'suikast',
+    extra: [
+      { type: 'stealth', name: 'Gölgeye Karış', short: 'Gizlen', unlock: 3, desc: '6 sn görünmez olur: düşmanlar seni kaybeder, ilk vuruşun 2,5 kat kritik.',
+        cost: 30, cooldown: 18, dur: 0.4, fireAt: 0.1, color: '#9a7ac8', anim: 'cast', buff: { t: 6, stealth: true } },
+      { type: 'volley', name: 'Zehirli Hançerler', short: 'Zehir', unlock: 5, desc: 'Yelpaze gibi 5 zehirli hançer fırlatır; zehir 4 sn boyunca yakar.',
+        cost: 35, cooldown: 9, dur: 0.5, fireAt: 0.2, color: '#7dff6a', anim: 'thrust', count: 5, spread: 0.18, mult: 0.9, speed: 24, range: 16, dot: { k: 0.35, t: 4 } },
+    ],
     combo: [
       { name: 'Sağ Hançer', anim: 'thrust', dur: 0.36, hitStart: 0.1, hitEnd: 0.2, mult: 0.8, range: 2.6, arc: 1.3, sta: 5, kb: 1.5, lunge: 6,
         fx: { a0: -0.08, a1: 0.08, r: 2.5, w: 1.9, color: '#d9c8ff' } },
@@ -111,6 +131,12 @@ export const CLASSES = {
     attackName: 'Kam Serisi', heavyName: 'Büyük Top',
     model: { url: MANKEN, height: 1.92, tint: { M_Main: '#4a3322', M_Joints: '#2a1e14' } },
     outfit: 'saman',
+    extra: [
+      { type: 'heal', name: 'Umay\'ın Şifası', short: 'Şifa', unlock: 3, desc: 'Canının %35\'ini hemen, %25\'ini de 6 sn içinde yeniler.',
+        cost: 35, cooldown: 15, dur: 0.7, fireAt: 0.35, color: '#9fffb0', anim: 'cast', heal: 0.35, hot: { t: 6, frac: 0.25 } },
+      { type: 'storm', name: 'Gök Gürültüsü', short: 'Fırtına', unlock: 5, desc: '14 m içindeki 6 düşmanın üstüne birden yıldırım indirir.',
+        cost: 50, cooldown: 12, dur: 0.8, fireAt: 0.4, color: '#9fd0ff', anim: 'cast', radius: 14, max: 6, mult: 2.6, kb: 5 },
+    ],
     combo: [
       { name: 'Işık Topu', anim: 'cast', dur: 0.46, hitStart: 0.15, hitEnd: 0.27, mult: 1.0, sta: 6, kb: 3, bolts: 1 },
       { name: 'İkiz Top', anim: 'cast', dur: 0.5, hitStart: 0.17, hitEnd: 0.3, mult: 0.75, sta: 8, kb: 3, bolts: 2, spread: 0.2 },

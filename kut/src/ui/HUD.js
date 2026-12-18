@@ -1,3 +1,4 @@
+import { RARITY } from '../data/items.js';
 import { DIFFICULTY, DIFF_IDS } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
@@ -35,6 +36,8 @@ export class HUD {
           <div class="slot"><kbd>Sağ Tık</kbd><span class="hname">Ağır Vuruş</span></div>
           <div class="slot"><kbd>Boşluk</kbd><span>Kaçış</span></div>
           <div class="slot" id="s-skill"><kbd>Q</kbd><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
+          <div class="slot sk2" id="s-skill2"><kbd>Z</kbd><span class="sname2"></span><div class="cd"></div><b class="lk"></b></div>
+          <div class="slot sk2" id="s-skill3"><kbd>X</kbd><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
           <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
         </div>
         <div id="xp"><i></i><span></span></div>
@@ -54,7 +57,7 @@ export class HUD {
           <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (art arda bas: <span class="cname"></span>)</li>
           <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span> (kombonun 2. vuruşundan sonra: kombo bitirici)</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
-          <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
+          <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
           <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li>
         </ul>
@@ -170,6 +173,7 @@ export class HUD {
   setName(n) { this.el.pname.textContent = n || ''; }
   setClassInfo(def) {
     for (const e of this.root.querySelectorAll('.sname')) e.textContent = def.skill.name;
+    (def.extra || []).forEach((sk, i) => { for (const e of this.root.querySelectorAll('.sname' + (i + 2))) e.textContent = sk.name; });
     for (const e of this.root.querySelectorAll('.aname')) e.textContent = def.attackName || 'Saldırı';
     for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavyName || 'Ağır Vuruş';
     const names = (def.combo || []).map((c) => c.name).join(' → ');
@@ -253,6 +257,15 @@ export class HUD {
     c.classList.toggle('hot', n >= 10);
     clearTimeout(this.comboT);
     this.comboT = setTimeout(() => c.classList.add('out'), 2300);
+  }
+  /** Toplanan eşya bildirimi (nadirlik renginde). */
+  lootToast(it) {
+    const d = document.createElement('div');
+    d.className = 'toast loot';
+    d.innerHTML = `<b style="color:${RARITY[it.rarity].color}">${it.name}</b> <small>${RARITY[it.rarity].name}</small>`;
+    this.el.toasts.appendChild(d);
+    setTimeout(() => d.classList.add('out'), 2600);
+    setTimeout(() => d.remove(), 3000);
   }
   toast(text, kind = 'info', dur = 2.5) {
     if ([...this.el.toasts.children].some((c) => c.textContent === text)) return;
@@ -411,6 +424,14 @@ export class HUD {
     el.xpT.textContent = `${P.xp} / ${P.xpToNext()} TP`;
     el.skillCd.style.height = `${(P.skillCd / P.skill.cooldown) * 100}%`;
     el.skill.classList.toggle('off', P.skillCd > 0 || P.kut < P.skill.cost);
+    for (let i = 1; i < 3; i++) {
+      const sk = P.skills[i], slot = this.el['sk' + i] || (this.el['sk' + i] = document.getElementById('s-skill' + (i + 1)));
+      if (!sk) { slot.classList.add('hidden'); continue; }
+      const locked = P.level < (sk.unlock || 1);
+      slot.querySelector('.cd').style.height = `${(P.skillCds[i] / sk.cooldown) * 100}%`;
+      slot.classList.toggle('off', locked || P.skillCds[i] > 0 || P.kut < sk.cost);
+      slot.querySelector('.lk').textContent = locked ? `Sv ${sk.unlock}` : '';
+    }
     el.pot.textContent = P.potions;
     el.potSlot.classList.toggle('off', P.potions <= 0);
     el.vignette.classList.toggle('low', P.hp / P.maxHp < 0.3 && !P.dead);

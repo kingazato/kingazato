@@ -141,7 +141,7 @@ export class Enemy {
     this.walkPhase = Math.random() * 10;
     this.flash = 0;
     this.attackCount = 0;
-    this.pattern = null; this.move = null; this.cds = {};
+    this.pattern = null; this.move = null; this.cds = {}; this.dot = null;
     this.knock.set(0, 0);
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
@@ -159,6 +159,11 @@ export class Enemy {
     const g = this.game, P = g.player, d = this.def;
     this.stateT += dt;
     if (this.rocks.length) this.updateRocks(dt);
+    if (this.dot && !this.dead) { // zehir: saniyede bir yakar
+      this.dot.t -= dt; this.dot.acc += dt;
+      if (this.dot.acc >= 1) { this.dot.acc -= 1; this.takeDamage(Math.max(1, Math.round(this.dot.dps)), this.facing + Math.PI, 0, false, this.dot.color, true); }
+      if (this.dot && this.dot.t <= 0) this.dot = null;
+    }
     for (const k in this.cds) this.cds[k] -= dt;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
@@ -207,11 +212,11 @@ export class Enemy {
             this.facing = dampAngle(this.facing, Math.atan2(wx, wz), 4, dt);
           } else this.wander = null;
         }
-        if (!P.dead && dist < d.aggro) this.aggro();
+        if (!P.dead && !P.stealthed && dist < d.aggro) this.aggro();
         break;
       }
       case 'chase': {
-        if (P.dead || fromHome > 48) { this.setState('return'); break; }
+        if (P.dead || fromHome > 48 || (P.stealthed && !d.boss)) { this.setState('return'); break; }
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : 7, dt);
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
         const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 ? this.pickPattern(dist, true) : null;
@@ -418,7 +423,10 @@ export class Enemy {
     }
   }
 
-  takeDamage(amount, dir, kb, crit = false, color) {
+  /** Zehirler: t saniye boyunca saniyede dps hasar. */
+  poison(dps, t, color = '#7dff6a') { this.dot = { dps, t, acc: 0, color }; }
+
+  takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
     this.hp -= amount;
@@ -440,7 +448,7 @@ export class Enemy {
     if (this.state === 'idle' || this.state === 'return') this.aggro();
     // Boss ve vuruş anındaki düşmanlar sendelemez
     const armored = this.move?.armor && (this.state === 'windup' || this.state === 'strike');
-    if (!this.def.boss && this.state !== 'strike' && !armored) {
+    if (!this.def.boss && this.state !== 'strike' && !armored && !tick) {
       if (this.ring) this.ring.visible = false;
       this.pattern = null; this.move = null; // vurulan düşmanın kombosu bozulur
       this.setState('hurt');
