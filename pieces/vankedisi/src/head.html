@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Van Kedisi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  VAN KEDİSİ (short, izleyici isteği, efsane mi bilim mi düellosu) — 9:16, voiced. The flood; a viewer asks why the eyes differ;
+//  the ark on Ağrı, the white cat swims to Van, it loves water; the eyes; hush; GENES: the white-fur gene wipes one iris blue;
+//  the raven's own line (two colours staring up at night); the deaf ear on the blue side; the ask. Prefix vk*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 53.25;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [3.75, 'question', 'talk'],
+  [7.75, 'ark', 'none'],
+  [11.0, 'swim', 'none'],
+  [14.5, 'water', 'none'],
+  [20.0, 'eyes', 'push'],
+  [23.6, 'hush', 'hush'],
+  [24.5, 'reveal', 'slam'],
+  [27.0, 'gene', 'none'],
+  [33.0, 'raven', 'none'],
+  [39.0, 'ear', 'none'],
+  [43.25, 'ask', 'none'],
+  [48.0, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => VK_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 23.6, fastTo: 23.6,
+  morphs: [],
+  cues: {hookText: 2.0, badgeTo: 7.0, k1: 7.9, ark: 9.6, jump: 12.5, shore: 13.4, sudan: 18.1, yuzer: 19.0, mavi: 22.19, kehribar: 22.95, slam: 24.5, words: 24.5, bigTo: 26.9, k2: 27.1, gen: 28.3, silen: 29.6, blue: 31.7, kapkara: 34.15, diken: 37.1, k3: 39.1, ear: 41.4, duymaz: 42.3, ask: 43.25, askTo: 48.0, next: 48.0, sub: 51.36, loop: 53.25},
+  acts: [
+    { name: '1 Hook', role: 'journey', t0: 0, t1: 7.75 },
+    { name: '2 Legend', role: 'build', t0: 7.75, t1: 20.0 },
+    { name: '3 Eyes', role: 'peak', t0: 20.0, t1: 23.6 },
+    { name: '4 Hush', role: 'silence', t0: 23.6, t1: 24.5 },
+    { name: '5 Gene', role: 'gift', t0: 24.5, t1: 33.0 },
+    { name: '6 Raven', role: 'gift', t0: 33.0, t1: 43.25 },
+    { name: '7 Ask', role: 'goodbye', t0: 43.25, t1: 53.25 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

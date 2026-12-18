@@ -1,0 +1,2 @@
+# Van Kedisi — log
+- 2026-12-18: İzleyici isteği (@yiğiteaboneol: "Van kedisi yaparmısın gözlerinin farklı oldunu"). Efsane mi bilim mi düellosu, rakamlı mühürler 1-2-3 (efsane, gen, kulak). 12 satır; Emel 2 ve 9; son satır Emel + kullanıcının "Tahmin et ve abone ol" kaydı. Kuzgun tünekleri: kütük, gemi çatısı, kale burcu, kaya, pencere pervazı, kitap yığını, dal, sandık. Sağdaki göz hep mavi, soldaki kehribar. "Allah'ın parmak izi" lekesi çıkarıldı: o leke Türk Van ırkının renkli lekesi, bembeyaz Van kedisinde yok.
