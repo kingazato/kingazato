@@ -1,0 +1,164 @@
+import { SKILL } from '../entities/Player.js';
+
+/** Dokunmatik ekranlı cihaz mı (telefon/tablet)? */
+export function isTouchDevice() {
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const fine = matchMedia('(any-pointer: fine)').matches && !coarse;
+  return new URLSearchParams(location.search).has('touch') || (navigator.maxTouchPoints > 0 && !fine) || coarse;
+}
+
+// Düğme → girdi eşlemesi: tap = fare tıkı, key = klavye tuşu
+const BUTTONS = [
+  { id: 'atk', label: 'Saldır', cls: 'big', tap: 0, hold: true },
+  { id: 'heavy', label: 'Ağır', tap: 2 },
+  { id: 'dodge', label: 'Kaçış', key: 'Space' },
+  { id: 'skill', label: 'Şimşek', key: 'KeyQ' },
+  { id: 'pot', label: 'Kımız', key: 'KeyR' },
+  { id: 'talk', label: 'Konuş', key: 'KeyE', cls: 'talk' },
+];
+
+/**
+ * Telefon kontrolleri:
+ * - Ekranın sol yarısı: dokunduğun yerde beliren joystick (tam itiş = koşu)
+ * - Sağ yarı: parmakla kaydırarak kamera
+ * - Sağ altta savaş düğmeleri
+ */
+export class TouchControls {
+  constructor(game) {
+    this.game = game;
+    this.input = game.input;
+    this.held = new Set();
+    document.body.classList.add('touch');
+
+    const root = document.createElement('div');
+    root.id = 'touch';
+    root.className = 'off';
+    root.innerHTML = `
+      <div id="joyzone"><div id="joy"><div class="knob"></div></div></div>
+      <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><span>${b.label}</span>${b.id === 'skill' ? '<i class="cd"></i>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
+      <div id="tmenu"><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>
+      <div id="rotate">Daha rahat oynamak için telefonu yan çevir</div>`;
+    document.getElementById('ui').appendChild(root);
+    this.root = root;
+    this.joy = root.querySelector('#joy');
+    this.knob = root.querySelector('.knob');
+    this.btn = Object.fromEntries([...root.querySelectorAll('.tb')].map((b) => [b.dataset.id, b]));
+    this.cd = root.querySelector('.cd');
+    this.pot = root.querySelector('.tb em');
+
+    this.bindJoystick(root.querySelector('#joyzone'));
+    this.bindButtons();
+    this.bindCamera(game.renderer.domElement);
+    root.querySelector('#tmenu').addEventListener('click', (e) => {
+      const m = e.target.closest('button')?.dataset.m;
+      if (m === 'quality') game.cycleQuality();
+      if (m === 'full') this.fullscreen();
+    });
+  }
+
+  bindJoystick(zone) {
+    const R = 55;
+    let id = null, cx = 0, cy = 0;
+    const set = (x, y) => {
+      let dx = x - cx, dy = y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) { dx = (dx / d) * R; dy = (dy / d) * R; }
+      this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const k = Math.min(1, d / R);
+      const dead = k < 0.15 ? 0 : 1;
+      this.input.joy.x = (dx / R) * dead;
+      this.input.joy.y = (-dy / R) * dead;
+      this.input.joy.sprint = k > 0.95;
+    };
+    zone.addEventListener('pointerdown', (e) => {
+      if (id !== null) return;
+      id = e.pointerId;
+      zone.setPointerCapture(id);
+      const r = zone.getBoundingClientRect();
+      cx = e.clientX; cy = e.clientY;
+      this.joy.style.left = `${cx - r.left}px`;
+      this.joy.style.top = `${cy - r.top}px`;
+      this.joy.classList.add('on');
+      set(cx, cy);
+      e.preventDefault();
+    });
+    zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e.clientX, e.clientY); });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      this.joy.classList.remove('on');
+      this.knob.style.transform = '';
+      Object.assign(this.input.joy, { x: 0, y: 0, sprint: false });
+    };
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+  }
+
+  bindButtons() {
+    for (const b of BUTTONS) {
+      const el = this.btn[b.id];
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('down');
+        this.game.sfx.init();
+        if (b.tap !== undefined) this.input.mousePressed[b.tap] = true;
+        if (b.key) this.input.press(b.key);
+        if (b.hold) this.held.add(b);
+      });
+      const up = () => {
+        el.classList.remove('down');
+        if (b.key) this.input.release(b.key);
+        this.held.delete(b);
+      };
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+  }
+
+  /** Sağ yarıda sürükleme kamerayı döndürür; ekrana dokunmak saldırı sayılmaz. */
+  bindCamera(canvas) {
+    let id = null, lx = 0, ly = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (id !== null) return;
+      const t = e.changedTouches[0];
+      id = t.identifier; lx = t.clientX; ly = t.clientY;
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== id) continue;
+        this.input.dx += (t.clientX - lx) * 1.9;
+        this.input.dy += (t.clientY - ly) * 1.6;
+        lx = t.clientX; ly = t.clientY;
+      }
+    }, { passive: false });
+    const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) id = null; };
+    canvas.addEventListener('touchend', end);
+    canvas.addEventListener('touchcancel', end);
+  }
+
+  fullscreen() {
+    const el = document.documentElement;
+    const p = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' });
+    p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  }
+
+  /** Her karenin başında: basılı tutulan Saldır düğmesi kombo devam ettirir. */
+  beforeFrame() {
+    for (const b of this.held) if (b.tap !== undefined) this.input.mousePressed[b.tap] = true;
+  }
+
+  update() {
+    const g = this.game, P = g.player;
+    const active = g.state === 'play' && !g.ui.dialogOpen && !P.dead;
+    this.root.classList.toggle('off', !active);
+    this.btn.talk.classList.toggle('hidden', !g.nearestNpc());
+    this.cd.style.height = `${(P.skillCd / SKILL.cooldown) * 100}%`;
+    this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < SKILL.cost);
+    this.btn.pot.classList.toggle('dim', P.potions <= 0);
+    this.pot.textContent = P.potions;
+  }
+}

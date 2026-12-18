@@ -27,6 +27,14 @@ npm run build    # dist/ klasörüne üretim derlemesi
 | G | Grafik kalitesi (Düşük / Orta / Yüksek) |
 | Esc | Duraklat |
 
+## Telefonda oynama
+Telefon veya tablette dokunmatik kontroller kendiliğinden açılır:
+- **Sol taraf:** dokunduğun yerde joystick belirir. Sonuna kadar itersen koşarsın.
+- **Sağ taraf:** parmağını kaydırarak kamerayı döndür.
+- **Düğmeler:** Saldır (basılı tut: kombo), Ağır, Kaçış, Şimşek, Kımız, Konuş (yalnızca birinin yanındayken).
+- Üstteki **Grafik** düğmesi kaliteyi değiştirir (telefonda Düşük ile başlar), **Tam ekran** oyunu tam ekrana alır.
+- Yatay tutmak önerilir. Bilgisayarda dokunmatik görünümü denemek için adrese `?touch` ekle.
+
 ## Belgeler
 Hikâye, sistemler ve yol haritası: [docs/TASARIM.md](docs/TASARIM.md)
 

@@ -10,6 +10,7 @@ export class Input {
     this.locked = false;
     this.everLocked = false;
     this.onLockChange = null;
+    this.joy = { x: 0, y: 0, sprint: false }; // dokunmatik joystick
 
     addEventListener('keydown', (e) => {
       if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -42,6 +43,9 @@ export class Input {
       if (p && p.catch) p.catch(() => {});
     } catch { /* kilit desteklenmiyor: ok tuşlarıyla oynanır */ }
   }
+  /** Dokunmatik düğmeler için sanal tuş basma/bırakma. */
+  press(code) { this.keys.add(code); this.pressedKeys.add(code); }
+  release(code) { this.keys.delete(code); }
   down(code) { return this.keys.has(code); }
   pressed(code) { return this.pressedKeys.has(code); }
   click(button = 0) { return this.mousePressed[button]; }

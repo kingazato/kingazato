@@ -50,6 +50,7 @@ export class Renderer {
     this.camera = camera;
     this.composer = null;
     this.level = null;
+    this.mobile = false;
   }
 
   get domElement() { return this.r.domElement; }
@@ -58,7 +59,8 @@ export class Renderer {
     const q = QUALITY[level];
     this.level = level;
     this.q = q;
-    this.r.setPixelRatio(Math.min(devicePixelRatio, q.pr));
+    // Telefonda düşük kalitede bile ekran çok bulanık olmasın
+    this.r.setPixelRatio(Math.min(devicePixelRatio, this.mobile ? Math.max(q.pr, 1.5) : q.pr));
     if (sun && sun.shadow.mapSize.x !== q.shadow) {
       sun.shadow.mapSize.set(q.shadow, q.shadow);
       sun.shadow.map?.dispose();

@@ -107,6 +107,12 @@ export class HUD {
     this.$('#btn-respawn').onclick = onRespawn;
   }
   toggleHelp() { this.el.help.classList.toggle('hidden'); }
+  setTouch(on) {
+    if (!on) return;
+    this.$('#title .controls').textContent = 'Sol taraf: hareket (sonuna kadar it: koş) · Sağ taraf: kamera · Düğmeler: savaş';
+    this.$('#pause p').textContent = 'Devam etmek için dokun';
+    this.$('#dialog .next').textContent = 'Devam için dokun ▸';
+  }
 
   // ---------------------------------------------------------------- diyalog
   openDialog(lines, onDone) {

@@ -89,13 +89,15 @@ export class Player {
       if (inp.down('KeyS')) iz -= 1;
       if (inp.down('KeyA')) ix -= 1;
       if (inp.down('KeyD')) ix += 1;
+      ix += inp.joy.x;
+      iz += inp.joy.y;
     }
     const yaw = g.cam.yaw;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix;
     const ml = Math.hypot(mx, mz);
     if (ml > 0) { mx /= ml; mz /= ml; }
-    const moving = ml > 0;
+    const moving = ml > 0.05;
 
     // Yeni eylem başlat
     if (!blocked) {
@@ -149,7 +151,7 @@ export class Player {
         this.action = null;
       }
     } else if (moving) {
-      const sprint = inp.down('ShiftLeft') || inp.down('ShiftRight');
+      const sprint = inp.down('ShiftLeft') || inp.down('ShiftRight') || inp.joy.sprint;
       const canSprint = sprint && this.sta > 1;
       speed = canSprint ? 10 : 6;
       if (canSprint) { this.sta -= 18 * dt; this.staDelay = 0.6; }

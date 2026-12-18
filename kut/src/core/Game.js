@@ -11,6 +11,7 @@ import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
 import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
+import { TouchControls, isTouchDevice } from '../ui/Touch.js';
 import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
 import { clamp, damp } from '../util/math.js';
@@ -24,6 +25,8 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
     const renderer = new Renderer(container, this.scene, this.camera);
     this.renderer = renderer;
+    this.touch = isTouchDevice();
+    renderer.mobile = this.touch;
     this.cam = { yaw: Math.PI, pitch: 0.32, dist: 7.5, shake: 0, target: new THREE.Vector3() };
 
     this.input = new Input(renderer.domElement);
@@ -48,7 +51,11 @@ export class Game {
     let q = params.get('q');
     try { q = q || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
     this.autoQuality = !q && !this.testMode;
-    this.setQuality(LEVELS.includes(q) ? q : 'high', false);
+    // Telefonlar düşük kaliteyle başlar (Grafik düğmesiyle yükseltilebilir)
+    this.setQuality(LEVELS.includes(q) ? q : this.touch ? 'low' : 'high', false);
+    this.touchUI = this.touch ? new TouchControls(this) : null;
+    this.ui.setTouch(this.touch);
+    this.resize();
     this.perf = { t: 0, frames: 0 };
 
     this.input.onLockChange = (locked) => {
@@ -56,6 +63,10 @@ export class Game {
       if (locked && this.state === 'paused') this.pause(false);
     };
     addEventListener('resize', () => this.resize());
+    // Uygulama arka plana geçince duraklat
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
+    });
     this.ui.showTitle(hasSave(), () => this.start(true), () => this.start(false));
     if (this.testMode) this.start(true);
     renderer.r.setAnimationLoop(() => this.frame());
@@ -135,14 +146,14 @@ export class Game {
     }
     this.ui.hideTitle();
     this.state = 'play';
-    if (!this.testMode) this.input.requestLock();
-    if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve E\'ye bas', 'quest', 6), 600);
+    if (!this.testMode && !this.touch) this.input.requestLock();
+    if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
   pause(on) {
     if (on) {
       this.state = 'paused';
-      this.ui.showPause(true, () => { this.input.requestLock(); this.pause(false); });
+      this.ui.showPause(true, () => { if (!this.touch) this.input.requestLock(); this.pause(false); });
     } else {
       this.state = 'play';
       this.ui.showPause(false);
@@ -165,13 +176,14 @@ export class Game {
       this.player.respawn();
       for (const e of this.enemies) if (!e.dead && e.engaged) e.setState('return');
       this.cam.yaw = Math.PI;
-      if (!this.testMode) this.input.requestLock();
+      if (!this.testMode && !this.touch) this.input.requestLock();
     });
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
   resize() {
     this.camera.aspect = innerWidth / innerHeight;
+    this.camera.fov = this.camera.aspect < 1 ? 72 : 55; // dikey ekranda daha geniş açı
     this.camera.updateProjectionMatrix();
     this.renderer.resize();
   }
@@ -183,6 +195,7 @@ export class Game {
     this.last = now;
     this.time += rawDt;
     const inp = this.input;
+    this.touchUI?.beforeFrame();
 
     if (this.state === 'play') {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
@@ -208,7 +221,8 @@ export class Game {
 
     if (this.state === 'play') {
       const n = this.nearestNpc();
-      this.ui.prompt(!this.ui.dialogOpen && n ? `E — ${n.name} ile konuş` : null);
+      this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
+      this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
         this.ui.toast('Ateşin başında dinlendin — kımız tulumun doldu', 'quest', 3);
