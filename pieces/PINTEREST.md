@@ -217,3 +217,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Drakula Rehin Bir Çocuktu
 - Açıklama: Kazık ormanının sahibi Drakula, on bir yaşında Osmanlı'ya rehin verilen bir çocuktu. Babasını bir daha göremedi; o sessizlik öfkeye dönüştü. Kısa, çizgi animasyon tarih. #drakula #tarih #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: kırmızı bir parıltının içinde kürk yakalı, kalpaklı, bıyıklı Drakula; önünde ağlayan küçük bir çocuk. Arkada sisli kazık siluetleri, bir kütüğün üstünde bir kuzgun. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Rehin bir çocuktu" başlığı ve Kuzgun Defteri yazısı var.
+
+### 28. Drakula'nın Gerçek Hikâyesi
+- Görsel: `pieces/pinterest/anadolu/28-drakula-uzun.png`
+- Başlık: Drakula'nın Gerçek Hikâyesi
+- Açıklama: Kazık ormanının sahibi Drakula, aslında Osmanlı sarayına rehin verilen bir çocuktu. Ejderin oğlundan Kazıklı Voyvoda'ya, oradan vampire uzanan 5 dakikalık çizgi animasyon tarih. #drakula #tarih #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: kırmızı bir parıltının içinde kalpaklı, bıyıklı, kürk yakalı Drakula; yanında ağlayan küçük bir çocuk. Arkada sisli kazık siluetleri ve dolunay, sağ altta bir kütüğün üstünde bir kuzgun. Sağda "DRAKULA / REHİN BİR / ÇOCUKTU!" yazısı. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Drakula'nın gerçek hikâyesi" başlığı ve Kuzgun Defteri yazısı var.

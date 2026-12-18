@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drakula'nın Gerçek Hikâyesi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  DRAKULA'NIN GERÇEK HİKÂYESİ — long 16:9 single-story video in 7 chapters (~5:13), voiced (edge-tts + the user's own raven line).
+//  The stake forest (1462) → the dragon's son → hostage children → loss → the Impaler → the night attack → two brothers → the end and the vampire. Prefix du*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 313.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'l1'],
+  [6.4, 'l2'],
+  [9.65, 'l3'],
+  [14.4, 'l4'],
+  [18.4, 'l5'],
+  [24.4, 'l6'],
+  [31.82, 'l7'],
+  [39.65, 'l8'],
+  [46.65, 'l9'],
+  [49.65, 'l10'],
+  [55.15, 'l11'],
+  [59.96, 'l12'],
+  [66.9, 'l13'],
+  [69.65, 'l14'],
+  [74.4, 'l15'],
+  [79.65, 'l16'],
+  [84.4, 'l17'],
+  [88.9, 'l18'],
+  [96.65, 'l19'],
+  [101.65, 'l20'],
+  [108.54, 'l21'],
+  [114.4, 'l22'],
+  [118.4, 'l23'],
+  [123.4, 'l24'],
+  [127.65, 'l25'],
+  [130.4, 'l26'],
+  [135.52, 'l27'],
+  [143.4, 'l28'],
+  [149.4, 'l29'],
+  [155.15, 'l30'],
+  [160.4, 'l31'],
+  [166.15, 'l32'],
+  [173.65, 'l33'],
+  [179.6, 'l34'],
+  [184.9, 'l35'],
+  [188.4, 'l36'],
+  [194.65, 'l37'],
+  [202.15, 'l38'],
+  [207.4, 'l39'],
+  [213.65, 'l40'],
+  [218.65, 'l41'],
+  [223.15, 'l42'],
+  [230.59, 'l43'],
+  [237.9, 'l44'],
+  [241.65, 'l45'],
+  [246.4, 'l46'],
+  [251.9, 'l47'],
+  [256.9, 'l48'],
+  [262.93, 'l49'],
+  [271.15, 'l50'],
+  [274.9, 'l51'],
+  [281.65, 'l52'],
+  [287.9, 'l53'],
+  [291.15, 'l54'],
+  [295.15, 'l55'],
+  [301.9, 'l56'],
+  [308.15, 'l57'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => DU_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[31.82, 34.2, "1. EJDERİN OĞLU"], [59.96, 62.2, "2. REHİN ÇOCUKLAR"], [108.54, 110.7, "3. KAYIP"], [135.52, 137.7, "4. KAZIKLI VOYVODA"], [179.6, 181.95, "5. GECE BASKINI"], [230.59, 232.95, "6. İKİ KARDEŞ"], [262.93, 265.2, "7. SON VE VAMPİR"]];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: {kazik: 11.08, drakula1: 23.49, hands: 76.13, olduruldu: 117.22, gomuldu: 122.43, aglayamadi: 129.46, kazik2: 162.82, sayi: 192.7, baskin: 204.95, yanlis: 211.14, dondu: 221.95, zindan: 255.83, stoker: 285.93, vampire: 288.73, drakula2: 290.31, canavar: 293.91, ask: 302.0, next: 308.25, sub: 311.61, loop: 313.5, slam: 0, hush: 0, found: 0, dont: 0, glow: 0, hookText: 0, badgeTo: 0, bigTo: 0, storm: 0},
+  acts: [
+    { name: 'Açılış', role: 'journey', t0: 0, t1: 31.82 },
+    { name: '1 Ejder', role: 'journey', t0: 31.82, t1: 59.96 },
+    { name: '2 Rehin', role: 'build', t0: 59.96, t1: 108.54 },
+    { name: '3 Kayıp', role: 'peak', t0: 108.54, t1: 135.52 },
+    { name: '4 Voyvoda', role: 'build', t0: 135.52, t1: 179.6 },
+    { name: '5 Baskın', role: 'peak', t0: 179.6, t1: 230.59 },
+    { name: '6 Kardeş', role: 'gift', t0: 230.59, t1: 262.93 },
+    { name: '7 Son', role: 'goodbye', t0: 262.93, t1: 313.5 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

@@ -1,0 +1,44 @@
+{
+  "name": "drakula-uzun",
+  "title": "Drakula'nın Gerçek Hikâyesi",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 313.5,
+    "frames": 7524
+  },
+  "storyFormat": "long-form documentary, chapters, voiced",
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 70,
+      "bottom": 60,
+      "right": 60
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/ink.js",
+    "../drakkar/src/props.js",
+    "../sahmeran/src/scenes.js",
+    "../canavarlar/lib/draw.js",
+    "src/words.js",
+    "../ergenekon/src/scenes.js",
+    "../karabasan/src/scenes.js",
+    "../drakula/src/scenes.js",
+    "src/photo.js",
+    "src/scenes.js",
+    "src/bridges.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}
