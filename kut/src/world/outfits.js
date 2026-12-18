@@ -134,6 +134,20 @@ function legTube(y0, y1, r0, r1, m, x, z, seg = 12, open = true) {
 }
 const scaled = (o, sx, sy, sz) => { o.scale.set(sx, sy, sz); return o; };
 
+/**
+ * Sallanan parça: nesneyi (px,py,pz) asılma noktası etrafında döndürülebilen bir gruba koyar.
+ * k: hıza duyarlılık, min/max: ileri-geri açı sınırı (radyan; + uç geriye), side: yana açılma oranı.
+ */
+function swing(obj, px, py, pz, o = {}) {
+  const g = new THREE.Group();
+  g.position.set(px, py, pz);
+  obj.position.x -= px; obj.position.y -= py; obj.position.z -= pz;
+  g.add(obj);
+  g.userData.swing = { k: 0.1, min: -0.5, max: 0.9, side: 0.6, stiff: 38, damp: 6.5, flutter: 0.025, ...o };
+  return g;
+}
+const group = (...objs) => { const g = new THREE.Group(); for (const o of objs) g.add(o); return g; };
+
 // Kemik adları (GLTFLoader noktaları siler: "DEF-spine.003" -> "DEF-spine003")
 const B = {
   head: 'DEF-head', neck: 'DEF-neck', chest: 'DEF-spine003', belly: 'DEF-spine002', waist: 'DEF-spine001', hips: 'DEF-hips',
@@ -154,26 +168,47 @@ function kit() {
 
 // ---- Ortak parçalar ----------------------------------------------------------
 function face(add, skin, o = {}) {
-  const sm = M(skin, { roughness: 0.6 });
+  const sm = M(skin, { roughness: 0.62 });
+  const shade = M(new THREE.Color(skin).multiplyScalar(0.72).getStyle(), { roughness: 0.7 });
   const head = mesh(new THREE.SphereGeometry(1, 24, 18), sm, 0, HEAD.y, HEAD.z);
   head.scale.set(HEAD.rx, HEAD.ry, HEAD.rz);
   add(B.head, head);
-  // Çene ve elmacık hacmi
+  // Çene, elmacık kemikleri ve kaş kemeri: yüze derinlik verir
   add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 16, 12), sm, 0, 1.795, 0.03), 0.09, 0.082, 0.092));
-  // Burun
-  add(B.head, mesh(new THREE.ConeGeometry(0.018, 0.05, 6), sm, 0, 1.882, 0.135, Math.PI / 2 + 0.35, 0, 0));
-  // Gözler: göz akı + koyu bebek
-  const white = M('#e9e2d6', { roughness: 0.4 }), iris = M(o.eye || '#2a1a10', { roughness: 0.25 });
-  for (const s of [1, -1]) {
-    add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 10, 8), white, s * 0.039, 1.905, 0.112), 0.021, 0.012, 0.012));
-    add(B.head, mesh(new THREE.SphereGeometry(0.0075, 8, 6), iris, s * 0.039, 1.905, 0.121));
-    // Kaş
-    add(B.head, mesh(new THREE.BoxGeometry(0.04, 0.009, 0.014), M(o.brow || '#2a1a10'), s * 0.04, 1.932, 0.118, 0, 0, s * (o.browTilt ?? 0.18)));
+  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 14, 8), sm, 0, 1.926, 0.098), 0.086, 0.02, 0.032));
+  for (const s of [1, -1]) add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 10, 8), sm, s * 0.058, 1.868, 0.078), 0.032, 0.018, 0.028));
+  // Burun: köprü + uç + burun kanatları
+  add(B.head, mesh(new THREE.BoxGeometry(0.022, 0.058, 0.026), sm, 0, 1.878, 0.13, -0.28, 0, 0));
+  if (!o.masked) {
+    add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 10, 8), sm, 0, 1.852, 0.138), 0.017, 0.014, 0.016));
+    for (const s of [1, -1]) add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 8, 6), sm, s * 0.014, 1.853, 0.13), 0.011, 0.01, 0.012));
   }
-  // Ağız çizgisi
-  add(B.head, mesh(new THREE.BoxGeometry(0.035, 0.005, 0.01), M('#5a2a20'), 0, 1.835, 0.112));
+  // Gözler: badem biçimli, göz kapağı gölgesiyle
+  const white = M('#ddd3c4', { roughness: 0.35 }), iris = M(o.eye || '#24160c', { roughness: 0.2 });
+  for (const s of [1, -1]) {
+    add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 12, 8), white, s * 0.038, 1.902, 0.111), 0.017, 0.0085, 0.009));
+    add(B.head, mesh(new THREE.SphereGeometry(0.0058, 8, 6), iris, s * 0.038, 1.902, 0.119));
+    add(B.head, mesh(new THREE.BoxGeometry(0.036, 0.007, 0.012), shade, s * 0.038, 1.911, 0.116, -0.3, 0, 0));
+    // Kaş: kalın, dışa doğru incelen
+    const brow = mesh(new THREE.BoxGeometry(0.042, 0.011, 0.012), M(o.brow || '#2a1a10', { roughness: 0.95 }), s * 0.042, 1.928, 0.121, 0, 0, s * (o.browTilt ?? 0.15));
+    brow.scale.x = 1;
+    add(B.head, brow);
+  }
+  if (o.masked) return; // peçe yüzün alt yarısını örter
+  // Dudaklar
+  add(B.head, mesh(new THREE.BoxGeometry(0.038, 0.007, 0.012), shade, 0, 1.835, 0.116));
+  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 10, 6), M(new THREE.Color(skin).multiplyScalar(0.85).getStyle(), { roughness: 0.5 }), 0, 1.826, 0.112), 0.017, 0.006, 0.008));
   // Kulaklar
   for (const s of [1, -1]) add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 8, 6), sm, s * 0.108, 1.89, -0.015), 0.015, 0.035, 0.025));
+}
+
+/** Deri eldiven: avuç ve bilek (parmaklar gövde rengi kalır). */
+function gloves(add, both, m) {
+  both((s) => {
+    const hand = s > 0 ? B.handL : B.handR;
+    add(hand, mesh(new THREE.BoxGeometry(0.08, 0.05, 0.09), m, s * 0.84, 1.594, -0.088));
+    add(s > 0 ? B.faL : B.faR, armTube(s * 0.74, s * 0.81, 0.062, 0.07, m, 1.594, -0.095, 10));
+  });
 }
 
 function boots(add, both, m, o = {}) {
@@ -241,11 +276,12 @@ function yigit() {
   add(B.head, mesh(new THREE.BoxGeometry(0.02, 0.085, 0.012), steel, 0, 1.9, 0.152));
   add(B.head, mesh(new THREE.SphereGeometry(0.018, 8, 6), gold, 0, 2.15, HEAD.z));
   // Tuğ (at kılı): tepeden arkaya dökülen kırmızı püskül
+  const plume = new THREE.Group();
   for (let i = 0; i < 7; i++) {
     const a = (i - 3) * 0.16;
-    const lock = mesh(new THREE.ConeGeometry(0.022, 0.28, 5), red, Math.sin(a) * 0.05, 2.06, HEAD.z - 0.11, Math.PI - 0.55, a, 0);
-    add(B.head, lock);
+    plume.add(mesh(new THREE.ConeGeometry(0.022, 0.28, 5), red, Math.sin(a) * 0.05, 2.06, HEAD.z - 0.11, Math.PI - 0.55, a, 0));
   }
+  add(B.head, swing(plume, 0, 2.14, HEAD.z - 0.02, { k: 0.06, min: -0.25, max: 0.7, flutter: 0.04 }));
   // Zincir boyunluk (önü açık)
   const av = mesh(new THREE.CylinderGeometry(0.13, 0.155, 0.13, 22, 1, true, 1.1, TAU - 2.2), M('#c4c8ce', { map: mailTex([10, 2]), metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), 0, 1.86, HEAD.z);
   av.scale.z = 1.12;
@@ -261,6 +297,15 @@ function yigit() {
   });
   trousers(add, both, M('#3b3226', { map: clothTex([3, 3]) }));
   boots(add, both, leather, { cuff: M('#2a1d14') });
+  gloves(add, both, leather);
+  // Pelerin: omuzlardan dizlere, koşarken arkaya savrulur
+  const capeM = M('#6e1414', { map: clothTex([3, 4]), roughness: 0.9, side: THREE.DoubleSide });
+  const cape = mesh(new THREE.CylinderGeometry(0.205, 0.31, 0.92, 20, 6, true, Math.PI * 0.6, Math.PI * 0.8), capeM, 0, 1.2, -0.03);
+  cape.scale.z = 0.92;
+  const capeHem = mesh(new THREE.CylinderGeometry(0.312, 0.315, 0.05, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), M('#c9a03a', { map: trimTex([5, 1]), side: THREE.DoubleSide }, 'accent'), 0, 0.765, -0.03);
+  capeHem.scale.z = 0.92;
+  add(B.chest, swing(group(cape, capeHem), 0, 1.66, -0.2, { k: 0.055, min: -0.04, max: 0.6, side: 0.3, stiff: 30, damp: 7 }));
+  both((s) => add(B.chest, mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 12), M('#c9a03a', { metalness: 0.8, roughness: 0.4 }, 'accent'), s * 0.15, 1.64, 0.07, Math.PI / 2 - 0.4, 0, 0)));
 
   // Lamel zırh gövdesi
   const lam = M('#ffffff', { map: lamellarTex([10, 3]), metalness: 0.55, roughness: 0.5 });
@@ -309,18 +354,36 @@ function barbar() {
   const ink = M('#2a4f7a', { roughness: 0.8 });
 
   face(add, skin, { brow: '#2a180c', browTilt: 0.32 });
+  // Kaslar: göğüs, karın, omuz, pazı, ense
+  const sk = M(skin, { roughness: 0.6 });
+  both((s) => {
+    add(B.chest, scaled(mesh(new THREE.SphereGeometry(1, 16, 12), sk, s * 0.088, 1.49, 0.092), 0.1, 0.055, 0.03));
+    add(B.chest, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), sk, s * 0.1, 1.675, -0.06), 0.085, 0.045, 0.07));
+    add(B.chest, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), sk, s * 0.15, 1.42, -0.06), 0.06, 0.11, 0.1));
+    for (let r = 0; r < 3; r++) add(B.belly, scaled(mesh(new THREE.SphereGeometry(1, 10, 8), sk, s * 0.034, 1.37 - r * 0.062, 0.094), 0.03, 0.027, 0.02));
+    const ua = s > 0 ? B.uaL : B.uaR, fa = s > 0 ? B.faL : B.faR;
+    add(ua, scaled(mesh(new THREE.SphereGeometry(1, 14, 10), sk, s * 0.235, 1.625, -0.09), 0.08, 0.085, 0.085));
+    add(ua, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), sk, s * 0.37, 1.605, -0.06), 0.085, 0.058, 0.052));
+    add(ua, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), sk, s * 0.37, 1.6, -0.13), 0.08, 0.055, 0.045));
+    add(fa, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), sk, s * 0.57, 1.6, -0.1), 0.075, 0.058, 0.058));
+  });
   // Saç: arkaya taranmış gür kütle + iki örgü
   add(B.head, scaled(mesh(roughen(new THREE.SphereGeometry(1, 16, 12, 0, TAU, 0, Math.PI * 0.62), 0.12), hair, 0, 1.905, -0.03), 0.112, 0.15, 0.14));
   add(B.head, scaled(mesh(roughen(new THREE.SphereGeometry(1, 12, 10), 0.18), hair, 0, 1.8, -0.1), 0.1, 0.13, 0.07));
   both((s) => {
-    for (let i = 0; i < 4; i++) add(B.head, mesh(new THREE.SphereGeometry(0.024 - i * 0.002, 8, 6), hair, s * 0.085, 1.78 - i * 0.04, -0.06));
+    const braid = new THREE.Group();
+    for (let i = 0; i < 5; i++) braid.add(mesh(new THREE.SphereGeometry(0.024 - i * 0.002, 8, 6), hair, s * 0.085, 1.79 - i * 0.04, -0.06));
+    braid.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 8), M('#a8742c', { metalness: 0.85, roughness: 0.35 }), s * 0.085, 1.6, -0.06));
+    add(B.head, swing(braid, s * 0.085, 1.82, -0.06, { k: 0.07, min: -0.6, max: 0.7, side: 0.8, flutter: 0.02 }));
   });
   // Alın bağı
   add(B.head, scaled(legTube(1.95, 1.975, 0.112, 0.112, leather, 0, HEAD.z, 22), 1, 1, 1.16));
   // Uzun örgülü sakal
   add(B.head, scaled(mesh(roughen(new THREE.SphereGeometry(1, 14, 10), 0.2), hair, 0, 1.8, 0.07), 0.09, 0.07, 0.065));
-  for (let i = 0; i < 4; i++) add(B.head, mesh(new THREE.SphereGeometry(0.03 - i * 0.004, 8, 6), hair, 0, 1.75 - i * 0.04, 0.1 - i * 0.004));
-  add(B.head, mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 8), bronze, 0, 1.6, 0.088));
+  const beard = new THREE.Group();
+  for (let i = 0; i < 4; i++) beard.add(mesh(new THREE.SphereGeometry(0.03 - i * 0.004, 8, 6), hair, 0, 1.75 - i * 0.04, 0.1 - i * 0.004));
+  beard.add(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 8), bronze, 0, 1.6, 0.088));
+  add(B.head, swing(beard, 0, 1.77, 0.1, { k: 0.04, min: -0.3, max: 0.5, flutter: 0.01 }));
 
   // Kemik ve kurt dişi kolye
   for (let i = 0; i < 11; i++) {
@@ -338,7 +401,7 @@ function barbar() {
     const ua = s > 0 ? B.uaL : B.uaR;
     // Göğüste kıvrık motif (gövdeye çok yakın ince şeritler)
     for (let k = 0; k < 3; k++) {
-      const arc = mesh(new THREE.TorusGeometry(0.045 + k * 0.012, 0.0035, 4, 16, Math.PI * 1.2), ink, s * 0.09, 1.47, 0.118 - k * 0.002, -0.15, 0, s > 0 ? 0.6 : Math.PI - 1.9);
+      const arc = mesh(new THREE.TorusGeometry(0.04 + k * 0.011, 0.0035, 4, 16, Math.PI * 1.2), ink, s * 0.088, 1.48, 0.135 - k * 0.006, -0.3, s * 0.35, s > 0 ? 0.6 : Math.PI - 1.9);
       add(B.chest, arc);
     }
   });
@@ -349,7 +412,7 @@ function barbar() {
   add(B.chest, mantle);
   const cape = mesh(roughen(new THREE.CylinderGeometry(0.21, 0.3, 0.7, 16, 4, true, Math.PI * 0.62, Math.PI * 0.76), 0.18), fur, 0, 1.3, -0.04);
   cape.material = cape.material.clone(); cape.material.side = THREE.DoubleSide;
-  add(B.chest, cape);
+  add(B.chest, swing(cape, 0, 1.65, -0.18, { k: 0.045, min: -0.04, max: 0.5, side: 0.25, stiff: 30, damp: 7 }));
   const bear = new THREE.Group();
   bear.add(scaled(mesh(roughen(new THREE.SphereGeometry(1, 12, 10), 0.25), fur, 0, 0, 0), 0.1, 0.085, 0.11));
   bear.add(scaled(mesh(roughen(new THREE.SphereGeometry(1, 10, 8), 0.2), furDark, 0, -0.015, 0.09), 0.05, 0.04, 0.06));
@@ -374,8 +437,8 @@ function barbar() {
   const buckle = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 16), bronze, 0, 1.12, 0.15, Math.PI / 2, 0, 0);
   belt(add, leather, buckle, 1.12, 0.205);
   add(B.waist, scaled(legTube(1.07, 1.17, 0.21, 0.21, leather, 0, -0.025, 22), 1, 1, 0.8));
-  add(B.hips, mesh(new THREE.BoxGeometry(0.2, 0.42, 0.015), cloth, 0, 0.87, 0.14, -0.08, 0, 0));
-  add(B.hips, mesh(new THREE.BoxGeometry(0.24, 0.45, 0.015), cloth, 0, 0.86, -0.2, 0.1, 0, 0));
+  add(B.hips, swing(mesh(new THREE.BoxGeometry(0.2, 0.42, 0.015), cloth, 0, 0.87, 0.14, -0.08, 0, 0), 0, 1.08, 0.13, { k: 0.06, min: -0.9, max: 0.12, side: 0.3 }));
+  add(B.hips, swing(mesh(new THREE.BoxGeometry(0.24, 0.45, 0.015), cloth, 0, 0.86, -0.2, 0.1, 0, 0), 0, 1.08, -0.18, { k: 0.08, min: -0.1, max: 0.9, side: 0.3 }));
   // Deri pantolon, kürk dolak, çizme
   trousers(add, both, leather);
   both((s) => {
@@ -397,10 +460,10 @@ function suikast() {
   const silver = M('#c8ccd2', { metalness: 0.9, roughness: 0.25 });
   const mask = M('#141416', { roughness: 0.9 });
 
-  face(add, '#b98563', { brow: '#120c08', browTilt: 0.28, eye: '#3a2c18' });
+  face(add, '#b98563', { brow: '#120c08', browTilt: 0.28, eye: '#3a2c18', masked: true });
   // Peçe: burnun altından çeneye kadar
   add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 20, 12, 0, TAU, Math.PI * 0.52, Math.PI * 0.48), mask, 0, 1.892, HEAD.z + 0.004), HEAD.rx + 0.008, HEAD.ry + 0.012, HEAD.rz + 0.012));
-  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 12, 8), mask, 0, 1.8, 0.035), 0.085, 0.07, 0.085));
+  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 12, 8), mask, 0, 1.8, 0.035), 0.095, 0.085, 0.098));
   // Kapüşon: başı saran, önü açık kabuk ve arkada sivri uç
   const hood = mesh(new THREE.SphereGeometry(1, 24, 16, Math.PI * 0.72, TAU - Math.PI * 0.44 + 0.0, 0, Math.PI * 0.78), clothSide, 0, 1.9, HEAD.z - 0.01);
   hood.scale.set(0.128, 0.175, 0.155);
@@ -433,8 +496,15 @@ function suikast() {
   }
   // Kan kırmızısı kuşak ve sarkan uçları
   add(B.waist, scaled(legTube(1.08, 1.19, 0.198, 0.19, sash, 0, -0.025, 22), 1, 1, 0.8));
-  add(B.hips, mesh(new THREE.BoxGeometry(0.06, 0.34, 0.01), sashSide, 0.13, 0.92, 0.1, 0.05, -0.4, 0.12));
-  add(B.hips, mesh(new THREE.BoxGeometry(0.05, 0.28, 0.01), sashSide, 0.17, 0.94, 0.07, 0.05, -0.6, 0.2));
+  add(B.hips, swing(group(
+    mesh(new THREE.BoxGeometry(0.06, 0.34, 0.01), sashSide, 0.13, 0.92, 0.1, 0.05, -0.4, 0.12),
+    mesh(new THREE.BoxGeometry(0.05, 0.28, 0.01), sashSide, 0.17, 0.94, 0.07, 0.05, -0.6, 0.2),
+  ), 0.15, 1.09, 0.09, { k: 0.11, min: -0.8, max: 1.1, side: 0.9, flutter: 0.05 }));
+  // Peçenin arkadan sarkan uçları
+  for (const s of [1, -1]) {
+    const tail = mesh(new THREE.BoxGeometry(0.045, 0.42, 0.008), mask, s * 0.03, 1.66, -0.2, 0.12, 0, s * 0.08);
+    add(B.head, swing(tail, s * 0.03, 1.86, -0.17, { k: 0.12, min: -0.1, max: 1.2, side: 0.8, flutter: 0.06 }));
+  }
   // Kemerde boş kın
   add(B.hips, mesh(new THREE.BoxGeometry(0.04, 0.22, 0.03), leather, -0.2, 1.0, 0.02, 0, 0, -0.2));
 
@@ -451,6 +521,7 @@ function suikast() {
     for (let i = 0; i < 4; i++) add(sh, legTube(0.24 + i * 0.07, 0.27 + i * 0.07, 0.083, 0.08, M('#2b2b30'), s * 0.103, -0.06));
   });
   boots(add, both, M('#151414', { roughness: 0.9 }), { top: 0.24 });
+  gloves(add, both, leather);
   return parts;
 }
 
@@ -533,14 +604,16 @@ function saman() {
   for (let i = 0; i < 26; i++) {
     const a = Math.PI * 0.35 + (i / 26) * (TAU - Math.PI * 0.7);
     const len = 0.28 + ((i * 7) % 5) * 0.05;
-    const r = mesh(new THREE.PlaneGeometry(0.03, len), ribbonCols[n++ % ribbonCols.length], Math.sin(a) * 0.21, 1.55 - len / 2, -0.025 + Math.cos(a) * 0.18, 0, a, 0);
+    const x = Math.sin(a) * 0.21, z = -0.025 + Math.cos(a) * 0.18;
+    const r = mesh(new THREE.PlaneGeometry(0.03, len), ribbonCols[n++ % ribbonCols.length], x, 1.55 - len / 2, z, 0, a, 0);
     r.rotateX(-0.08);
-    add(B.chest, r);
+    add(B.chest, swing(r, x, 1.55, z, { k: 0.1, min: Math.cos(a) > 0.3 ? -0.9 : -0.1, max: Math.cos(a) > 0.3 ? 0.15 : 1.0, side: 0.8, flutter: 0.06 }));
   }
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * TAU;
     const len = 0.22 + ((i * 3) % 4) * 0.05;
-    add(B.hips, mesh(new THREE.PlaneGeometry(0.028, len), ribbonCols[(i * 2) % ribbonCols.length], Math.sin(a) * 0.235, 1.06 - len / 2, -0.025 + Math.cos(a) * 0.2, 0, a, 0));
+    const x = Math.sin(a) * 0.235, z = -0.025 + Math.cos(a) * 0.2;
+    add(B.hips, swing(mesh(new THREE.PlaneGeometry(0.028, len), ribbonCols[(i * 2) % ribbonCols.length], x, 1.06 - len / 2, z, 0, a, 0), x, 1.06, z, { k: 0.1, min: Math.cos(a) > 0.3 ? -0.9 : -0.1, max: Math.cos(a) > 0.3 ? 0.15 : 1.0, side: 0.8, flutter: 0.06 }));
   }
   // Kol yeninden sarkan saçaklar
   both((s) => {

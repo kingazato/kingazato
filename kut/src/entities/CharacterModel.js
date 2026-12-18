@@ -95,8 +95,13 @@ function shrinkHead(sm, k) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   pos.needsUpdate = true;
-  g.computeVertexNormals();
+  // Normalleri yeniden hesaplama: tek noktaya doğru küçültmek yönleri değiştirmez, ve sıkıştırılmış
+  // (Int8) normallerde yeniden hesaplama sıfıra yuvarlanıp ışıkta NaN üretiyordu (ekran kararıyordu).
 }
+
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion();
+const _e = new THREE.Euler();
 
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
@@ -176,6 +181,9 @@ export class CharacterModel {
       this.model.add(obj);
       obj.updateMatrixWorld(true);
       b.attach(obj); // dünyadaki yerini koruyarak kemiğe geçir
+      if (obj.userData.swing) {
+        (this.swings ||= []).push({ g: obj, rest: obj.quaternion.clone(), ...obj.userData.swing, ax: 0, az: 0, wx: 0, wz: 0, sv: new THREE.Vector3(), prev: null, ph: Math.random() * 6 });
+      }
       obj.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;
@@ -313,7 +321,41 @@ export class CharacterModel {
     this.play('idle', 0);
   }
 
-  update(dt) { this.mixer.update(dt); }
+  update(dt) {
+    this.mixer.update(dt);
+    if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
+  }
+
+  /**
+   * Pelerin, tuğ, örgü, şerit gibi parçalar asıldıkları noktanın hızına göre yaylanarak sallanır.
+   * İleri koşunca geriye savrulur, dönünce yana açılır, dururken hafifçe dalgalanır.
+   */
+  updateSwings(dt) {
+    this.root.updateMatrixWorld(true);
+    this.swingT = (this.swingT || 0) + dt;
+    const rq = this.root.getWorldQuaternion(_q1), rqi = _q2.copy(rq).invert();
+    for (const s of this.swings) {
+      const p = s.g.getWorldPosition(_v1);
+      if (!s.prev) { s.prev = p.clone(); continue; }
+      _v2.subVectors(p, s.prev).divideScalar(dt);
+      s.prev.copy(p);
+      if (_v2.lengthSq() > 900) _v2.set(0, 0, 0); // ışınlanma / yeniden doğma
+      _v2.applyQuaternion(rqi); // karakterin kendi eksenlerine
+      s.sv.lerp(_v2, Math.min(1, dt * 10));
+      const fl = s.flutter * Math.sin(this.swingT * 2.3 + s.ph) * (1 + Math.min(3, s.sv.length() * 0.4));
+      const tx = THREE.MathUtils.clamp(s.sv.z * s.k - s.sv.y * s.k * 0.3 + fl, s.min, s.max);
+      const tz = THREE.MathUtils.clamp(-s.sv.x * s.k * s.side + fl * 0.5, -s.max * s.side, s.max * s.side);
+      s.wx += ((tx - s.ax) * s.stiff - s.wx * s.damp) * dt;
+      s.wz += ((tz - s.az) * s.stiff - s.wz * s.damp) * dt;
+      s.ax += s.wx * dt;
+      s.az += s.wz * dt;
+      // Karakter uzayındaki dönmeyi parçanın yerel dönmesine çevir
+      const pq = s.g.parent.getWorldQuaternion(_q3);
+      _q4.setFromEuler(_e.set(s.ax, 0, s.az));
+      _q5.copy(rq).multiply(_q4).multiply(rqi).multiply(pq).multiply(s.rest);
+      s.g.quaternion.copy(pq.invert()).multiply(_q5);
+    }
+  }
 
   dispose() {
     this.mixer.stopAllAction();
