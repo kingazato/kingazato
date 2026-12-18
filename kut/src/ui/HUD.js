@@ -39,6 +39,7 @@ export class HUD {
         <div id="xp"><i></i><span></span></div>
         <div id="prompt" class="hidden"></div>
         <div id="toasts"></div>
+        <div id="combo" class="hidden"><b>0</b><span>VURUŞ</span><i></i></div>
         <div id="banner" class="hidden"><div class="t"></div><div class="s"></div></div>
         <div id="hint">H — Kontroller · G — Grafik</div>
       </div>
@@ -48,8 +49,8 @@ export class HUD {
         <h3>Kontroller</h3>
         <ul>
           <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
-          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (3'lü seri)</li>
-          <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span></li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
+          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (art arda bas: 4'lü kombo)</li>
+          <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span> (kombonun 2. vuruşundan sonra: kombo bitirici)</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
@@ -208,6 +209,19 @@ export class HUD {
   }
 
   // ------------------------------------------------------------ bildirimler
+  /** Vuruş zinciri sayacı (sağ üstte büyüyen sayı). */
+  combo(n, mult) {
+    const c = this.el.combo || (this.el.combo = document.getElementById('combo'));
+    if (n < 2) return;
+    c.classList.remove('hidden', 'out', 'pop');
+    void c.offsetWidth;
+    c.classList.add('pop');
+    c.querySelector('b').textContent = n;
+    c.querySelector('i').textContent = `+%${Math.round((mult - 1) * 100)} güç`;
+    c.classList.toggle('hot', n >= 10);
+    clearTimeout(this.comboT);
+    this.comboT = setTimeout(() => c.classList.add('out'), 2300);
+  }
   toast(text, kind = 'info', dur = 2.5) {
     if ([...this.el.toasts.children].some((c) => c.textContent === text)) return;
     const d = document.createElement('div');

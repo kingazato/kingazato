@@ -22,6 +22,7 @@ export class Particles {
     scene.add(this.flashLight);
     // Yere yayılan şok dalgaları
     this.waves = [];
+    this.slashes = [];
     this.waveGeo = new THREE.RingGeometry(0.75, 1, 56);
     this.waveGeo.rotateX(-Math.PI / 2);
   }
@@ -35,6 +36,36 @@ export class Particles {
     mesh.frustumCulled = false;
     this.scene.add(mesh);
     this.waves.push({ mesh, t: 0, dur: 0.45, radius });
+  }
+
+  /**
+   * Kılıç izi: karakterin çevresinde süpürülen parlak yay.
+   * yaw: karakterin baktığı yön; a0 -> a1: yayın başı ve sonu (yaw'a göre, radyan);
+   * tilt: ileri eksen çevresinde eğim (çapraz kesik); r: yarıçap; w: yay kalınlığı.
+   */
+  slash(pos, yaw, o = {}) {
+    const a0 = o.a0 ?? -1.2, a1 = o.a1 ?? 1.2, r = o.r ?? 1.9, w = o.w ?? 0.75, seg = 28;
+    const P = [], C = [], I = [];
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, a = a0 + (a1 - a0) * t, sx = Math.sin(a), cz = Math.cos(a);
+      const fade = Math.pow(t, 1.6);
+      P.push(sx * (r - w), 0, cz * (r - w), sx * r, 0, cz * r);
+      C.push(1, 1, 1, 0, 1, 1, 1, fade);
+      if (i < seg) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
+    geo.setIndex(I);
+    geo.setDrawRange(0, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: o.color || '#ffe6b0', vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    mat.color.multiplyScalar(o.glow ?? 2.2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    mesh.rotation.set(0, yaw, o.tilt ?? 0, 'YZX');
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+    this.slashes.push({ mesh, t: 0, dur: o.dur ?? 0.28, reveal: o.reveal ?? 0.1, n: seg * 6 });
   }
 
   burst(pos, o = {}) {
@@ -109,6 +140,15 @@ export class Particles {
       w.mesh.scale.setScalar(0.3 + w.radius * (1 - (1 - k) * (1 - k)));
       w.mesh.material.opacity = 1 - k;
       if (k >= 1) { this.scene.remove(w.mesh); w.mesh.material.dispose(); this.waves.splice(i, 1); }
+    }
+    for (let i = this.slashes.length - 1; i >= 0; i--) {
+      const sl = this.slashes[i];
+      sl.t += dt;
+      const rv = Math.min(1, sl.t / sl.reveal);
+      sl.mesh.geometry.setDrawRange(0, Math.floor(sl.n * rv / 6) * 6);
+      sl.mesh.material.opacity = sl.t < sl.reveal ? 1 : Math.max(0, 1 - (sl.t - sl.reveal) / (sl.dur - sl.reveal));
+      sl.mesh.scale.setScalar(1 + sl.t * 0.35);
+      if (sl.t >= sl.dur) { this.scene.remove(sl.mesh); sl.mesh.geometry.dispose(); sl.mesh.material.dispose(); this.slashes.splice(i, 1); }
     }
     this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 900);
   }

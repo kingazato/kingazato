@@ -92,6 +92,7 @@ export class Projectiles {
       hit.takeDamage(p.dmg, Math.atan2(p.vel.x, p.vel.z), p.kb, p.crit, p.color);
       g.sfx.hit();
     }
+    if (hit) g.player.onHitLanded?.();
     if (hit) g.particles.burst(hit.pos.clone().setY(hit.pos.y + 1.3 * hit.scale), { count: 8, color: hit.def.blood, speed: 4, size: 0.1, life: 0.5 });
   }
 }

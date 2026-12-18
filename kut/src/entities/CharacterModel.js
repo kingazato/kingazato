@@ -39,6 +39,7 @@ const ROLE_PATTERNS = {
   run: [/jog/i, /^run(ning)?(_loop|_a)?$/i, /run(?!.*attack)/i],
   sprint: [/sprint/i, /run/i],
   attack: [/sword_?attack$/i, /slash|attack|swing|stab|chop|strike/i, /punch/i],
+  thrust: [/punch_?cross/i, /stab|thrust/i, /punch/i, /sword_?attack$/i],
   heavy: [/heavy|2h_?melee_?attack_?chop|smash|slam/i, /sword_?attack$/i, /attack/i],
   dodge: [/^roll$/i, /roll|dodge|dash/i],
   cast: [/spell_?simple_?shoot|spell.*shoot|cast/i, /spell|magic/i, /attack/i],

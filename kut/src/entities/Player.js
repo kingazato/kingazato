@@ -7,11 +7,20 @@ import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
 
 // Saldırı tanımları: süreler saniye, arc radyan cinsinden toplam açı.
+// Kombo 4 vuruştur; her adımın kendi animasyonu (anim), gövde dönüşü (yaw) ve kılıç izi (fx) vardır.
+// yaw: [başlangıç, bitiş] gövde sapması (radyan), vuruş penceresinde birinden ötekine döner.
+// fx: Particles.slash ayarları (a0/a1 yay başı-sonu, tilt eğim). finisher: kombo bitirici.
 const COMBO = [
-  { kind: 'down', dur: 0.46, hitStart: 0.15, hitEnd: 0.27, mult: 1.0, range: 2.9, arc: 1.5, sta: 10, kb: 3.5 },
-  { kind: 'sweep', dur: 0.46, hitStart: 0.13, hitEnd: 0.27, mult: 1.1, range: 3.0, arc: 2.2, sta: 10, kb: 3.5 },
-  { kind: 'down', dur: 0.62, hitStart: 0.24, hitEnd: 0.36, mult: 1.7, range: 3.2, arc: 1.6, sta: 14, kb: 7 },
+  { kind: 'slash', anim: 'attack', dur: 0.44, hitStart: 0.14, hitEnd: 0.26, mult: 1.0, range: 2.9, arc: 1.7, sta: 8, kb: 3, lunge: 3.5,
+    fx: { a0: -1.3, a1: 1.2, tilt: -0.85 } },
+  { kind: 'thrust', anim: 'thrust', dur: 0.42, hitStart: 0.13, hitEnd: 0.24, mult: 1.1, range: 3.4, arc: 1.1, sta: 8, kb: 4, lunge: 6,
+    fx: { a0: -0.09, a1: 0.09, r: 3.3, w: 2.5, tilt: 0 } },
+  { kind: 'sweep', anim: 'attack', dur: 0.5, hitStart: 0.16, hitEnd: 0.3, mult: 1.25, range: 3.0, arc: 2.7, sta: 10, kb: 4.5, lunge: 2.5,
+    yaw: [0.75, -0.75], fx: { a0: 1.5, a1: -1.5, tilt: 0.12 } },
+  { kind: 'spin', anim: 'attack', dur: 0.74, hitStart: 0.24, hitEnd: 0.46, mult: 2.0, range: 3.5, arc: Math.PI * 2, sta: 14, kb: 9, lunge: 3,
+    yaw: [0, Math.PI * 2], fx: { a0: 0, a1: Math.PI * 2, r: 2.3, w: 1.0, dur: 0.42, reveal: 0.2 }, finisher: true },
 ];
+const CHAIN_TIME = 2.6; // bu süre içinde yeni vuruş gelmezse vuruş zinciri sıfırlanır
 const HEAVY = { kind: 'heavy', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 };
 const scaleDef = (d, k) => ({ ...d, dur: d.dur * k, hitStart: d.hitStart * k, hitEnd: d.hitEnd * k });
 
@@ -107,7 +116,7 @@ export class Player {
     this.potions = this.maxPotions;
     this.dead = false; this.deadT = 0;
     this.action = null; this.buffered = null;
-    this.combo = 0; this.comboWindow = 0;
+    this.combo = 0; this.comboWindow = 0; this.chain = 0; this.chainT = 0;
     this.staDelay = 0; this.combatT = 99; this.skillCd = 0; this.iframes = 0;
     this.speedNow = 0; this.walkPhase = 0; this.flash = 0;
     this.mesh.rotation.set(0, 0, 0);
@@ -136,6 +145,7 @@ export class Player {
     this.skillCd = Math.max(0, this.skillCd - dt);
     this.iframes = Math.max(0, this.iframes - dt);
     this.comboWindow = Math.max(0, this.comboWindow - dt);
+    if (this.chainT > 0) { this.chainT -= dt; if (this.chainT <= 0) this.chain = 0; }
     this.staDelay = Math.max(0, this.staDelay - dt);
     this.combatT += dt;
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt); setFlash(this.mats, this.flash * 4, '#ff2a1a'); }
@@ -171,8 +181,10 @@ export class Player {
       const wantAtk = inp.click(0), wantHeavy = inp.click(2);
       const wantDodge = inp.pressed('Space'), wantSkill = inp.pressed('KeyQ'), wantDrink = inp.pressed('KeyR');
       if (this.action) {
-        if (this.action.type === 'attack' && this.action.t > this.action.def.hitStart) {
+        // Sonraki vuruşu erkenden sıraya al (telefonda art arda dokunmak kolay olsun)
+        if (this.action.type === 'attack' && this.action.t > this.action.def.hitStart * 0.6) {
           if (wantAtk) this.buffered = 'attack';
+          if (wantHeavy) this.buffered = 'heavy';
           if (wantDodge) this.buffered = 'dodge';
         }
       } else {
@@ -192,15 +204,19 @@ export class Player {
         g.world.move(this.pos, Math.sin(a.dir) * speed * dt, Math.cos(a.dir) * speed * dt, this.radius);
         this.facing = dampAngle(this.facing, a.dir, 20, dt);
       } else if ((a.type === 'attack' || a.type === 'heavy') && this.def.ranged) {
-        if (a.t >= a.def.hitStart && !a.swung) { a.swung = true; this.fireBolt(a); }
+        if (a.t >= a.def.hitStart && !a.swung) {
+          a.swung = true;
+          if (a.def.finisher) for (const o of [-0.22, 0, 0.22]) this.fireBolt(a, o);
+          else this.fireBolt(a);
+        }
       } else if (a.type === 'attack' || a.type === 'heavy') {
         const d = a.def;
         if (a.t > d.hitStart - 0.08 && a.t < d.hitEnd) { // ileri atılma
-          const lunge = a.type === 'heavy' ? 5 : 3.5;
+          const lunge = a.type === 'heavy' ? 5 : d.lunge ?? 3.5;
           g.world.move(this.pos, Math.sin(this.facing) * lunge * dt, Math.cos(this.facing) * lunge * dt, this.radius);
         }
         if (a.t >= d.hitStart && a.t <= d.hitEnd) this.applyHits(a);
-        if (a.t >= d.hitStart && !a.swung) { a.swung = true; g.sfx.swing(); }
+        if (a.t >= d.hitStart && !a.swung) { a.swung = true; g.sfx.swing(); this.slashFx(a); }
       } else if (a.type === 'skill') {
         const sk = this.skill;
         if (sk.type === 'dash') {
@@ -226,7 +242,7 @@ export class Player {
         g.world.move(this.pos, mx * sp * dt, mz * sp * dt, this.radius);
       }
       if (a.t >= a.dur) {
-        if (a.type === 'attack') { this.combo = (this.combo + 1) % this.combos.length; this.comboWindow = 0.45; }
+        if (a.type === 'attack') { this.combo = (this.combo + 1) % this.combos.length; this.comboWindow = 0.6; }
         this.action = null;
       }
     } else if (moving) {
@@ -263,7 +279,10 @@ export class Player {
       const def = type === 'heavy' ? this.heavyDef : this.combos[this.combo];
       if (this.sta < def.sta) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
       this.sta -= def.sta; this.staDelay = 0.7;
-      this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false };
+      // Ağır saldırı en az iki hafif vuruştan sonra gelirse "kombo bitirici" olur
+      const breaker = type === 'heavy' && this.combo >= 2 && this.comboWindow > 0;
+      this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false, breaker, step: type === 'attack' ? this.combo : -1 };
+      if (breaker) { this.combo = 0; this.comboWindow = 0; }
       // Yumuşak hedef kilidi: önündeki en yakın düşmana dön
       const R = this.def.ranged;
       const target = R ? this.lockedTarget(R.range) || this.findTarget(dir, R.range * 0.85) : this.lockedTarget(6) || this.findTarget(dir);
@@ -317,13 +336,51 @@ export class Player {
       a.hit.add(e);
       const back = this.backstabMult(e);
       const crit = back > 1 || Math.random() < (this.def.stats.crit ?? 0.1);
-      const dmg = Math.round(this.dmg * d.mult * back * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
-      e.takeDamage(dmg, Math.atan2(dx, dz), d.kb, crit);
+      const big = d.finisher || a.breaker;
+      const dmg = Math.round(this.dmg * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+      e.takeDamage(dmg, Math.atan2(dx, dz), d.kb * (a.breaker ? 1.4 : 1), crit || big, big ? this.fxColor() : undefined);
       g.sfx.hit();
-      g.hitStop = a.type === 'heavy' ? 0.09 : 0.05;
-      g.cam.shake = Math.max(g.cam.shake, a.type === 'heavy' ? 0.35 : 0.15);
+      this.onHitLanded();
+      g.hitStop = big ? 0.11 : a.type === 'heavy' ? 0.09 : 0.05;
+      g.cam.shake = Math.max(g.cam.shake, big ? 0.45 : a.type === 'heavy' ? 0.35 : 0.15);
+      if (big && !a.bigFx) {
+        a.bigFx = true;
+        g.particles.shockwave(this.pos.clone(), a.breaker ? 4 : 3.2, this.fxColor());
+        g.sfx.slam();
+      }
       g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: 10, color: e.def.blood, speed: 5, size: 0.1, life: 0.5 });
     }
+  }
+
+  /** Vuruş zinciri hasar çarpanı: her isabet %2, en çok %30. */
+  chainMult() { return 1 + Math.min(this.chain, 15) * 0.02; }
+
+  /** Bir düşmana isabet edince vuruş zincirini büyütür ve sayacı günceller. */
+  onHitLanded() {
+    this.chain++;
+    this.chainT = CHAIN_TIME;
+    this.combatT = 0;
+    this.game.ui.combo?.(this.chain, this.chainMult());
+  }
+
+  /** Sınıfın efekt rengi (yetenek rengi). */
+  fxColor() { return this.skill?.color || '#ffd98a'; }
+
+  /** Vuruş anında kılıç izi efekti. */
+  slashFx(a) {
+    const g = this.game;
+    const d = a.def, h = this.pos.y + 1.05;
+    const pos = new THREE.Vector3(this.pos.x, h, this.pos.z);
+    const col = d.finisher || a.breaker ? this.fxColor() : '#ffe9c2';
+    if (a.type === 'heavy') {
+      g.particles.slash(pos, this.facing, { a0: -0.15, a1: 0.15, r: 2.6, w: 2.2, tilt: Math.PI / 2, color: col, glow: a.breaker ? 3.2 : 2.2, dur: 0.35 });
+      if (a.breaker) g.ui.toast('Kombo bitirici!', 'quest', 1.2);
+      return;
+    }
+    const f = d.fx;
+    if (!f) return;
+    g.particles.slash(pos, this.facing, { ...f, color: col, glow: d.finisher ? 3.2 : 2.2 });
+    if (d.finisher) g.particles.slash(pos.clone().setY(h - 0.35), this.facing, { ...f, r: f.r * 0.85, color: col, glow: 2, dur: 0.5 });
   }
 
   castSkill() {
@@ -363,16 +420,17 @@ export class Player {
   }
 
   /** Uzak saldırı: asadan hedefe (yoksa ileri) ışık topu fırlatır. Ağır saldırı büyük, patlayan top atar. */
-  fireBolt(a) {
+  fireBolt(a, spread = 0) {
     const g = this.game, R = this.def.ranged, heavy = a.type === 'heavy';
     const from = this.pos.clone();
     from.x += Math.sin(this.facing) * 0.6; from.z += Math.cos(this.facing) * 0.6; from.y += 1.45;
-    const T = a.target && !a.target.dead ? a.target : null;
+    const T = a.target && !a.target.dead && !spread ? a.target : null;
+    const fa = this.facing + spread;
     const dir = T
       ? new THREE.Vector3(T.pos.x, T.pos.y + 1.1 * T.scale, T.pos.z).sub(from).normalize()
-      : new THREE.Vector3(Math.sin(this.facing), -0.03, Math.cos(this.facing)).normalize();
+      : new THREE.Vector3(Math.sin(fa), -0.03, Math.cos(fa)).normalize();
     const crit = Math.random() < (this.def.stats.crit ?? 0.1);
-    const dmg = Math.round(this.dmg * a.def.mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+    const dmg = Math.round(this.dmg * a.def.mult * (a.def.finisher ? 0.55 : 1) * (a.breaker ? 1.6 : 1) * this.chainMult() * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
     g.projectiles.fire({
       from, dir, target: T, color: R.color, dmg, crit, kb: a.def.kb * 0.6, range: R.range, homing: R.homing,
       speed: heavy ? R.heavySpeed : R.speed, size: heavy ? R.heavySize : R.size, blast: heavy ? R.blast : 0,
@@ -400,6 +458,7 @@ export class Player {
       const dmg = Math.round(this.dmg * sk.mult * back * (0.9 + Math.random() * 0.2));
       e.takeDamage(dmg, Math.atan2(dx, dz), sk.kb ?? 5, back > 1, sk.color);
       g.sfx.hit();
+      this.onHitLanded();
       g.hitStop = 0.04;
       g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: 10, color: e.def.blood, speed: 5, size: 0.1, life: 0.5 });
     }
@@ -410,6 +469,7 @@ export class Player {
     if (this.dead || this.iframes > 0) return false;
     this.hp -= amount;
     this.combatT = 0;
+    this.chain = 0; this.chainT = 0; // darbe alınca vuruş zinciri kopar
     this.flash = 0.18;
     g.ui.hurt();
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.2), amount, 'player');
@@ -520,7 +580,8 @@ export class Player {
       this.animAction = a;
       this.hitAnim = 0;
       const ranged = this.def.ranged && (a.type === 'attack' || a.type === 'heavy');
-      const role = a.type === 'skill' ? (this.skill.anim || 'cast') : ranged ? this.def.ranged.anim || 'cast' : a.type;
+      let role = a.type === 'skill' ? (this.skill.anim || 'cast') : ranged ? this.def.ranged.anim || 'cast' : a.type === 'attack' ? a.def.anim || 'attack' : a.type;
+      if (!cm.has(role)) role = a.type === 'attack' ? 'attack' : role;
       cm.once(role, a.dur, 0.06);
     }
     if (!a && this.animAction) { this.animAction = null; cm.release(this.locoRole()); }
@@ -533,6 +594,16 @@ export class Player {
       const ts = role === 'walk' ? clamp(v / 1.8, 0.7, 1.6) : role === 'run' ? clamp(v / 4.2, 0.8, 1.6) : role === 'sprint' ? clamp(v / 7, 0.9, 1.5) : 1;
       cm.play(role, 0.22, ts);
     }
+    // Kombo gövde dönüşü (yatay süpürme, dönerek vuruş)
+    let yaw = 0;
+    const Y = a && a.type === 'attack' && !this.def.ranged ? a.def.yaw : null;
+    if (Y) {
+      const d = a.def, s0 = d.hitStart - 0.06, s1 = d.hitEnd + 0.04;
+      const k = clamp((a.t - s0) / (s1 - s0), 0, 1), e = k * k * (3 - 2 * k);
+      yaw = Y[0] + (Y[1] - Y[0]) * e;
+      if (a.t > s1) yaw = Y[1] * (Math.abs(Y[1]) > 3 ? 1 : Math.max(0, 1 - (a.t - s1) / 0.12));
+    }
+    if (Y || cm.root.rotation.y) cm.root.rotation.y = Y ? yaw : damp(cm.root.rotation.y % (Math.PI * 2), 0, 20, dt);
     cm.update(dt);
     this.mesh.visible = !(this.iframes > 0 && a?.type !== 'dodge' && a?.type !== 'skill' && Math.floor(this.iframes * 30) % 2);
   }

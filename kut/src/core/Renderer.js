@@ -84,6 +84,15 @@ export class Renderer {
       const ao = new GTAOPass(this.scene, this.camera, size.x, size.y);
       ao.output = GTAOPass.OUTPUT.Default;
       ao.blendIntensity = 0.85;
+      // Saydam efektler (kılıç izi, şok dalgası, parçacıklar) gölge hesabına girmesin; yoksa kararıyorlar
+      const hide = ao._overrideVisibility.bind(ao);
+      ao._overrideVisibility = () => {
+        hide();
+        this.scene.traverse((o) => {
+          const m = o.material;
+          if (o.visible && m && !Array.isArray(m) && m.transparent && !m.depthWrite) { o.visible = false; ao._visibilityCache.push(o); }
+        });
+      };
       ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 1.5, scale: 1, samples: 12 });
       c.addPass(ao);
     }
