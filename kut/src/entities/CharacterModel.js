@@ -70,6 +70,34 @@ function findBone(root, side) {
   return null;
 }
 
+/** Başa bağlı köşeleri baş kemiğine doğru küçültür (paylaşılan geometride bir kez). */
+function shrinkHead(sm, k) {
+  const g = sm.geometry;
+  if (g.userData.headShrunk) return;
+  g.userData.headShrunk = true;
+  const bones = sm.skeleton.bones;
+  const hi = bones.findIndex((b) => /head$/i.test(b.name));
+  const ni = bones.findIndex((b) => /neck$/i.test(b.name));
+  if (hi < 0) return;
+  // Baş kemiğinin bağlama anındaki yeri, ağın kendi koordinatlarında
+  const headBind = new THREE.Matrix4().copy(sm.skeleton.boneInverses[hi]).invert();
+  const c = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(sm.bindMatrixInverse, headBind));
+  const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0;
+    for (let j = 0; j < 4; j++) {
+      const b = si.getComponent(i, j), x = sw.getComponent(i, j);
+      if (b === hi) w += x; else if (b === ni) w += x * 0.6;
+    }
+    if (w < 0.25) continue;
+    v.fromBufferAttribute(pos, i).sub(c).multiplyScalar(1 - (1 - k) * Math.min(1, w)).add(c);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
   static async create(def, look) {
@@ -135,6 +163,8 @@ export class CharacterModel {
     if (!build) return;
     const bones = {};
     this.model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    // Mankenin kendi yüzü kıyafetin yüzünden dışarı taşmasın: baş köşelerini içeri çek
+    this.model.traverse((o) => { if (o.isSkinnedMesh) shrinkHead(o, 0.72); });
     this.model.updateMatrixWorld(true);
     const k = 1 / OUTFIT_REF_SCALE;
     const seen = new Set();

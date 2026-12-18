@@ -155,7 +155,7 @@ function face(add, skin, o = {}) {
   head.scale.set(HEAD.rx, HEAD.ry, HEAD.rz);
   add(B.head, head);
   // Çene ve elmacık hacmi
-  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 16, 12), sm, 0, 1.805, 0.035), 0.08, 0.065, 0.08));
+  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 16, 12), sm, 0, 1.795, 0.03), 0.09, 0.082, 0.092));
   // Burun
   add(B.head, mesh(new THREE.ConeGeometry(0.018, 0.05, 6), sm, 0, 1.882, 0.135, Math.PI / 2 + 0.35, 0, 0));
   // Gözler: göz akı + koyu bebek
@@ -221,7 +221,7 @@ function yigit() {
   face(add, '#c99470', { brow: '#1e140c' });
   // Kısa sakal ve bıyık
   const hair = M('#1e140c', { roughness: 0.95 });
-  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 14, 10, -1.2, 2.4, Math.PI * 0.55, Math.PI * 0.45), hair, 0, 1.83, 0.03), 0.078, 0.075, 0.095));
+  add(B.head, scaled(mesh(new THREE.SphereGeometry(1, 12, 10), hair, 0, 1.775, 0.075), 0.055, 0.045, 0.05));
   for (const s of [1, -1]) add(B.head, mesh(new THREE.CapsuleGeometry(0.009, 0.035, 3, 6), hair, s * 0.022, 1.85, 0.118, 0, 0, s * 1.2));
 
   // Miğfer: sivri gövde, altın bant, burun siperi, tepede tuğ
