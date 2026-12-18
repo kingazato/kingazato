@@ -20,7 +20,7 @@ export class Player {
     this.mesh = new THREE.Group(); // konum/yön kabı; içinde gerçek model ya da yedek model durur
     game.scene.add(this.mesh);
     this.modelToken = 0;
-    this.name = 'Alp';
+    this.name = '';
     this.pos = new THREE.Vector3();
     this.radius = 0.5;
     this.level = 1;
@@ -28,6 +28,7 @@ export class Player {
     this.maxPotions = 3;
     this.potions = 3;
     this.setClass(CLASS_IDS[0]);
+    this.name = this.def.name;
     this.respawn();
   }
 
@@ -58,7 +59,7 @@ export class Player {
       this.modelReady = true;
       if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
     }).catch((err) => { console.warn('Karakter modeli yüklenemedi, yedek model kullanılıyor:', err); this.modelReady = true; });
-    this.game.ui?.setSkill?.(this.skill);
+    this.game.ui?.setClassInfo?.(def);
   }
 
   /** Elle yapılmış eski model (gerçek model yüklenene kadar ya da yüklenemezse). */
@@ -178,6 +179,8 @@ export class Player {
         speed = 15 * Math.max(0, 1 - a.t / a.dur) + 2;
         g.world.move(this.pos, Math.sin(a.dir) * speed * dt, Math.cos(a.dir) * speed * dt, this.radius);
         this.facing = dampAngle(this.facing, a.dir, 20, dt);
+      } else if ((a.type === 'attack' || a.type === 'heavy') && this.def.ranged) {
+        if (a.t >= a.def.hitStart && !a.swung) { a.swung = true; this.fireBolt(a); }
       } else if (a.type === 'attack' || a.type === 'heavy') {
         const d = a.def;
         if (a.t > d.hitStart - 0.08 && a.t < d.hitEnd) { // ileri atılma
@@ -250,7 +253,9 @@ export class Player {
       this.sta -= def.sta; this.staDelay = 0.7;
       this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false };
       // Yumuşak hedef kilidi: önündeki en yakın düşmana dön
-      const target = this.lockedTarget(6) || this.findTarget(dir);
+      const R = this.def.ranged;
+      const target = R ? this.lockedTarget(R.range) || this.findTarget(dir, R.range * 0.85) : this.lockedTarget(6) || this.findTarget(dir);
+      this.action.target = target;
       this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
     } else if (type === 'skill') {
       const sk = this.skill;
@@ -343,6 +348,24 @@ export class Player {
       const dmg = Math.round(this.dmg * sk.mult * (0.9 + Math.random() * 0.2));
       e.takeDamage(dmg, Math.atan2(e.pos.x - c.x, e.pos.z - c.z), sk.kb ?? 6, false, sk.color);
     }
+  }
+
+  /** Uzak saldırı: asadan hedefe (yoksa ileri) ışık topu fırlatır. Ağır saldırı büyük, patlayan top atar. */
+  fireBolt(a) {
+    const g = this.game, R = this.def.ranged, heavy = a.type === 'heavy';
+    const from = this.pos.clone();
+    from.x += Math.sin(this.facing) * 0.6; from.z += Math.cos(this.facing) * 0.6; from.y += 1.45;
+    const T = a.target && !a.target.dead ? a.target : null;
+    const dir = T
+      ? new THREE.Vector3(T.pos.x, T.pos.y + 1.1 * T.scale, T.pos.z).sub(from).normalize()
+      : new THREE.Vector3(Math.sin(this.facing), -0.03, Math.cos(this.facing)).normalize();
+    const crit = Math.random() < (this.def.stats.crit ?? 0.1);
+    const dmg = Math.round(this.dmg * a.def.mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+    g.projectiles.fire({
+      from, dir, target: T, color: R.color, dmg, crit, kb: a.def.kb * 0.6, range: R.range, homing: R.homing,
+      speed: heavy ? R.heavySpeed : R.speed, size: heavy ? R.heavySize : R.size, blast: heavy ? R.blast : 0,
+    });
+    g.sfx.bolt(heavy);
   }
 
   /** Düşmanın arkasından vuruluyorsa sınıfın arkadan vurma çarpanı (Suikastçı), değilse 1. */
@@ -481,7 +504,8 @@ export class Player {
     if (a && a !== this.animAction) {
       this.animAction = a;
       this.hitAnim = 0;
-      const role = a.type === 'skill' ? (this.skill.anim || 'cast') : a.type;
+      const ranged = this.def.ranged && (a.type === 'attack' || a.type === 'heavy');
+      const role = a.type === 'skill' ? (this.skill.anim || 'cast') : ranged ? this.def.ranged.anim || 'cast' : a.type;
       cm.once(role, a.dur, 0.06);
     }
     if (!a && this.animAction) { this.animAction = null; cm.release(this.locoRole()); }

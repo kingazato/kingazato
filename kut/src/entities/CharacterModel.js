@@ -157,7 +157,7 @@ export class CharacterModel {
       const bone = findBone(this.model, w.hand);
       if (!bone) continue;
       const mesh = w.build ? WEAPON_BUILDERS[w.build]() : (await loadGltf(w.url)).scene.clone(true);
-      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); this.mats.push(o.material); } });
+      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.emissive) this.mats.push(o.material); } });
       // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
       const b = new THREE.Box3().setFromObject(mesh);
       const size = b.getSize(new THREE.Vector3());

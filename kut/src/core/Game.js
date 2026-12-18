@@ -9,6 +9,7 @@ import { makeKam } from '../world/models.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
+import { Projectiles } from '../entities/Projectiles.js';
 import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
 import { TouchControls, isTouchDevice } from '../ui/Touch.js';
@@ -34,6 +35,7 @@ export class Game {
     this.sfx = new Sfx();
     this.world = new World(this.scene, renderer.r);
     this.particles = new Particles(this.scene);
+    this.projectiles = new Projectiles(this);
     this.ui = new HUD(this);
     this.player = new Player(this);
     this.quests = new Quests(this);
@@ -71,7 +73,7 @@ export class Game {
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
     if (this.testMode) {
       const cls = params.get('cls');
-      if (CLASSES[cls]) this.player.setClass(cls);
+      if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
       this.start(true);
     }
     renderer.r.setAnimationLoop(() => this.frame());
@@ -248,6 +250,7 @@ export class Game {
       for (const e of this.enemies) e.update(dt);
       this.separate();
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.quests.markerFor(n.id)); }
+      this.projectiles.update(dt);
       this.particles.update(dt);
     }
 

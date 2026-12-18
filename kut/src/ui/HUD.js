@@ -30,8 +30,8 @@ export class HUD {
         <div id="mapwrap"><canvas id="minimap" width="180" height="180"></canvas><div class="n">K</div><div id="place"></div></div>
         <div id="quest"></div>
         <div id="skills">
-          <div class="slot"><kbd>Sol Tık</kbd><span>Kılıç</span></div>
-          <div class="slot"><kbd>Sağ Tık</kbd><span>Ağır Vuruş</span></div>
+          <div class="slot"><kbd>Sol Tık</kbd><span class="aname">Kılıç</span></div>
+          <div class="slot"><kbd>Sağ Tık</kbd><span class="hname">Ağır Vuruş</span></div>
           <div class="slot"><kbd>Boşluk</kbd><span>Kaçış</span></div>
           <div class="slot" id="s-skill"><kbd>Q</kbd><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
           <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
@@ -48,8 +48,8 @@ export class HUD {
         <h3>Kontroller</h3>
         <ul>
           <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
-          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> Kılıç (3'lü kombo)</li>
-          <li><kbd>Sağ Tık</kbd> Ağır vuruş</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
+          <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (3'lü seri)</li>
+          <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span></li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
@@ -161,8 +161,10 @@ export class HUD {
   }
   hideSelect() { this.el.select.classList.add('hidden'); }
   setName(n) { this.el.pname.textContent = n || ''; }
-  setSkill(sk) {
-    for (const e of this.root.querySelectorAll('.sname')) e.textContent = sk.name;
+  setClassInfo(def) {
+    for (const e of this.root.querySelectorAll('.sname')) e.textContent = def.skill.name;
+    for (const e of this.root.querySelectorAll('.aname')) e.textContent = def.attackName || 'Saldırı';
+    for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavyName || 'Ağır Vuruş';
   }
   hideTitle() { this.el.title.classList.add('hidden'); this.el.hud.classList.remove('hidden'); }
   showPause(on, onResume) {

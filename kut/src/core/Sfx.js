@@ -54,6 +54,7 @@ export class Sfx {
   drink() { this.tone(300, 0.3, 'sine', 0.18, 520); this.tone(420, 0.3, 'sine', 0.12, 700, 0.18); }
   death() { this.tone(220, 1.4, 'sawtooth', 0.2, 45); }
   enemyDie() { this.tone(170, 0.55, 'sawtooth', 0.12, 40); this.noise(0.4, 700, 'lowpass', 0.25); }
+  bolt(big) { this.tone(big ? 420 : 760, big ? 0.35 : 0.18, 'sine', 0.16, big ? 900 : 1500); this.noise(big ? 0.3 : 0.12, 2600, 'bandpass', 0.18, 2); }
   slam() { this.tone(70, 0.7, 'sine', 0.6, 28); this.noise(0.6, 220, 'lowpass', 0.8); }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
 }

@@ -14,6 +14,8 @@
 // skill.type  : 'lightning' (önüne yıldırım), 'quake' (çevreye şok dalgası), 'dash' (ileri atılış)
 // stats.crit  : kritik vuruş olasılığı; stats.backstab: arkadan vuruşta hasar çarpanı (yoksa 1)
 // stats.kutRegen: saniyede yenilenen kut
+// ranged      : varsa normal/ağır saldırı yakın dövüş yerine mermi fırlatır (hız, menzil, boyut,
+//               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName/heavyName: arayüz adları
 
 const MANKEN = 'models/manken.glb';
 
@@ -60,8 +62,10 @@ export const CLASSES = {
   saman: {
     name: 'Şaman',
     title: 'Kam',
-    desc: 'Asası ve davuluyla gök gücünü çağırır. Kutu bol, bedeni zayıf.',
-    stats: { hp: 85, sta: 90, kut: 110, dmg: 10, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
+    desc: 'Asasından uzağa ışık topları fırlatır. Kutu bol, bedeni zayıf.',
+    stats: { hp: 85, sta: 90, kut: 110, dmg: 11, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
+    ranged: { speed: 26, range: 20, size: 0.16, color: '#7fd4ff', homing: 5, heavySpeed: 17, heavySize: 0.32, blast: 3, anim: 'cast' },
+    attackName: 'Işık Topu', heavyName: 'Büyük Top',
     model: { url: MANKEN, height: 1.92, tint: { M_Main: 'main', M_Joints: 'accent' } },
     weapons: [
       { build: 'staff', hand: 'R', length: 1.7, grip: 0.45 },
