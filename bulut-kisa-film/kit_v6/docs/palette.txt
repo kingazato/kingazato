@@ -1,0 +1,30 @@
+#1c1511  INK outline
+#6b4026  Garrett skin
+#3a4a68  Garrett suit
+#b8342a  Garrett tie
+#f6efdc  shirt
+#22385e  Cop coat
+#f5dfc4  Cop skin
+#2f6e44  Paddle GO
+#b8322a  STOP red
+#f7f1e0  sign cream
+#2f4a3a  Signal paint
+#23352c  cast iron
+#c9a24a  brass
+#8c5632  horse brown
+#74462a  horse far side
+#2a1a12  mane/tail
+#a0693a  wagon wood
+#c99a5b  wagon light wood
+#2f5a3d  wagon green
+#7a2e2a  wagon roof
+#9e2824  Model T red
+#27384d  Model T blue
+#234732  Garrett's car
+#232730  GE suit
+#ffe500  caption yellow
+#b9c2cc  modern silver
+#2f63a8  modern blue
+#f2f2ee  modern white
+#ffc21a  lamp yellow
+#f2c230  backplate
