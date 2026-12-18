@@ -478,7 +478,7 @@ function draw(dt){tt+=dt;frameId++;
  const cap=capOf(S.up.cap);for(const[s,v]of shelfObj){const n=Math.min(v.total,Math.ceil(s.stock/cap*v.total));if(n!==v.vis){v.vis=n;v.im.count=n}}
  // karakterler
  const chars=[G.player,...G.emps,...G.cust];
- for(const e of chars){const ch=dyn(e,()=>{const ch=mkChar(e.model,e.sc||1);if(S.staff&&EMP.some(q=>q.id===e.role))ch.w.traverse(n=>n.userData.obj={k:'emp',o:e});return ch});const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt);
+ for(const e of chars){const ch=dyn(e,()=>{const ch=mkChar(e.model,e.sc||1);if(e.reg)regDress(ch,e.reg);if(S.staff&&EMP.some(q=>q.id===e.role))ch.w.traverse(n=>n.userData.obj={k:'emp',o:e});return ch});const sc=e.role==='cust'?Math.max(0,Math.min(1,(e.ina??1)))*(1-(e.fade||0)):1;ch.w.scale.setScalar(Math.max(.001,sc));ch.w.position.set(e.x,0,e.y);charAnim(e,ch,dt);
   if(e.role==='cust'){if(!ch.bk){const cart=e.type==='rich'||e.wants.length>=3;const b=new THREE.Group(),m=inst(cart?'shopping-cart':'shopping-basket');if(cart){m.scale.setScalar(1.25);m.position.set(0,0,.46);m.rotation.y=Math.PI/2}else{m.scale.setScalar(1.15);m.position.set(.24,.2*CS,.06)}b.add(m);ch.w.add(b);ch.bk=b;ch.cart=cart}
    ch.bk.visible=ch.cart||e.items>0||e.state==='pick'||e.state==='queue';ch.bk.rotation.y=ch.o.rotation.y}}
  for(const k of G.carts){const o=dyn(k,()=>{const o=inst('shopping-cart');o.rotation.y=Math.random()*6;o.traverse(n=>n.userData.obj={k:'cart',o:k});return o});o.position.set(k.c+.5,0,k.r+.5)}
@@ -514,7 +514,7 @@ function overlay(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);co
   const m=mood(c);
   if(c.gold&&c.state!=='leave'){ctx.globalAlpha=.55+.35*Math.sin(tt*6);ring(c.x,c.y,.42,'#ffcf2e');ctx.globalAlpha=1;ctx.font=`${14*u}px sans-serif`;ctx.fillText('✨',x+14*u*Math.cos(tt*3),y-14*u+5*u*Math.sin(tt*3))}
   if(c.say)bubble(x,y-4*u,c.say,u,true);else if(c.bub)bubble(x,y-2*u,c.bub,u);else if(c.role==='cust'&&m==='angry')bubble(x,y-2*u,'😠',u);
-  if(c.role==='cust'&&c.state!=='leave'&&c.pat/c.maxPat<.5){const f=c.pat/c.maxPat,w=28*u;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,5*u,2*u);ctx.fill();ctx.fillStyle=f>.28?'#ffc21a':'#ff4e3e';rr(x-w/2,fy+5*u,w*f,5*u,2*u);ctx.fill()}
+  if(c.reg&&c.state!=='leave')regTag(x,fy+12*u,c,u);if(c.role==='cust'&&c.state!=='leave'&&c.pat/c.maxPat<.5){const f=c.pat/c.maxPat,w=28*u;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,5*u,2*u);ctx.fill();ctx.fillStyle=f>.28?'#ffc21a':'#ff4e3e';rr(x-w/2,fy+5*u,w*f,5*u,2*u);ctx.fill()}
   if(c.role==='player'){const b=Math.sin(tt*4)*2*u;if(!c.say){ctx.fillStyle='#ffcf2e';ctx.strokeStyle='#b9770f';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(x,y+2*u+b);ctx.lineTo(x-7*u,y-7*u+b);ctx.lineTo(x+7*u,y-7*u+b);ctx.closePath();ctx.fill();ctx.stroke()}
    if(c.work>0){ctx.fillStyle='#fff';rr(x-15*u,fy+6*u,30*u,6*u,3*u);ctx.fill();ctx.fillStyle='#3fbf3a';rr(x-15*u,fy+6*u,30*u*Math.min(1,c.work/.7),6*u,3*u);ctx.fill()}}
   if(ROLEI[c.role]&&!c.say){const st=S.staff[c.role];ctx.font=`${13*u}px sans-serif`;ctx.fillText(ROLEI[c.role]+(st?moodE(st.mood):''),x,y-4*u);if(st&&st.mood<25){const w=26*u,f=st.mood/100;ctx.fillStyle='#0006';rr(x-w/2,fy+5*u,w,4*u,2*u);ctx.fill();ctx.fillStyle='#ff4e3e';rr(x-w/2,fy+5*u,w*Math.max(.08,f),4*u,2*u);ctx.fill()}}}
@@ -560,7 +560,7 @@ function portraitObj(obj,canvas,o={}){PR=PR||(()=>{const r=new THREE.WebGLRender
  const b=new THREE.Box3().setFromObject(obj,true),size=b.getSize(new THREE.Vector3()),ctr=b.getCenter(new THREE.Vector3());c.aspect=canvas.width/canvas.height;
  const fit=Math.max(size.y,size.x/c.aspect)*(o.zoom||1.12),dist=fit/2/Math.tan(13*Math.PI/180);c.position.set(ctr.x+dist*.18,ctr.y+dist*.12,ctr.z+dist);c.lookAt(ctr.x,ctr.y-size.y*(o.down||0),ctr.z);c.updateProjectionMatrix();
  r.render(s,c);s.remove(obj);const x=canvas.getContext('2d');x.clearRect(0,0,canvas.width,canvas.height);x.drawImage(r.domElement,0,0)}
-function portrait(model,canvas,o={}){if(!MODELS[model])return;const ch=mkChar(model,1);ch.o.scale.setScalar(1);ch.o.rotation.y=o.yaw??.35;const a=ch.mixer.clipAction(clipOf(model,o.anim||'idle'));a.play();ch.mixer.update(o.t??.4);bigHead(ch);portraitObj(ch.w,canvas,o)}
+function portrait(model,canvas,o={}){if(!MODELS[model])return;const ch=mkChar(model,1);ch.o.scale.setScalar(1);ch.o.rotation.y=o.yaw??.35;const a=ch.mixer.clipAction(clipOf(model,o.anim||'idle'));a.play();ch.mixer.update(o.t??.4);bigHead(ch);if(o.dress)o.dress(ch);portraitObj(ch.w,canvas,o)}
 
 // ---------- world ----------
 let G=null,running=false,paused=false,LOADED=false;
@@ -619,8 +619,8 @@ function spawnCust(){
  const wants=[];for(let i=0;i<n;i++)wants.push(pick(u));
  const pm=wants.reduce((a,d)=>a+PRICE[S.price[d.id]||1].d,0)/wants.length;
  const c=mkPerson({role:'cust',type:t,model:typeModel(t),sc:t==='child'?.75:1,ina:0,x:G.W+.8,y:G.door.r+.5,sp:T.sp*rnd(.9,1.1),wants,bag:0,items:0,maxPat:T.pat*(t==='elderly'?1:1)*(S.sat>80?1.1:1),pm,state:'go',fade:0,qi:-1,pay:0});
- c.pat=c.maxPat;G.cust.push(c);
- if(S.tut>=3&&S.lvl>=2&&Math.random()<.06){c.gold=1;c.maxPat*=1.3;c.pat=c.maxPat;say(c,'⭐ '+L('Altın müşteri!','Golden customer!'),2.2);SFX.gold()}
+ c.pat=c.maxPat;G.cust.push(c);const rv=regPick();
+ if(rv){c.sc=1;regSpawn(c,rv)}else if(S.tut>=3&&S.lvl>=2&&Math.random()<.06){c.gold=1;c.maxPat*=1.3;c.pat=c.maxPat;say(c,'⭐ '+L('Altın müşteri!','Golden customer!'),2.2);SFX.gold()}
  else if(t==='rich')say(c,'💰',1.5);else if(t==='impatient')say(c,'⏱️',1.5);else if(t==='funny')say(c,L(...pick(JOKES)),2.6);
  nextWant(c)}
 function shelvesOf(d){return G.shelves.filter(s=>s.dept===d)}
@@ -631,7 +631,7 @@ function nextWant(c){
  c.bub=null;
  if(c.items>0){c.state='queue';G.queue.push(c);c.qi=-1}else{leave(c,false)}}
 function leave(c,angry){const i=G.queue.indexOf(c);if(i>=0)G.queue.splice(i,1);c.state='leave';goTo(c,G.door.c,G.door.r);
- if(angry){c.bub='😡';S.st.angry++;S.sat+=(0-S.sat)*.07;SFX.angry();fx(c.x,c.y,'😡')}else if(!c.items){c.bub='😞';S.sat+=(20-S.sat)*.05}}
+ if(angry){if(c.reg)regAngry(c);c.bub='😡';S.st.angry++;S.sat+=(0-S.sat)*.07;SFX.angry();fx(c.x,c.y,'😡')}else if(!c.items){c.bub='😞';S.sat+=(20-S.sat)*.05}}
 function updCust(c,dt){
  if(c.say&&(c.sayT-=dt)<=0)c.say=null;
  c.ina=Math.min(1,(c.ina??1)+dt*3);
@@ -658,9 +658,9 @@ function opBase(p,base){let best=0;
  if(at(p,G.cash.c,G.cash.r))best=base;
  const ca=G.emps.find(e=>e.role==='cashier');if(ca&&!(ca.nap>0)&&at(ca,G.cash.c,G.cash.r)){const t=base*Math.pow(.9,S.emp.cashier-1)*1.15*(hasT(ca,'hizli')?.78:1)*(hasT(ca,'yavas')?1.35:1)*(hasT(ca,'caliskan')?.88:1)/(ca.mf||1);best=best?Math.min(best,t):t}
  return best}
-function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat);let amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(.85+.35*frac)));
+function paid(c){G.queue.shift();{const ca=G.emps.find(e=>e.role==='cashier');if(ca&&hasT(ca,'sakar')&&!at(G.player,G.cash.c,G.cash.r)&&Math.random()<.12){S.coins=Math.max(0,S.coins-3);say(ca,L('Para üstünü yanlış verdim! 🙈','Wrong change! 🙈'),2);fx(ca.x,ca.y,'-3','#c92a2a')}}const frac=Math.max(0,c.pat/c.maxPat);let amt=Math.max(1,Math.round(c.bag*CTYPES[c.type].pay*(c.payM||1)*(.85+.35*frac)));
  G.cmb=G.cmbT>0?Math.min(6,(G.cmb||1)+1):1;G.cmbT=CMBT;const k=G.cmb;if(k>=2)amt+=Math.round(amt*.1*(k-1));if(c.gold)amt*=3;
- earn(amt);S.c.serve++;S.st.served++;qa('serve');fx(c.x,c.y,(c.gold?'⭐+':'+')+amt,'#b9770f',true);SFX.till();
+ earn(amt);S.c.serve++;S.st.served++;qa('serve');fx(c.x,c.y,(c.gold?'⭐+':'+')+amt,'#b9770f',true);SFX.till();if(c.reg)regServed(c);
  {const[sx,sy]=P(c.x,c.y,CHAR_H);flyCoins(sx,sy,c.gold?7:2+Math.min(4,amt/8|0))}
  if(c.gold){SFX.gold();feel(2);confetti(30);tipOnce('gold','⭐','Altın müşteri 3 kat öder! Onları hiç bekletme.','Golden customers pay 3x! Never keep them waiting.')}else if(k>=2){if(k===2)tipOnce('combo','🔥','Kombo! Müşterilere art arda hızlı hizmet et, her satış daha çok jeton getirir.','Combo! Serve customers back to back for more coins each time.');setTimeout(()=>SFX.combo(k),120);feel(k>=5?2:k>=3?1:0);if(k===6)confetti(24)}
  S.sat+=(Math.min(100,frac*110)-S.sat)*.08;S.st.best=Math.max(S.st.best,Math.round(S.sat));
@@ -755,7 +755,7 @@ const EVENTS=[
   ch:()=>[{t:L('Sigortaya Koşuyorum!','Running to the fuse!'),s:L('Depodaki sigortayı onar','Fix the fuse by the stock room'),c:'y',f:()=>null}]},
  {id:'su',w:()=>S.lvl>=3?1:0,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Boru patladı! Her yer su oldu, kayıyoruz!','A pipe burst! Water everywhere, we\'re slipping!'),
   ch:()=>[{t:L('Hemen kuruturum!','Mopping now!'),s:L('Su birikintilerini temizle','Clean the puddles'),c:'g',f:()=>null}]},
- {id:'hirsiz',w:()=>S.lvl>=5?1:0,who:()=>evWho('angry'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Hırsız var! Raflardan mal çalıyor, yakalayın!','Thief! He\'s stealing from the shelves, catch him!'),
+ {id:'hirsiz',w:()=>S.lvl>=5&&!(G&&G.cust.some(c=>c.reg==='kemal'))?1:0,who:()=>evWho('angry'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Hırsız var! Raflardan mal çalıyor, yakalayın!','Thief! He\'s stealing from the shelves, catch him!'),
   ch:()=>[{t:L('Yakalayacağım!','I\'ll catch him!'),s:L('Hırsıza dokun, peşine düş','Tap the thief to chase'),c:'r',f:()=>null}]},
  {id:'sut',w:()=>S.lvl>=2?1:0,who:null,title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Süt kolisi patladı!','A milk crate burst!'),ch:()=>[]},
  {id:'dustu',w:()=>1,who:()=>evWho('normal'),title:['Kaos Anı!','Chaos Moment!'],say:()=>L('Raftaki ürünler yere düştü!','Products fell on the floor!'),
@@ -1045,7 +1045,7 @@ function update(dt){
  // spawn
  const maxC=maxCustOf(S.up.cust);const alive=G.cust.filter(c=>c.state!=='leave').length;
  if((G.spawnT-=dt)<=0){const base=7.5/(1+.22*S.up.cust)*(1.35-S.sat/100*.6);G.spawnT=G.rushT>0?.9:Math.max(1.6,base)*rnd(.7,1.3);if(alive<maxC+(G.rushT>0?4:0)&&(S.tut>=1||alive<1))spawnCust()}
- if(G.rushT>0)G.rushT-=dt;
+ if(G.rushT>0)G.rushT-=dt;if(G.regCd>0)G.regCd-=dt;
  for(const c of G.cust)if(c.state!=='queue')updCust(c,dt);else{if(c.say&&(c.sayT-=dt)<=0)c.say=null;const ast=(G.emps.some(e=>e.role==='assistant')?.8:1)*staffAtt()*(G.emps.some(e=>e.role==='cashier'&&hasT(e,'guler'))?.85:1);c.pat-=dt*c.pm*ast*(c.type==='angry'?1.2:1)*decF();if(c.pat<=0)leave(c,true)}
  updQueue(dt);G.cust=G.cust.filter(c=>!c.dead);
  updPlayer(dt);for(const e of G.emps)updEmp(e,dt);if(G.goat)updGoat(dt);if(G.panda)updPanda(dt);if(G.thief)updThief(dt);
@@ -1148,6 +1148,56 @@ function openSettings(back){const tg=(id,on,lab)=>`<div class="row2"><span>${lab
 function openSkins(back){const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib p">👕 ${L('Karakter Kostümleri','Outfits')}</div><div class="cards">`+SKINS.map(k=>{const own=S.skins.includes(k.id),on=S.skin===k.id;return`<div class="cd"><canvas width="160" height="190" data-sk="${k.id}" style="width:80px;height:95px"></canvas><b>${nm(k)}</b><button class="buy" data-k="${k.id}" ${on||(!own&&S.gems<k.g)?'disabled':''}>${on?L('Giyildi ✓','Worn ✓'):own?L('Giy','Wear'):GEM+k.g}</button></div>`}).join('')+`</div><p class="note">${L('Elmas: ','Gems: ')}<b>${S.gems}</b> · ${L('Elmasları seviye atlayarak ve günlük ödülle kazanırsın.','Earn gems by leveling up and daily rewards.')}</p>`;
  openModal(h,b=>{b.querySelectorAll('[data-sk]').forEach(c=>{const k=SKINS.find(s=>s.id===c.dataset.sk);portrait(k.m,c,{anim:'idle',t:.3})});
   b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=SKINS.find(s=>s.id===x.dataset.k);if(!S.skins.includes(k.id)){if(S.gems<k.g)return;S.gems-=k.g;S.skins.push(k.id)}S.skin=k.id;SFX.coin();save();if(G){const d=DYN.get(G.player);if(d){scene.remove(d.w);DYN.delete(G.player)}G.player.model=playerModel()}drawMenuChar();openSkins(back)})},back)}
+// ===== Müdavim müşteriler (v3.9) =====
+const REG_LV=3,REG_HT=[1,3,6,10,15],REG_GIFT=[{c:50},{g:2},{c:150},{g:5},{g:10}];
+const REG=[
+ {id:'ayse',ic:'👵',m:'character-female-c',acc:'scarf',col:'#e85d9a',lv:3,tr:'Ayşe Teyze',en:'Auntie Ayşe',dtr:'Çok sabırlı, iyi bahşiş verir',den:'Very patient, tips well',pat:1.6,pay:1.15,sp:.85,n:[1,2],
+  hi:[['Günaydın evladım! Sütünüz taze mi?','Morning dear! Is the milk fresh?'],['Torunuma bir şeyler alayım','Something for my grandson'],['Senin marketin en güzeli!','Your store is the best!']]},
+ {id:'selim',ic:'💪',m:'character-male-f',acc:'band',col:'#ff3b30',lv:3,tr:'Sporcu Selim',en:'Sporty Selim',dtr:'Çok aceleci ama 1,6 kat öder',den:'In a rush, pays 1.6x',pat:.6,pay:1.6,sp:1.45,n:[1,2],
+  hi:[['Antrenmana yetişmem lazım!','Gotta get to training!'],['Hızlı hızlı!','Quick quick!'],['Protein nerede?','Where is the protein?']]},
+ {id:'ece',ic:'🎒',m:'character-female-b',acc:'beanie',col:'#4dabf7',lv:4,tr:'Öğrenci Ece',en:'Student Ece',dtr:'Az harcar, çok sohbet eder',den:'Spends little, chats a lot',pat:1.25,pay:.85,sp:1.2,n:[1,1],
+  hi:[['Sınav haftası, abur cubur lazım!','Exam week, need snacks!'],['Burada wifi var mı?','Is there wifi here?'],['Öğrenci indirimi var mı?','Student discount?']]},
+ {id:'hikmet',ic:'🧐',m:'character-male-b',acc:'bowler',col:'#3b2f2f',lv:5,tr:'Profesör Hikmet',en:'Professor Hikmet',dtr:'Titizdir, 2 kat öder',den:'Picky, pays 2x',pat:.9,pay:2.1,sp:1,n:[2,3],
+  hi:[['Bu rafların düzeni... kabul edilebilir.','These shelves are... acceptable.'],['Kalite her şeydir!','Quality is everything!'],['Hmm, ilginç bir market.','Hmm, an interesting store.']]},
+ {id:'pinar',ic:'🎨',m:'character-female-d',acc:'beret',col:'#d6336c',lv:6,tr:'Ressam Pınar',en:'Painter Pınar',dtr:'Süsleri sever: dekor varsa memnuniyet verir',den:'Loves decor: boosts satisfaction',pat:1.1,pay:1.2,sp:1.1,n:[2,3],
+  hi:[['Ne güzel renkler!','What lovely colors!'],['İlham almaya geldim','Came for inspiration'],['Bu market bir sanat eseri!','This store is art!']]},
+ {id:'kemal',ic:'👮',m:'character-male-a',acc:'police',col:'#1c4aa0',lv:7,tr:'Bekçi Kemal',en:'Officer Kemal',dtr:'Gelince hırsızlar kaçar, memnuniyet +5',den:'Scares thieves, +5 satisfaction',pat:1.2,pay:1.1,sp:1.2,n:[1,2],
+  hi:[['Mahalle güvende!','The block is safe!'],['Her şey yolunda mı patron?','All good, boss?'],['Göz kulak oluyorum!','Keeping an eye out!']]}];
+function RG(){return S.reg||(S.reg={})}
+function regOf(id){const r=RG();return r[id]||(r[id]={p:0,v:0,h:0})}
+function regHearts(p){let h=0;for(const t of REG_HT)if(p>=t)h++;return h}
+function regDress(ch,id){const v=REG.find(r=>r.id===id);if(!v)return ch;const ia=ch.cur?null:ch.mixer.clipAction(clipOf(ch.model,'idle'));if(ia){ia.play();ch.mixer.update(.01)}bigHead(ch);const s0=ch.o.scale.x;ch.o.scale.setScalar(1);ch.o.updateMatrixWorld(true);const hm=ch.o.getObjectByName('head-mesh');if(!hm){ch.o.scale.setScalar(s0);return ch}if(hm.skeleton)hm.skeleton.update();
+ const hb=new THREE.Box3().setFromObject(hm,true),hs=hb.getSize(new THREE.Vector3()),hc=hb.getCenter(new THREE.Vector3());const[hg,hbone]=boneWrap(ch,'head');
+ const loc=hbone.worldToLocal(hc.clone()).multiplyScalar(hbone.getWorldScale(new THREE.Vector3()).x),r=hs.x*.5,top=loc.y+hs.y*.24;loc.z+=Math.max(0,hs.z-hs.x)*.5;
+ const add=(g,c,x,y,z)=>{const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=true;hg.add(m);return m};
+ if(v.acc==='scarf'){const a=add(new THREE.SphereGeometry(r*1.06,16,10,0,Math.PI*2,0,Math.PI*.62),v.col,loc.x,top-r*.05,loc.z-r*.04);a.scale.y=.95;add(new THREE.SphereGeometry(r*.22,10,8),v.col,loc.x,top-r*.75,loc.z-r*.95);for(const k of[-1,1])add(new THREE.SphereGeometry(r*.09,8,6),'#fff',loc.x+k*r*.5,top+r*.5,loc.z+r*.62)}
+ else if(v.acc==='band'){const t=add(new THREE.TorusGeometry(r*.98,r*.13,8,24),v.col,loc.x,top+r*.12,loc.z);t.rotation.x=Math.PI/2;t.scale.set(1,1.05,1)}
+ else if(v.acc==='beanie'){const a=add(new THREE.SphereGeometry(r*1.02,16,10,0,Math.PI*2,0,Math.PI/2),v.col,loc.x,top,loc.z);a.scale.y=1.05;add(new THREE.SphereGeometry(r*.24,10,8),'#fff',loc.x,top+r*1.05,loc.z);const t=add(new THREE.TorusGeometry(r*1,r*.12,8,24),'#fff',loc.x,top+r*.05,loc.z);t.rotation.x=Math.PI/2}
+ else if(v.acc==='bowler'){add(new THREE.CylinderGeometry(r*.72,r*.8,r*.7,18),v.col,loc.x,top+r*.55,loc.z);add(new THREE.CylinderGeometry(r*1.25,r*1.25,r*.07,20),v.col,loc.x,top+r*.2,loc.z);add(new THREE.CylinderGeometry(r*.82,r*.82,r*.12,18),'#a5241a',loc.x,top+r*.3,loc.z)}
+ else if(v.acc==='beret'){const a=add(new THREE.SphereGeometry(r*1.1,16,10),v.col,loc.x+r*.12,top+r*.22,loc.z);a.scale.y=.32;a.rotation.z=-.18;add(new THREE.CylinderGeometry(r*.05,r*.05,r*.2,6),v.col,loc.x+r*.12,top+r*.6,loc.z)}
+ else if(v.acc==='police'){add(new THREE.CylinderGeometry(r*1.02,r*.92,r*.5,18),v.col,loc.x,top+r*.25,loc.z);const p=add(new THREE.BoxGeometry(r*1.2,r*.08,r*.55),'#1d1d24',loc.x,top+r*.02,loc.z+r*.88);p.rotation.x=-.15;add(new THREE.BoxGeometry(r*.3,r*.3,r*.08),'#ffcf2e',loc.x,top+r*.32,loc.z+r*1)}
+ if(ia)ia.stop();ch.o.scale.setScalar(s0);ch.o.updateMatrixWorld(true);return ch}
+function regPick(){if(S.lvl<REG_LV||S.tut<3||G.cust.some(c=>c.reg))return null;G.regCd=G.regCd||0;if(G.regCd>0)return null;
+ const pool=REG.filter(v=>S.lvl>=v.lv&&!(G.regLast&&G.regLast[v.id]>tt-90));if(!pool.length||Math.random()>.22)return null;return pick(pool)}
+function regSpawn(c,v){const st=regOf(v.id);c.reg=v.id;c.type='normal';c.model=v.m;c.sp=1.4*v.sp*rnd(.95,1.05);c.maxPat*=v.pat;c.pat=c.maxPat;c.payM=v.pay;
+ const u=unlockedDepts(),n=ri(v.n[0],Math.min(v.n[1],Math.max(1,u.length)));c.wants=[];for(let i=0;i<n;i++)c.wants.push(pick(u));c.pm=c.wants.reduce((a,d)=>a+PRICE[S.price[d.id]||1].d,0)/c.wants.length;
+ st.v++;G.regCd=35;(G.regLast||(G.regLast={}))[v.id]=tt;
+ if(st.v===1){toast(L(`${v.ic} Yeni müdavim: ${v.tr}!`,`${v.ic} New regular: ${v.en}!`));tipOnce('c_reg','💛','Müdavim müşteri geldi! Onları mutlu edersen arkadaşlığınız gelişir (♥) ve sana hediyeler verirler. Hepsini ⬆️ Yükselt → 🎯 Görevler → 👵 Müdavimler\'de görebilirsin.','A regular arrived! Keep them happy to grow your friendship (♥) and get gifts. See them in ⬆️ Upgrade → 🎯 Tasks → 👵 Regulars.')}
+ say(c,v.ic+' '+L(...pick(v.hi)),2.8);save()}
+function regServed(c){const v=REG.find(r=>r.id===c.reg),st=regOf(c.reg),h0=regHearts(st.p);st.p++;qa('regs');const h1=regHearts(st.p);
+ if(v.id==='kemal'){S.sat=Math.min(100,S.sat+5);fx(c.x,c.y-.5,'+5 😊','#3fbf3a')}
+ if(v.id==='pinar'&&Object.keys(D().own).length>=2){S.sat=Math.min(100,S.sat+4);say(c,L('Dekorun harika! 🎨','Love the decor! 🎨'),2)}
+ if(h1>h0){const g=REG_GIFT[h1-1],cv=g.c?Math.round(g.c*(1+(S.lvl-1)*.15)/5)*5:0;if(g.c)S.coins+=cv;if(g.g)S.gems+=g.g;st.h=h1;
+  SFX.level();confetti(50);fx(c.x,c.y-.6,'💛'.repeat(h1),'#e0392a');toast(L(`${v.ic} ${v.tr} seni çok sevdi! ${'♥'.repeat(h1)} Hediye: `,`${v.ic} ${v.en} loves you! ${'♥'.repeat(h1)} Gift: `)+(g.c?'+'+cv+' 🪙':'+'+g.g+' 💎'))}
+ else if(h1>=5&&Math.random()<.35){S.gems+=1;fx(c.x,c.y-.6,'🎁 +1💎','#8a4ae0');say(c,L('Sana küçük bir hediye! 🎁','A little gift for you! 🎁'),2)}
+ else fx(c.x,c.y-.8,'💛','#e0392a');save()}
+function regAngry(c){const st=regOf(c.reg);st.p=Math.max(0,st.p-1);say(c,L('Bir daha mı gelsem acaba... 💔','Should I even come back... 💔'),2.4);save()}
+function regTag(x,y,c,u){const v=REG.find(r=>r.id===c.reg);if(!v)return;const h=regHearts(regOf(v.id).p),t=v.ic+' '+L(v.tr,v.en).split(' ').pop()+' '+'♥'.repeat(h)+'♡'.repeat(5-h);
+ ctx.font=`800 ${10.5*u}px 'Baloo 2',sans-serif`;const w=ctx.measureText(t).width+12*u,hh=16*u;ctx.fillStyle='#fff6d6';ctx.strokeStyle='#e0a800';ctx.lineWidth=1.5;rr(x-w/2,y,w,hh,8*u);ctx.fill();ctx.stroke();ctx.fillStyle='#8a3a00';ctx.fillText(t,x,y+hh/2+.5)}
+function regTab(){return`<div class="ql">`+REG.map(v=>{const st=regOf(v.id),h=regHearts(st.p),lk=S.lvl<v.lv,met=st.v>0,nx=REG_HT[h];
+  const g=h<5?REG_GIFT[h]:null,gt=g?(g.c?'🪙':'💎'):'';
+  return`<div class="qi${lk?' cl':''}"><canvas class="rgc" data-r="${v.id}" width="120" height="120"></canvas><div class="qt"><b>${met||!lk?v.ic+' '+L(v.tr,v.en):'❓ ???'} <span class="md" style="color:#e0392a;white-space:nowrap">${'♥'.repeat(h)}<span style="color:#bbb">${'♥'.repeat(5-h)}</span></span></b><small>${lk?L(`Seviye ${v.lv}'te gelir`,`Arrives at level ${v.lv}`):met?L(v.dtr,v.den):L('Henüz tanışmadınız','Not met yet')}</small>${lk?'':h<5?`<div class="qb"><i style="width:${Math.min(100,st.p/nx*100)}%"></i><span>${st.p}/${nx} · ${L('Sonraki hediye','Next gift')} ${gt}</span></div>`:`<small>🎁 ${L('En iyi arkadaş! Gelince hediye bırakabilir','Best friends! May leave gifts')}</small>`}</div></div>`}).join('')+`</div><p class="note">${L('Müdavimleri hızlı ve mutlu gönder, arkadaşlığınız gelişsin','Serve regulars quickly and happily to grow friendship')} 💛</p>`}
+function regPortraits(b){b.querySelectorAll('.rgc').forEach(cv=>{const v=REG.find(r=>r.id===cv.dataset.r),lk=S.lvl<v.lv||!regOf(v.id).v;portrait(v.m,cv,{zoom:1.05,yaw:.45,dress:ch=>regDress(ch,v.id)});if(lk){const x=cv.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle='#3a3550';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='source-over'}})}
 // ===== Günlük görevler & başarımlar (v3.7) =====
 const QST_LV=2;
 const QPOOL=[
@@ -1159,7 +1209,8 @@ const QPOOL=[
  {k:'goat',ic:'🐐',lv:3,n:l=>1,tr:'keçi yakala',en:'goats caught'},
  {k:'mg',ic:'🎮',lv:3,n:l=>2,tr:'mini oyun oyna',en:'minigames played'},
  {k:'ord',ic:'🛍️',lv:5,n:l=>3,tr:'sipariş teslim et',en:'orders delivered'},
- {k:'trk',ic:'🚚',lv:7,n:l=>1,tr:'toptancıdan mal al',en:'wholesale orders'}];
+ {k:'trk',ic:'🚚',lv:7,n:l=>1,tr:'toptancıdan mal al',en:'wholesale orders'},
+ {k:'regs',ic:'💛',lv:3,n:l=>2,tr:'müdavim müşteriye hizmet et',en:'regulars served'}];
 function QS(){const t=today();if(!S.qst||S.qst.day!==t){const l=S.lvl,p=QPOOL.filter(q=>l>=q.lv).sort(()=>Math.random()-.5).slice(0,3);
  S.qst={day:t,bon:0,list:p.map(q=>({k:q.k,n:q.n(l),p:0,cl:0,c:30+l*15}))};save()}return S.qst}
 function qa(k,n=1){if(!S||!S.st)return;if(k==='chs'||k==='rst'||k==='cln')S.st[k]=(S.st[k]||0)+n;if(S.lvl<QST_LV)return;const q=QS();
@@ -1176,6 +1227,7 @@ const ACH=[
  {id:'lvl',ic:'⭐',tr:'Büyük Market',en:'Big Store',d:['seviye','level'],t:[5,10,20],v:()=>S.lvl},
  {id:'dec',ic:'🎨',tr:'Dekoratör',en:'Decorator',d:['dekor','decor items'],t:[3,8,15],v:()=>Object.keys(D().own).length},
  {id:'cour',ic:'🛵',tr:'Kurye Filosu',en:'Courier Fleet',d:['kurye','couriers'],t:[3,5,7],v:()=>Object.keys(CU().own).length},
+ {id:'reg',ic:'💛',tr:'Mahallenin Sevgilisi',en:'Neighborhood Favorite',d:['kalp','hearts'],t:[5,15,30],v:()=>REG.reduce((a,v)=>a+regHearts(regOf(v.id).p),0)},
  {id:'qd',ic:'🎯',tr:'Görev Avcısı',en:'Task Hunter',d:['günlük görev','daily tasks'],t:[5,25,100],v:()=>S.st.qd||0}];
 const ACH_G=[2,4,8],MEDAL=['🥉','🥈','🥇'];
 function ACv(){return S.ach||(S.ach={})}
@@ -1185,11 +1237,11 @@ function openQst(tab,back){tab=tab||'q';const q=QS(),bar=(v,n)=>`<div class="qb"
  let body;if(tab==='q'){const all=q.list.every(i=>i.cl);body=`<div class="ql">`+q.list.map((it,i)=>{const d=QPOOL.find(x=>x.k===it.k),ok=it.p>=it.n;
   return`<div class="qi${it.cl?' cl':''}"><div class="ic">${d.ic}</div><div class="qt"><b>${fmt(it.n)} ${L(d.tr,d.en)}</b>${bar(it.p,it.n)}</div><button class="buy" data-q="${i}" ${ok&&!it.cl?'':'disabled'}>${it.cl?'✔':COIN+it.c}</button></div>`}).join('')+
   `<div class="qi bon${q.bon?' cl':''}"><div class="ic">🎁</div><div class="qt"><b>${L('Hepsini bitir: +3 💎','Finish all: +3 💎')}</b>${bar(q.list.filter(i=>i.cl).length,3)}</div><button class="buy" id="qBon" ${all&&!q.bon?'':'disabled'}>${q.bon?'✔':GEM+3}</button></div></div><p class="note">${L('Görevler her gün yenilenir','Tasks refresh every day')} 🌙</p>`}
- else body=`<div class="ql">`+ACH.map(a=>{const k=ACv()[a.id]||0,mx=k>=3,n=a.t[Math.min(k,2)],v=a.v(),can=achCan(a);
+ else if(tab==='r')body=regTab();else body=`<div class="ql">`+ACH.map(a=>{const k=ACv()[a.id]||0,mx=k>=3,n=a.t[Math.min(k,2)],v=a.v(),can=achCan(a);
   return`<div class="qi${mx?' cl':''}"><div class="ic">${a.ic}</div><div class="qt"><b>${L(a.tr,a.en)} <span class="md">${MEDAL.slice(0,k).join('')}</span></b><small>${fmt(n)} ${L(a.d[0],a.d[1])}</small>${mx?'':bar(v,n)}</div><button class="buy" data-a="${a.id}" ${can?'':'disabled'}>${mx?'🏆':GEM+ACH_G[k]}</button></div>`}).join('')+`</div>`;
  const nq=q.list.filter(i=>i.p>=i.n&&!i.cl).length+(q.list.every(i=>i.cl)&&!q.bon?1:0),na=ACH.filter(achCan).length;
- const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib g">🎯 ${L('Görevler','Tasks')}</div><div class="toprow"><button class="btn ${tab==='q'?'g':'b'}" id="tQ">📋 ${L('Günlük','Daily')}${nq?'<i class="dot"></i>':''}</button><button class="btn ${tab==='a'?'g':'b'}" id="tA">🏆 ${L('Başarımlar','Achievements')}${na?'<i class="dot"></i>':''}</button></div>`+body;
- openModal(h,b=>{b.querySelector('#tQ').onclick=()=>{SFX.click();openQst('q',back)};b.querySelector('#tA').onclick=()=>{SFX.click();openQst('a',back)};
+ const h=`<button class="x" aria-label="Kapat">✕</button><div class="rib g">🎯 ${L('Görevler','Tasks')}</div><div class="toprow"><button class="btn ${tab==='q'?'g':'b'}" id="tQ">📋 ${L('Günlük','Daily')}${nq?'<i class="dot"></i>':''}</button><button class="btn ${tab==='a'?'g':'b'}" id="tA">🏆 ${L('Başarımlar','Achievements')}${na?'<i class="dot"></i>':''}</button>${S.lvl>=REG_LV?`<button class="btn ${tab==='r'?'g':'b'}" id="tR">👵 ${L('Müdavimler','Regulars')}</button>`:''}</div>`+body;
+ openModal(h,b=>{b.querySelector('#tQ').onclick=()=>{SFX.click();openQst('q',back)};b.querySelector('#tA').onclick=()=>{SFX.click();openQst('a',back)};const tR=b.querySelector('#tR');if(tR)tR.onclick=()=>{SFX.click();openQst('r',back)};if(tab==='r')regPortraits(b);
   b.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{const it=q.list[+x.dataset.q];if(it.cl||it.p<it.n)return;it.cl=1;S.coins+=it.c;S.st.qd=(S.st.qd||0)+1;SFX.coin();feel(1);save();openQst('q',back);toast('+'+it.c+' 🪙')});
   const bb=b.querySelector('#qBon');if(bb)bb.onclick=()=>{if(q.bon||!q.list.every(i=>i.cl))return;q.bon=1;S.gems+=3;SFX.level();confetti(60);save();openQst('q',back);toast(L('Günün sandığı! +3 💎','Daily chest! +3 💎'))};
   b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const a=ACH.find(y=>y.id===x.dataset.a);if(!achCan(a))return;const k=ACv()[a.id]||0;ACv()[a.id]=k+1;S.gems+=ACH_G[k];SFX.level();confetti(50);feel(2);save();openQst('a',back);toast(`${MEDAL[k]} ${L(a.tr,a.en)}! +${ACH_G[k]} 💎`)})},back)}
@@ -1252,5 +1304,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={bw:()=>buildWorld(),ph:()=>pandaHit(),cs:id=>chaosStart(EVENTS.find(e=>e.id===id)),stg:()=>stainGame(),cour:(i,cv)=>{const o=courierMesh(COUR[i]);o.rotation.y=window.__cy??.6;portraitObj(o,cv,{zoom:1.35});return COUR[i].tr},dec:()=>openDecor(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={rg:id=>{spawnCust();const c=G.cust[G.cust.length-1];if(c.reg!==id){c.sc=1;regSpawn(c,REG.find(r=>r.id===id))}return c},bw:()=>buildWorld(),ph:()=>pandaHit(),cs:id=>chaosStart(EVENTS.find(e=>e.id===id)),stg:()=>stainGame(),cour:(i,cv)=>{const o=courierMesh(COUR[i]);o.rotation.y=window.__cy??.6;portraitObj(o,cv,{zoom:1.35});return COUR[i].tr},dec:()=>openDecor(),sg:()=>scanGame(),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
