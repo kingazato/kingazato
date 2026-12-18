@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Input } from './Input.js';
 import { Sfx } from './Sfx.js';
 import { Particles } from './Particles.js';
+import { Renderer, QUALITY, LEVELS } from './Renderer.js';
 import { World } from '../world/World.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { makeKam } from '../world/models.js';
@@ -19,23 +20,15 @@ export class Game {
     const params = new URLSearchParams(location.search);
     this.testMode = params.has('test');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    container.appendChild(renderer.domElement);
-    this.renderer = renderer;
-
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1200);
+    this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
+    const renderer = new Renderer(container, this.scene, this.camera);
+    this.renderer = renderer;
     this.cam = { yaw: Math.PI, pitch: 0.32, dist: 7.5, shake: 0, target: new THREE.Vector3() };
 
     this.input = new Input(renderer.domElement);
     this.sfx = new Sfx();
-    this.world = new World(this.scene);
+    this.world = new World(this.scene, renderer.r);
     this.particles = new Particles(this.scene);
     this.ui = new HUD(this);
     this.player = new Player(this);
@@ -51,6 +44,13 @@ export class Game {
     this.drumT = 0;
     this.last = performance.now();
 
+    // Grafik kalitesi: kayıtlı tercih > adres (?q=low|mid|high) > varsayılan yüksek
+    let q = params.get('q');
+    try { q = q || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
+    this.autoQuality = !q && !this.testMode;
+    this.setQuality(LEVELS.includes(q) ? q : 'high', false);
+    this.perf = { t: 0, frames: 0 };
+
     this.input.onLockChange = (locked) => {
       if (!locked && this.state === 'play' && !this.player.dead) this.pause(true);
       if (locked && this.state === 'paused') this.pause(false);
@@ -58,10 +58,37 @@ export class Game {
     addEventListener('resize', () => this.resize());
     this.ui.showTitle(hasSave(), () => this.start(true), () => this.start(false));
     if (this.testMode) this.start(true);
-    renderer.setAnimationLoop(() => this.frame());
+    renderer.r.setAnimationLoop(() => this.frame());
   }
 
   enemyName(type) { return ENEMY_TYPES[type].name; }
+
+  setQuality(level, announce = true) {
+    this.quality = level;
+    this.renderer.setQuality(level, this.world.sun);
+    this.world.setGrassDensity(QUALITY[level].grass);
+    if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
+  }
+
+  cycleQuality() {
+    const next = LEVELS[(LEVELS.indexOf(this.quality) + 1) % LEVELS.length];
+    this.autoQuality = false;
+    try { localStorage.setItem('kut-quality', next); } catch { /* yok say */ }
+    this.setQuality(next);
+  }
+
+  /** İlk saniyelerde kare hızı düşükse kaliteyi kendiliğinden azaltır. */
+  checkPerf(dt) {
+    if (!this.autoQuality || this.state !== 'play') return;
+    const p = this.perf;
+    p.t += dt; p.frames++;
+    if (p.t < 4) return;
+    const fps = p.frames / p.t;
+    p.t = 0; p.frames = 0;
+    const i = LEVELS.indexOf(this.quality);
+    if (fps < 32 && i > 0) this.setQuality(LEVELS[i - 1]);
+    else if (fps >= 32) this.autoQuality = false; // akıcı: ayarı sabitle
+  }
 
   spawnEnemies() {
     const rng = mulberry32(777);
@@ -146,7 +173,7 @@ export class Game {
   resize() {
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.resize();
   }
 
   // ------------------------------------------------------------ döngü
@@ -159,6 +186,7 @@ export class Game {
 
     if (this.state === 'play') {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
+      if (inp.pressed('KeyG')) this.cycleQuality();
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -192,7 +220,8 @@ export class Game {
     this.updateCamera(rawDt);
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
     if (this.state !== 'title') this.ui.update(rawDt, this.camera);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render();
+    this.checkPerf(rawDt);
     inp.endFrame();
   }
 

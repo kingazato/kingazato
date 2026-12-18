@@ -17,6 +17,7 @@ export class Particles {
     this.bolts = [];
     this.scene = scene;
     this.boltMat = new THREE.MeshBasicMaterial({ color: '#d8ecff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.boltMat.color.multiplyScalar(6);
     this.flashLight = new THREE.PointLight('#bcdcff', 0, 40, 1.2);
     scene.add(this.flashLight);
   }

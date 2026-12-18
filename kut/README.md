@@ -24,6 +24,7 @@ npm run build    # dist/ klasörüne üretim derlemesi
 | E | Konuş |
 | Tekerlek | Yakınlaştır / uzaklaştır |
 | H | Kontroller penceresi |
+| G | Grafik kalitesi (Düşük / Orta / Yüksek) |
 | Esc | Duraklat |
 
 ## Belgeler

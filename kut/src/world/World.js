@@ -1,24 +1,29 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildTerrain, heightAt, slopeAt, WORLD, PLACES } from './Terrain.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import * as M from './models.js';
+import { makeGroundTextures, makeHeightTexture } from './textures.js';
+import { wind, addWind } from './wind.js';
 
 const CELL = 16;
 
 export class World {
-  constructor(scene) {
+  constructor(scene, renderer) {
     this.scene = scene;
+    this.renderer = renderer;
     this.colliders = [];
     this.grid = new Map();
     this.rng = mulberry32(20261218);
-    this.clouds = [];
     this.fires = [];
-    this.sunDir = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
+    // Öğleden sonra güneşi: güneybatıdan, alçak açı (uzun gölgeler)
+    const el = THREE.MathUtils.degToRad(27), az = THREE.MathUtils.degToRad(-40);
+    this.sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 
     this.buildSky();
     this.buildLights();
-    this.terrain = buildTerrain();
+    this.terrain = buildTerrain(makeGroundTextures(renderer ? renderer.capabilities.getMaxAnisotropy() : 4));
     scene.add(this.terrain);
     this.buildWater();
     this.buildCamp();
@@ -27,7 +32,7 @@ export class World {
     this.buildTrees();
     this.buildRocks();
     this.buildGrass();
-    this.buildClouds();
+    this.buildPollen();
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -82,56 +87,88 @@ export class World {
 
   // ------------------------------------------------------------- gökyüzü
   buildSky() {
-    const geo = new THREE.SphereGeometry(700, 32, 16);
-    this.skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {
-        top: { value: new THREE.Color('#3d7bd0') },
-        mid: { value: new THREE.Color('#9cc4ec') },
-        bot: { value: new THREE.Color('#dcdccb') },
-        sunDir: { value: this.sunDir },
-      },
-      vertexShader: `varying vec3 vP;
-        void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir; varying vec3 vP;
-        void main(){
-          float h = vP.y;
-          vec3 c = mix(mid, top, smoothstep(0.0, 0.55, h));
-          c = mix(bot, c, smoothstep(-0.02, 0.14, h));
-          float s = max(dot(normalize(vP), sunDir), 0.0);
-          c += vec3(1.0, 0.9, 0.7) * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.18);
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    });
-    this.sky = new THREE.Mesh(geo, this.skyMat);
-    this.sky.renderOrder = -1;
+    const setup = (sky, clouds, scale) => {
+      sky.scale.setScalar(950);
+      // Gökyüzü parlaklığını ölçeklenebilir yap (aksi hâlde ekran beyaza patlar)
+      sky.material.uniforms.uSkyScale = { value: scale };
+      sky.material.fragmentShader = 'uniform float uSkyScale;\n' + sky.material.fragmentShader
+        .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * uSkyScale, 1.0 );');
+      const u = sky.material.uniforms;
+      u.turbidity.value = 3.2;
+      u.rayleigh.value = 1.25;
+      u.mieCoefficient.value = 0.0045;
+      u.mieDirectionalG.value = 0.8;
+      u.sunPosition.value.copy(this.sunDir);
+      if (u.cloudCoverage) {
+        u.cloudCoverage.value = clouds ? 0.42 : 0;
+        u.cloudDensity.value = 0.55;
+        u.cloudScale.value = 0.00025;
+        u.cloudSpeed.value = 0.00004;
+      }
+      return sky;
+    };
+    this.sky = setup(new Sky(), true, 0.32);
     this.scene.add(this.sky);
-    this.scene.fog = new THREE.Fog('#d9d9c8', 80, 420);
+
+    // Gökyüzünden çevre ışığı (metal ve su yansımaları için)
+    if (this.renderer) {
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      envScene.add(setup(new Sky(), false, 0.32));
+      this.scene.environment = pm.fromScene(envScene, 0.02, 1, 2000).texture;
+      this.scene.environmentIntensity = 0.42;
+      pm.dispose();
+    }
+    this.scene.fog = new THREE.Fog('#b8c8d4', 60, 360);
   }
 
   buildLights() {
-    this.hemi = new THREE.HemisphereLight('#cfe3ff', '#7a6a48', 1.15);
+    this.hemi = new THREE.HemisphereLight('#d6e6ff', '#8c7a52', 0.35);
     this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight('#fff0d0', 2.6);
+    const sun = new THREE.DirectionalLight('#ffe1b8', 3.8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const sc = sun.shadow.camera;
-    sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 260;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.04;
+    sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.near = 1; sc.far = 300;
+    sun.shadow.bias = -0.00025;
+    sun.shadow.normalBias = 0.035;
+    sun.shadow.radius = 3;
     this.sun = sun;
     this.scene.add(sun, sun.target);
   }
 
   buildWater() {
-    const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size);
+    const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    this.water = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-      color: '#3d7fa8', transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0.25,
-    }));
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.06, metalness: 0, envMapIntensity: 1.3 });
+    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water } };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = 'varying vec3 vWPos;\n' + sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+      sh.fragmentShader = `uniform float uTime; uniform sampler2D uHeight; uniform float uSize; uniform float uWater; varying vec3 vWPos;\n` + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float th = texture2D(uHeight, vWPos.xz / uSize + 0.5).r * 20.0 - 10.0;
+          float depth = max(uWater - th, 0.0);
+          vec3 shallow = vec3(0.16, 0.48, 0.47);
+          vec3 deep = vec3(0.015, 0.09, 0.17);
+          diffuseColor.rgb = mix(shallow, deep, smoothstep(0.0, 4.5, depth));
+          float edge = 0.28 + 0.12 * sin(uTime * 1.6 + vWPos.x * 0.35 + vWPos.z * 0.2);
+          float foam = 1.0 - smoothstep(0.0, edge, depth);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.95), foam * 0.85);
+          diffuseColor.a = max(mix(0.6, 0.94, smoothstep(0.0, 2.0, depth)), foam);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          vec2 wp = vWPos.xz;
+          float t = uTime;
+          vec3 wn = normalize(vec3(
+            sin(wp.x * 0.55 + t * 1.2) * 0.06 + sin(wp.x * 1.9 - wp.y * 1.3 + t * 2.2) * 0.04 + sin(wp.x * 4.1 + wp.y * 3.3 + t * 3.7) * 0.02,
+            1.0,
+            cos(wp.y * 0.65 + t * 1.05) * 0.06 + cos(wp.x * 2.4 + wp.y * 1.6 - t * 1.8) * 0.04 + cos(wp.y * 4.7 - t * 3.1) * 0.02));
+          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`);
+    };
+    this.water = new THREE.Mesh(geo, m);
     this.water.position.y = WORLD.water;
     this.water.receiveShadow = true;
     this.scene.add(this.water);
@@ -179,7 +216,7 @@ export class World {
   buildLair() {
     const L = PLACES.lair;
     const toCamp = Math.atan2(PLACES.camp.x - L.x, PLACES.camp.z - L.z);
-    const dark = [M.mat('#4d4842'), M.mat('#3e3a35'), M.mat('#5a544c')];
+    const dark = [M.rockMat('#4d4842'), M.rockMat('#3e3a35'), M.rockMat('#5a544c')];
     const n = 16;
     for (let i = 0; i < n; i++) {
       const a = toCamp + 0.55 + (i / (n - 1)) * (Math.PI * 2 - 1.1);
@@ -275,9 +312,9 @@ export class World {
     const pineCanopy = mergeGeometries([c1, c2, c3]);
     const bTrunk = new THREE.CylinderGeometry(0.12, 0.18, 3.4, 6);
     bTrunk.translate(0, 1.7, 0);
-    const b1 = new THREE.IcosahedronGeometry(1.4, 0); b1.translate(0, 3.7, 0);
-    const b2 = new THREE.IcosahedronGeometry(1.0, 0); b2.translate(0.7, 4.4, 0.2);
-    const b3 = new THREE.IcosahedronGeometry(1.1, 0); b3.translate(-0.6, 4.1, -0.4);
+    const b1 = new THREE.IcosahedronGeometry(1.4, 1); b1.translate(0, 3.7, 0);
+    const b2 = new THREE.IcosahedronGeometry(1.0, 1); b2.translate(0.7, 4.4, 0.2);
+    const b3 = new THREE.IcosahedronGeometry(1.1, 1); b3.translate(-0.6, 4.1, -0.4);
     const birchCanopy = mergeGeometries([b1, b2, b3]);
 
     const pines = [], birches = [];
@@ -312,9 +349,13 @@ export class World {
       this.scene.add(im);
     };
     make(trunk, M.mat('#4f3826'), pines);
-    make(pineCanopy, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.9 }), pines, ['#2f5a34', '#35633a', '#2a4f30', '#3b6b3c']);
+    const pineMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 });
+    addWind(pineMat, 0.12, 6);
+    make(pineCanopy, pineMat, pines, ['#2e5a33', '#36653b', '#29502f', '#3e6f3d', '#447a40']);
     make(bTrunk, M.mat('#e8e4da'), birches);
-    make(birchCanopy, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.9 }), birches, ['#7fa649', '#8db352', '#9bbb55', '#c9b34a']);
+    const birchMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 });
+    addWind(birchMat, 0.18, 5);
+    make(birchCanopy, birchMat, birches, ['#7fa649', '#8db352', '#9bbb55', '#c9b34a', '#a9c25a']);
   }
 
   buildRocks() {
@@ -345,67 +386,102 @@ export class World {
   }
 
   buildGrass() {
-    const blade = new THREE.ConeGeometry(0.07, 0.6, 3);
-    blade.translate(0, 0.28, 0);
-    const N = 18000;
-    const grass = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), N);
-    const flower = new THREE.IcosahedronGeometry(0.1, 0);
-    flower.translate(0, 0.4, 0);
-    const FN = 1400;
-    const flowers = new THREE.InstancedMesh(flower, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), FN);
+    // Çim yaprağı: tabanı koyu, ucu açık; normaller yukarı (zemin gibi aydınlanır)
+    const blade = new THREE.BufferGeometry();
+    const w = 0.045;
+    blade.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, -w * 0.65, 0.5, 0.04, w * 0.65, 0.5, 0.04, 0, 1, 0.14], 3));
+    blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.95, 0.95, 0.95], 3));
+    blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+    const N = 75000;
+    const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+    addWind(gm, 0.14, 1);
+    const grass = new THREE.InstancedMesh(blade, gm, N);
+    grass.receiveShadow = true;
+    const flower = new THREE.IcosahedronGeometry(0.09, 0);
+    flower.translate(0, 0.42, 0);
+    const FN = 2200;
+    const flowers = new THREE.InstancedMesh(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), FN);
     const dummy = new THREE.Object3D();
     const c = new THREE.Color();
-    const ga = new THREE.Color('#8f9b45'), gb = new THREE.Color('#b9ad5c');
-    const fcols = ['#d6332a', '#e8b923', '#c2410c', '#9b59b6', '#f3f0e6'];
+    const ga = new THREE.Color('#7f9a3c'), gb = new THREE.Color('#c2b85e'), gc = new THREE.Color('#5f8a34');
+    const fcols = ['#d6332a', '#e8b923', '#e0561f', '#9b59b6', '#f3f0e6', '#d6332a'];
     let n = 0, fn = 0;
-    for (let i = 0; i < N * 3 && n < N; i++) {
-      const x = (this.rng() * 2 - 1) * 200, z = (this.rng() * 2 - 1) * 200;
-      if (Math.hypot(x, z) > 200) continue;
-      const h = heightAt(x, z);
-      if (h < WORLD.water + 0.6 || h > 30 || slopeAt(x, z) > 0.6) continue;
-      if (Math.hypot(x, z) < 9 || Math.hypot(x - PLACES.lair.x, z - PLACES.lair.z) < 26) continue;
-      dummy.position.set(x, h, z);
-      dummy.rotation.set((this.rng() - 0.5) * 0.4, this.rng() * 6.28, (this.rng() - 0.5) * 0.4);
-      const s = 0.6 + this.rng() * 1.0;
-      dummy.scale.set(1, s, 1);
-      dummy.updateMatrix();
-      if (fn < FN && this.rng() < 0.08 && fbm(x * 0.04, z * 0.04, 2, 5) > 0.55) {
-        flowers.setMatrixAt(fn, dummy.matrix);
-        flowers.setColorAt(fn, c.set(fcols[Math.floor(this.rng() * fcols.length)]));
-        fn++;
-      } else {
-        grass.setMatrixAt(n, dummy.matrix);
-        grass.setColorAt(n, c.copy(ga).lerp(gb, this.rng()));
-        n++;
+    for (let i = 0; i < 40000 && n < N; i++) {
+      const cx = (this.rng() * 2 - 1) * 200, cz = (this.rng() * 2 - 1) * 200;
+      if (Math.hypot(cx, cz) > 200) continue;
+      const ch = heightAt(cx, cz);
+      if (ch < WORLD.water + 0.6 || ch > 30 || slopeAt(cx, cz) > 0.6) continue;
+      if (Math.hypot(cx, cz) < 8 || Math.hypot(cx - PLACES.lair.x, cz - PLACES.lair.z) < 26) continue;
+      const dryness = fbm(cx * 0.012, cz * 0.012, 3, 33);
+      const meadow = fbm(cx * 0.04, cz * 0.04, 2, 5);
+      const clump = 4 + Math.floor(this.rng() * 8 * (1.2 - dryness));
+      for (let k = 0; k < clump && n < N; k++) {
+        const x = cx + (this.rng() - 0.5) * 1.4, z = cz + (this.rng() - 0.5) * 1.4;
+        const h = heightAt(x, z);
+        dummy.position.set(x, h - 0.03, z);
+        dummy.rotation.set((this.rng() - 0.5) * 0.5, this.rng() * 6.28, (this.rng() - 0.5) * 0.5);
+        const s = 0.32 + this.rng() * 0.42;
+        dummy.scale.set(1 + this.rng() * 0.4, s, 1);
+        dummy.updateMatrix();
+        if (fn < FN && meadow > 0.56 && this.rng() < 0.09) {
+          flowers.setMatrixAt(fn, dummy.matrix);
+          flowers.setColorAt(fn, c.set(fcols[Math.floor(this.rng() * fcols.length)]));
+          fn++;
+        } else {
+          grass.setMatrixAt(n, dummy.matrix);
+          c.copy(gc).lerp(ga, this.rng()).lerp(gb, Math.min(1, dryness * 1.3 - 0.2 + this.rng() * 0.25));
+          grass.setColorAt(n, c);
+          n++;
+        }
       }
     }
     grass.count = n;
     flowers.count = fn;
+    this.grass = grass;
+    this.grassTotal = n;
     this.scene.add(grass, flowers);
   }
 
-  buildClouds() {
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.35, fog: false });
-    for (let i = 0; i < 16; i++) {
-      const g = new THREE.Group();
-      const parts = 4 + Math.floor(this.rng() * 3);
-      for (let j = 0; j < parts; j++) {
-        const p = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), m);
-        p.position.set((j - parts / 2) * 1.3, this.rng() * 0.6, (this.rng() - 0.5) * 1.5);
-        p.scale.setScalar(1 + this.rng() * 0.9);
-        g.add(p);
-      }
-      const s = 7 + this.rng() * 9;
-      g.scale.set(s, s * 0.55, s);
-      g.position.set((this.rng() * 2 - 1) * 450, 95 + this.rng() * 50, (this.rng() * 2 - 1) * 450);
-      this.scene.add(g);
-      this.clouds.push(g);
+  setGrassDensity(k) {
+    this.grass.count = Math.floor(this.grassTotal * k);
+  }
+
+  /** Havada süzülen polen/toz zerreleri (oyuncunun çevresinde). */
+  buildPollen() {
+    const N = 320;
+    const pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      pos[i * 3] = (this.rng() - 0.5) * 60;
+      pos[i * 3 + 1] = this.rng() * 12;
+      pos[i * 3 + 2] = (this.rng() - 0.5) * 60;
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.4, 'rgba(255,255,255,0.5)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 32, 32);
+    const m = new THREE.PointsMaterial({
+      color: '#ffe7a6', size: 0.13, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    this.pollen = new THREE.Points(g, m);
+    this.pollen.frustumCulled = false;
+    this.pollenBase = pos.slice();
+    this.scene.add(this.pollen);
   }
 
   update(dt, t, focus, camPos) {
+    wind.uTime.value = t;
     this.sky.position.copy(camPos);
-    this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
+    if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = t;
+    this.sun.position.copy(focus).addScaledVector(this.sunDir, 150);
     this.sun.target.position.copy(focus);
     this.sun.target.updateMatrixWorld();
     for (const f of this.fires) {
@@ -416,10 +492,16 @@ export class World {
         fl.rotation.y = t * (1 + i);
       });
     }
-    for (const c of this.clouds) {
-      c.position.x += dt * 2.5;
-      if (c.position.x > 480) c.position.x = -480;
-    }
     this.lairLight.intensity = 60 + Math.sin(t * 2.1) * 15;
+    // Polen: oyuncunun etrafında sarılan, yavaş süzülen noktalar
+    const p = this.pollen.geometry.attributes.position, b = this.pollenBase;
+    for (let i = 0; i < p.count; i++) {
+      const bx = b[i * 3] + Math.sin(t * 0.3 + i) * 1.5 + t * 0.6;
+      const bz = b[i * 3 + 2] + Math.cos(t * 0.25 + i * 1.3) * 1.5;
+      const x = focus.x + ((((bx - focus.x) % 60) + 90) % 60) - 30;
+      const z = focus.z + ((((bz - focus.z) % 60) + 90) % 60) - 30;
+      p.setXYZ(i, x, heightAt(x, z) + 0.3 + b[i * 3 + 1] * 0.5 + Math.sin(t * 0.8 + i) * 0.3, z);
+    }
+    p.needsUpdate = true;
   }
 }

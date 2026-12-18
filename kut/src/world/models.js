@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ---------------------------------------------------------------------------
 // Yardımcılar: tüm modeller basit geometrilerden kodla üretilir (low-poly).
@@ -8,23 +9,28 @@ export function mat(color, o = {}) {
   const k = color + '|' + JSON.stringify(o);
   let m = cache.get(k);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, metalness: 0, ...o });
+    m = new THREE.MeshStandardMaterial({ color, flatShading: false, roughness: 0.8, metalness: 0, ...o });
     cache.set(k, m);
   }
   return m;
 }
-export function glow(color) {
-  const k = 'glow|' + color;
-  let m = cache.get(k);
-  if (!m) { m = new THREE.MeshBasicMaterial({ color }); cache.set(k, m); }
+/** Kendinden ışıklı malzeme; k > 1 ise bloom efektiyle parlar. */
+export function glow(color, k = 1) {
+  const key = 'glow|' + color + '|' + k;
+  let m = cache.get(key);
+  if (!m) { m = new THREE.MeshBasicMaterial({ color }); m.color.multiplyScalar(k); cache.set(key, m); }
   return m;
 }
+/** Kayalar için köşeli (low-poly) malzeme. */
+export const rockMat = (color) => mat(color, { flatShading: true, roughness: 0.95 });
 
 const S = (mesh) => { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; };
 export const box = (w, h, d, m) => S(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m));
-export const cyl = (rt, rb, h, m, seg = 8) => S(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m));
-export const sph = (r, m, w = 8, h = 6) => S(new THREE.Mesh(new THREE.SphereGeometry(r, w, h), m));
-export const cone = (r, h, m, seg = 8) => S(new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), m));
+export const rbox = (w, h, d, m, r = 0.06) => S(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)), m));
+export const capsule = (r, len, m) => S(new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, len), 6, 12), m));
+export const cyl = (rt, rb, h, m, seg = 14) => S(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m));
+export const sph = (r, m, w = 14, h = 10) => S(new THREE.Mesh(new THREE.SphereGeometry(r, w, h), m));
+export const cone = (r, h, m, seg = 12) => S(new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), m));
 export const ico = (r, m, d = 0) => S(new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), m));
 export function at(o, x, y, z, rx = 0, ry = 0, rz = 0) {
   o.position.set(x, y, z);
@@ -50,7 +56,7 @@ export function setFlash(mats, v, color = '#ffffff') {
 }
 
 function eyes(head, r, color, glowing = false) {
-  const m = glowing ? glow(color) : mat(color);
+  const m = glowing ? glow(color, 5) : mat(color);
   const e = r * (glowing ? 0.16 : 0.12);
   head.add(at(sph(e, m, 6, 4), r * 0.36, r * 0.12, r * 0.86));
   head.add(at(sph(e, m, 6, 4), -r * 0.36, r * 0.12, r * 0.86));
@@ -69,19 +75,20 @@ export function makeHumanoid(o = {}) {
   const body = new THREE.Group();
   root.add(body);
   const hipY = s.legLen;
-  const torso = at(box(s.torsoW, s.torsoH, s.torsoD, mat(s.torso)), 0, hipY + s.torsoH / 2, 0);
+  const torso = at(rbox(s.torsoW, s.torsoH, s.torsoD, mat(s.torso), 0.12), 0, hipY + s.torsoH / 2, 0);
   body.add(torso);
   const headPivot = new THREE.Group();
   headPivot.position.set(0, hipY + s.torsoH + s.headR * 0.85, 0);
   body.add(headPivot);
-  const head = sph(s.headR, mat(s.skin), 10, 8);
+  const head = sph(s.headR, mat(s.skin), 20, 14);
+  head.scale.set(0.92, 1.05, 0.98);
   headPivot.add(head);
   const shoulderY = hipY + s.torsoH - 0.1;
 
   const arm = (side) => {
     const p = new THREE.Group();
     p.position.set(side * (s.torsoW / 2 + s.armW / 2 + 0.01), shoulderY, 0);
-    p.add(at(box(s.armW, s.armLen, s.armW, mat(s.arms)), 0, -s.armLen / 2, 0));
+    p.add(at(capsule(s.armW * 0.55, s.armLen - s.armW * 0.6, mat(s.arms)), 0, -s.armLen / 2, 0));
     const hand = new THREE.Group();
     hand.position.set(0, -s.armLen, 0);
     hand.add(sph(s.armW * 0.62, mat(s.skin)));
@@ -92,8 +99,8 @@ export function makeHumanoid(o = {}) {
   const leg = (side) => {
     const p = new THREE.Group();
     p.position.set(side * s.torsoW * 0.24, hipY, 0);
-    p.add(at(box(s.legW, s.legLen * 0.72, s.legW, mat(s.legs)), 0, -s.legLen * 0.36, 0));
-    p.add(at(box(s.legW * 1.1, s.legLen * 0.3, s.legW * 1.35, mat(s.boots)), 0, -s.legLen * 0.85, 0.03));
+    p.add(at(capsule(s.legW * 0.55, s.legLen * 0.62, mat(s.legs)), 0, -s.legLen * 0.38, 0));
+    p.add(at(rbox(s.legW * 1.12, s.legLen * 0.32, s.legW * 1.45, mat(s.boots), 0.07), 0, -s.legLen * 0.84, 0.04));
     root.add(p);
     return p;
   };
@@ -117,7 +124,8 @@ export function makeAlp() {
   P.body.add(at(cyl(0.37, 0.5, 0.55, mat('#2c4f86'), 10), 0, P.hipY - 0.12, 0)); // kaftan eteği
   P.body.add(at(cyl(0.39, 0.39, 0.1, gold, 10), 0, P.hipY + 0.08, 0)); // kemer
   P.body.add(at(box(0.09, 0.72, 0.03, gold), 0.12, P.hipY + 0.45, 0.215)); // kaftan şeridi
-  P.body.add(at(box(0.5, 0.32, 0.06, steel), 0, P.hipY + 0.6, 0.21)); // göğüs zırhı
+  P.body.add(at(rbox(0.52, 0.34, 0.08, steel, 0.03), 0, P.hipY + 0.6, 0.21)); // göğüs zırhı
+  for (let i = 0; i < 4; i++) P.body.add(at(rbox(0.5, 0.05, 0.09, gold, 0.02), 0, P.hipY + 0.47 + i * 0.09, 0.215)); // lamel şeritleri
   P.armR.add(at(sph(0.17, steel), 0, 0.02, 0));
   P.armL.add(at(sph(0.17, steel), 0, 0.02, 0));
   eyes(P.headPivot, s.headR, '#1a1208');
@@ -125,7 +133,7 @@ export function makeAlp() {
   P.headPivot.add(at(cyl(0.275, 0.265, 0.17, mat('#6b4a2b'), 10), 0, 0.14, 0)); // börk kürkü
   P.headPivot.add(at(cone(0.215, 0.36, mat('#a32b2b'), 10), 0, 0.4, 0)); // börk
   P.headPivot.add(at(sph(0.055, gold), 0, 0.6, 0));
-  const cape = at(box(0.66, 1.05, 0.04, mat('#8e1f1f')), 0, P.shoulderY - 0.48, -0.25, 0.1);
+  const cape = at(rbox(0.66, 1.05, 0.04, mat('#8e1f1f', { side: THREE.DoubleSide }), 0.02), 0, P.shoulderY - 0.48, -0.25, 0.1);
   P.body.add(cape);
 
   // Kılıç: bıçak elin +Z yönünde uzanır
@@ -230,7 +238,7 @@ export function makeTepegoz() {
   P.body.add(at(cyl(0.5, 0.6, 0.35, mat('#5b4330'), 8), 0, P.hipY - 0.05, 0)); // peştamal
   // Tek göz
   P.headPivot.add(at(sph(0.17, mat('#f4efe4'), 10, 8), 0, 0.06, s.headR * 0.84));
-  P.headPivot.add(at(sph(0.09, glow('#c8341f'), 8, 6), 0, 0.06, s.headR * 0.84 + 0.12));
+  P.headPivot.add(at(sph(0.09, glow('#ff4a2a', 4), 8, 6), 0, 0.06, s.headR * 0.84 + 0.12));
   P.headPivot.add(at(sph(0.045, glow('#0b0b0b'), 6, 4), 0, 0.06, s.headR * 0.84 + 0.18));
   P.headPivot.add(at(box(0.42, 0.07, 0.08, mat('#3a2817')), 0, 0.25, s.headR * 0.85, -0.3)); // kaş
   P.headPivot.add(at(box(0.3, 0.06, 0.06, glow('#2a0f0a')), 0, -0.16, s.headR * 0.88)); // ağız
@@ -253,8 +261,8 @@ export function makeTepegoz() {
 // ---------------------------------------------------------------------------
 export function makeYurt() {
   const g = new THREE.Group();
-  g.add(at(cyl(3.2, 3.2, 2.0, mat('#efe6d2'), 18), 0, 1.0, 0));
-  g.add(at(cone(3.45, 1.7, mat('#e2d4b8'), 18), 0, 2.85, 0));
+  g.add(at(cyl(3.2, 3.2, 2.0, mat('#e3d8c0', { roughness: 0.95 }), 24), 0, 1.0, 0));
+  g.add(at(cone(3.45, 1.7, mat('#d6c7a8', { roughness: 0.95 }), 24), 0, 2.85, 0));
   g.add(at(cyl(3.24, 3.24, 0.25, mat('#8e2a20'), 18), 0, 1.85, 0));
   g.add(at(cyl(3.22, 3.22, 0.06, mat('#5a3b22'), 18), 0, 0.6, 0));
   g.add(at(cyl(0.55, 0.55, 0.25, mat('#5a3b22'), 10), 0, 3.72, 0));
@@ -268,13 +276,13 @@ export function makeCampfire() {
   const g = new THREE.Group();
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
-    g.add(at(ico(0.22, mat('#6d675e')), Math.cos(a) * 0.85, 0.1, Math.sin(a) * 0.85));
+    g.add(at(ico(0.22, rockMat('#6d675e')), Math.cos(a) * 0.85, 0.1, Math.sin(a) * 0.85));
   }
   for (let i = 0; i < 4; i++) g.add(at(cyl(0.08, 0.08, 1.3, mat('#4a3220'), 5), 0, 0.2, 0, Math.PI / 2 - 0.3, (i / 4) * Math.PI, 0));
   const flames = [];
   const fc = ['#ffb22e', '#ff7a1a', '#ffd76a'];
   for (let i = 0; i < 3; i++) {
-    const f = at(new THREE.Mesh(new THREE.ConeGeometry(0.4 - i * 0.1, 1.2 - i * 0.2, 6), glow(fc[i])), 0, 0.55, 0);
+    const f = at(new THREE.Mesh(new THREE.ConeGeometry(0.4 - i * 0.1, 1.2 - i * 0.2, 6), glow(fc[i], 3.2)), 0, 0.55, 0);
     g.add(f);
     flames.push(f);
   }
@@ -299,7 +307,7 @@ export function makeTug() {
 
 export function makeBalbal(rng = Math.random) {
   const g = new THREE.Group();
-  const stone = mat('#8d8a80');
+  const stone = rockMat('#8d8a80');
   g.add(at(box(0.62, 1.5, 0.45, stone), 0, 0.75, 0));
   g.add(at(box(0.5, 0.48, 0.42, stone), 0, 1.72, 0));
   const dark = mat('#5d5a52');
@@ -314,7 +322,7 @@ export function makeBalbal(rng = Math.random) {
 
 export function makeOvoo() {
   const g = new THREE.Group();
-  const rock = mat('#8b857a');
+  const rock = rockMat('#8b857a');
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     g.add(at(ico(0.55, rock), Math.cos(a) * 1.1, 0.3, Math.sin(a) * 1.1, a, a * 2, 0));
@@ -339,7 +347,7 @@ export function makeWishTree() {
   g.add(at(cyl(0.45, 0.7, 4.2, bark, 8), 0, 2.1, 0));
   g.add(at(cyl(0.18, 0.3, 2.6, bark, 6), 0.9, 4.3, 0.2, 0, 0, -0.7));
   g.add(at(cyl(0.18, 0.3, 2.4, bark, 6), -0.8, 4.4, -0.3, 0.2, 0, 0.7));
-  const leaf = [mat('#5e8a3a'), mat('#6e9a40'), mat('#55803a')];
+  const leaf = [rockMat('#5e8a3a'), rockMat('#6e9a40'), rockMat('#55803a')];
   const blobs = [[0, 6.2, 0, 2.6], [1.9, 5.4, 0.4, 1.9], [-1.8, 5.5, -0.5, 2.0], [0.4, 5.4, 1.7, 1.7], [-0.4, 5.3, -1.8, 1.8]];
   blobs.forEach(([x, y, z, r], i) => g.add(at(ico(r, leaf[i % 3], 1), x, y, z)));
   const cols = ['#2f6fd1', '#f2f2f2', '#e8c02a', '#c0392b', '#2f9e5a'];

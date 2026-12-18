@@ -22,7 +22,7 @@ export class NPC {
     this.mesh.position.copy(this.pos);
     game.scene.add(this.mesh);
     game.world.addCollider(x, z, 0.6);
-    this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex('!'), depthTest: false, transparent: true }));
+    this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex('!'), depthTest: false, depthWrite: false, transparent: true }));
     this.marker.scale.set(0.9, 0.9, 0.9);
     this.marker.renderOrder = 10;
     this.marker.position.set(0, 3.2, 0);

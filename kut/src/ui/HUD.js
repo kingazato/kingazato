@@ -39,7 +39,7 @@ export class HUD {
         <div id="prompt" class="hidden"></div>
         <div id="toasts"></div>
         <div id="banner" class="hidden"><div class="t"></div><div class="s"></div></div>
-        <div id="hint">H — Kontroller</div>
+        <div id="hint">H — Kontroller · G — Grafik</div>
       </div>
       <div id="floaters"></div>
       <div id="dialog" class="hidden"><div class="who"></div><div class="text"></div><div class="next">E · Boşluk · Tık ▸</div></div>
@@ -52,6 +52,7 @@ export class HUD {
           <li><kbd>Q</kbd> Tengri Şimşeği</li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
+          <li><kbd>G</kbd> Grafik kalitesi</li>
         </ul>
       </div>
       <div id="title" class="screen">
