@@ -84,7 +84,8 @@ export class Enemy {
     this.mats = uniqueMaterials(this.body);
     game.scene.add(this.mesh);
     if (this.def.outfit) {
-      CharacterModel.create(this.def, undefined, 1).then((cm) => {
+      CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
+        await CharacterModel.warm(cm, game);
         this.body.removeFromParent();
         this.cm = cm;
         this.body = cm.root;

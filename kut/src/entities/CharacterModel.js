@@ -127,6 +127,18 @@ export class CharacterModel {
   }
 
   /**
+   * Yeni modelin gölgelendiricilerini ekrana koymadan önce arka planda derler (telefon destekliyorsa
+   * paralel). Böylece değişim anında ekran saniyelerce donup eski görüntüde takılı kalmaz.
+   */
+  static async warm(cm, game) {
+    const r = game?.renderer?.r;
+    if (!r?.compileAsync) return;
+    try {
+      await Promise.race([r.compileAsync(cm.root, game.camera, game.scene), new Promise((res) => setTimeout(res, 4000))]);
+    } catch (err) { console.warn('Gölgelendirici ön derleme atlandı:', err); }
+  }
+
+  /**
    * İskeletli ağlar kemikler sınırlarını aştığı için görüş ayıklaması kapalıydı: ekranda olmayan
    * karakterler de (gölge hesabında da) çiziliyordu. Her parçaya karakterin tamamını saran cömert
    * bir küre verilir; küre parçayla birlikte hareket eder, böylece ayıklama güvenle açılır.

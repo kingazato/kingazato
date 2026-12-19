@@ -85,7 +85,12 @@ export class Player {
     const token = ++this.modelToken;
     this.modelReady = false;
     this.modelTier = this.tier;
-    CharacterModel.create(def, this.look, this.tier).then((cm) => {
+    const g = this.game;
+    // Seçim ekranında yükleme uzarsa haber ver (telefonda ilk açılışta birkaç saniye sürebilir)
+    setTimeout(() => { if (token === this.modelToken && !this.modelReady && g.state === 'select') g.ui?.toast('Karakter yükleniyor…', 'info', 1.5); }, 350);
+    CharacterModel.create(def, this.look, this.tier).then(async (cm) => {
+      if (token !== this.modelToken) return cm.dispose();
+      await CharacterModel.warm(cm, g);
       if (token !== this.modelToken) return cm.dispose();
       this.cm?.dispose();
       this.body?.removeFromParent();
@@ -96,7 +101,11 @@ export class Player {
       this.mesh.add(cm.root);
       this.modelReady = true;
       if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
-    }).catch((err) => { console.warn('Karakter modeli yüklenemedi, yedek model kullanılıyor:', err); this.modelReady = true; });
+    }).catch((err) => {
+      console.warn('Karakter modeli yüklenemedi:', err);
+      if (token === this.modelToken) g.ui?.toast(`Karakter modeli yüklenemedi: ${err?.message || err}`, 'warn', 6);
+      this.modelReady = true;
+    });
   }
 
   /** Elle yapılmış eski model (gerçek model yüklenene kadar ya da yüklenemezse). */
