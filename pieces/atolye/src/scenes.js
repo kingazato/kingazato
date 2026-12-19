@@ -21,13 +21,13 @@ function atChapter() {
     ctx.fillStyle = '#8a1a1a'; ctx.beginPath(); ctx.roundRect(-w / 2, -80, w, 160, 30); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#1a1414'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c[2], 0, 6); ctx.restore(); });
 }
-const AT_TALK = [[7.75, 14.49], [14.5, 18.64], [43.25, 49.65], [74.0, 80.7], [109.5, 112.76], [113.25, 120.11], [120.5, 128.04], [142.0, 147.25]];
+const AT_TALK = [[7.75, 14.49], [14.5, 19.06], [53.25, 58.33], [90.25, 99.49], [133.5, 137.88], [138.25, 145.11], [145.5, 153.04], [167.0, 172.25]];
 const atTalking = () => AT_TALK.findIndex(([a, b]) => TT >= a && TT < b);
 function atCaption() {
   if (atBigNow() || atChNow() || TT >= atCu.sub) return;
   const c = KU_CHUNKS.find(([a, b], i) => TT >= a - 0.05 && TT < Math.min(b + 0.35, KU_CHUNKS[i + 1]?.[0] ?? 999)); if (!c) return;
   const pop = 1 + 0.12 * (1 - EZ.o2(ev(c[0], 0.12)));
-  egDefer(() => egText(c[2], 960, 985, 58, { s: pop, lw: 13, maxW: 1640, fill: atTalking() >= 0 ? '#9fe0ff' : '#ffffff' }));
+  egDefer(() => egText(c[2], 960, 985, 58, { s: pop, lw: 13, maxW: 1640, fill: atTalking() >= 0 ? '#9fe0ff' : TT >= atCu.bot1 && TT < atCu.bot1e + 0.4 ? '#ffe08a' : TT >= atCu.bot2 && TT < atCu.bot2e + 0.4 ? '#ffc8ea' : TT >= atCu.bot3 && TT < atCu.bot3e + 0.4 ? '#c4ffb4' : '#ffffff' }));
 }
 function atUI() { atBig(); atChapter(); atCaption(); }
 function atBeak() { if (atTalking() < 0) return 0; const w = FH_WORDS.find(([a, b]) => TT >= a - 0.02 && TT < b + 0.02); return w ? Math.abs(Math.sin((TT - w[0]) * 18)) : 0; }
@@ -89,6 +89,10 @@ const AT_SCREEN = {
     const g = 0.5 + 0.5 * Math.sin(t * 6); pc(rp(130, 300, 1660, 440, 50), `rgba(255,210,60,${(0.08 * g).toFixed(2)})`, { key: 'ncgl', shadow: false, line: false }); },
   // 2 — the artist
   dark(t) { atScreenBg('#0c0c12'); },
+  bad(t, u = 0) { atScreenBg('#2a1418'); atTxt('YENİ YORUM', 140, 110, 64, '#ff6a5a'); const k = EZ.back(clamp(u * 3)); ctx.save(); ctx.translate(960, 500); ctx.scale(k, k);
+    pc(rp(-780, -150, 1560, 300, 40), '#3a1e24', { key: 'bdb', sb: 4 }); sk([[-780, -150], [780, -150], [780, 150], [-780, 150], [-780, -150]], { w: 10, color: '#e0242a', key: 'bdbr' });
+    pc(ellipsePts(-660, 0, 64, 64, 0, 18), '#7a7a8a', { key: 'bdav', sb: 2 }); atTxt('@izleyici', -560, -70, 38, '#c0a0a4'); atTxt('Bu video hiç korkutmadı…', -560, 0, 66, '#ffffff'); atTxt('Sıkıldım.', -560, 76, 52, '#ffb0a8');
+    ctx.restore(); const g = 0.5 + 0.5 * Math.sin(t * 7); pc(rp(140, 760, 1640, 150, 40), `rgba(255,60,40,${(0.25 + 0.2 * g).toFixed(2)})`, { key: 'bdw', shadow: false, line: false }); atTxt('KUZGUN BUNU GÖRMESİN!', 960, 835, 64, '#ffffff', { align: 'center' }); },
   monster(t, u = 1, o = {}) { atScreenBg(o.bg ?? '#1a1622'); atMonster('scm', { p: u, slip: o.slip }); },
   eyes(t, u = 1) { atScreenBg('#08080c'); const g = 0.6 + 0.4 * Math.sin(t * 4); for (const sd of [-1, 1]) { const o = EZ.o2(clamp(u * 3)); pc(ellipsePts(960 + sd * 150, 500, 140, 140, 0, 18), `rgba(255,200,60,${(0.25 * g * o).toFixed(2)})`, { key: 'eyg' + sd, shadow: false, line: false }); pc(ellipsePts(960 + sd * 150, 500, 70, 44 * o + 1, sd * -0.25, 18), '#ffd23a', { key: 'eye' + sd, sb: 3 }); pc(ellipsePts(960 + sd * 154, 500, 12, 36 * o + 1, 0, 12), '#1a1010', { key: 'eyp' + sd, shadow: false }); } },
   code(t, u = 0) { atScreenBg('#14161e'); pc(rp(0, 0, 900, 1080, 0), '#1a1d28', { key: 'cdl', shadow: false, line: false });
@@ -162,9 +166,51 @@ function atMonitor(i, fn, o = {}) {
   return my - h / 2 - 12;   // the top of the bezel (a perch)
 }
 function atDesk(i) { const cx = AT_ST[i], k = 'dk' + i; pc(rp(cx - 195, 744, 390, 170, 4), ATC.deskD, { key: k + 'fr', sb: 4, pat: PT.lines('rgba(0,0,0,0.2)', 12, 0) }); pc(rp(cx - 210, 722, 420, 26, 6), ATC.desk, { key: k + 'tp', sb: 4, pat: PT.lines('rgba(0,0,0,0.15)', 10, 0) }); pc(rp(cx - 150, 790, 120, 16, 4), '#3a2414', { key: k + 'dr', shadow: false }); }
-function atHunter(x, y, s, o = {}) { hu(x, y, s, { key: 'ath', robe: '#4a6a8a', robeD: '#2e4a66', hair: '#3a2a20', mood: o.mood ?? 'focus', arms: o.arms ?? [1.9, 0.5] }); ctx.save(); ctx.strokeStyle = '#2a2020'; ctx.lineWidth = 3.5 * s; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(x + sd * 25 * s, y - 64 * s, 15 * s, 0, TAU); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x - 10 * s, y - 64 * s); ctx.lineTo(x + 10 * s, y - 64 * s); ctx.stroke(); ctx.restore(); }
-function atArtist(x, y, s, o = {}) { hu(x, y, s, { key: 'ata', robe: '#7a3a5a', robeD: '#5a2440', hat: 'cap', hatC: '#2a2a4a', hair: '#1a1414', mood: o.mood ?? 'focus', arms: o.arms ?? [1.9, 0.3 + Math.sin(TT * 6) * 0.12] }); pdot(x, y - 140 * s, 8 * s, '#2a2a4a'); }
-function atEditor(x, y, s, o = {}) { hu(x, y, s, { key: 'ate', robe: '#3a6a4a', robeD: '#244a30', hair: '#6a4a2a', mood: o.mood ?? 'focus', arms: o.arms ?? [1.9, 0.6] }); sk(arcPts(x, y - 70 * s, 70 * s, Math.PI * 1.05, Math.PI * 1.95, 14), { w: 10 * s, color: '#1a1a20', key: 'atehp' }); for (const sd of [-1, 1]) pc(ellipsePts(x + sd * 64 * s, y - 64 * s, 16 * s, 26 * s, 0, 12), '#2a2a32', { key: 'atehc' + sd, sb: 2 }); }
+// the three workers are ROBOTS (their voices are AI voices; the raven is the only real voice in the room). hu()-compatible: (x, y) = the shoulders.
+const AT_BOT = { h: ['bot1', 'bot1e'], a: ['bot2', 'bot2e'], e: ['bot3', 'bot3e'] };
+const atBotTalk = (w) => TT >= atCu[AT_BOT[w][0]] && TT < atCu[AT_BOT[w][1]] && (atWordNow() > 0);
+function atWordNow() { return FH_WORDS.some(([a, b]) => TT >= a - 0.03 && TT < b + 0.03) ? 1 : 0; }
+function atBot(x, y, s, o = {}) {
+  const k = o.key, M = '#8e98a8', MD = '#5e6878', ML = '#c4ccd8', eye = o.eye ?? '#7ae8ff', talk = o.talk ? 1 : 0;
+  // legs (mostly behind the desk), torso, chest panel, arms
+  for (const dx of [-44, 10]) pc(rp(x + dx * s, y + 200 * s, 34 * s, 120 * s, 8 * s), MD, { key: k + 'l' + dx, sb: 3 });
+  pc(rp(x - 66 * s, y - 4 * s, 132 * s, 220 * s, 26 * s), M, { key: k + 'b', sb: 4, pat: PT.lines('rgba(0,0,0,0.10)', 9 * s, 0.4) });
+  pc(rp(x - 40 * s, y + 30 * s, 80 * s, 70 * s, 10 * s), o.panel ?? '#4a6a8a', { key: k + 'pn', sb: 2 });
+  for (let i = 0; i < 3; i++) { const on = Math.sin(TT * 5 + i * 2 + (o.seed ?? 0)) > 0.2; pdot(x - 22 * s + i * 22 * s, y + 52 * s, 7 * s, on ? ['#ff5a4a', '#ffd23a', '#5ad06a'][i] : '#2a3040'); }
+  for (const sd of [-1, 1]) pdot(x + sd * 54 * s, y + 10 * s, 4 * s, ML);
+  const [aL, aR] = o.arms ?? [1.9, 0.5], L = 116 * s;
+  const hL = [x - 52 * s + Math.cos(aL) * L, y + 25 * s + Math.sin(aL) * L], hR = [x + 52 * s + Math.cos(aR) * L, y + 25 * s + Math.sin(aR) * L];
+  pc(capsulePts(x - 52 * s, y + 25 * s, hL[0], hL[1], 22 * s), MD, { key: k + 'a1', sb: 3 }); pc(capsulePts(x + 52 * s, y + 25 * s, hR[0], hR[1], 22 * s), MD, { key: k + 'a2', sb: 3 });
+  for (const h of [hL, hR]) { pdot(h[0], h[1], 15 * s, ML); }
+  // neck, head (a box with a screen face), antenna
+  pc(rp(x - 16 * s, y - 22 * s, 32 * s, 24 * s, 4 * s), MD, { key: k + 'n', sb: 2 });
+  const hy = y - 72 * s + (o.bob ? Math.sin(TT * 8) * 2 * s : 0);
+  sk([[x, hy - 58 * s], [x + 6 * s, hy - 96 * s]], { w: 5 * s, color: MD, key: k + 'an' });
+  const blink = Math.sin(TT * 4 + (o.seed ?? 0)) > 0; pdot(x + 6 * s, hy - 100 * s, 9 * s, blink ? eye : '#3a4454');
+  if (blink) pc(ellipsePts(x + 6 * s, hy - 100 * s, 22 * s, 22 * s, 0, 12), 'rgba(150,240,255,0.18)', { key: k + 'ag', shadow: false, line: false });
+  pc(rp(x - 66 * s, hy - 58 * s, 132 * s, 114 * s, 24 * s), M, { key: k + 'h', sb: 4 });
+  for (const sd of [-1, 1]) pc(rp(x + sd * 72 * s - 8 * s, hy - 18 * s, 16 * s, 36 * s, 5 * s), MD, { key: k + 'ear' + sd, sb: 2 });
+  pc(rp(x - 50 * s, hy - 44 * s, 100 * s, 84 * s, 14 * s), '#141a26', { key: k + 'sc', sb: 2 });
+  pc(ellipsePts(x, hy - 2 * s, 46 * s, 34 * s, 0, 16), 'rgba(120,220,255,0.07)', { key: k + 'sg', shadow: false, line: false });
+  // eyes by mood
+  const mood = o.mood ?? 'focus', ey = hy - 14 * s, sq = mood === 'happy' ? 0 : Math.max(0, Math.sin(TT * 0.9 + (o.seed ?? 0)) - 0.97) * 30;
+  for (const sd of [-1, 1]) {
+    const ex = x + sd * 22 * s;
+    if (mood === 'happy') sk(arcPts(ex, ey + 4 * s, 10 * s, Math.PI * 1.1, Math.PI * 1.9, 8), { w: 5 * s, color: eye, key: k + 'eh' + sd });
+    else { pc(ellipsePts(ex, ey, 10 * s, Math.max(1.5, 12 - sq) * s, 0, 12), eye, { key: k + 'e' + sd, shadow: false, line: false }); pc(ellipsePts(ex, ey, 18 * s, 18 * s, 0, 12), 'rgba(140,235,255,0.15)', { key: k + 'eg' + sd, shadow: false, line: false }); }
+    if (mood === 'worried') sk([[ex - 12 * s, ey - (sd < 0 ? 16 : 24) * s], [ex + 12 * s, ey - (sd < 0 ? 24 : 16) * s]], { w: 4 * s, color: eye, key: k + 'br' + sd });
+    if (mood === 'angry') sk([[ex - 12 * s, ey - (sd < 0 ? 24 : 16) * s], [ex + 12 * s, ey - (sd < 0 ? 16 : 24) * s]], { w: 4 * s, color: eye, key: k + 'br' + sd });
+  }
+  // mouth: a row of light bars that dance while it speaks
+  for (let i = 0; i < 5; i++) { const hh = talk ? (3 + 9 * Math.abs(Math.sin(TT * 23 + i * 1.7))) : 2.5; pc(rp(x - 25 * s + i * 11 * s, hy + 20 * s - hh * s, 7 * s, 2 * hh * s, 2 * s), talk ? eye : '#3a6a7a', { key: k + 'm' + i, shadow: false, line: false }); }
+  // accessories
+  if (o.acc === 'glasses') { ctx.save(); ctx.strokeStyle = '#1a1a20'; ctx.lineWidth = 4 * s; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(x + sd * 22 * s, ey, 17 * s, 0, TAU); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x - 5 * s, ey); ctx.lineTo(x + 5 * s, ey); ctx.stroke(); ctx.restore(); }
+  if (o.acc === 'beret') { pc(ellipsePts(x - 6 * s, hy - 60 * s, 70 * s, 22 * s, -0.12, 18), o.accC ?? '#2a2a4a', { key: k + 'bt', sb: 3 }); pdot(x - 6 * s, hy - 82 * s, 8 * s, o.accC ?? '#2a2a4a'); }
+  if (o.acc === 'phones') { sk(arcPts(x, hy - 6 * s, 80 * s, Math.PI * 1.08, Math.PI * 1.92, 14), { w: 10 * s, color: '#1a1a20', key: k + 'hp' }); for (const sd of [-1, 1]) pc(ellipsePts(x + sd * 78 * s, hy - 4 * s, 16 * s, 28 * s, 0, 12), '#2a2a32', { key: k + 'hc' + sd, sb: 2 }); }
+}
+function atHunter(x, y, s, o = {}) { atBot(x, y, s, { key: 'ath', panel: '#4a6a8a', acc: 'glasses', eye: '#ffd060', seed: 0, mood: o.mood === 'happy' ? 'happy' : o.mood, arms: o.arms ?? [1.9, 0.5], talk: atBotTalk('h'), bob: atBotTalk('h') }); }
+function atArtist(x, y, s, o = {}) { atBot(x, y, s, { key: 'ata', panel: '#7a3a5a', acc: 'beret', accC: '#2a2a4a', eye: '#ffb0e0', seed: 2, mood: o.mood, arms: o.arms ?? [1.9, 0.3 + Math.sin(TT * 6) * 0.12], talk: atBotTalk('a'), bob: atBotTalk('a') }); }
+function atEditor(x, y, s, o = {}) { atBot(x, y, s, { key: 'ate', panel: '#3a6a4a', acc: 'phones', eye: '#a8ff9a', seed: 4, mood: o.mood, arms: o.arms ?? [1.9, 0.6], talk: atBotTalk('e'), bob: atBotTalk('e') }); }
 function atBooks(x, y, key, n = 4) { const C = ['#5a1a1a', '#2a3a5a', '#4a3a1a', '#2a4a2a', '#4a2a4a']; for (let i = 0; i < n; i++) pc(rp(x - 70 + (i % 2) * 6, y - (i + 1) * 30, 140 - i * 8, 30, 4), C[i % 5], { key: key + i, sb: 2, pat: PT.lines('rgba(255,255,255,0.08)', 6, 0) }); return y - n * 30; }
 function atLamp(x, y, key, on = 1) { sk([[x, y], [x, y - 110], [x - 50, y - 150]], { w: 8, color: '#2a2a32', key: key + 'ar' }); pc([[x - 20, y - 170], [x - 100, y - 150], [x - 80, y - 120]], '#2a2a32', { key: key + 'sh', sb: 2 }); pc(ellipsePts(x, y, 34, 8, 0, 12), '#2a2a32', { key: key + 'bs', shadow: false }); if (on > 0.02) pc([[x - 70, y - 135], [x - 10, y], [x - 220, y]], `rgba(255,220,140,${(0.18 * on).toFixed(2)})`, { key: key + 'lt', shadow: false, line: false }); }
 function atMic(x, y, key) { sk([[x, y], [x, y - 90]], { w: 6, color: '#2a2a32', key: key + 'st' }); pc(ellipsePts(x, y, 30, 7, 0, 12), '#2a2a32', { key: key + 'bs', shadow: false }); pc(capsulePts(x, y - 110, x, y - 160, 26), '#4a4a54', { key: key + 'hd', sb: 2, pat: PT.dots('rgba(0,0,0,0.3)', 3, 8) }); }
@@ -185,7 +231,7 @@ function atWallDeco() {
 }
 // the screens shown in the room at a time (by shot)
 function atScreensNow() {
-  const s = atNow(), n = s ? +s.slice(1) : 1;
+  const s = atNow(), n = s ? (s[0] === 'r' ? { r1: 7, r2: 13, r3: 17 }[s] : +s.slice(1)) : 1;
   const s1 = n >= 23 ? () => AT_SCREEN.newcomment(TT, atU('l23') * 2) : n === 8 || n === 9 ? () => AT_SCREEN.script(TT, 1) : () => AT_SCREEN.comments(TT, 1);
   const s2 = n <= 2 ? () => AT_SCREEN.eyes(TT, 1) : n === 23 ? () => (TT < atCu.yenigoz ? AT_SCREEN.dark(TT) : AT_SCREEN.eyes(TT, seg(TT, atCu.yenigoz, atCu.yenigoz + 1))) : n >= 24 ? () => AT_SCREEN.qmark(TT) : n <= 9 ? () => AT_SCREEN.monster(TT, 0.6) : () => AT_SCREEN.monster(TT, 1);
   const s3 = n >= 22 ? () => AT_SCREEN.play(TT, 1) : n >= 17 ? () => AT_SCREEN.music(TT, 1) : () => AT_SCREEN.wave(TT, mod(TT * 0.1, 1));
@@ -235,6 +281,7 @@ AT_SC.l4 = () => { const tops = atRoom(); atP(AT_MON(3)[0], tops[3], 1, 0.95); a
 // 1 KONU AVCISI
 AT_SC.l5 = () => { const tops = atRoom(); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };
 AT_SC.l6 = () => { atClose(() => (HU('l6') < 0.45 ? AT_SCREEN.books(TT) : AT_SCREEN.comments(TT, (HU('l6') - 0.45) * 2.2)), { prop: 'mug' }); atUI(); };
+AT_SC.r1 = () => { const S = atScreensNow(); S[0] = () => AT_SCREEN.bad(TT, HU('r1') * 4); atRoom({ screens: S, hunterMood: 'worried', hunterArms: [1.9 + Math.sin(TT * 3) * 0.1, -0.6 + Math.sin(TT * 9) * 0.15] }); atUI(); };
 AT_SC.l7 = () => { atClose(() => AT_SCREEN.check(TT, HU('l7')), { prop: 'mug' }); atUI(); };
 AT_SC.l8 = () => { const tops = atRoom({ hunterMood: TT > atCu.vur ? 'happy' : 'focus' }); if (TT > atCu.vur && TT < atCu.vur + 0.6) { const k = seg(TT, atCu.vur, atCu.vur + 0.6); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sk([[AT_ST[0] + Math.cos(a) * 40 * (1 + k * 2), 722 + Math.sin(a) * 20 * (1 + k)], [AT_ST[0] + Math.cos(a) * 80 * (1 + k * 2), 722 + Math.sin(a) * 40 * (1 + k)]], { w: 6, color: '#ffd23a', key: 'atvr' + i }); } } atP(AT_ST[0] + 160, 722 - 90, 0, 0.95); atUI(); };
 AT_SC.l9 = () => { atClose(() => { AT_SCREEN.comments(TT, 1); const k = 0.5 + 0.5 * Math.sin(TT * 5); pc(rp(140, 200, 1640, 140, 30), `rgba(255,210,60,${(0.18 * k).toFixed(2)})`, { key: 'l9hl', shadow: false, line: false }); }, { prop: 'mug' }); atUI(); };
@@ -243,11 +290,16 @@ AT_SC.l10 = () => { const tops = atRoom(); atP(AT_MON(1)[0] + 60, tops[1], 1, 0.
 AT_SC.l11 = () => { atClose(() => AT_SCREEN.code(TT, HU('l11') * 1.1)); atUI(); };
 AT_SC.l12 = () => { atClose(() => AT_SCREEN.hatch(TT, HU('l12') * 1.15)); atUI(); };
 AT_SC.l13 = () => { const sl = TT < atCu.kayar ? 0 : TT < atCu.komik + 1.3 ? EZ.back(seg(TT, atCu.kayar, atCu.kayar + 0.35)) : 1 - EZ.o2(seg(TT, atCu.komik + 1.3, atCu.komik + 1.8)); const p = Math.min(1, 0.15 + Math.floor(HU('l13') * 14) / 9); atClose(() => AT_SCREEN.monster(TT, TT < atCu.kayar ? p : 1, { slip: sl })); if (sl > 0.5 && TT < atCu.komik + 1.3) egDefer(() => egText('HOP!', 1500, 200, 90, { fill: '#ffd23a', lw: 16, rot: -0.12, s: popS(atCu.kayar + 0.2) })); atUI(); };
+AT_SC.r2 = () => { const t0 = atCu.bot2, redo = seg(TT, t0 + 4.3, ATS.r2[1]), S = atScreensNow();
+  S[1] = () => (redo <= 0 ? AT_SCREEN.monster(TT, 1, { slip: 1 }) : AT_SCREEN.monster(TT, 0.12 + 0.88 * EZ.io(redo), { slip: 0 }));
+  atRoom({ screens: S, artistMood: TT < t0 + 1.6 ? 'worried' : redo > 0 ? 'focus' : 'angry' }); atUI(); };
 AT_SC.l14 = () => { atClose(() => AT_SCREEN.perches(TT - ATS.l14[0])); atUI(); };
 // 3 KURGUCU
 AT_SC.l15 = () => { const tops = atRoom(); atP(AT_MON(2)[0] + 60, tops[2], 1, 0.95); atUI(); };
 AT_SC.l16 = () => { atClose(() => AT_SCREEN.wave(TT, HU('l16')), { prop: 'mug' }); atUI(); };
 AT_SC.l17 = () => { atClose(() => AT_SCREEN.music(TT, HU('l17') * 1.3), { prop: 'mug' }); atUI(); };
+AT_SC.r3 = () => { const S = atScreensNow(), dk = seg(TT, atCu.bot3 + 2.8, atCu.bot3e); S[2] = () => { AT_SCREEN.music(TT, 1); if (dk > 0) pc(rp(0, 0, 1920, 1080, 0), `rgba(10,4,20,${(0.6 * EZ.io(dk)).toFixed(2)})`, { key: 'r3dk', shadow: false, line: false }); };
+  atRoom({ screens: S, editorMood: dk > 0 ? 'happy' : 'focus' }); atUI(); };
 AT_SC.l18 = () => { atClose(() => AT_SCREEN.play(TT, HU('l18')), { prop: 'mug' }); atUI(); };
 // 4 KUZGUN
 AT_SC.l19 = () => { const tops = atRoom(); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };

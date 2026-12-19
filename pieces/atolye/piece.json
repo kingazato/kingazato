@@ -6,8 +6,8 @@
     "height": 1080,
     "fps": 24,
     "bpm": 120,
-    "duration": 147.25,
-    "frames": 3534
+    "duration": 172.25,
+    "frames": 4134
   },
   "storyFormat": "behind the scenes, chapters, voiced",
   "style": "crosshatch",
@@ -32,8 +32,6 @@
     "../ergenekon/src/scenes.js",
     "../karabasan/src/scenes.js",
     "../drakula/src/scenes.js",
-    
-    
     "src/scenes.js",
     "src/bridges.js",
     "kit/morph.js",

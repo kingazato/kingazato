@@ -13,4 +13,12 @@
 ## Durum (2026-12-19)
 - Kullanıldı: kuzgun3 (uzun ara 1 sn → 0.4 sn kısaltıldı), kuzgun20 (ara 0.35 sn kısaltıldı), kuzgun21, son ("Sıradaki efsane hâlâ bir sır." → media/kullanici/son.mp3 artık tamamen kullanıcı sesi).
 - Altyazı, kullanıcının gerçekte söylediği metne göre düzeltildi (l3/l20/l21/l25.txt). Yapay zekâ özgün dosyaları voice/ai/.
-- YENİDEN KAYIT GEREK: kuzgun4, kuzgun9, kuzgun14, kuzgun19. Dosyalarda baştan sona geniş bantlı çıtırtı/cızırtı var (mikrofon temas ya da bağlantı sorunu); temizlenince bile konuşma anlaşılmıyor.
+- kuzgun4, 9, 14, 19 ilk kayıtları cızırtılıydı; yeniden kaydedildi (temiz) ve kullanıldı. Kullanıcı doğaçlama yaptı; altyazı söylenene göre yazıldı. kuzgun14'teki uzun aralar kısaltıldı, kuzgun19'da 'dördüncü' öncesi 1 sn → 0.35 sn.
+- Uzayan satırlar için zaman çizelgesi kaydırıldı ($S/shift.py mantığı): 18.7 sn sonrası +0.5, 81.3 sonrası +2.75, 116.15 sonrası +1.0 → süre 151.5 sn.
+- Artık bütün kuzgun satırları ve kapanış kullanıcının sesi.
+
+## Robot çalışanlar (2026-12-19, kullanıcı isteği)
+- Konu avcısı, çizer ve kurgucu artık robot (yapay zekâ sesi → robot görünüm). Replikler: lr1 (avcı, kötü yorum/benzin), lr2 (çizer, göz kaydı), lr3 (kurgucu, karanlık tarz).
+- Ses: edge-tts (avcı Ahmet +10Hz +24%, çizer Emel +18%, kurgucu Ahmet −16Hz +16%) + afftfilt robotlaştırma + flanger. Ham: voice/ai/lr*-ham.mp3.
+- Altyazı renkleri: kuzgun açık mavi, avcı sarı, çizer pembe, kurgucu yeşil, anlatıcı beyaz.
+- Zaman çizelgesi: r1 29.6 sonrası +9.5, r2 83.6 sonrası +6.25, r3 119.9 sonrası +5.0 → 172.25 sn (2:52).

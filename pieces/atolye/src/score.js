@@ -54,29 +54,32 @@
   const wind = (t, d, vel) => S(() => noiseHit(t, d, 'bandpass', 380, 0.7, vel, 0.2, 0.5, 260));
   const keys = (t0, t1, vel) => each(t0, t1, 0.11, (t, k) => { if ((k * 7) % 5 !== 0) S(() => noiseHit(t + ((k * 13) % 7) * 0.008, 0.03, 'bandpass', 2400 + (k % 3) * 400, 2, vel, 0.2, 0.04)); });
   const hum = (t0, t1, vel) => S(() => noiseHit(t0, t1 - t0, 'lowpass', 120, 1, vel, 0, 0.5));
-  const CHS = [18.84, 49.85, 80.9, 107.1];
-  const SEC = [[0, 18.8], [18.84, 49.8], [49.85, 80.85], [80.9, 107.05], [107.1, 136.25]];
+  const CHS = [19.34, 59.85, 99.9, 131.1];
+  const SEC = [[0, 19.3], [19.34, 59.8], [59.85, 99.85], [99.9, 131.05], [131.1, 161.25]];
   // the hook: dark, the eyes open
   braam(0.0, 3.0, ['D1', 'A1', 'D2', 'Ds2'], 0.06, 800); drum(0.0, 0.4); hum(0, 7.5, 0.03); each(0.4, 7.5, BEAT / 1.5, (t) => heart(t, 0.09)); growl(cu.goz1, 0.06); riser(5.2, 7.6, 0.03);
   // lights on: the room (lighter bed)
-  S(() => noiseHit(7.75, 0.05, 'bandpass', 3000, 2, 0.12, 0, 0.05)); hum(7.8, 136.25, 0.012);
-  SEC.forEach(([a, b], i) => { if (i) { dDrone(a, b, 0.012); bed(a + 1.0, b, 0.009, i % 2 === 0); } }); bed(8.0, 18.8, 0.009, true);
+  S(() => noiseHit(7.75, 0.05, 'bandpass', 3000, 2, 0.12, 0, 0.05)); hum(7.8, 161.25, 0.012);
+  SEC.forEach(([a, b], i) => { if (i) { dDrone(a, b, 0.012); bed(a + 1.0, b, 0.009, i % 2 === 0); } }); bed(8.0, 19.3, 0.009, true);
   for (const c of CHS) { hit(c); whoosh(c + 0.3, 0.06); each(c + 0.3, c + 1.1, 0.12, (t) => flap(t, 0.05)); }
   // 1: the hunter — pages, comments popping, checks, the slap, typing
-  page(24.2, 0.07); page(26.0, 0.05); each(27.0, 29.0, 0.33, (t) => click(t, 0.05)); each(30.5, 35.0, 1.2, (t, k) => k < 3 && chime(t, [nz('A5')], 0.025, 0.2));
-  thud(cu.vur, 0.18); chime(cu.bu_olur, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.3); keys(39.0, 42.6, 0.03);
+  page(24.7, 0.07); page(26.5, 0.05); each(27.5, 29.5, 0.33, (t) => click(t, 0.05)); each(40.5, 45.0, 1.2, (t, k) => k < 3 && chime(t, [nz('A5')], 0.025, 0.2));
+  thud(cu.vur, 0.18); chime(cu.bu_olur, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.3); keys(49.0, 52.6, 0.03);
   // 2: the artist — code typing, hatching scratches, the eye slips (a comic boing), perches
-  keys(54.8, 59.7, 0.03); each(60.4, 65.4, 0.16, (t) => S(() => noiseHit(t, 0.08, 'highpass', 3500, 0.7, 0.02, 0.2, 0.05)));
-  S(() => noiseHit(cu.kayar, 0.5, 'bandpass', 600, 12, 0.07, 0, 0.2, 260)); chime(cu.komik + 1.3, [nz('A5')], 0.02, 0); each(74.2, 80.4, 1.6, (t) => flap(t, 0.04));
+  keys(64.8, 69.7, 0.03); each(70.4, 75.4, 0.16, (t) => S(() => noiseHit(t, 0.08, 'highpass', 3500, 0.7, 0.02, 0.2, 0.05)));
+  S(() => noiseHit(cu.kayar, 0.5, 'bandpass', 600, 12, 0.07, 0, 0.2, 260)); chime(cu.komik + 1.3, [nz('A5')], 0.02, 0); each(90.45, 96.65, 1.6, (t) => flap(t, 0.04));
   // 3: the editor — clicks, the four tracks, the heartbeat at "kalp", the final check
-  each(86.2, 92.8, 0.7, (t) => click(t, 0.05)); wind(94.5, 1.6, 0.04); creak(cu.gicirti, 0.06); heart(cu.kalp, 0.14); heart(cu.kalp + 0.8, 0.1); chime(105.6, [nz('D6'), nz('A6')], 0.03, 0.2);
+  each(105.2, 111.8, 0.7, (t) => click(t, 0.05)); wind(113.5, 1.6, 0.04); creak(cu.gicirti, 0.06); heart(cu.kalp, 0.14); heart(cu.kalp + 0.8, 0.1); chime(129.6, [nz('D6'), nz('A6')], 0.03, 0.2);
   // 4: the raven — only the drone under his voice
-  caw(107.6, 0.04); choir(113.3, 120.0, ['D3', 'F3', 'A3'], 0.008);
+  caw(131.6, 0.04); choir(138.3, 145.0, ['D3', 'F3', 'A3'], 0.008);
   // the covered computer: a hush, a strange chime, something stirs under the cloth
-  S(() => noiseHit(120.6, 1.2, 'lowpass', 300, 1, 0.03, 0, 0.4)); chime(cu.ortu, [nz('Ds6'), nz('A6')], 0.025, 0.4); growl(cu.donus, 0.05); each(cu.donus, cu.donus + 1.6, BEAT / 1.5, (t) => heart(t, 0.08));
+  S(() => noiseHit(145.6, 1.2, 'lowpass', 300, 1, 0.03, 0, 0.4)); chime(cu.ortu, [nz('Ds6'), nz('A6')], 0.025, 0.4); growl(cu.donus, 0.05); each(cu.donus, cu.donus + 1.6, BEAT / 1.5, (t) => heart(t, 0.08));
   // silence, then a new eye opens
-  S(() => noiseHit(cu.sus, 1.6, 'lowpass', 200, 1, 0.01, 0, 0.6)); click(131.85, 0.06); growl(cu.yenigoz, 0.05); braam(cu.yenigoz, 1.6, ['D1', 'A1', 'D2', 'Ds2'], 0.04, 900);
+  S(() => noiseHit(cu.sus, 1.6, 'lowpass', 200, 1, 0.01, 0, 0.6)); click(156.85, 0.06); growl(cu.yenigoz, 0.05); braam(cu.yenigoz, 1.6, ['D1', 'A1', 'D2', 'Ds2'], 0.04, 900);
   // ask, end
-  dDrone(136.25, 147.25, 0.014); choir(136.25, 141.85, ['D3', 'F3', 'A3'], 0.011); each(136.25, 141.85, BEAT * 2, (t) => drum(t, 0.07));
-  each(142.0, 147.25, BEAT, (t) => drum(t, 0.1)); each(142.0, 142.85, 0.12, (t) => flap(t, 0.08)); caw(142.95, 0.05);
+  dDrone(161.25, 172.25, 0.014); choir(161.25, 166.85, ['D3', 'F3', 'A3'], 0.011); each(161.25, 166.85, BEAT * 2, (t) => drum(t, 0.07));
+  each(167.0, 172.25, BEAT, (t) => drum(t, 0.1)); each(167.0, 167.85, 0.12, (t) => flap(t, 0.08)); caw(167.95, 0.05);
   braam(cu.sub, 1.2, ['D2', 'A2', 'D3', 'F3', 'A3'], 0.05, 1800); chime(cu.sub, [nz('D6'), nz('F6'), nz('A6')], 0.03, 0.8); click(cu.sub, 0.18);
+  // the robots: a little start-up chirp and soft servo clicks while they speak
+  for (const [a, b] of [[cu.bot1, cu.bot1e], [cu.bot2, cu.bot2e], [cu.bot3, cu.bot3e]]) { chime(a - 0.25, [nz('A6'), nz('E7')], 0.018, 0); each(a, b, 0.55, (t) => click(t, 0.025)); }
+  S(() => noiseHit(cu.bot2 + 4.3, 0.35, 'highpass', 2500, 0.7, 0.04, 0, 0.2));

@@ -19,7 +19,7 @@
 // =====================================================================
 const FPS = 24, W = 1920, H = 1080;
 const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
-const DURATION = 147.25;
+const DURATION = 172.25;
 const NFRAMES = Math.round(DURATION * FPS);
 const LOOP_T = NFRAMES / FPS;
 const SAFE = { top: 70, bottom: 60, right: 60 };
@@ -32,32 +32,35 @@ const SHOT_LIST = [
   [3.65, 'l2'],
   [7.65, 'l3'],
   [14.4, 'l4'],
-  [18.84, 'l5'],
-  [23.9, 'l6'],
-  [29.4, 'l7'],
-  [35.9, 'l8'],
-  [43.15, 'l9'],
-  [49.85, 'l10'],
-  [54.65, 'l11'],
-  [60.15, 'l12'],
-  [65.9, 'l13'],
-  [73.9, 'l14'],
-  [80.9, 'l15'],
-  [85.9, 'l16'],
-  [93.4, 'l17'],
-  [101.15, 'l18'],
-  [107.1, 'l19'],
-  [113.15, 'l20'],
-  [120.4, 'l21'],
-  [128.65, 'l22'],
-  [131.4, 'l23'],
-  [136.15, 'l24'],
-  [141.9, 'l25'],
+  [19.34, 'l5'],
+  [24.4, 'l6'],
+  [29.9, 'r1'],
+  [39.4, 'l7'],
+  [45.9, 'l8'],
+  [53.15, 'l9'],
+  [59.85, 'l10'],
+  [64.65, 'l11'],
+  [70.15, 'l12'],
+  [75.9, 'l13'],
+  [83.9, 'r2'],
+  [90.15, 'l14'],
+  [99.9, 'l15'],
+  [104.9, 'l16'],
+  [112.4, 'l17'],
+  [120.15, 'r3'],
+  [125.15, 'l18'],
+  [131.1, 'l19'],
+  [138.15, 'l20'],
+  [145.4, 'l21'],
+  [153.65, 'l22'],
+  [156.4, 'l23'],
+  [161.15, 'l24'],
+  [166.9, 'l25'],
 ];
 const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => AT_SC[n]()]));
 const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
 const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
-const KU_CH = [[18.84, 21.14, "1. KONU AVCISI"], [49.85, 52.15, "2. ÇİZER"], [80.9, 83.2, "3. KURGUCU"], [107.1, 109.4, "4. KUZGUN"]];
+const KU_CH = [[19.34, 21.64, "1. KONU AVCISI"], [59.85, 62.15, "2. ÇİZER"], [99.9, 102.2, "3. KURGUCU"], [131.1, 133.4, "4. KUZGUN"]];
 const TIMELINE = {
   width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
   format: 'F5',
@@ -65,13 +68,13 @@ const TIMELINE = {
   cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
   fastFrom: 0, fastTo: 0,
   morphs: [],
-  cues: {"uyan": 2.805, "goz1": 4.577, "vur": 36.986, "bu_olur": 37.827, "kodla": 58.998, "capraz": 61.214, "kayar": 71.573, "komik": 72.766, "gicirti": 96.43, "kalp": 97.191, "insan": 105.902, "gercek": 119.1, "ortu": 121.19, "donus": 124.69, "sus": 130.634, "yenigoz": 135.089, "ask": 136.25, "next": 142.0, "sub": 145.76, "loop": 147.25, "slam": 0, "hush": 0, "found": 0, "dont": 0, "glow": 0, "hookText": 0, "badgeTo": 0, "bigTo": 0, "storm": 0},
+  cues: {"uyan": 2.805, "goz1": 4.577, "vur": 46.986, "bu_olur": 47.827, "kodla": 68.998, "capraz": 71.214, "kayar": 81.573, "komik": 82.766, "gicirti": 115.43, "kalp": 116.191, "insan": 129.902, "gercek": 144.1, "ortu": 146.19, "donus": 149.69, "sus": 155.634, "yenigoz": 160.089, "ask": 161.25, "bot1": 30.05, "bot1e": 39.05, "bot2": 84.05, "bot2e": 89.84, "bot3": 120.3, "bot3e": 124.86, "next": 167.0, "sub": 170.76, "loop": 172.25, "slam": 0, "hush": 0, "found": 0, "dont": 0, "glow": 0, "hookText": 0, "badgeTo": 0, "bigTo": 0, "storm": 0},
   acts: [
-    { name: 'Giriş', role: 'journey', t0: 0, t1: 18.84 },
-    { name: '1 Konu', role: 'build', t0: 18.84, t1: 49.85 },
-    { name: '2 Çizer', role: 'build', t0: 49.85, t1: 80.9 },
-    { name: '3 Kurgu', role: 'peak', t0: 80.9, t1: 107.1 },
-    { name: '4 Kuzgun', role: 'goodbye', t0: 107.1, t1: 147.25 },
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 19.34 },
+    { name: '1 Konu', role: 'build', t0: 19.34, t1: 59.85 },
+    { name: '2 Çizer', role: 'build', t0: 59.85, t1: 99.9 },
+    { name: '3 Kurgu', role: 'peak', t0: 99.9, t1: 131.1 },
+    { name: '4 Kuzgun', role: 'goodbye', t0: 131.1, t1: 172.25 },
   ],
   board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
   narration: [],
