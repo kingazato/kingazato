@@ -1,0 +1,44 @@
+{
+  "name": "boya-test",
+  "title": "Boya test",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 2.0,
+    "frames": 48
+  },
+  "storyFormat": "long-form documentary, chapters, voiced",
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 70,
+      "bottom": 60,
+      "right": 60
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/ink.js",
+    "../media/boya.js",
+    "../drakkar/src/props.js",
+    "../sahmeran/src/scenes.js",
+    "../canavarlar/lib/draw.js",
+    "../atolye/src/words.js",
+    "../ergenekon/src/scenes.js",
+    "../karabasan/src/scenes.js",
+    "../drakula/src/scenes.js",
+    "../atolye/src/scenes.js",
+    "src/test.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}
