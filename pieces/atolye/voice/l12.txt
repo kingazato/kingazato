@@ -1,0 +1,1 @@
+Gölgeler çapraz çizgilerle atılıyor ve her konu için bütün sahneler baştan çiziliyor.

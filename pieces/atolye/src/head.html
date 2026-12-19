@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videolarımızı Nasıl Yapıyoruz</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  ATÖLYE — how Kuzgun Defteri videos are made: a small room, four computers (topic hunter, artist, editor, the raven). Long 16:9, 4 chapters (~2:19). Prefix at*.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 139.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 70, bottom: 60, right: 60 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 960;
+const MF = [960, 540];
+const SEGID = 'long', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'l1'],
+  [3.65, 'l2'],
+  [7.65, 'l3'],
+  [14.4, 'l4'],
+  [18.84, 'l5'],
+  [23.9, 'l6'],
+  [29.4, 'l7'],
+  [35.9, 'l8'],
+  [43.15, 'l9'],
+  [49.85, 'l10'],
+  [54.65, 'l11'],
+  [60.15, 'l12'],
+  [65.9, 'l13'],
+  [73.9, 'l14'],
+  [80.9, 'l15'],
+  [85.9, 'l16'],
+  [93.4, 'l17'],
+  [101.15, 'l18'],
+  [107.1, 'l19'],
+  [113.15, 'l20'],
+  [120.4, 'l21'],
+  [123.15, 'l22'],
+  [127.9, 'l23'],
+  [133.65, 'l24'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => AT_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc], i) => [sc, i, t0, ERA_LIST[i][1], sc]);
+const KU_CH = [[18.84, 21.14, "1. KONU AVCISI"], [49.85, 52.15, "2. ÇİZER"], [80.9, 83.2, "3. KURGUCU"], [107.1, 109.4, "4. KUZGUN"]];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: {"uyan": 2.805, "goz1": 4.577, "vur": 36.986, "bu_olur": 37.827, "kodla": 58.998, "capraz": 61.214, "kayar": 71.573, "komik": 72.766, "gicirti": 96.43, "kalp": 97.191, "insan": 105.902, "gercek": 119.289, "sus": 122.384, "yenigoz": 126.839, "ask": 128.0, "next": 133.75, "sub": 137.11, "loop": 139.0, "slam": 0, "hush": 0, "found": 0, "dont": 0, "glow": 0, "hookText": 0, "badgeTo": 0, "bigTo": 0, "storm": 0},
+  acts: [
+    { name: 'Giriş', role: 'journey', t0: 0, t1: 18.84 },
+    { name: '1 Konu', role: 'build', t0: 18.84, t1: 49.85 },
+    { name: '2 Çizer', role: 'build', t0: 49.85, t1: 80.9 },
+    { name: '3 Kurgu', role: 'peak', t0: 80.9, t1: 107.1 },
+    { name: '4 Kuzgun', role: 'goodbye', t0: 107.1, t1: 139.0 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'end' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

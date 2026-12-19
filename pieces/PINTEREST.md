@@ -223,3 +223,9 @@ Pin görselleri: `pieces/pinterest/<pano>/` (1000×1500, 2:3). Yeniden üretmek 
 - Başlık: Drakula'nın Gerçek Hikâyesi
 - Açıklama: Kazık ormanının sahibi Drakula, aslında Osmanlı sarayına rehin verilen bir çocuktu. Ejderin oğlundan Kazıklı Voyvoda'ya, oradan vampire uzanan 5 dakikalık çizgi animasyon tarih. #drakula #tarih #KuzgundDefteri
 - Alternatif metin: Kuzgun Defteri pin görseli: kırmızı bir parıltının içinde kalpaklı, bıyıklı, kürk yakalı Drakula; yanında ağlayan küçük bir çocuk. Arkada sisli kazık siluetleri ve dolunay, sağ altta bir kütüğün üstünde bir kuzgun. Sağda "DRAKULA / REHİN BİR / ÇOCUKTU!" yazısı. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Drakula'nın gerçek hikâyesi" başlığı ve Kuzgun Defteri yazısı var.
+
+### 29. Videolarımız Bu Odada Doğuyor
+- Görsel: `pieces/pinterest/anadolu/29-atolye.png`
+- Başlık: Videolarımız Bu Odada Doğuyor
+- Açıklama: Kuzgun Defteri'nin perde arkası: konu avcısı, kodla çizen çizer, kurgucu ve kendi bilgisayarındaki kuzgun. Bir efsane videosunun nasıl yapıldığını anlatan çizgi animasyon. #perdearkası #animasyon #KuzgundDefteri
+- Alternatif metin: Kuzgun Defteri pin görseli: gece, loş bir odada büyük bir monitör; ekranda boynuzlu, sarı gözlü, sivri dişli yarım çizilmiş bir canavar. Monitörün üstünde bir kuzgun, masada buharı tüten bir kupa, duvarda Drakula, Gulyabani ve Van Kedisi posterleri. Sağda "VİDEOLARIMIZ / BU ODADA / DOĞUYOR!" yazısı. Görselin üstünde "ANADOLU EFSANELERİ" etiketi, altında büyük harflerle "Videolarımız bu odada doğuyor" başlığı ve Kuzgun Defteri yazısı var.

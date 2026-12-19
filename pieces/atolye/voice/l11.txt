@@ -1,0 +1,1 @@
+Fırça kullanmıyor; her karakteri, her ağacı, her gölgeyi satır satır kodla çiziyor.

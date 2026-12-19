@@ -1,0 +1,45 @@
+{
+  "name": "atolye",
+  "title": "Videolarımızı Nasıl Yapıyoruz",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "bpm": 120,
+    "duration": 139.0,
+    "frames": 3336
+  },
+  "storyFormat": "behind the scenes, chapters, voiced",
+  "style": "crosshatch",
+  "review": {
+    "safe": {
+      "top": 70,
+      "bottom": 60,
+      "right": 60
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "style",
+    "../media/common.js",
+    "../media/ink.js",
+    "../drakkar/src/props.js",
+    "../sahmeran/src/scenes.js",
+    "../canavarlar/lib/draw.js",
+    "src/words.js",
+    "../ergenekon/src/scenes.js",
+    "../karabasan/src/scenes.js",
+    "../drakula/src/scenes.js",
+    
+    
+    "src/scenes.js",
+    "src/bridges.js",
+    "kit/morph.js",
+    "kit/board.js",
+    "kit/score-head.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}
