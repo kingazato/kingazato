@@ -63,8 +63,8 @@ export class World {
     this.chunks = [];
     this.tmpCol = new THREE.Color();
     this.fires = [];
-    // Öğleden sonra güneşi: güneybatıdan, alçak açı (uzun gölgeler)
-    const el = THREE.MathUtils.degToRad(27), az = THREE.MathUtils.degToRad(-40);
+    // Öğleden sonra güneşi: güneybatıdan; gölgeler belirgin ama karakterleri yutmayacak kadar kısa
+    const el = THREE.MathUtils.degToRad(33), az = THREE.MathUtils.degToRad(-40);
     this.sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
 
     this.buildSky();
@@ -207,7 +207,7 @@ export class World {
       const envScene = new THREE.Scene();
       envScene.add(setup(new Sky(), false, 0.32));
       this.scene.environment = pm.fromScene(envScene, 0.02, 1, 2000).texture;
-      this.scene.environmentIntensity = 0.42;
+      this.scene.environmentIntensity = 0.36;
       pm.dispose();
     }
     // Atmosferik derinlik: üstel sis, yükseklikle incelir, güneş yönünde sıcak tonlu
@@ -216,18 +216,35 @@ export class World {
   }
 
   buildLights() {
-    this.hemi = new THREE.HemisphereLight('#d6e6ff', '#8c7a52', 0.35);
+    // Gölgedeki yerler gökyüzünden serin mavi, güneşli yerler sıcak: doğal gün ışığı ayrımı.
+    // Yer rengi bozkırdan yansıyan sıcak yeşilimsi ışık.
+    this.hemi = new THREE.HemisphereLight('#b9d2f2', '#6e6643', 0.42);
     this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight('#ffe1b8', 3.8);
+    const sun = new THREE.DirectionalLight('#ffd9aa', 4.1);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    const sc = sun.shadow.camera;
-    sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.near = 1; sc.far = 300;
-    sun.shadow.bias = -0.00025;
-    sun.shadow.normalBias = 0.035;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 320;
+    sun.shadow.bias = -0.0002;
+    sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 3;
     this.sun = sun;
     this.scene.add(sun, sun.target);
+    // Gölge kamerasının eksenleri (ışık uzayı): titremeyi önlemek için texel ızgarasına oturtulur
+    this.sunRight = new THREE.Vector3().crossVectors(this.sunDir, new THREE.Vector3(0, 1, 0)).normalize();
+    this.sunUp = new THREE.Vector3().crossVectors(this.sunRight, this.sunDir).normalize();
+    this.setShadowQuality(2048, 42, 3);
+  }
+
+  /** Gölge haritası boyutu, kapsadığı alan (yarıçap, metre) ve kenar yumuşaklığı. */
+  setShadowQuality(size, extent, radius) {
+    const sun = this.sun, sc = sun.shadow.camera;
+    sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent;
+    sc.updateProjectionMatrix();
+    sun.shadow.radius = radius;
+    // Kapsam daralınca texel küçülür: bias da ona göre
+    sun.shadow.normalBias = 0.02 + (extent * 2 / size) * 0.5;
+    this.shadowTexel = (extent * 2) / size;
   }
 
   buildWater() {
@@ -733,8 +750,15 @@ export class World {
     }
     this.sky.position.copy(camPos);
     if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = t;
-    this.sun.position.copy(focus).addScaledVector(this.sunDir, 150);
-    this.sun.target.position.copy(focus);
+    // Gölge kamerasını ışık uzayında texel ızgarasına oturt: yürürken gölge kenarları kıpırdamaz
+    const tx = this.shadowTexel;
+    const r = Math.round(focus.dot(this.sunRight) / tx) * tx;
+    const u = Math.round(focus.dot(this.sunUp) / tx) * tx;
+    const f = focus.dot(this.sunDir);
+    const snapped = this.tmpV || (this.tmpV = new THREE.Vector3());
+    snapped.copy(this.sunRight).multiplyScalar(r).addScaledVector(this.sunUp, u).addScaledVector(this.sunDir, f);
+    this.sun.position.copy(snapped).addScaledVector(this.sunDir, 160);
+    this.sun.target.position.copy(snapped);
     this.sun.target.updateMatrixWorld();
     for (const f of this.fires) {
       f.light.intensity = 34 + Math.sin(t * 13) * 5 + Math.sin(t * 7.3) * 4;

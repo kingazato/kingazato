@@ -8,28 +8,35 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /** Grafik kalite seviyeleri. */
 export const QUALITY = {
-  low: { name: 'Düşük', pr: 1, shadow: 1024, post: false, ao: false, grass: 0.4 },
-  mid: { name: 'Orta', pr: 1.25, shadow: 2048, post: true, ao: false, grass: 0.7 },
-  high: { name: 'Yüksek', pr: 2, shadow: 4096, post: true, ao: true, grass: 1 },
+  // shadowExt: gölge kameranın oyuncu çevresinde kapsadığı yarıçap (m); küçük harita dar alanı keskin tutar
+  low: { name: 'Düşük', pr: 1, shadow: 1024, shadowExt: 30, shadowSoft: 2, post: false, ao: false, grass: 0.4 },
+  mid: { name: 'Orta', pr: 1.25, shadow: 2048, shadowExt: 40, shadowSoft: 3, post: true, ao: false, grass: 0.7 },
+  high: { name: 'Yüksek', pr: 2, shadow: 4096, shadowExt: 46, shadowSoft: 3.5, post: true, ao: true, grass: 1 },
 };
 export const LEVELS = ['low', 'mid', 'high'];
 
 // Renk düzeltme: doygunluk, sıcaklık, hafif kontrast ve kenar kararması
+// Ton eşlemeden önce (doğrusal HDR) uygulanır: kontrast log uzayında orta griye göre yapılır.
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uVignette: { value: 0.32 },
-    uSat: { value: 1.12 },
-    uWarm: { value: 0.03 },
+    uVignette: { value: 0.26 },
+    uSat: { value: 1.08 },
+    uWarm: { value: 0.025 },
+    uContrast: { value: 1.1 },
   },
   vertexShader: `varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVignette; uniform float uSat; uniform float uWarm; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVignette; uniform float uSat; uniform float uWarm; uniform float uContrast; varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
+      // Sinematik kontrast: orta gri (0.18) sabit, koyular koyulaşır, açıklar açılır
+      c.rgb = 0.18 * pow(max(c.rgb, vec3(1e-5)) / 0.18, vec3(uContrast));
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = mix(vec3(l), c.rgb, uSat);
-      c.rgb *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);
+      // Ayrık tonlama: gölgeler hafif serin, aydınlık yerler sıcak
+      float hi = smoothstep(0.04, 0.5, l);
+      c.rgb *= mix(vec3(0.96, 1.0, 1.05), vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm), hi);
       vec2 d = vUv - 0.5;
       c.rgb *= clamp(1.0 - dot(d, d) * uVignette * 2.4, 0.0, 1.0);
       gl_FragColor = c;
@@ -43,7 +50,7 @@ export class Renderer {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.9;
+    r.toneMappingExposure = 0.92;
     container.appendChild(r.domElement);
     this.r = r;
     this.scene = scene;
@@ -67,6 +74,7 @@ export class Renderer {
       // Ortam gölgesi (GTAO) kapalı, gölge haritası en çok 2048, çözünürlük sınırlı.
       q.pr = { low: 1.25, mid: 1.5, high: 1.75 }[level];
       q.shadow = Math.min(q.shadow, 2048);
+      q.shadowExt = Math.min(q.shadowExt, 40);
       q.ao = false;
       q.samples = 2;
     }

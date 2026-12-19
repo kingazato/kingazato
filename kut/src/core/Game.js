@@ -118,6 +118,8 @@ export class Game {
   setQuality(level, announce = true) {
     this.quality = level;
     this.renderer.setQuality(level, this.world.sun);
+    const q = this.renderer.q;
+    this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
     this.world.setGrassDensity(QUALITY[level].grass);
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
   }
@@ -468,20 +470,67 @@ export class Game {
     const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (c.target.distanceTo(new THREE.Vector3(tx, ty, tz)) > 10) c.target.set(tx, ty, tz);
-    const cp = Math.cos(c.pitch);
+    // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır
+    // (parmakla çevirirken titreme ve ani sıçrama olmaz). Büyük sıçramalarda (doğma vb.) direkt geç.
+    if (c.vyaw === undefined || Math.abs(angleDiff(c.vyaw, c.yaw)) > 1.6) { c.vyaw = c.yaw; c.vpitch = c.pitch; }
+    c.vyaw = dampAngle(c.vyaw, c.yaw, 16, dt);
+    c.vpitch = damp(c.vpitch, c.pitch, 16, dt);
+    const cp = Math.cos(c.vpitch), sp = Math.sin(c.vpitch), sy = Math.sin(c.vyaw), cy = Math.cos(c.vyaw);
+
+    // Çarpışma: hedef ile kamera arasında arazi ya da büyük bir yapı (çadır, kaya, höyük) varsa yaklaş
+    const allowed = this.cameraClearance(c.target, sy, cy, cp, sp, c.curDist);
+    if (c.collDist === undefined) c.collDist = allowed;
+    // Engel girince hemen yaklaş (içinden görünmesin), engel kalkınca yavaşça geri açıl
+    c.collDist = allowed < c.collDist ? allowed : damp(c.collDist, allowed, 3.5, dt);
+    const camD = Math.min(c.curDist, c.collDist);
+
     const pos = this.camera.position;
-    pos.set(
-      c.target.x - Math.sin(c.yaw) * cp * c.curDist,
-      c.target.y + Math.sin(c.pitch) * c.curDist,
-      c.target.z - Math.cos(c.yaw) * cp * c.curDist,
-    );
+    pos.set(c.target.x - sy * cp * camD, c.target.y + sp * camD, c.target.z - cy * cp * camD);
     const ground = heightAt(pos.x, pos.z) + 0.6;
     if (pos.y < ground) pos.y = ground;
     if (c.shake > 0) {
-      const s = c.shake * 0.35;
-      pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; pos.z += (Math.random() - 0.5) * s;
+      // Pürüzsüz sarsıntı (her kare rastgele değil; titreşim yerine sallanma)
+      const s = c.shake * 0.3, t = performance.now() / 1000;
+      pos.x += (Math.sin(t * 41.3) + Math.sin(t * 27.1 + 1.3)) * 0.5 * s;
+      pos.y += (Math.sin(t * 37.7 + 2.1) + Math.sin(t * 23.3)) * 0.5 * s;
+      pos.z += (Math.sin(t * 33.9 + 4.2) + Math.sin(t * 29.5 + 0.7)) * 0.5 * s;
       c.shake = Math.max(0, c.shake - dt * 2.2);
     }
     this.camera.lookAt(c.target);
+  }
+
+  /** Hedeften kameraya giden çizgide ilk engele kadarki güvenli uzaklık. */
+  cameraClearance(T, sy, cy, cp, sp, maxD) {
+    let best = maxD;
+    // Arazi: çizgi boyunca örnekle
+    const steps = 14;
+    for (let i = 1; i <= steps; i++) {
+      const t = (i / steps) * maxD;
+      const x = T.x - sy * cp * t, y = T.y + sp * t, z = T.z - cy * cp * t;
+      if (y < heightAt(x, z) + 0.45) { best = Math.max(1.4, t - maxD / steps); break; }
+    }
+    // Büyük yapılar: yatay düzlemde çizgi-çember kesişimi (küçük kaya ve ağaç gövdeleri sayılmaz)
+    const hx = -sy * cp, hz = -cy * cp; // birim uzunluk başına yatay ilerleme
+    const hl2 = hx * hx + hz * hz;
+    if (hl2 > 1e-4) {
+      const mx = T.x + hx * best * 0.5, mz = T.z + hz * best * 0.5;
+      for (const col of this.world.near(mx, mz)) {
+        if (col.r < 1.2) continue;
+        const r = col.r * 0.9 + 0.3;
+        const fx = T.x - col.x, fz = T.z - col.z;
+        // |f + h t|^2 = r^2
+        const b = 2 * (fx * hx + fz * hz), cc = fx * fx + fz * fz - r * r;
+        if (cc < 0) continue; // hedef zaten içinde (örn. çadır kapısı): yok say
+        const disc = b * b - 4 * hl2 * cc;
+        if (disc < 0) continue;
+        const t = (-b - Math.sqrt(disc)) / (2 * hl2);
+        if (t <= 0 || t >= best) continue;
+        // Yapının üstünden bakıyorsa engel değil (yapı boyu ~ yarıçapın 1,5 katı)
+        const y = T.y + sp * t;
+        if (y > heightAt(col.x, col.z) + col.r * 1.5) continue;
+        best = Math.max(1.4, t - 0.3);
+      }
+    }
+    return best;
   }
 }
