@@ -1,2 +1,3 @@
 # Atölye (videolarımızı nasıl yapıyoruz) — log
 - 2026-12-19: Kullanıcının isteği: küçük bir oda, dört bilgisayar (konu avcısı, çizer, kurgucu, kuzgun). 2–3 dk uzun video, 4 bölüm, 24 satır, 2:19. Ekran içerikleri tam 1920x1080 çizilip hem odada küçültülerek hem yakın planda kullanılıyor. Özgün boynuzlu canavar (atMonster) çizimi; oyunlardan oda kopyalanmadı. Kuzgun satırları (3, 4, 9, 14, 19, 20) ve kapanıştaki "Sıradaki efsane bir sır" geçici Emel: KUZGUNUN SESİ KULLANICI kuralı gereği kayıtlar gelince değiştirilecek. Açıklamada "ekip temsilîdir" notu.
+- 2026-12-19: Örtülü beşinci bilgisayar (gizli proje ipucu, "oyun" kelimesi kullanılmadan, vaat yok) ve kuzgunun 21. satırı eklendi; video 2:27.

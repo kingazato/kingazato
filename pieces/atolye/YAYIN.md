@@ -1,7 +1,7 @@
 # Videolarımızı Nasıl Yapıyoruz? (uzun video, 16:9, perde arkası) — yayın
 
 Yüklenecek dosya: `renders/atolye.mp4` · kapak: `renders/kapak.png` (16:9)
-DİKKAT: Kuzgun satırları (3, 4, 9, 14, 19, 20) ve kapanıştaki "Sıradaki efsane bir sır" şu an geçici yapay zekâ sesi. Kanal kuralı gereği kullanıcının kayıtları gelince değiştirilip öyle yüklenecek.
+DİKKAT: Kuzgun satırları (3, 4, 9, 14, 19, 20, 21) ve kapanıştaki "Sıradaki efsane bir sır" şu an geçici yapay zekâ sesi. Kanal kuralı gereği kullanıcının kayıtları gelince değiştirilip öyle yüklenecek.
 
 ## 3 başlık önerisi
 1. Videolarımızı Nasıl Yapıyoruz? Kuzgun Defteri'nin Gizli Odası
@@ -9,7 +9,7 @@ DİKKAT: Kuzgun satırları (3, 4, 9, 14, 19, 20) ve kapanıştaki "Sıradaki ef
 3. Kuzgun Defteri Atölyesi: Dört Bilgisayar, Bir Kuzgun
 
 ## Açıklama
-Gece yarısı, bu küçük odada bir canavar uyanıyor! Bu bölümde sana bir efsaneyi değil, efsanelerin nasıl yapıldığını anlatıyoruz. İlk bilgisayarda konu avcısı eski kitapları, köy anlatılarını ve senin yorumlarını okuyor; tehlikesi, sırrı ve kaynağı olan hikâyeyi seçiyor. İkinci bilgisayarda çizer her sahneyi satır satır kodla çiziyor. Üçüncü bilgisayarda kurgucu sesi, altyazıyı ve müziği birleştiriyor. Dördüncü bilgisayar ise kuzgunun: yorumu da sesi de ondan.
+Gece yarısı, bu küçük odada bir canavar uyanıyor! Bu bölümde sana bir efsaneyi değil, efsanelerin nasıl yapıldığını anlatıyoruz. İlk bilgisayarda konu avcısı eski kitapları, köy anlatılarını ve senin yorumlarını okuyor; tehlikesi, sırrı ve kaynağı olan hikâyeyi seçiyor. İkinci bilgisayarda çizer her sahneyi satır satır kodla çiziyor. Üçüncü bilgisayarda kurgucu sesi, altyazıyı ve müziği birleştiriyor. Dördüncü bilgisayar ise kuzgunun: yorumu da sesi de ondan. Bir de üstü örtülü beşinci bir bilgisayar var… o şimdilik bir sır.
 Odadaki ekip temsilîdir; videoları kanal sahibi yapay zekâ araçlarıyla hazırlıyor.
 
 Bölümler:
@@ -27,7 +27,7 @@ Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: an
 kuzgun defteri, videolarımızı nasıl yapıyoruz, perde arkası, animasyon nasıl yapılır, kodla çizim, youtube video yapımı, efsane videoları, türk efsaneleri, korku animasyonu, KuzgundDefteri
 
 ## Sabit yorum
-Sence bu odadan çıkacak bir sonraki canavar hangisi? 👁️ Senin köyünde anlatılan bir efsane varsa yaz; konu avcımız okuyor! Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım! 🪶
+Sence bu odadan çıkacak bir sonraki canavar hangisi? 👁️ Peki örtülü bilgisayarın altında ne var? 👀 Senin köyünde anlatılan bir efsane varsa yaz; konu avcımız okuyor! Sıradaki efsane bir sır 🤫 Sence hangisi? Tahmin et, yorumlara yaz; bilen ilk kişiyi bir sonraki videoda anacağım! 🪶
 
 ## Pinterest pin
 - Başlık: Videolarımız Bu Odada Doğuyor
