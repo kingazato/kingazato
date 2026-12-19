@@ -195,9 +195,11 @@ export function buildTerrain(textures) {
     group.chunks.push({ lods, x: sp.center.x, z: sp.center.z, r: sp.radius, level: 0 });
   }
   /** Kameraya uzaklığa göre bölge ayrıntısını seçer (her karede çağrılır, çok ucuz). */
+  group.lodScale = 1;
   group.updateLod = (cam) => {
+    const k = group.lodScale;
     for (const ch of group.chunks) {
-      const d = Math.hypot(ch.x - cam.x, ch.z - cam.z) - ch.r * 0.7;
+      const d = (Math.hypot(ch.x - cam.x, ch.z - cam.z) - ch.r * 0.7) / k;
       const L = d < 70 ? 0 : d < 150 ? 1 : 2;
       if (L !== ch.level) { ch.lods[ch.level].visible = false; ch.lods[L].visible = true; ch.level = L; }
     }

@@ -121,6 +121,7 @@ export class Game {
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
     this.world.setGrassDensity(QUALITY[level].grass);
+    this.world.setDetail(q);
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
   }
 

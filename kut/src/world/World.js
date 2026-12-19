@@ -81,6 +81,7 @@ export class World {
     this.buildShore();
     this.buildGrass();
     this.buildPollen();
+    this.buildButterflies();
     this.mergeStatics();
   }
 
@@ -252,14 +253,16 @@ export class World {
     const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, 1, 1);
     geo.rotateX(-Math.PI / 2);
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.45 });
-    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water } };
+    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water },
+      uGlitter: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color('#fff1d6') } };
+    this.waterUni = uni;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, uni);
       sh.vertexShader = 'varying vec3 vWPos;\n' + sh.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       );
-      sh.fragmentShader = `uniform float uTime; uniform sampler2D uHeight; uniform float uSize; uniform float uWater; varying vec3 vWPos;\n` + sh.fragmentShader
+      sh.fragmentShader = `uniform float uTime; uniform sampler2D uHeight; uniform float uSize; uniform float uWater; uniform float uGlitter; uniform vec3 uSunDir; uniform vec3 uSunCol; varying vec3 vWPos;\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float th = texture2D(uHeight, vWPos.xz / uSize + 0.5).r * 20.0 - 10.0;
           float depth = max(uWater - th, 0.0);
@@ -284,7 +287,18 @@ export class World {
             sin(wp.x * 0.45 + t * 0.9) * 0.045 + sin(wp.x * 1.9 - wp.y * 1.3 + t * 2.0) * 0.03 + sin(wp.x * 4.1 + wp.y * 3.3 + t * 3.4) * 0.018 + sin(wp.x * 9.3 - wp.y * 7.1 + t * 5.0) * 0.01,
             1.0,
             cos(wp.y * 0.55 + t * 0.8) * 0.045 + cos(wp.x * 2.4 + wp.y * 1.6 - t * 1.7) * 0.03 + cos(wp.y * 4.7 - t * 2.9) * 0.018 + cos(wp.x * 7.7 + wp.y * 8.9 - t * 4.6) * 0.01));
-          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`);
+          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`)
+        // Güneş parıltısı (yalnız Yüksek): dalga normaline göre keskin yansıma noktaları, ek nesne yok
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          if (uGlitter > 0.0) {
+            vec3 vd = normalize(vWPos - cameraPosition);
+            vec3 gn = normalize(wn + vec3(sin(vWPos.x * 13.0 + uTime * 6.0), 0.0, cos(vWPos.z * 11.0 - uTime * 5.0)) * 0.035);
+            float rs = max(dot(reflect(vd, gn), uSunDir), 0.0);
+            // Geniş ışık yolu içinde kıpır kıpır yanıp sönen noktalar
+            float tw = sin(vWPos.x * 7.3 + uTime * 4.0) * sin(vWPos.z * 6.1 - uTime * 3.3) * sin((vWPos.x + vWPos.z) * 3.7 + uTime * 2.1);
+            float sp = pow(rs, 300.0) * 6.0 + pow(rs, 60.0) * smoothstep(0.35, 0.8, tw) * 5.0;
+            totalEmissiveRadiance += uSunCol * sp * uGlitter * smoothstep(0.2, 0.8, depth);
+          }`);
     };
     this.water = new THREE.Mesh(geo, m);
     this.water.position.y = WORLD.water;
@@ -445,7 +459,7 @@ export class World {
       im.receiveShadow = true;
       im.computeBoundingSphere();
       im.full = idx.length;
-      if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist });
+      if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist, base: maxDist });
       if (loGeo !== undefined) {
         // Uzak görünüş: aynı matris ve renkler, sade geometri, gölgesiz (gölge kamerası zaten yakında)
         const lo = loGeo ? new THREE.InstancedMesh(loGeo, material, idx.length) : null;
@@ -457,7 +471,7 @@ export class World {
           lo.visible = false;
           this.scene.add(lo);
         }
-        this.lodChunks.push({ hi: im, lo, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, far: false });
+        this.lodChunks.push({ hi: im, lo, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, base: loDist, far: false });
       }
       this.scene.add(im);
       out.push(im);
@@ -720,6 +734,63 @@ export class World {
     this.grassTotal = n;
   }
 
+  /** Kalite seviyesine göre ayrıntı mesafeleri, göl parıltısı ve kelebekler. */
+  setDetail(q) {
+    const k = q.detail ?? 1;
+    for (const ch of this.chunks) ch.max = ch.base * k;
+    for (const c of this.lodChunks) c.dist = q.treeLod ?? c.base;
+    this.terrain.lodScale = q.terrLod ?? 1;
+    if (this.waterUni) this.waterUni.uGlitter.value = q.glitter ?? 0;
+    if (this.flies) this.flies.mesh.visible = !!q.life;
+  }
+
+  /** Çayırlarda oyuncunun çevresinde uçuşan kelebekler: tek InstancedMesh, tek çizim. */
+  buildButterflies() {
+    const N = 36;
+    // İki kanat: gövde ekseninde birleşen iki dörtgen; kanat çırpma x-ölçeğiyle
+    const w = new THREE.PlaneGeometry(0.24, 0.18);
+    w.rotateX(-Math.PI / 2);
+    const l = w.clone().translate(-0.12, 0, 0), r = w.clone().translate(0.12, 0, 0);
+    const geo = mergeGeometries([l, r]);
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#3a3528' });
+    const mesh = new THREE.InstancedMesh(geo, mat, N);
+    const cols = ['#fff8e6', '#ffe066', '#ffa94d', '#f4f1ff', '#ffd43b'];
+    const c = new THREE.Color();
+    const fl = [];
+    for (let i = 0; i < N; i++) {
+      mesh.setColorAt(i, c.set(cols[i % cols.length]));
+      fl.push({ ox: (this.rng() - 0.5) * 40, oz: (this.rng() - 0.5) * 40, ph: this.rng() * 6.28, sp: 0.6 + this.rng() * 0.6, rad: 0.8 + this.rng() * 1.6, fr: 14 + this.rng() * 8 });
+    }
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.visible = false;
+    this.scene.add(mesh);
+    this.flies = { mesh, fl, m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), e: new THREE.Euler() };
+  }
+
+  updateButterflies(t, focus) {
+    const F = this.flies;
+    if (!F || !F.mesh.visible) return;
+    F.fl.forEach((b, i) => {
+      // Oyuncunun çevresinde 50 m'lik sarılan alan; her biri küçük daireler çizerek gezinir
+      const a = t * b.sp + b.ph;
+      const bx = b.ox + Math.sin(a) * b.rad + t * 0.25, bz = b.oz + Math.cos(a * 0.8) * b.rad;
+      const x = focus.x + ((((bx - focus.x) % 40) + 60) % 40) - 20;
+      const z = focus.z + ((((bz - focus.z) % 40) + 60) % 40) - 20;
+      const h = heightAt(x, z);
+      const hide = h < WORLD.water + 0.3 || slopeAt(x, z) > 0.55;
+      const flap = Math.abs(Math.cos(t * b.fr + b.ph));
+      F.p.set(x, h + 0.5 + Math.sin(a * 1.7) * 0.25 + flap * 0.05, z);
+      F.e.set(0, a + Math.PI / 2, 0);
+      F.q.setFromEuler(F.e);
+      const sc = hide ? 0 : 1;
+      F.s.set((0.25 + flap * 0.75) * sc, sc, sc);
+      F.m.compose(F.p, F.q, F.s);
+      F.mesh.setMatrixAt(i, F.m);
+    });
+    F.mesh.instanceMatrix.needsUpdate = true;
+  }
+
   setGrassDensity(k) {
     // Her bölgede örnekler karışık sırada: baştan k oranı kadarını çizmek eşit seyreltir
     for (const im of this.grass) im.count = Math.floor(im.full * k);
@@ -798,5 +869,6 @@ export class World {
       p.setXYZ(i, x, heightAt(x, z) + 0.3 + b[i * 3 + 1] * 0.5 + Math.sin(t * 0.8 + i) * 0.3, z);
     }
     p.needsUpdate = true;
+    this.updateButterflies(t, focus);
   }
 }
