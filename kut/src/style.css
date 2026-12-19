@@ -337,3 +337,8 @@ body.touch .cm-cell { width: 42px; height: 42px; font-size: 18px; } body.touch .
 .tr-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(0,0,0,.3); font-size: 12px; }
 .tr-row .t { flex: 1; } .tr-row .t b { display: block; font-size: 14px; color: #fff1c8; } .tr-row .t small { color: #b9a988; }
 .tr-card button, .tr-row button { margin-top: 4px; padding: 4px 10px !important; font-size: 12px !important; }
+
+/* Kuzgun Defteri: başlık ekranındaki küçük imza */
+.presents { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: #cdbb94; opacity: .85; }
+.presents svg { width: 30px; height: 19px; fill: #e8dcc0; }
+body.touch .presents { font-size: 11px; margin-bottom: 6px; }

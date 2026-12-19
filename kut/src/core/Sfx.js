@@ -63,5 +63,13 @@ export class Sfx {
     const n = { common: 1, good: 2, rare: 3, epic: 4, legend: 5 }[r] || 1;
     [523, 659, 784, 988, 1175].slice(0, n).forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.13, null, i * 0.07));
   }
+  // Kuzgun: iki kısa, boğuk ve hırıltılı "gak"
+  caw() {
+    [0, 0.24].forEach((d, i) => {
+      this.tone(i ? 380 : 430, 0.17, 'sawtooth', 0.07, i ? 250 : 290, d);
+      this.tone(i ? 760 : 860, 0.15, 'square', 0.025, 520, d);
+      if (this.ctx) setTimeout(() => this.noise(0.14, 1300, 'bandpass', 0.12, 2.5), d * 1000);
+    });
+  }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
 }

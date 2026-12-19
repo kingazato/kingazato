@@ -64,6 +64,7 @@ export class HUD {
       </div>
       <div id="title" class="screen">
         <div class="inner">
+          <div class="presents"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 22c8-2 14-8 22-9 4-5 9-7 14-6l6 2-5 2c2 2 3 5 2 8 6 2 12 6 21 12-9-1-15-2-20-4l-6 5-2-4c-6 2-13 1-20-2l6-1C14 25 8 24 2 22z"/></svg><span>Kuzgun Defteri sunar</span></div>
           <div class="orn">✦ ✦ ✦</div>
           <h1>KUT</h1>
           <h2>Bozkır Efsanesi</h2>

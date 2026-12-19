@@ -12,6 +12,7 @@ import { makeKam } from '../world/models.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
+import { Raven } from '../entities/Raven.js';
 import { Projectiles } from '../entities/Projectiles.js';
 import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
@@ -64,6 +65,7 @@ export class Game {
     this.menu = new CharMenu(this);
     this.quests = new Quests(this);
     this.npcs = [new NPC(this, { id: 'kam', name: 'Kam Bögü', make: makeKam, x: 3.8, z: 3.2, facing: -2.3 })];
+    this.raven = new Raven(this);
     this.enemies = [];
     this.spawnEnemies();
 
@@ -318,6 +320,7 @@ export class Game {
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
+      this.raven.update(rawDt, this.time);
     }
 
     if (this.state === 'play') {

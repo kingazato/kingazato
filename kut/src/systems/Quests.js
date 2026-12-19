@@ -10,6 +10,7 @@ export const QUESTS = [
       [KAM, 'Hoş geldin, Alp. Tengri seni tam zamanında gönderdi.'],
       [KAM, 'Davulum üç gecedir uğursuz çalıyor. Erlik Han yeraltının kapılarını araladı ve Abasılarını bozkıra saldı.'],
       [KAM, 'Kuzeydoğudaki Kara Tepeler\'de dolaşıyorlar. Obamıza ulaşmadan beş Abası\'yı yok et.'],
+      [KAM, 'Kuzgunum seninle gelecek. Tengri\'nin habercisidir: yolunu şaşırırsan göğe bak, o sana yönü gösterir.'],
       [KAM, 'Unutma: ateşimizin başında yaraların kapanır, kımız tulumun dolar. Kutun yüce olsun!'],
     ],
     progress: [[KAM, 'Abasılar hâlâ Kara Tepeler\'de. Kuzeydoğuya git, Alp.']],
@@ -99,6 +100,7 @@ export class Quests {
         st.progress = 0;
         g.sfx.quest();
         g.ui.banner('Yeni Görev', q.title);
+        g.raven?.guide(q.area);
         g.save();
       });
     } else if (st.status === 'active') {
@@ -128,6 +130,7 @@ export class Quests {
       st.status = 'ready';
       g.sfx.quest();
       g.ui.banner('Görev Hedefi Tamamlandı', 'Obaya dön ve Kam Bögü ile konuş');
+      g.raven?.guide({ x: 0, z: 0 });
       g.save();
     }
   }

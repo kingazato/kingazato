@@ -1,0 +1,213 @@
+import * as THREE from 'three';
+import { heightAt, WORLD } from '../world/Terrain.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * Kuzgun: Kam Bögü'nün haberci kuşu. Oyunu durdurmaz, hiçbir şeye engel olmaz.
+ * - Gezerken oyuncunun üstünde süzülür.
+ * - Görev alınınca / bitince hedefe doğru uçup yolu gösterir, sonra geri döner.
+ * - Oyuncu bir süre kımıldamazsa yanına konar, yerde gagalar; hareket edince ya da düşman yaklaşınca havalanır.
+ */
+const FEATHER = new THREE.MeshStandardMaterial({ color: '#16171d', roughness: 0.42, metalness: 0.15, flatShading: true });
+const BEAK = new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.6, flatShading: true });
+const EYE = new THREE.MeshBasicMaterial({ color: '#d9b04a' });
+
+function wingGeo(side) {
+  // Uca doğru incelen, arkaya basık kanat; omuz (0,0,0) noktasında döner
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.05);
+  s.lineTo(0.22, 0.07);
+  s.lineTo(0.42, 0.02);
+  s.lineTo(0.5, -0.06);
+  s.lineTo(0.4, -0.12);
+  s.lineTo(0.3, -0.1);
+  s.lineTo(0.22, -0.16);
+  s.lineTo(0.12, -0.12);
+  s.lineTo(0, -0.1);
+  const g = new THREE.ShapeGeometry(s);
+  g.rotateX(-Math.PI / 2);
+  if (side < 0) g.scale(-1, 1, 1);
+  return g;
+}
+
+function bodyGeo() {
+  const body = new THREE.SphereGeometry(0.1, 7, 5);
+  body.scale(0.9, 0.85, 2.1);
+  const head = new THREE.SphereGeometry(0.07, 7, 5);
+  head.translate(0, 0.07, 0.2);
+  const tail = new THREE.ConeGeometry(0.075, 0.24, 4, 1);
+  tail.rotateX(-Math.PI / 2);
+  tail.scale(1.4, 0.35, 1);
+  tail.translate(0, 0.01, -0.27);
+  const legL = new THREE.CylinderGeometry(0.008, 0.008, 0.12, 3);
+  legL.translate(0.035, -0.12, 0.02);
+  const legR = legL.clone().translate(-0.07, 0, 0);
+  return mergeGeometries([body, head, tail, legL, legR].map((g) => g.toNonIndexed()));
+}
+
+export class Raven {
+  constructor(game) {
+    this.game = game;
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(bodyGeo(), FEATHER);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.11, 4), BEAK);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.06, 0.3);
+    const eyes = new THREE.Mesh(mergeGeometries([
+      new THREE.SphereGeometry(0.011, 4, 3).translate(0.045, 0.095, 0.24),
+      new THREE.SphereGeometry(0.011, 4, 3).translate(-0.045, 0.095, 0.24),
+    ]), EYE);
+    this.head = new THREE.Group();
+    this.head.add(beak, eyes);
+    this.wl = new THREE.Mesh(wingGeo(1), FEATHER);
+    this.wr = new THREE.Mesh(wingGeo(-1), FEATHER);
+    this.wl.position.set(0.06, 0.04, 0.05);
+    this.wr.position.set(-0.06, 0.04, 0.05);
+    root.add(body, this.head, this.wl, this.wr);
+    root.scale.setScalar(1.6);
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material.side = THREE.DoubleSide; } });
+    game.scene.add(root);
+    this.root = root;
+
+    this.pos = new THREE.Vector3(0, 12, 0);
+    this.vel = new THREE.Vector3();
+    this.mode = 'circle'; // circle | guide | perch
+    this.ang = 0;
+    this.flapT = 0;
+    this.still = 0;
+    this.lastP = new THREE.Vector3();
+    this.guideT = 0;
+    this.guideTo = new THREE.Vector3();
+    this.perchAt = new THREE.Vector3();
+    this.peckT = 0;
+    this.cawT = 4;
+    this.tmp = new THREE.Vector3();
+  }
+
+  /** Görev yönünü göster: hedefe doğru (en çok 32 m) uçar, orada döner, sonra oyuncuya geri gelir. */
+  guide(target, caw = true) {
+    const P = this.game.player.pos;
+    const d = this.tmp.set(target.x - P.x, 0, target.z - P.z);
+    const len = d.length();
+    if (len < 6) return;
+    d.multiplyScalar(Math.min(len, 32) / len);
+    this.guideTo.set(P.x + d.x, 0, P.z + d.z);
+    this.guideTo.y = heightAt(this.guideTo.x, this.guideTo.z) + 9;
+    this.mode = 'guide';
+    this.guideT = 0;
+    if (caw) this.caw();
+  }
+
+  caw() { this.game.sfx.caw?.(); }
+
+  enemyNear(r) {
+    const P = this.game.player.pos;
+    return this.game.enemies.some((e) => !e.dead && Math.abs(e.pos.x - P.x) < r && Math.abs(e.pos.z - P.z) < r && e.pos.distanceTo(P) < r);
+  }
+
+  update(dt, t) {
+    const g = this.game;
+    const P = g.player.pos;
+    const show = g.state !== 'select';
+    this.root.visible = show;
+    if (!show) return;
+
+    // Oyuncu ne kadar süredir yerinde duruyor?
+    const moved = Math.hypot(P.x - this.lastP.x, P.z - this.lastP.z);
+    this.lastP.copy(P);
+    this.still = moved > dt * 0.6 ? 0 : this.still + dt;
+    const calm = g.state === 'play' && !g.player.dead && !g.player.riding && !this.enemyNear(14);
+
+    let want = this.tmp, speed = 9, flap = true;
+    if (this.mode === 'perch') {
+      if (!calm || this.still === 0 || this.perchAt.distanceTo(P) > 4) {
+        this.mode = 'circle';
+        this.vel.y = 4;
+        if (Math.random() < 0.5) this.caw();
+      }
+    }
+    if (this.mode === 'guide') {
+      this.guideT += dt;
+      // Hedefin üstünde küçük daireler, 7 sn sonra geri dönüş
+      const a = this.guideT * 1.6;
+      want.set(this.guideTo.x + Math.sin(a) * 3, this.guideTo.y, this.guideTo.z + Math.cos(a) * 3);
+      speed = 13;
+      if (this.guideT > 7) this.mode = 'circle';
+    }
+    if (this.mode === 'circle') {
+      // Oyuncunun üstünde geniş, yavaş daireler (başlık ekranında obanın üstünde)
+      this.ang += dt * 0.45;
+      const cx = g.state === 'title' ? 0 : P.x, cz = g.state === 'title' ? 0 : P.z;
+      const R = g.state === 'title' ? 14 : 8;
+      const gy = Math.max(heightAt(cx, cz), WORLD.water) + (g.state === 'title' ? 13 : 9) + Math.sin(t * 0.5) * 1.2;
+      want.set(cx + Math.sin(this.ang) * R, gy, cz + Math.cos(this.ang) * R);
+      if (calm && this.still > 6) {
+        // Yanına kon: karakterin sağ arkasına, suya değil
+        const f = g.player.facing;
+        const px = P.x + Math.sin(f - 2.2) * 1.8, pz = P.z + Math.cos(f - 2.2) * 1.8;
+        if (heightAt(px, pz) > WORLD.water + 0.1) {
+          this.perchAt.set(px, heightAt(px, pz) + 0.17, pz);
+          this.mode = 'perch';
+        }
+      }
+    }
+    if (this.mode === 'perch') {
+      want.copy(this.perchAt);
+      speed = 7;
+    }
+
+    // Yumuşak yönelim: istenen noktaya hız yönünü çevir
+    const to = want.clone().sub(this.pos);
+    const dist = to.length();
+    const landing = this.mode === 'perch' && dist < 0.15;
+    if (landing) {
+      this.pos.copy(this.perchAt);
+      this.vel.set(0, 0, 0);
+      flap = false;
+    } else {
+      const sp = this.mode === 'perch' ? Math.min(speed, dist * 2.2 + 0.4) : speed;
+      to.multiplyScalar(sp / Math.max(dist, 0.001));
+      this.vel.lerp(to, 1 - Math.exp(-2.5 * dt));
+      this.pos.addScaledVector(this.vel, dt);
+      // Yere gömülmesin
+      const floor = heightAt(this.pos.x, this.pos.z) + 0.17;
+      if (this.pos.y < floor) this.pos.y = floor;
+    }
+
+    // Duruş ve kanat
+    const r = this.root;
+    r.position.copy(this.pos);
+    if (landing) {
+      // Yerde: kanatlar kapalı, ara ara gagalar ve etrafa bakar
+      this.peckT -= dt;
+      if (this.peckT < 0) this.peckT = 1.5 + Math.random() * 2.5;
+      const peck = this.peckT < 0.35 ? Math.sin(this.peckT / 0.35 * Math.PI) : 0;
+      r.rotation.set(0.15 + peck * 0.5, r.rotation.y + Math.sin(t * 0.7) * dt * 0.6, 0);
+      this.wl.rotation.set(0, 0.15, -0.35);
+      this.wr.rotation.set(0, -0.15, 0.35);
+      this.wl.scale.set(0.55, 1, 1);
+      this.wr.scale.set(0.55, 1, 1);
+    } else {
+      const hv = Math.hypot(this.vel.x, this.vel.z);
+      if (hv > 0.3) r.rotation.y = Math.atan2(this.vel.x, this.vel.z);
+      const climb = Math.atan2(this.vel.y, Math.max(hv, 0.5));
+      // Dönüşte yana yatar
+      const turn = this.mode === 'circle' ? -0.35 : 0;
+      r.rotation.set(-climb * 0.6, r.rotation.y, turn);
+      // Çırp-süzül döngüsü: tırmanırken ve hızlanırken çırpar
+      const glide = this.mode === 'circle' && this.vel.y < 0.5 && Math.sin(t * 0.8) > 0.1;
+      this.flapT += dt * (glide ? 0 : 11);
+      const w = glide ? 0.12 : Math.sin(this.flapT) * 0.75 + 0.1;
+      this.wl.rotation.set(0, 0, w);
+      this.wr.rotation.set(0, 0, -w);
+      this.wl.scale.set(1, 1, 1);
+      this.wr.scale.set(1, 1, 1);
+    }
+
+    // Arada bir uzaktan gaklar (yalnız oyunda, sık değil)
+    if (g.state === 'play') {
+      this.cawT -= dt;
+      if (this.cawT < 0) { this.cawT = 25 + Math.random() * 35; if (this.mode !== 'perch') this.caw(); }
+    }
+  }
+}
