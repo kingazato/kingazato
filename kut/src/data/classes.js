@@ -3,7 +3,7 @@
 //
 // Sınıflar: Yiğit, Barbar, Suikastçı, Şaman (oyunun sahibinin seçtiği dört sınıf).
 //
-// model.url   : public/models altındaki .glb (iskeletli + animasyonlu). Dosya yoksa ya da
+// model.url   : src/assets/models altındaki .glb (iskeletli + animasyonlu). Dosya yoksa ya da
 //               yüklenemezse oyun eski elle yapılmış modele döner.
 // model.tint  : malzeme adı -> görünüş yuvası ('main'/'accent': oyuncunun seçtiği renk) ya da sabit renk ('#rrggbb')
 // outfit      : kodla yapılmış kıyafet (world/outfits.js); renk yuvaları kıyafetin malzemelerinde

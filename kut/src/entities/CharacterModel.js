@@ -17,8 +17,14 @@ const cache = new Map();
 
 // İsteğe bağlı adres eşlemesi: dosyalar başka bir yerde barındırılıyorsa (ör. Claude
 // artifact varlıkları) asset-map.json "models/x.glb" -> gerçek adres verir. Yoksa yol aynen kullanılır.
+// Modeller pakete gömülür (data: adresi): ayrı ikili dosya gerekmez, paylaşım incelemesinden geçer.
+const INLINE = Object.fromEntries(
+  Object.entries(import.meta.glob('../assets/models/*.glb', { query: '?inline', import: 'default', eager: true }))
+    .map(([k, v]) => ['models/' + k.split('/').pop(), v]),
+);
 let assetMap = null;
 function resolveUrl(url) {
+  if (INLINE[url]) return Promise.resolve(INLINE[url]);
   assetMap ||= fetch('./asset-map.json')
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));
