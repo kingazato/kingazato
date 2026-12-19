@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildTerrain, heightAt, slopeAt, WORLD, PLACES } from './Terrain.js';
+import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
+import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import * as M from './models.js';
@@ -9,6 +9,48 @@ import { wind, addWind } from './wind.js';
 
 const CELL = 16;
 
+/**
+ * Three'nin sis parçacıklarını değiştirir (tüm malzemelere uygulanır, ek maliyet birkaç işlem):
+ * uzaklıkla üstel artan sis; yüksek yerlerde daha ince (dağ dorukları seçilir,
+ * vadiler puslu); güneşe bakan yönde sıcak saçılma. Sadece FogExp2 yolunu değiştirir.
+ */
+let atmosphereDone = false;
+function installAtmosphere(sunDir) {
+  if (atmosphereDone) return;
+  atmosphereDone = true;
+  const sun = new THREE.Color('#f2d2a4');
+  const f = (v) => v.toFixed(4);
+  const SC = THREE.ShaderChunk;
+  SC.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth;\n varying vec3 vFogRel;\n#endif';
+  SC.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogRel = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
+  SC.fog_pars_fragment = `#ifdef USE_FOG
+    uniform vec3 fogColor;
+    varying float vFogDepth;
+    varying vec3 vFogRel;
+    #ifdef FOG_EXP2
+      uniform float fogDensity;
+    #else
+      uniform float fogNear;
+      uniform float fogFar;
+    #endif
+  #endif`;
+  SC.fog_fragment = `#ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogDist = length(vFogRel);
+      float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDist * fogDist);
+      float fogY = cameraPosition.y + vFogRel.y;
+      fogFactor *= mix(0.5, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
+      vec3 fogDir = vFogRel / max(fogDist, 0.001);
+      float fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0);
+      vec3 fogCol = mix(fogColor, vec3(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}), fogSun * 0.45);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
+    #else
+      float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+    #endif
+  #endif`;
+}
+
 export class World {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -16,6 +58,7 @@ export class World {
     this.colliders = [];
     this.grid = new Map();
     this.rng = mulberry32(20261218);
+    this.tmpCol = new THREE.Color();
     this.fires = [];
     // Öğleden sonra güneşi: güneybatıdan, alçak açı (uzun gölgeler)
     const el = THREE.MathUtils.degToRad(27), az = THREE.MathUtils.degToRad(-40);
@@ -31,6 +74,7 @@ export class World {
     this.buildLandmarks();
     this.buildTrees();
     this.buildRocks();
+    this.buildShore();
     this.buildGrass();
     this.buildPollen();
   }
@@ -119,7 +163,9 @@ export class World {
       this.scene.environmentIntensity = 0.42;
       pm.dispose();
     }
-    this.scene.fog = new THREE.Fog('#b8c8d4', 60, 360);
+    // Atmosferik derinlik: üstel sis, yükseklikle incelir, güneş yönünde sıcak tonlu
+    installAtmosphere(this.sunDir);
+    this.scene.fog = new THREE.FogExp2('#b4c4d2', 0.0034);
   }
 
   buildLights() {
@@ -140,7 +186,7 @@ export class World {
   buildWater() {
     const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.06, metalness: 0, envMapIntensity: 1.3 });
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.45 });
     const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water } };
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, uni);
@@ -152,20 +198,27 @@ export class World {
         .replace('#include <color_fragment>', `#include <color_fragment>
           float th = texture2D(uHeight, vWPos.xz / uSize + 0.5).r * 20.0 - 10.0;
           float depth = max(uWater - th, 0.0);
-          vec3 shallow = vec3(0.16, 0.48, 0.47);
-          vec3 deep = vec3(0.015, 0.09, 0.17);
-          diffuseColor.rgb = mix(shallow, deep, smoothstep(0.0, 4.5, depth));
-          float edge = 0.28 + 0.12 * sin(uTime * 1.6 + vWPos.x * 0.35 + vWPos.z * 0.2);
-          float foam = 1.0 - smoothstep(0.0, edge, depth);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.95), foam * 0.85);
-          diffuseColor.a = max(mix(0.6, 0.94, smoothstep(0.0, 2.0, depth)), foam);`)
+          // Derinliğe göre üç ton: kıyıda berrak yeşilimsi, ortada turkuaz, derinde lacivert
+          vec3 shallow = vec3(0.30, 0.52, 0.44);
+          vec3 mid = vec3(0.07, 0.34, 0.38);
+          vec3 deep = vec3(0.012, 0.07, 0.13);
+          vec3 wc = mix(shallow, mid, smoothstep(0.0, 1.4, depth));
+          wc = mix(wc, deep, smoothstep(1.2, 5.5, depth));
+          // Kıyı çizgisi: ince, kesik kesik, yavaşça gidip gelen köpük
+          float edge = 0.22 + 0.08 * sin(uTime * 1.3 + vWPos.x * 0.3 + vWPos.z * 0.2);
+          float brk = smoothstep(0.35, 0.65, sin(vWPos.x * 1.7 + vWPos.z * 1.1 + uTime * 0.7) * 0.5 + 0.5);
+          float foam = (1.0 - smoothstep(0.0, edge, depth)) * (0.45 + 0.55 * brk);
+          wc = mix(wc, vec3(0.86, 0.9, 0.88), foam * 0.6);
+          diffuseColor.rgb = wc;
+          // Kenarda tamamen saydamlaşarak zemine karışır (sert hat yok)
+          diffuseColor.a = smoothstep(0.0, 0.18, depth) * max(mix(0.5, 0.93, smoothstep(0.1, 2.4, depth)), foam * 0.8);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           vec2 wp = vWPos.xz;
           float t = uTime;
           vec3 wn = normalize(vec3(
-            sin(wp.x * 0.55 + t * 1.2) * 0.06 + sin(wp.x * 1.9 - wp.y * 1.3 + t * 2.2) * 0.04 + sin(wp.x * 4.1 + wp.y * 3.3 + t * 3.7) * 0.02,
+            sin(wp.x * 0.45 + t * 0.9) * 0.045 + sin(wp.x * 1.9 - wp.y * 1.3 + t * 2.0) * 0.03 + sin(wp.x * 4.1 + wp.y * 3.3 + t * 3.4) * 0.018 + sin(wp.x * 9.3 - wp.y * 7.1 + t * 5.0) * 0.01,
             1.0,
-            cos(wp.y * 0.65 + t * 1.05) * 0.06 + cos(wp.x * 2.4 + wp.y * 1.6 - t * 1.8) * 0.04 + cos(wp.y * 4.7 - t * 3.1) * 0.02));
+            cos(wp.y * 0.55 + t * 0.8) * 0.045 + cos(wp.x * 2.4 + wp.y * 1.6 - t * 1.7) * 0.03 + cos(wp.y * 4.7 - t * 2.9) * 0.018 + cos(wp.x * 7.7 + wp.y * 8.9 - t * 4.6) * 0.01));
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`);
     };
     this.water = new THREE.Mesh(geo, m);
@@ -303,86 +356,198 @@ export class World {
   }
 
   // ----------------------------------------------------------- ağaçlar
-  buildTrees() {
-    const trunk = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
-    trunk.translate(0, 1.1, 0);
-    const c1 = new THREE.ConeGeometry(1.6, 2.6, 7); c1.translate(0, 2.9, 0);
-    const c2 = new THREE.ConeGeometry(1.25, 2.2, 7); c2.translate(0, 4.0, 0);
-    const c3 = new THREE.ConeGeometry(0.85, 1.7, 7); c3.translate(0, 5.0, 0);
-    const pineCanopy = mergeGeometries([c1, c2, c3]);
-    const bTrunk = new THREE.CylinderGeometry(0.12, 0.18, 3.4, 6);
-    bTrunk.translate(0, 1.7, 0);
-    const b1 = new THREE.IcosahedronGeometry(1.4, 1); b1.translate(0, 3.7, 0);
-    const b2 = new THREE.IcosahedronGeometry(1.0, 1); b2.translate(0.7, 4.4, 0.2);
-    const b3 = new THREE.IcosahedronGeometry(1.1, 1); b3.translate(-0.6, 4.1, -0.4);
-    const birchCanopy = mergeGeometries([b1, b2, b3]);
+  /** Örneklenmiş ağ kurar: her örneğe matris ve listeden renk. */
+  instanced(geo, material, list, colors, shadow = true) {
+    const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
+    const c = new THREE.Color();
+    list.forEach((m, i) => {
+      im.setMatrixAt(i, m);
+      if (colors) im.setColorAt(i, typeof colors === 'function' ? colors(i, c) : c.set(colors[Math.floor(this.rng() * colors.length)]));
+    });
+    im.count = list.length;
+    im.castShadow = shadow;
+    im.receiveShadow = true;
+    im.computeBoundingSphere();
+    this.scene.add(im);
+    return im;
+  }
 
-    const pines = [], birches = [];
+  buildTrees() {
+    const T = treeTypes();
+    const lists = Object.fromEntries(Object.keys(T).map((k) => [k, []]));
+    const bushes = [], bushCols = [];
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 6000 && pines.length + birches.length < 520; i++) {
+    const L = PLACES.lake;
+    for (let i = 0; i < 9000 && Object.values(lists).reduce((a, l) => a + l.length, 0) < 600; i++) {
       const x = (this.rng() * 2 - 1) * 215, z = (this.rng() * 2 - 1) * 215;
       const d = Math.hypot(x, z);
       if (d > 205 || this.avoid(x, z)) continue;
       const h = heightAt(x, z);
-      if (h < WORLD.water + 1.2 || slopeAt(x, z) > 0.7) continue;
-      const nearLake = Math.hypot(x - PLACES.lake.x, z - PLACES.lake.z) < 75;
+      if (h < WORLD.water + 1.4 || slopeAt(x, z) > 0.7) continue;
+      const dLake = Math.hypot(x - L.x, z - L.z);
+      const nearLake = dLake < 75;
+      const dry = fbm(x * 0.012, z * 0.012, 3, 33);
       const dens = fbm(x * 0.012 + 7, z * 0.012 - 3, 3, 41);
-      if (dens < (nearLake ? 0.45 : 0.54)) continue;
+      // Orman kümeleri; arada tek tük ağaçlar
+      const lone = this.rng() < 0.05 && dry < 0.6;
+      if (!lone && dens < (nearLake ? 0.45 : 0.54)) continue;
       if (!this.isClear(x, z, 1.6)) continue;
-      const s = 0.8 + this.rng() * 0.8;
-      dummy.position.set(x, h - 0.1, z);
-      dummy.rotation.set(0, this.rng() * 6.28, 0);
-      dummy.scale.set(s, s * (0.9 + this.rng() * 0.3), s);
+      // Tür seçimi: yükseklik, nem ve kuruluğa göre
+      const r = this.rng();
+      let type;
+      if (dry > 0.66 && r < 0.45) type = 'dead';
+      else if (h > 17) type = r < 0.6 ? 'spruce' : 'pine';
+      else if (nearLake) type = r < 0.55 ? 'birch' : r < 0.85 ? 'broad' : 'pine';
+      else if (lone) type = r < 0.6 ? 'broad' : 'birch';
+      else type = r < 0.45 ? 'pine' : r < 0.65 ? 'spruce' : r < 0.85 ? 'broad' : 'birch';
+      // Boy çeşitliliği: çoğu orta, bazıları fidan, azı ulu
+      const q = this.rng();
+      const s = q < 0.15 ? 0.45 + this.rng() * 0.25 : q > 0.93 ? 1.45 + this.rng() * 0.4 : 0.8 + this.rng() * 0.55;
+      dummy.position.set(x, h - 0.15, z);
+      dummy.rotation.set((this.rng() - 0.5) * 0.06, this.rng() * 6.28, (this.rng() - 0.5) * 0.06);
+      dummy.scale.set(s * (0.9 + this.rng() * 0.2), s * (0.85 + this.rng() * 0.35), s * (0.9 + this.rng() * 0.2));
       dummy.updateMatrix();
-      (nearLake || this.rng() < 0.2 ? birches : pines).push(dummy.matrix.clone());
-      this.addCollider(x, z, 0.4 * s);
+      lists[type].push(dummy.matrix.clone());
+      this.addCollider(x, z, (type === 'broad' ? 0.55 : 0.4) * s);
+      // Ağaç diplerine çalı
+      if (type !== 'dead' && this.rng() < 0.4) {
+        const a = this.rng() * 6.28, rr = 1.6 + this.rng() * 1.8;
+        const bx = x + Math.sin(a) * rr, bz = z + Math.cos(a) * rr;
+        if (heightAt(bx, bz) > WORLD.water + 1) this.pushBush(bushes, bushCols, bx, bz, 0.6 + this.rng() * 0.6, dummy);
+      }
     }
-    const make = (geo, material, list, colors) => {
-      const im = new THREE.InstancedMesh(geo, material, list.length);
-      const c = new THREE.Color();
-      list.forEach((m, i) => {
-        im.setMatrixAt(i, m);
-        if (colors) im.setColorAt(i, c.set(colors[Math.floor(this.rng() * colors.length)]));
-      });
-      im.castShadow = true;
-      im.receiveShadow = true;
-      this.scene.add(im);
-    };
-    make(trunk, M.mat('#4f3826'), pines);
-    const pineMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 });
-    addWind(pineMat, 0.12, 6);
-    make(pineCanopy, pineMat, pines, ['#2e5a33', '#36653b', '#29502f', '#3e6f3d', '#447a40']);
-    make(bTrunk, M.mat('#e8e4da'), birches);
-    const birchMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 });
-    addWind(birchMat, 0.18, 5);
-    make(birchCanopy, birchMat, birches, ['#7fa649', '#8db352', '#9bbb55', '#c9b34a', '#a9c25a']);
+    // Açık bozkırda dağınık çalılar (çoğu göl çevresi ve nemli yerlerde)
+    for (let i = 0; i < 5000 && bushes.length < 480; i++) {
+      const x = (this.rng() * 2 - 1) * 205, z = (this.rng() * 2 - 1) * 205;
+      if (Math.hypot(x, z) > 200 || this.avoid(x, z, -6)) continue;
+      const h = heightAt(x, z);
+      if (h < WORLD.water + 0.9 || h > 26 || slopeAt(x, z) > 0.6) continue;
+      const dLake = Math.hypot(x - L.x, z - L.z);
+      const chance = dLake < 70 ? 0.5 : 0.12 + (1 - fbm(x * 0.012, z * 0.012, 3, 33)) * 0.15;
+      if (this.rng() > chance || !this.isClear(x, z, 0.8)) continue;
+      const n = 1 + Math.floor(this.rng() * 3);
+      for (let k = 0; k < n; k++) this.pushBush(bushes, bushCols, x + (this.rng() - 0.5) * 2.5, z + (this.rng() - 0.5) * 2.5, 0.45 + this.rng() * 0.75, dummy);
+    }
+
+    for (const [k, t] of Object.entries(T)) {
+      const list = lists[k];
+      if (!list.length) continue;
+      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list);
+      const cm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: t.flat, roughness: 0.85 });
+      addWind(cm, t.wind[0], t.wind[1]);
+      this.instanced(t.canopy, cm, list, t.colors);
+    }
+    const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+    addWind(bm, 0.05, 1.2);
+    // Çalılar küçük: gölge düşürmeleri gereksiz maliyet
+    this.instanced(bushGeo(), bm, bushes, (i, c) => c.copy(bushCols[i]), false);
+    this.treeCounts = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.length]));
+    this.treeCounts.bush = bushes.length;
+  }
+
+  pushBush(list, cols, x, z, s, dummy) {
+    const h = heightAt(x, z);
+    dummy.position.set(x, h - 0.12 * s, z);
+    dummy.rotation.set(0, this.rng() * 6.28, 0);
+    dummy.scale.set(s * (0.8 + this.rng() * 0.5), s * (0.7 + this.rng() * 0.5), s * (0.8 + this.rng() * 0.5));
+    dummy.updateMatrix();
+    list.push(dummy.matrix.clone());
+    // Zemin rengine yakın ama daha koyu/doygun yeşil
+    const c = groundColor(x, z, h, slopeAt(x, z), new THREE.Color());
+    cols.push(c.lerp(this.tmpCol.set(['#3f6226', '#4a6b2c', '#55702f', '#62723a', '#4d5e2a'][Math.floor(this.rng() * 5)]), 0.7).multiplyScalar(0.78));
   }
 
   buildRocks() {
-    const geo = new THREE.IcosahedronGeometry(1, 0);
-    const list = [];
+    const shapes = rockGeos();
+    const pebbleGeo = shapes.pop();
+    const lists = shapes.map(() => []);
+    const cols = shapes.map(() => []);
+    const pebbles = [], pebbleCols = [];
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 4000 && list.length < 230; i++) {
+    const pal = ['#8b857a', '#7a746a', '#9a948a', '#6e695f', '#8a8070', '#7d7a72'];
+    const c = new THREE.Color();
+    for (let i = 0; i < 5000 && lists.flat().length < 300; i++) {
       const x = (this.rng() * 2 - 1) * 215, z = (this.rng() * 2 - 1) * 215;
       if (Math.hypot(x, z) > 210 || this.avoid(x, z, -4)) continue;
       const sl = slopeAt(x, z);
-      if (this.rng() > 0.25 + sl * 0.8) continue;
-      const s = 0.35 + Math.pow(this.rng(), 2) * 2.2;
+      const h = heightAt(x, z);
+      if (h < WORLD.water - 0.5) continue;
+      if (this.rng() > 0.22 + sl * 0.8) continue;
+      // Çoğu küçük, birkaçı iri; dik yamaçlarda sivri, düzlükte yuvarlak/yassı
+      const s = 0.35 + Math.pow(this.rng(), 2.2) * 2.6;
       if (!this.isClear(x, z, s)) continue;
-      dummy.position.set(x, heightAt(x, z) - s * 0.25, z);
-      dummy.rotation.set(this.rng() * 3, this.rng() * 6, this.rng() * 3);
-      dummy.scale.set(s * (0.8 + this.rng() * 0.6), s * (0.5 + this.rng() * 0.4), s * (0.8 + this.rng() * 0.5));
-      dummy.updateMatrix();
-      list.push(dummy.matrix.clone());
-      if (s > 0.7) this.addCollider(x, z, s * 0.85);
+      const kind = sl > 0.55 ? (this.rng() < 0.6 ? 2 : 0) : this.rng() < 0.3 ? 1 : this.rng() < 0.15 ? 2 : 0;
+      // Kaya kümeleri: iri kayanın yanına 1-3 küçük
+      const group = s > 1.3 ? 1 + Math.floor(this.rng() * 3) : 0;
+      for (let k = 0; k <= group; k++) {
+        const ss = k ? s * (0.25 + this.rng() * 0.35) : s;
+        const a = this.rng() * 6.28, rr = k ? s * (0.9 + this.rng() * 0.6) : 0;
+        const rx = x + Math.sin(a) * rr, rz = z + Math.cos(a) * rr;
+        dummy.position.set(rx, heightAt(rx, rz) - ss * (kind === 1 ? 0.15 : 0.3), rz);
+        dummy.rotation.set((this.rng() - 0.5) * 0.4, this.rng() * 6.28, (this.rng() - 0.5) * 0.4);
+        dummy.scale.set(ss * (0.8 + this.rng() * 0.5), ss * (0.6 + this.rng() * 0.5), ss * (0.8 + this.rng() * 0.5));
+        dummy.updateMatrix();
+        const kk = k ? (this.rng() < 0.5 ? 0 : 1) : kind;
+        lists[kk].push(dummy.matrix.clone());
+        cols[kk].push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone());
+        if (ss > 0.7) this.addCollider(rx, rz, ss * 0.85);
+      }
     }
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 }), list.length);
+    // Çakıllar: kıyıda ve yamaç diplerinde küçük taşlar (çarpışmasız, gölgesiz)
+    const L = PLACES.lake;
+    for (let i = 0; i < 12000 && pebbles.length < 1400; i++) {
+      const nearShore = i % 2 === 0;
+      let x, z;
+      if (nearShore) {
+        const a = this.rng() * 6.28, r = L.r * (0.55 + this.rng() * 0.6);
+        x = L.x + Math.sin(a) * r; z = L.z + Math.cos(a) * r;
+        const h = heightAt(x, z);
+        if (h < WORLD.water - 0.6 || h > WORLD.water + 1.6) continue;
+      } else {
+        x = (this.rng() * 2 - 1) * 200; z = (this.rng() * 2 - 1) * 200;
+        if (Math.hypot(x, z) > 200 || slopeAt(x, z) < 0.35 || this.rng() > 0.5) continue;
+      }
+      const s = 0.08 + Math.pow(this.rng(), 2) * 0.25;
+      dummy.position.set(x, heightAt(x, z) - s * 0.3, z);
+      dummy.rotation.set(this.rng() * 3, this.rng() * 6, this.rng() * 3);
+      dummy.scale.set(s * (0.8 + this.rng() * 0.6), s * 0.6, s * (0.8 + this.rng() * 0.6));
+      dummy.updateMatrix();
+      pebbles.push(dummy.matrix.clone());
+      pebbleCols.push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar(0.9 + this.rng() * 0.25));
+    }
+    const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
+    shapes.forEach((g, k) => this.instanced(g, rm, lists[k], (i, cc) => cc.copy(cols[k][i])));
+    this.instanced(pebbleGeo, rm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false);
+  }
+
+  /** Göl kıyısı: kamışlar (rüzgârda sallanır). */
+  buildShore() {
+    const L = PLACES.lake;
+    const list = [], cols = [];
+    const dummy = new THREE.Object3D();
     const c = new THREE.Color();
-    const cols = ['#8b857a', '#7a746a', '#9a948a', '#6e695f'];
-    list.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, c.set(cols[i % 4])); });
-    im.castShadow = true;
-    im.receiveShadow = true;
-    this.scene.add(im);
+    for (let i = 0; i < 20000 && list.length < 2600; i++) {
+      const a = this.rng() * 6.28, r = L.r * (0.5 + this.rng() * 0.6);
+      const x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r;
+      const h = heightAt(x, z);
+      // Su kenarının hemen iki yanı; kümelenmiş
+      if (h < WORLD.water - 0.55 || h > WORLD.water + 0.7) continue;
+      if (fbm(x * 0.09, z * 0.09, 2, 91) < 0.45) continue;
+      const n = 3 + Math.floor(this.rng() * 5);
+      for (let k = 0; k < n; k++) {
+        const x2 = x + (this.rng() - 0.5) * 1.2, z2 = z + (this.rng() - 0.5) * 1.2;
+        const s = 0.7 + this.rng() * 0.8;
+        dummy.position.set(x2, Math.max(heightAt(x2, z2), WORLD.water - 0.6) - 0.05, z2);
+        dummy.rotation.set((this.rng() - 0.5) * 0.25, this.rng() * 6.28, (this.rng() - 0.5) * 0.25);
+        dummy.scale.set(1, s, 1);
+        dummy.updateMatrix();
+        list.push(dummy.matrix.clone());
+        cols.push(c.set(['#6f8a3a', '#7e9442', '#8c8f48', '#a09452'][Math.floor(this.rng() * 4)]).clone());
+      }
+    }
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+    addWind(m, 0.12, 2);
+    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false);
   }
 
   buildGrass() {
@@ -391,7 +556,7 @@ export class World {
     const w = 0.045;
     blade.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, -w * 0.65, 0.5, 0.04, w * 0.65, 0.5, 0.04, 0, 1, 0.14], 3));
     blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.95, 0.95, 0.95], 3));
+    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.82, 0.82, 0.82, 0.82, 0.82, 0.82, 1, 1, 1], 3));
     blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
     const N = 75000;
     const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
@@ -400,44 +565,67 @@ export class World {
     grass.receiveShadow = true;
     const flower = new THREE.IcosahedronGeometry(0.09, 0);
     flower.translate(0, 0.42, 0);
-    const FN = 2200;
+    const FN = 2600;
     const flowers = new THREE.InstancedMesh(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), FN);
     const dummy = new THREE.Object3D();
-    const c = new THREE.Color();
-    const ga = new THREE.Color('#7f9a3c'), gb = new THREE.Color('#c2b85e'), gc = new THREE.Color('#5f8a34');
-    const fcols = ['#d6332a', '#e8b923', '#e0561f', '#9b59b6', '#f3f0e6', '#d6332a'];
+    const c = new THREE.Color(), base = new THREE.Color(), tipA = new THREE.Color('#b7c46a'), tipB = new THREE.Color('#d8c47a');
+    const fcols = ['#d6332a', '#e8b923', '#e0561f', '#9b59b6', '#f3f0e6', '#d6332a', '#f3f0e6'];
+    const L = PLACES.lake;
     let n = 0, fn = 0;
-    for (let i = 0; i < 40000 && n < N; i++) {
+    // Yamalar sırayla değil karışık doldurulsun: düşük kalitede de tüm dünyaya yayılsın
+    const order = [];
+    for (let i = 0; i < 46000 && n < N; i++) {
       const cx = (this.rng() * 2 - 1) * 200, cz = (this.rng() * 2 - 1) * 200;
       if (Math.hypot(cx, cz) > 200) continue;
       const ch = heightAt(cx, cz);
-      if (ch < WORLD.water + 0.6 || ch > 30 || slopeAt(cx, cz) > 0.6) continue;
+      const sl = slopeAt(cx, cz);
+      const nearLakeC = Math.hypot(cx - PLACES.lake.x, cz - PLACES.lake.z) < PLACES.lake.r * 1.5;
+      if (ch < WORLD.water + 0.9 || ch > 30 || sl > (nearLakeC ? 0.9 : 0.6)) continue;
       if (Math.hypot(cx, cz) < 8 || Math.hypot(cx - PLACES.lair.x, cz - PLACES.lair.z) < 26) continue;
       const dryness = fbm(cx * 0.012, cz * 0.012, 3, 33);
       const meadow = fbm(cx * 0.04, cz * 0.04, 2, 5);
-      const clump = 4 + Math.floor(this.rng() * 8 * (1.2 - dryness));
+      // Yoğunluk: çayırlarda gür, kuru ve yüksek yerlerde seyrek
+      const lush = THREE.MathUtils.clamp(1.25 - dryness - Math.max(0, ch - 16) * 0.03 + (meadow - 0.5) * 0.6, 0.1, 1);
+      if (this.rng() > 0.35 + lush * 0.65) continue;
+      const nearLake = Math.hypot(cx - L.x, cz - L.z) < L.r * 1.6;
+      // Boy: kuru yerde kısa, nemli yerde ve bazı öbeklerde uzun
+      const tallPatch = fbm(cx * 0.07 + 5, cz * 0.07, 2, 57) > 0.62 || (nearLake && this.rng() < 0.5);
+      const hMul = (tallPatch ? 1.55 : 1) * (0.75 + lush * 0.45);
+      // Çimin rengi altındaki zeminden türer: zeminle uyumlu geçiş
+      groundColor(cx, cz, ch, sl, base);
+      const clump = 4 + Math.floor(this.rng() * 9 * lush);
       for (let k = 0; k < clump && n < N; k++) {
-        const x = cx + (this.rng() - 0.5) * 1.4, z = cz + (this.rng() - 0.5) * 1.4;
+        const x = cx + (this.rng() - 0.5) * 1.5, z = cz + (this.rng() - 0.5) * 1.5;
         const h = heightAt(x, z);
         dummy.position.set(x, h - 0.03, z);
-        dummy.rotation.set((this.rng() - 0.5) * 0.5, this.rng() * 6.28, (this.rng() - 0.5) * 0.5);
-        const s = 0.32 + this.rng() * 0.42;
-        dummy.scale.set(1 + this.rng() * 0.4, s, 1);
+        dummy.rotation.set((this.rng() - 0.5) * 0.55, this.rng() * 6.28, (this.rng() - 0.5) * 0.55);
+        const s = (0.26 + this.rng() * 0.44) * hMul;
+        dummy.scale.set(0.9 + this.rng() * 0.6, s, 1);
         dummy.updateMatrix();
         if (fn < FN && meadow > 0.56 && this.rng() < 0.09) {
           flowers.setMatrixAt(fn, dummy.matrix);
           flowers.setColorAt(fn, c.set(fcols[Math.floor(this.rng() * fcols.length)]));
           fn++;
         } else {
-          grass.setMatrixAt(n, dummy.matrix);
-          c.copy(gc).lerp(ga, this.rng()).lerp(gb, Math.min(1, dryness * 1.3 - 0.2 + this.rng() * 0.25));
-          grass.setColorAt(n, c);
+          order.push(dummy.matrix.clone());
+          c.copy(base).multiplyScalar(1.12).lerp(dryness > 0.6 ? tipB : tipA, 0.12 + this.rng() * 0.2);
+          c.offsetHSL((this.rng() - 0.5) * 0.03, 0, (this.rng() - 0.5) * 0.06);
+          order.push(c.clone());
           n++;
         }
       }
     }
+    // Karıştır (Fisher-Yates, çiftler halinde) ki yoğunluk düşürülünce eşit seyrelsin
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [order[i * 2], order[j * 2]] = [order[j * 2], order[i * 2]];
+      [order[i * 2 + 1], order[j * 2 + 1]] = [order[j * 2 + 1], order[i * 2 + 1]];
+    }
+    for (let i = 0; i < n; i++) { grass.setMatrixAt(i, order[i * 2]); grass.setColorAt(i, order[i * 2 + 1]); }
     grass.count = n;
     flowers.count = fn;
+    grass.computeBoundingSphere();
+    flowers.computeBoundingSphere();
     this.grass = grass;
     this.grassTotal = n;
     this.scene.add(grass, flowers);
