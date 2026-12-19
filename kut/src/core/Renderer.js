@@ -51,16 +51,31 @@ export class Renderer {
     this.composer = null;
     this.level = null;
     this.mobile = false;
+    // Dinamik çözünürlük: kare hızı düşünce piksel oranı kendiliğinden azalır, düzelince geri gelir
+    this.scale = 1;
+    this.adaptT = 0;
+    this.adaptN = 0;
+    this.goodWindows = 0;
   }
 
   get domElement() { return this.r.domElement; }
 
   setQuality(level, sun) {
-    const q = QUALITY[level];
+    const q = { ...QUALITY[level], samples: 4 };
+    if (this.mobile) {
+      // Telefon profili: ekran zaten küçük ve yoğun; ağır efektler kare hızını öldürür.
+      // Ortam gölgesi (GTAO) kapalı, gölge haritası en çok 2048, çözünürlük sınırlı.
+      q.pr = { low: 1.25, mid: 1.5, high: 1.75 }[level];
+      q.shadow = Math.min(q.shadow, 2048);
+      q.ao = false;
+      q.samples = 2;
+    }
     this.level = level;
     this.q = q;
-    // Telefonda düşük kalitede bile ekran çok bulanık olmasın
-    this.r.setPixelRatio(Math.min(devicePixelRatio, this.mobile ? Math.max(q.pr, 1.5) : q.pr));
+    this.basePr = Math.min(devicePixelRatio, q.pr);
+    this.scale = 1;
+    this.goodWindows = 0;
+    this.r.setPixelRatio(this.basePr);
     if (sun && sun.shadow.mapSize.x !== q.shadow) {
       sun.shadow.mapSize.set(q.shadow, q.shadow);
       sun.shadow.map?.dispose();
@@ -77,7 +92,7 @@ export class Renderer {
 
   buildComposer(q) {
     const size = this.r.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q.samples ?? 4 });
     const c = new EffectComposer(this.r, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
     if (q.ao) {
@@ -116,6 +131,25 @@ export class Renderer {
       this.composer.setPixelRatio(this.r.getPixelRatio());
       this.composer.setSize(innerWidth, innerHeight);
     }
+  }
+
+  /** Her karede çağrılır: 2 saniyelik pencerelerde kare hızını ölçer, çözünürlüğü ayarlar. */
+  adapt(dt) {
+    this.adaptT += dt;
+    this.adaptN++;
+    if (this.adaptT < 2) return;
+    const fps = this.adaptN / this.adaptT;
+    this.adaptT = 0;
+    this.adaptN = 0;
+    let next = this.scale;
+    if (fps < 40 && this.scale > 0.6) { next = Math.max(0.6, this.scale - 0.1); this.goodWindows = 0; }
+    else if (fps > 56 && this.scale < 1) { if (++this.goodWindows >= 3) { next = Math.min(1, this.scale + 0.1); this.goodWindows = 0; } }
+    else this.goodWindows = 0;
+    if (next === this.scale) return;
+    this.scale = next;
+    const pr = Math.max(0.75, this.basePr * next);
+    this.r.setPixelRatio(pr);
+    this.resize();
   }
 
   render() {

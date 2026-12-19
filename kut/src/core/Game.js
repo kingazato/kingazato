@@ -332,7 +332,25 @@ export class Game {
     this.updateCamera(rawDt);
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
+    // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
+    const hidden = this.hiddenFar || (this.hiddenFar = []);
+    const cp = this.camera.position;
+    for (const e of this.enemies) {
+      const d = Math.hypot(e.pos.x - cp.x, e.pos.z - cp.z);
+      if (e.mesh.visible && d > 115) { e.mesh.visible = false; hidden.push(e.mesh); continue; }
+      // Uzaktaki düşmanlarda sadece gövde gölge düşürsün; kıyafet parçaları yakındayken
+      if (!e.shadowParts || e.shadowPartsOf !== e.mesh.children.length) {
+        e.shadowParts = [];
+        e.mesh.traverse((o) => { if (o.isMesh && (o.userData.outfit || !o.isSkinnedMesh) && o.castShadow) e.shadowParts.push(o); });
+        e.shadowPartsOf = e.mesh.children.length;
+      }
+      const near = d < 24;
+      if (e.shadowNear !== near) { e.shadowNear = near; for (const o of e.shadowParts) o.castShadow = near; }
+    }
     this.renderer.render();
+    for (const m of hidden) m.visible = true;
+    hidden.length = 0;
+    if (!this.testMode) this.renderer.adapt(rawDt);
     this.checkPerf(rawDt);
     inp.endFrame();
   }

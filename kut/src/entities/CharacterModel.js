@@ -245,10 +245,54 @@ export class CharacterModel {
       list = [...buckets.values()].map(({ bone, material, geos }) => ({ bone, material, geometry: mergeGeometries(geos, false) }));
       mergedCache.set(key, list);
     }
+    // Kemik başına parçaları malzeme başına tek iskeletli ağa çevir: karakter başına onlarca
+    // çizim çağrısı yerine birkaç tane. Her köşe tek kemiğe tam ağırlıkla bağlanır (görünüş aynı).
+    let body = null;
+    this.model.traverse((o) => { if (o.isSkinnedMesh && (!body || o.skeleton.bones.length > body.skeleton.bones.length)) body = o; });
+    const skinKey = key + '|skin';
+    let skinned = body ? mergedCache.get(skinKey) : null;
+    if (body && !skinned) {
+      const sk = body.skeleton;
+      const bindInv = body.bindMatrix.clone().invert();
+      const tmp = new THREE.Matrix4();
+      const byMat = new Map();
+      for (const { bone, material, geometry } of list) {
+        const bi = sk.bones.findIndex((b) => b.name === bone);
+        if (bi < 0) continue;
+        const g = geometry.clone();
+        // kemik uzayı -> iskeletin bağlama uzayı
+        tmp.copy(sk.boneInverses[bi]).invert().premultiply(bindInv);
+        g.applyMatrix4(tmp);
+        const n = g.attributes.position.count;
+        const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; }
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+        g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+        if (!byMat.has(material)) byMat.set(material, []);
+        byMat.get(material).push({ g, bone });
+      }
+      skinned = [...byMat].map(([material, parts]) => ({ material, geometry: mergeGeometries(parts.map((x) => x.g), false), bones: parts.map((x) => x.bone) }));
+      mergedCache.set(skinKey, skinned);
+    }
+    const done = new Set();
+    if (body) {
+      for (const { material, geometry, bones: bl } of skinned) {
+        const mesh = new THREE.SkinnedMesh(geometry, own(material));
+        mesh.castShadow = true;
+        mesh.frustumCulled = false;
+        mesh.userData.outfit = true;
+        body.parent.add(mesh);
+        mesh.bind(body.skeleton, body.bindMatrix);
+        bl.forEach((b) => done.add(b + '|' + material.uuid));
+      }
+    }
+    // Eşleşmeyen kemik kalırsa eski yöntem: kemiğe bağlı düz ağ
     for (const { bone, material, geometry } of list) {
+      if (done.has(bone + '|' + material.uuid)) continue;
       const mesh = new THREE.Mesh(geometry, own(material));
       mesh.castShadow = true;
       mesh.frustumCulled = false;
+      mesh.userData.outfit = true;
       bones[bone].add(mesh);
     }
   }

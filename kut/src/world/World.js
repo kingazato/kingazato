@@ -3,6 +3,7 @@ import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './T
 import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
@@ -58,6 +59,8 @@ export class World {
     this.colliders = [];
     this.grid = new Map();
     this.rng = mulberry32(20261218);
+    this.statics = [];
+    this.chunks = [];
     this.tmpCol = new THREE.Color();
     this.fires = [];
     // Öğleden sonra güneşi: güneybatıdan, alçak açı (uzun gölgeler)
@@ -77,6 +80,7 @@ export class World {
     this.buildShore();
     this.buildGrass();
     this.buildPollen();
+    this.mergeStatics();
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -122,11 +126,54 @@ export class World {
     this.resolve(pos, radius);
     pos.y = heightAt(pos.x, pos.z);
   }
-  place(obj, x, z, rotY = 0, sink = 0) {
+  place(obj, x, z, rotY = 0, sink = 0, dynamic = false) {
     obj.position.set(x, heightAt(x, z) - sink, z);
     obj.rotation.y = rotY;
     this.scene.add(obj);
+    if (!dynamic) this.statics.push(obj);
     return obj;
+  }
+
+  /**
+   * Hareketsiz yapıları (çadırlar, kayalar, balballar, kemikler...) bölge ve malzemeye göre
+   * tek ağda birleştirir: yüzlerce çizim çağrısı yerine birkaç tane. Görünüş aynı kalır.
+   */
+  mergeStatics() {
+    const CELLM = 80;
+    const groups = new Map();
+    const drop = [];
+    for (const root of this.statics) {
+      root.updateMatrixWorld(true);
+      const cell = `${Math.floor(root.position.x / CELLM)},${Math.floor(root.position.z / CELLM)}`;
+      root.traverse((o) => {
+        const m = o.material;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !m || Array.isArray(m) || m.transparent || m.map) return;
+        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        g.applyMatrix4(o.matrixWorld);
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        g.morphAttributes = {};
+        const key = `${cell}|${m.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`;
+        if (!groups.has(key)) groups.set(key, { m, cast: o.castShadow, recv: o.receiveShadow, list: [] });
+        groups.get(key).list.push(g);
+        drop.push(o);
+      });
+    }
+    for (const o of drop) o.parent?.remove(o);
+    for (const { m, cast, recv, list } of groups.values()) {
+      const mesh = new THREE.Mesh(mergeGeometries(list), m);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = recv;
+      mesh.matrixAutoUpdate = false;
+      this.scene.add(mesh);
+      list.forEach((g) => g.dispose());
+    }
+    // Boş kalan grupları sahneden çıkar
+    for (const root of this.statics) {
+      let any = false;
+      root.traverse((o) => { if (o !== root && (o.isMesh || o.isLight || o.isPoints)) any = true; });
+      if (!any) this.scene.remove(root);
+    }
+    this.staticMerged = { meshes: drop.length, into: groups.size };
   }
 
   // ------------------------------------------------------------- gökyüzü
@@ -236,7 +283,7 @@ export class World {
       this.addCollider(x, z, 3.4);
     }
     const fire = M.makeCampfire();
-    this.place(fire.group, 0, 0);
+    this.place(fire.group, 0, 0, 0, 0, true);
     this.fires.push(fire);
     this.addCollider(0, 0, 1.0);
     this.firePos = new THREE.Vector3(0, heightAt(0, 0), 0);
@@ -356,20 +403,35 @@ export class World {
   }
 
   // ----------------------------------------------------------- ağaçlar
-  /** Örneklenmiş ağ kurar: her örneğe matris ve listeden renk. */
-  instanced(geo, material, list, colors, shadow = true) {
-    const im = new THREE.InstancedMesh(geo, material, Math.max(1, list.length));
-    const c = new THREE.Color();
+  /**
+   * Örneklenmiş ağ kurar: her örneğe matris ve listeden renk. Örnekler bölgelere (cell metre)
+   * ayrılır; böylece görüş ve gölge kamerası dışındaki bölgeler hiç çizilmez. maxDist verilirse
+   * o uzaklıktan sonraki bölgeler gizlenir (küçük ayrıntılar: çimen, çakıl, çalı).
+   */
+  instanced(geo, material, list, colors, shadow = true, cell = 64, maxDist = 0) {
+    const cells = new Map();
     list.forEach((m, i) => {
-      im.setMatrixAt(i, m);
-      if (colors) im.setColorAt(i, typeof colors === 'function' ? colors(i, c) : c.set(colors[Math.floor(this.rng() * colors.length)]));
+      const k = `${Math.floor(m.elements[12] / cell)},${Math.floor(m.elements[14] / cell)}`;
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(i);
     });
-    im.count = list.length;
-    im.castShadow = shadow;
-    im.receiveShadow = true;
-    im.computeBoundingSphere();
-    this.scene.add(im);
-    return im;
+    const c = new THREE.Color();
+    const out = [];
+    for (const idx of cells.values()) {
+      const im = new THREE.InstancedMesh(geo, material, idx.length);
+      idx.forEach((src, i) => {
+        im.setMatrixAt(i, list[src]);
+        if (colors) im.setColorAt(i, typeof colors === 'function' ? colors(src, c) : c.set(colors[Math.floor(this.rng() * colors.length)]));
+      });
+      im.castShadow = shadow;
+      im.receiveShadow = true;
+      im.computeBoundingSphere();
+      im.full = idx.length;
+      if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist });
+      this.scene.add(im);
+      out.push(im);
+    }
+    return out;
   }
 
   buildTrees() {
@@ -440,7 +502,7 @@ export class World {
     const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
     addWind(bm, 0.05, 1.2);
     // Çalılar küçük: gölge düşürmeleri gereksiz maliyet
-    this.instanced(bushGeo(), bm, bushes, (i, c) => c.copy(bushCols[i]), false);
+    this.instanced(bushGeo(), bm, bushes, (i, c) => c.copy(bushCols[i]), false, 48, 120);
     this.treeCounts = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.length]));
     this.treeCounts.bush = bushes.length;
   }
@@ -517,7 +579,7 @@ export class World {
     }
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
     shapes.forEach((g, k) => this.instanced(g, rm, lists[k], (i, cc) => cc.copy(cols[k][i])));
-    this.instanced(pebbleGeo, rm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false);
+    this.instanced(pebbleGeo, rm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 40, 60);
   }
 
   /** Göl kıyısı: kamışlar (rüzgârda sallanır). */
@@ -547,7 +609,7 @@ export class World {
     }
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
     addWind(m, 0.12, 2);
-    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false);
+    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 40, 90);
   }
 
   buildGrass() {
@@ -561,12 +623,10 @@ export class World {
     const N = 75000;
     const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
     addWind(gm, 0.14, 1);
-    const grass = new THREE.InstancedMesh(blade, gm, N);
-    grass.receiveShadow = true;
     const flower = new THREE.IcosahedronGeometry(0.09, 0);
     flower.translate(0, 0.42, 0);
     const FN = 2600;
-    const flowers = new THREE.InstancedMesh(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), FN);
+    const fList = [], fCols = [];
     const dummy = new THREE.Object3D();
     const c = new THREE.Color(), base = new THREE.Color(), tipA = new THREE.Color('#b7c46a'), tipB = new THREE.Color('#d8c47a');
     const fcols = ['#d6332a', '#e8b923', '#e0561f', '#9b59b6', '#f3f0e6', '#d6332a', '#f3f0e6'];
@@ -603,8 +663,8 @@ export class World {
         dummy.scale.set(0.9 + this.rng() * 0.6, s, 1);
         dummy.updateMatrix();
         if (fn < FN && meadow > 0.56 && this.rng() < 0.09) {
-          flowers.setMatrixAt(fn, dummy.matrix);
-          flowers.setColorAt(fn, c.set(fcols[Math.floor(this.rng() * fcols.length)]));
+          fList.push(dummy.matrix.clone());
+          fCols.push(c.set(fcols[Math.floor(this.rng() * fcols.length)]).clone());
           fn++;
         } else {
           order.push(dummy.matrix.clone());
@@ -621,18 +681,17 @@ export class World {
       [order[i * 2], order[j * 2]] = [order[j * 2], order[i * 2]];
       [order[i * 2 + 1], order[j * 2 + 1]] = [order[j * 2 + 1], order[i * 2 + 1]];
     }
-    for (let i = 0; i < n; i++) { grass.setMatrixAt(i, order[i * 2]); grass.setColorAt(i, order[i * 2 + 1]); }
-    grass.count = n;
-    flowers.count = fn;
-    grass.computeBoundingSphere();
-    flowers.computeBoundingSphere();
-    this.grass = grass;
+    const gList = [], gCols = [];
+    for (let i = 0; i < n; i++) { gList.push(order[i * 2]); gCols.push(order[i * 2 + 1]); }
+    // Bölgelere ayrılmış çimen: uzaktaki ve görüş dışındaki bölgeler çizilmez
+    this.grass = this.instanced(blade, gm, gList, (i, cc) => cc.copy(gCols[i]), false, 32, 80);
+    this.instanced(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), fList, (i, cc) => cc.copy(fCols[i]), false, 32, 75);
     this.grassTotal = n;
-    this.scene.add(grass, flowers);
   }
 
   setGrassDensity(k) {
-    this.grass.count = Math.floor(this.grassTotal * k);
+    // Her bölgede örnekler karışık sırada: baştan k oranı kadarını çizmek eşit seyreltir
+    for (const im of this.grass) im.count = Math.floor(im.full * k);
   }
 
   /** Havada süzülen polen/toz zerreleri (oyuncunun çevresinde). */
@@ -667,6 +726,11 @@ export class World {
 
   update(dt, t, focus, camPos) {
     wind.uTime.value = t;
+    // Uzaktaki küçük ayrıntı bölgelerini gizle
+    for (const ch of this.chunks) {
+      const d = Math.hypot(ch.x - camPos.x, ch.z - camPos.z) - ch.r;
+      ch.im.visible = d < ch.max;
+    }
     this.sky.position.copy(camPos);
     if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = t;
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 150);
