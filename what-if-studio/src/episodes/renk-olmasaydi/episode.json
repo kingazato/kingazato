@@ -1,0 +1,33 @@
+{
+ "id": "RenkOlmasaydi",
+ "slug": "renk-olmasaydi",
+ "topic": "Ya dünyada hiç renk olmasaydı?",
+ "title": ["YA DÜNYADA HİÇ", "RENK OLMASAYDI?"],
+ "voice_local": {
+   "engine": "arena-voice-00",
+   "beat_gap": 0.35,
+   "question_tail": 0.6,
+   "lines_dir": "out/renk-olmasaydi/vo_lines"
+ },
+ "script": [
+   {"beat": "1 cold open: gri dünyanın üç demosu", "line": "line1", "text": "Gözünü açarsın. Gökyüzü gri. Elma gri. Top gri."},
+   {"beat": "2 premise (title card)",                "line": "line2", "text": "Ya dünyada hiç renk olmasaydı?"},
+   {"beat": "3 the fun part",                        "line": "line3", "text": "Saklambaç efsane olurdu."},
+   {"beat": "4 the turn",                            "line": "line4", "text": "Ama her şey birbirine girerdi. Elmayı bulmak zorlaşırdı."},
+   {"beat": "5 cliffhanger + CTA",                   "line": "line5", "text": "Renk geri gelse, hangisi önce gelseydi? Aşağıda söyle."}
+ ],
+ "sound_local": {
+   "ambient": {"kind": "roomhum", "gain_db": -30},
+   "events": [
+     {"at": "Gözünü", "kind": "click",   "gain_db": -14},
+     {"at": "gri#1",  "kind": "pop",     "gain_db": -16},
+     {"at": "gri#2",  "kind": "pop",     "gain_db": -17},
+     {"at": "gri#3",  "kind": "pop",     "gain_db": -18},
+     {"at": "Ya",     "kind": "whoosh",  "lead": 0.35, "gain_db": -12},
+     {"at": "efsane", "kind": "sparkle", "gain_db": -14},
+     {"at": "Ama",    "kind": "boom",    "lead": 0.15, "gain_db": -10},
+     {"at": "Renk",   "kind": "riser",   "until": "söyle", "gain_db": -16}
+   ],
+   "music": {"kind": "worrypad", "from": "Ama", "gain_db": -22}
+ }
+}

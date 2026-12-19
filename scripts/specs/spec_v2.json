@@ -1,0 +1,91 @@
+{
+ "slug": "v2",
+ "out": "videos/v2-yesil.mp4",
+ "reels_out": "videos/v2-yesil-reels30.mp4",
+ "reels_beats": [
+  1,
+  3,
+  4,
+  5,
+  7
+ ],
+ "beats": [
+  {
+   "audio": "build/audio/v2_b1.wav",
+   "scene": "assets/scenes/v2-01-golet-harita.png",
+   "pause": 1.4,
+   "text": "2 RENK • 1 BİLMECE",
+   "color": [
+    255,
+    215,
+    0
+   ],
+   "pos": "top"
+  },
+  {
+   "audio": "build/audio/v2_b2.wav",
+   "scene": "assets/scenes/v2-01-golet-harita.png",
+   "pause": 0.4
+  },
+  {
+   "audio": "build/audio/v2_b3.wav",
+   "scene": "assets/scenes/v2-02-yesil-kurbaga.png",
+   "pause": 0.5,
+   "text": "YEŞİL",
+   "color": [
+    60,
+    170,
+    80
+   ],
+   "pos": "bottom"
+  },
+  {
+   "audio": "build/audio/v2_b4.wav",
+   "scene": "assets/scenes/v2-03-yesil-yaprak.png",
+   "pause": 0.5,
+   "text": "YEŞİL YAPRAK",
+   "color": [
+    60,
+    170,
+    80
+   ],
+   "pos": "bottom"
+  },
+  {
+   "audio": "build/audio/v2_b5.wav",
+   "scene": "assets/scenes/v2-02-yesil-kurbaga.png",
+   "pause": 2.0,
+   "text": "KİM O?",
+   "color": [
+    30,
+    110,
+    240
+   ],
+   "pos": "top"
+  },
+  {
+   "audio": "build/audio/v2_b6.wav",
+   "scene": "assets/scenes/v2-04-golet-parti.png",
+   "pause": 0.4,
+   "text": "VAK VAK! BULDUK!",
+   "color": [
+    255,
+    180,
+    0
+   ],
+   "pos": "top"
+  },
+  {
+   "audio": "build/audio/v2_b7.wav",
+   "scene": "assets/scenes/v2-04-golet-parti.png",
+   "pause": 1.4,
+   "text": "YORUMDA SÖYLE!",
+   "color": [
+    120,
+    200,
+    80
+   ],
+   "pos": "top"
+  }
+ ]
+}
