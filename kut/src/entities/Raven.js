@@ -82,6 +82,8 @@ export class Raven {
     this.peckT = 0;
     this.cawT = 4;
     this.tmp = new THREE.Vector3();
+    this.tmp2 = new THREE.Vector3();
+    this.pv = new THREE.Vector3();
   }
 
   /** Görev yönünü göster: hedefe doğru (en çok 32 m) uçar, orada döner, sonra oyuncuya geri gelir. */
@@ -114,7 +116,16 @@ export class Raven {
 
     // Oyuncu ne kadar süredir yerinde duruyor?
     const moved = Math.hypot(P.x - this.lastP.x, P.z - this.lastP.z);
+    // Oyuncunun hızı (yumuşatılmış): binekteyken arkasından yetişmek için
+    if (dt > 0 && moved < 5) {
+      const k = 1 - Math.exp(-6 * dt);
+      this.pv.x += ((P.x - this.lastP.x) / dt - this.pv.x) * k;
+      this.pv.z += ((P.z - this.lastP.z) / dt - this.pv.z) * k;
+    }
     this.lastP.copy(P);
+    const riding = g.state === 'play' && g.player.riding && !g.player.dead;
+    if (riding && this.mode === 'circle') this.mode = 'follow';
+    if (!riding && this.mode === 'follow') { this.mode = 'circle'; this.ang = Math.atan2(this.pos.x - P.x, this.pos.z - P.z); }
     this.still = moved > dt * 0.6 ? 0 : this.still + dt;
     const calm = g.state === 'play' && !g.player.dead && !g.player.riding && !this.enemyNear(14);
 
@@ -151,6 +162,18 @@ export class Raven {
         }
       }
     }
+    if (this.mode === 'follow') {
+      // Bineğin arkasından, biraz yanda ve alçaktan uçarak takip eder
+      const ps = Math.hypot(this.pv.x, this.pv.z);
+      const dir = ps > 1.5 ? Math.atan2(this.pv.x, this.pv.z) : g.player.facing;
+      // Kameranın önünü kapatmasın: binicinin hemen arkasında, yanda ve yukarıda
+      const back = 2.2 + Math.min(ps, 16) * 0.06, side = 2.3 + Math.sin(t * 0.6) * 0.5;
+      const fx = P.x - Math.sin(dir) * back + Math.cos(dir) * side;
+      const fz = P.z - Math.cos(dir) * back - Math.sin(dir) * side;
+      // Binicinin başının üstünde kalır, yerden de en az 2.4 m yüksekte
+      const fy = Math.max(heightAt(fx, fz), WORLD.water, P.y + 1.4) + 2.4 + Math.sin(t * 2.1) * 0.35;
+      want.set(fx, fy, fz);
+    }
     if (this.mode === 'perch') {
       want.copy(this.perchAt);
       speed = 7;
@@ -164,6 +187,15 @@ export class Raven {
       this.pos.copy(this.perchAt);
       this.vel.set(0, 0, 0);
       flap = false;
+    } else if (this.mode === 'follow') {
+      // Bineğin hızına eşlik et + aradaki farkı kapat (dörtnala da geride kalmaz)
+      const dv = this.tmp2.set(this.pv.x, 0, this.pv.z).addScaledVector(to, 2.2);
+      dv.y += to.y * 2;
+      if (dv.length() > 28) dv.setLength(28);
+      this.vel.lerp(dv, 1 - Math.exp(-5 * dt));
+      this.pos.addScaledVector(this.vel, dt);
+      const floor = heightAt(this.pos.x, this.pos.z) + 1;
+      if (this.pos.y < floor) this.pos.y = floor;
     } else {
       const sp = this.mode === 'perch' ? Math.min(speed, dist * 2.2 + 0.4) : speed;
       to.multiplyScalar(sp / Math.max(dist, 0.001));
@@ -196,7 +228,8 @@ export class Raven {
       r.rotation.set(-climb * 0.6, r.rotation.y, turn);
       // Çırp-süzül döngüsü: tırmanırken ve hızlanırken çırpar
       const glide = this.mode === 'circle' && this.vel.y < 0.5 && Math.sin(t * 0.8) > 0.1;
-      this.flapT += dt * (glide ? 0 : 11);
+      const fast = this.mode === 'follow' ? Math.min(hv / 12, 1.4) : 0;
+      this.flapT += dt * (glide ? 0 : 11 + fast * 5);
       const w = glide ? 0.12 : Math.sin(this.flapT) * 0.75 + 0.1;
       this.wl.rotation.set(0, 0, w);
       this.wr.rotation.set(0, 0, -w);
