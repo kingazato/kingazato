@@ -21,7 +21,7 @@ function atChapter() {
     ctx.fillStyle = '#8a1a1a'; ctx.beginPath(); ctx.roundRect(-w / 2, -80, w, 160, 30); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#1a1414'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c[2], 0, 6); ctx.restore(); });
 }
-const AT_TALK = [[7.75, 14.2], [14.5, 18.6], [43.25, 49.6], [74.0, 80.7], [109.5, 112.7], [113.25, 120.2], [133.75, 139.0]];
+const AT_TALK = [[7.75, 14.19], [14.5, 18.64], [43.25, 49.65], [74.0, 80.7], [109.5, 112.76], [113.25, 120.22], [120.5, 128.36], [142.0, 147.25]];
 const atTalking = () => AT_TALK.findIndex(([a, b]) => TT >= a && TT < b);
 function atCaption() {
   if (atBigNow() || atChNow() || TT >= atCu.sub) return;
@@ -137,6 +137,15 @@ const AT_SCREEN = {
     const a = atTalking() >= 0 ? 0.25 + atBeak() : 0.08; for (let i = 0; i < 80; i++) { const h = 30 + 330 * a * Math.abs(Math.sin(i * 0.55 + t * 9)) * (0.6 + 0.4 * Math.sin(i * 0.17)); pc(rp(100 + i * 22, 560 - h, 14, h * 2, 6), '#9fe0ff', { key: 'mcw' + i, shadow: false, line: false }); }
     atTxt('SES: KANAL SAHİBİ', 960, 960, 56, '#9fe0ff', { align: 'center' }); },
 };
+// the fifth computer: a monitor under a dark cloth; light leaks from under its hem, a shadow shifts beneath it. (x, y) = bottom centre
+function atCovered(x, y, s, key, o = {}) {
+  const g = 0.55 + 0.45 * Math.sin(TT * 2.3) * Math.sin(TT * 0.9 + 1), sh = Math.sin(TT * 1.3) * 10 * s;
+  pc(ellipsePts(x, y - 10 * s, 260 * s, 50 * s, 0, 20), `rgba(160,120,255,${(0.16 * g).toFixed(2)})`, { key: key + 'lk', shadow: false, line: false });
+  pc([[x - 210 * s, y], [x - 190 * s, y - 330 * s], [x - 120 * s, y - 380 * s + sh * 0.3], [x + 120 * s, y - 380 * s - sh * 0.3], [x + 190 * s, y - 330 * s], [x + 210 * s, y], [x + 140 * s, y - 14 * s], [x + 70 * s, y], [x, y - 12 * s], [x - 70 * s, y], [x - 140 * s, y - 14 * s]], '#3a2a44', { key: key + 'cl', sb: 5, pat: PT.lines('rgba(0,0,0,0.25)', 12 * s, 1.3) });
+  for (const dx of [-110, 0, 110]) sk([[x + dx * s, y - 360 * s], [x + dx * s + sh * 0.4, y - 30 * s]], { w: 3 * s, color: 'rgba(0,0,0,0.35)', key: key + 'fd' + dx });
+  if (o.eyes) { const k = o.eyes; for (const sd of [-1, 1]) pc(ellipsePts(x + sd * 50 * s + sh, y - 200 * s, 16 * s, 9 * s * k + 0.5, 0, 12), `rgba(190,160,255,${(0.75 * k * g).toFixed(2)})`, { key: key + 'ey' + sd, shadow: false, line: false }); }
+  return y - 380 * s;
+}
 // ---------------- the room
 const AT_ST = [290, 750, 1210, 1670];         // the four stations' centres
 const AT_MON = (i) => [AT_ST[i] + (i === 3 ? 30 : 50), 620];  // monitor centre
@@ -170,16 +179,16 @@ function atWallDeco() {
   PO.forEach(([x, y, s, c], i) => { pc(rp(x - 100, y - 80, 200, 160, 4), '#4a3a2a', { key: 'atpf' + i, sb: 4 }); pc(rp(x - 88, y - 68, 176, 136, 2), c, { key: 'atpi' + i, shadow: false }); if (i === 0) dkHead(x, y - 10, 0.5, { key: 'atpv', adult: true }); if (i === 3) { pc(ellipsePts(x, y - 4, 50, 42, 0, 16), '#f2efe6', { key: 'atpc', sb: 2 }); pdot(x - 18, y - 8, 7, '#e0a020'); pdot(x + 18, y - 8, 7, '#3a8ad0'); } if (i === 1) { pc(ellipsePts(x, y - 10, 40, 48, 0, 16), '#4a3a3a', { key: 'atpe', sb: 2 }); pdot(x - 14, y - 16, 6, '#ff5a3a'); pdot(x + 14, y - 16, 6, '#ff5a3a'); } if (i === 2) { pdot(x - 20, y - 10, 9, '#c8f060'); pdot(x + 20, y - 10, 9, '#c8f060'); }
     atTxt(s, x, y + 52, 22, '#ffd23a', { align: 'center' }); });
   // a shelf
-  pc(rp(1260, 390, 300, 18, 4), ATC.deskD, { key: 'atsh', sb: 3 }); atBooks(1340, 390, 'atshb', 2); pc(rp(1440, 330, 50, 60, 6), '#5a6a7a', { key: 'atshj', sb: 2 });
+  pc(rp(1260, 390, 300, 18, 4), ATC.deskD, { key: 'atsh', sb: 3 }); atBooks(1320, 390, 'atshb', 2); atCovered(1470, 390, 0.42, 'atshc');
   pc(rp(-300, 900, W + 600, 400, 0), ATC.floor, { key: 'atfl', sb: 3, pat: PT.lines('rgba(0,0,0,0.25)', 40, 0) });
   pc(ellipsePts(960, 960, 760, 70, 0, 28), '#4a2a2a', { key: 'atrug', shadow: false, pat: PT.stripes('rgba(255,200,140,0.06)', 20, 40) });
 }
 // the screens shown in the room at a time (by shot)
 function atScreensNow() {
   const s = atNow(), n = s ? +s.slice(1) : 1;
-  const s1 = n >= 22 ? () => AT_SCREEN.newcomment(TT, atU('l22') * 2) : n === 8 || n === 9 ? () => AT_SCREEN.script(TT, 1) : () => AT_SCREEN.comments(TT, 1);
-  const s2 = n <= 2 ? () => AT_SCREEN.eyes(TT, 1) : n === 22 ? () => (TT < atCu.yenigoz ? AT_SCREEN.dark(TT) : AT_SCREEN.eyes(TT, seg(TT, atCu.yenigoz, atCu.yenigoz + 1))) : n >= 23 ? () => AT_SCREEN.qmark(TT) : n <= 9 ? () => AT_SCREEN.monster(TT, 0.6) : () => AT_SCREEN.monster(TT, 1);
-  const s3 = n >= 21 ? () => AT_SCREEN.play(TT, 1) : n >= 17 ? () => AT_SCREEN.music(TT, 1) : () => AT_SCREEN.wave(TT, mod(TT * 0.1, 1));
+  const s1 = n >= 23 ? () => AT_SCREEN.newcomment(TT, atU('l23') * 2) : n === 8 || n === 9 ? () => AT_SCREEN.script(TT, 1) : () => AT_SCREEN.comments(TT, 1);
+  const s2 = n <= 2 ? () => AT_SCREEN.eyes(TT, 1) : n === 23 ? () => (TT < atCu.yenigoz ? AT_SCREEN.dark(TT) : AT_SCREEN.eyes(TT, seg(TT, atCu.yenigoz, atCu.yenigoz + 1))) : n >= 24 ? () => AT_SCREEN.qmark(TT) : n <= 9 ? () => AT_SCREEN.monster(TT, 0.6) : () => AT_SCREEN.monster(TT, 1);
+  const s3 = n >= 22 ? () => AT_SCREEN.play(TT, 1) : n >= 17 ? () => AT_SCREEN.music(TT, 1) : () => AT_SCREEN.wave(TT, mod(TT * 0.1, 1));
   const s4 = atTalking() >= 0 ? () => AT_SCREEN.mic(TT) : () => AT_SCREEN.logo(TT);
   return [s1, s2, s3, s4];
 }
@@ -248,10 +257,20 @@ AT_SC.l20 = () => {
   pc(rp(260, 120, 1000, 600, 20), ATC.bezel, { key: 'at20b', sb: 5 }); atDrawScreen(() => AT_SCREEN.mic(TT), 296, 156, 928, 522); pc(rp(740, 720, 40, 140, 4), ATC.stand, { key: 'at20s', sb: 2 });
   ctx.save(); ctx.translate(1540, 860); ctx.scale(2.2, 2.2); atMic(0, 0, 'at20m'); ctx.restore();
   atRaven(1380, 860 - 27 * 2.1, 2.1, { key: 'at20rv' }); atUI(); };
-AT_SC.l21 = () => { const u = EZ.io(HU('l21')); const tops = atRoom({ lit: 1 - 0.5 * u, hunterMood: 'happy', artistMood: 'happy', editorMood: 'happy' }); pc(rp(-300, -300, W + 600, H + 600, 0), `rgba(4,4,10,${(0.35 * u).toFixed(2)})`, { key: 'at21d', shadow: false, line: false }); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };
-AT_SC.l22 = () => { const tops = atRoom({ lit: 0.6 }); pc(rp(-300, -300, W + 600, H + 600, 0), 'rgba(4,4,10,0.3)', { key: 'at22d', shadow: false, line: false }); atMonitor(0, () => AT_SCREEN.newcomment(TT, HU('l22') * 2)); atMonitor(1, () => (TT < atCu.yenigoz ? AT_SCREEN.dark(TT) : AT_SCREEN.eyes(TT, seg(TT, atCu.yenigoz, atCu.yenigoz + 1)))); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };
-AT_SC.l23 = () => { atClose(() => AT_SCREEN.qmark(TT)); atUI(); };
-AT_SC.l24 = () => {
+AT_SC.l21 = () => {
+  // a corner of the room: the covered computer on its own small table; the raven lands on top of the cloth
+  wall(ATC.wallD, 'at21w', PT.lines('rgba(255,255,255,0.02)', 34, 1.57)); pc(rp(-300, 900, W + 600, 400, 0), ATC.floor, { key: 'at21f', sb: 3, pat: PT.lines('rgba(0,0,0,0.25)', 40, 0) });
+  pc(rp(560, 760, 800, 34, 6), ATC.desk, { key: 'at21t', sb: 4, pat: PT.lines('rgba(0,0,0,0.15)', 10, 0) }); for (const dx of [600, 1290]) pc(rp(dx, 794, 30, 190, 4), ATC.deskD, { key: 'at21l' + dx, sb: 3 });
+  const peek = seg(TT, atCu.donus - 0.2, atCu.donus + 0.6), shut = seg(TT, atCu.donus + 2.6, atCu.donus + 3.2);
+  const top = atCovered(960, 760, 1.4, 'at21c', { eyes: Math.sin(Math.PI * clamp(peek - shut * 0.0)) > 0 ? EZ.o2(peek) * (1 - EZ.io(shut)) : 0 });
+  pc(rp(1500, 520, 260, 200, 6), '#3a3040', { key: 'at21p', sb: 4 }); atTxt('?', 1630, 625, 120, '#5a4a6a', { align: 'center' });
+  atP(960 + 60, top, 1, 1.15, 'at21rv');
+  atUI();
+};
+AT_SC.l22 = () => { const u = EZ.io(HU('l22')); const tops = atRoom({ lit: 1 - 0.5 * u, hunterMood: 'happy', artistMood: 'happy', editorMood: 'happy' }); pc(rp(-300, -300, W + 600, H + 600, 0), `rgba(4,4,10,${(0.35 * u).toFixed(2)})`, { key: 'at21d', shadow: false, line: false }); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };
+AT_SC.l23 = () => { const tops = atRoom({ lit: 0.6 }); pc(rp(-300, -300, W + 600, H + 600, 0), 'rgba(4,4,10,0.3)', { key: 'at22d', shadow: false, line: false }); atMonitor(0, () => AT_SCREEN.newcomment(TT, HU('l23') * 2)); atMonitor(1, () => (TT < atCu.yenigoz ? AT_SCREEN.dark(TT) : AT_SCREEN.eyes(TT, seg(TT, atCu.yenigoz, atCu.yenigoz + 1)))); atP(AT_MON(3)[0], tops[3], 1, 0.95); atUI(); };
+AT_SC.l24 = () => { atClose(() => AT_SCREEN.qmark(TT)); atUI(); };
+AT_SC.l25 = () => {
   const tops = atRoom(); const t0 = atCu.next, u = EZ.o2(seg(TT, t0, t0 + 0.85)), [mx] = AT_MON(3);
   atRaven(lerp(2100, mx, u), lerp(260, tops[3] - 27 * 0.95, u), 0.95, { key: 'at24rv', flip: true, fly: TT < t0 + 0.85 });
   if (TT >= atCu.sub) egDefer(() => { const e = popS(atCu.sub); ctx.save(); ctx.translate(960, 300); ctx.scale(e, e); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-252, -60, 520, 140, 70); ctx.fill(); ctx.fillStyle = '#e0242a'; ctx.beginPath(); ctx.roundRect(-260, -70, 520, 140, 70); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#1a1414'; ctx.stroke(); ctx.font = EG_FONT(76, 900); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ABONE OL', 0, 4); ctx.font = EG_FONT(48, 800); ctx.lineWidth = 10; ctx.strokeStyle = '#111'; ctx.lineJoin = 'round'; ctx.strokeText('@KuzgundDefteri', 0, 122); ctx.fillStyle = '#ffd23a'; ctx.fillText('@KuzgundDefteri', 0, 122); ctx.restore(); });
