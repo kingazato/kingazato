@@ -20,6 +20,7 @@ const RIDE_POSE = {
 };
 
 export const INV_MAX = 24;
+export const DEATH_XP_LOSS = 0.1; // ölünce giden tecrübe: seviye gereksiniminin oranı
 
 // Saldırı tanımları: süreler saniye, arc radyan cinsinden toplam açı.
 // Kombo 4 vuruştur; her adımın kendi animasyonu (anim), gövde dönüşü (yaw) ve kılıç izi (fx) vardır.
@@ -790,6 +791,9 @@ export class Player {
       this.dead = true;
       this.action = null;
       this.cm?.once('death', null, 0.1, { hold: true });
+      // Ölüm cezası: bu seviyenin gereken tecrübesinin %10'u gider (seviye düşmez)
+      this.lastXpLoss = Math.min(this.xp, Math.ceil(this.xpToNext() * DEATH_XP_LOSS));
+      this.xp -= this.lastXpLoss;
       g.sfx.death();
       g.onPlayerDeath();
     }
@@ -799,7 +803,7 @@ export class Player {
   gainXp(n) {
     const g = this.game;
     this.xp += n;
-    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6), `+${n} TP`, 'xp');
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6), `+${n} EXP`, 'xp');
     while (this.xp >= this.xpToNext()) {
       this.xp -= this.xpToNext();
       this.level++;

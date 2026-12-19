@@ -26,6 +26,7 @@ export class HUD {
             <div class="bar hp"><i></i><b></b></div>
             <div class="bar sta"><i></i></div>
             <div class="bar kut"><i></i><b></b></div>
+            <div id="xp" class="bar xp"><i></i><b></b></div>
           </div>
         </div>
         <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><i></i></div></div>
@@ -40,7 +41,6 @@ export class HUD {
           <div class="slot sk2" id="s-skill3"><kbd>X</kbd><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
           <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
         </div>
-        <div id="xp"><i></i><span></span></div>
         <div id="prompt" class="hidden"></div>
         <div id="toasts"></div>
         <div id="move" class="hidden"></div>
@@ -93,7 +93,7 @@ export class HUD {
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
       <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><p>Devam etmek için tıkla</p></div></div>
-      <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
+      <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
     this.root = root;
@@ -101,7 +101,7 @@ export class HUD {
     this.$ = $;
     this.el = {
       hud: $('#hud'), lvl: $('#lvl span'), hp: $('.bar.hp i'), hpT: $('.bar.hp b'), sta: $('.bar.sta i'),
-      kut: $('.bar.kut i'), kutT: $('.bar.kut b'), xp: $('#xp i'), xpT: $('#xp span'), quest: $('#quest'),
+      kut: $('.bar.kut i'), kutT: $('.bar.kut b'), xp: $('#xp i'), xpT: $('#xp b'), quest: $('#quest'),
       skillCd: $('#s-skill .cd'), skill: $('#s-skill'), pot: $('#s-pot em'), potSlot: $('#s-pot'),
       prompt: $('#prompt'), toasts: $('#toasts'), floaters: $('#floaters'), dialog: $('#dialog'),
       who: $('#dialog .who'), text: $('#dialog .text'), boss: $('#boss'), bossBar: $('#boss i'),
@@ -202,6 +202,10 @@ export class HUD {
   }
   showDeath(on, onRespawn) {
     this.el.death.classList.toggle('hidden', !on);
+    const loss = this.$('#death .xploss');
+    const n = this.game?.player?.lastXpLoss || 0;
+    loss.textContent = n > 0 ? `Kaybedilen tecrübe: −${n} EXP` : 'Bu seviyede kaybedecek tecrüben yoktu.';
+    loss.classList.toggle('hidden', !on);
     this.$('#btn-respawn').onclick = onRespawn;
   }
   toggleHelp() { this.el.help.classList.toggle('hidden'); }
@@ -429,7 +433,7 @@ export class HUD {
     bar(el.kut, P.kut / P.maxKut);
     txt(el.kutT, `Kut ${Math.floor(P.kut)}`);
     bar(el.xp, P.xp / P.xpToNext());
-    txt(el.xpT, `${P.xp} / ${P.xpToNext()} TP`);
+    txt(el.xpT, `EXP ${P.xp} / ${P.xpToNext()} · %${Math.floor((P.xp / P.xpToNext()) * 100)}`);
     bar(el.skillCd, P.skillCd / P.skill.cooldown, 'height');
     tog(el.skill, 'off', P.skillCd > 0 || P.kut < P.skill.cost);
     for (let i = 1; i < 3; i++) {

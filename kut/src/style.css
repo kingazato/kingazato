@@ -54,9 +54,12 @@ kbd { font-family: var(--serif); font-size: 11px; padding: 1px 5px; border: 1px 
 .slot em { font-style: normal; color: var(--gold); font-weight: bold; }
 .slot.off { opacity: .5; }
 .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); }
-#xp { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(0,0,0,.6); }
-#xp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8a6a2a, #f0cd70); transition: width .3s; }
-#xp span { position: absolute; right: 8px; bottom: 12px; font-size: 11px; color: var(--gold); text-shadow: 0 1px 2px #000; }
+/* Seviye (tecrübe) barı: can/kut çubuklarının altında, %10'luk çentikli */
+.bar.xp { width: 220px; height: 13px; }
+.bar.xp i { background: linear-gradient(#a6e07a, #4f8a2c); transition: width .3s; }
+.bar.xp::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0,0,0,.55) calc(10% - 1px) 10%); }
+.bar.xp b { z-index: 1; font-size: 10px; line-height: 13px; color: #f4ffe8; }
+#death .xploss { color: #f0cd70; font-size: 15px; }
 #hint { position: absolute; left: 18px; bottom: 20px; font-size: 11px; color: rgba(243,231,204,.6); }
 
 #prompt { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); padding: 8px 18px; background: var(--panel); border: 1px solid var(--gold-d); border-radius: 3px; font-size: 15px; }
@@ -175,11 +178,12 @@ body.touch #lvl small { font-size: 6px; }
 body.touch .bar { width: 150px; }
 body.touch .bar.hp { height: 15px; } body.touch .bar.hp b { line-height: 14px; font-size: 10px; }
 body.touch .bar.sta { width: 130px; }
-body.touch .bar.kut { width: 120px; height: 11px; } body.touch .bar.kut b { font-size: 9px; line-height: 10px; }
+body.touch .bar.kut { width: 120px; height: 11px; }
+body.touch .bar.xp { width: 150px; height: 12px; } body.touch .bar.xp b { font-size: 9px; line-height: 12px; } body.touch .bar.kut b { font-size: 9px; line-height: 10px; }
 body.touch #mapwrap { right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); width: 112px; height: 112px; }
 body.touch #minimap { width: 108px; height: 108px; }
 body.touch #place { font-size: 11px; bottom: -20px; }
-body.touch #quest { top: calc(64px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); right: auto; width: 200px; padding: 6px 10px; text-align: left; background: linear-gradient(270deg, transparent, var(--panel) 30%); }
+body.touch #quest { top: calc(80px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); right: auto; width: 200px; padding: 6px 10px; text-align: left; background: linear-gradient(270deg, transparent, var(--panel) 30%); }
 body.touch #quest .qn { font-size: 14px; } body.touch #quest .qp { font-size: 12px; } body.touch #quest .qh { font-size: 10px; }
 body.touch #boss { top: calc(46px + env(safe-area-inset-top)); }
 body.touch .bar.boss { width: min(420px, 50vw); }
