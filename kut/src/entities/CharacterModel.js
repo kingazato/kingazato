@@ -122,7 +122,30 @@ export class CharacterModel {
     cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
     await cm.attachWeapons(def.weapons || []);
+    cm.enableCulling();
     return cm;
+  }
+
+  /**
+   * İskeletli ağlar kemikler sınırlarını aştığı için görüş ayıklaması kapalıydı: ekranda olmayan
+   * karakterler de (gölge hesabında da) çiziliyordu. Her parçaya karakterin tamamını saran cömert
+   * bir küre verilir; küre parçayla birlikte hareket eder, böylece ayıklama güvenle açılır.
+   */
+  enableCulling() {
+    const h = this.def.model.height || 1.9;
+    this.root.updateMatrixWorld(true);
+    const rootW = this.root.matrixWorld;
+    const scaleW = new THREE.Vector3().setFromMatrixScale(rootW).x || 1;
+    const centerW = new THREE.Vector3(0, h * 0.5, 0).applyMatrix4(rootW);
+    const R = (h * 0.85 + 0.8) * scaleW; // kol açıkken, silah savururken ve atlarken de içinde kalsın
+    const inv = new THREE.Matrix4(), sc = new THREE.Vector3();
+    this.root.traverse((o) => {
+      if (!o.isMesh || o.frustumCulled) return;
+      inv.copy(o.matrixWorld).invert();
+      sc.setFromMatrixScale(o.matrixWorld);
+      o.boundingSphere = new THREE.Sphere(centerW.clone().applyMatrix4(inv), R / (sc.x || 1));
+      o.frustumCulled = true;
+    });
   }
 
   constructor(gltf, def) {

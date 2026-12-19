@@ -2,11 +2,44 @@ import * as THREE from 'three';
 import { heightAt } from '../world/Terrain.js';
 import { makeMarkerTexture } from '../world/models.js';
 import { damp, dampAngle } from '../util/math.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TEX = {};
 function markerTex(kind) {
   if (!TEX[kind]) TEX[kind] = makeMarkerTexture(kind, kind === '?' ? '#ffe27a' : '#ffcc33');
   return TEX[kind];
+}
+
+/**
+ * Kodla yapılmış karakteri hareketli parçalarına göre birleştirir: aynı parçadaki (kol, baş, gövde...)
+ * aynı malzemeli ağlar tek ağ olur. Animasyon parçaları döndürdüğü için görünüş ve hareket aynı kalır.
+ */
+function mergeParts(root, parts) {
+  const anchors = new Set([root, ...Object.values(parts || {}).filter((v) => v && v.isObject3D)]);
+  root.updateMatrixWorld(true);
+  const buckets = new Map(), drop = [];
+  const inv = new THREE.Matrix4(), rel = new THREE.Matrix4();
+  root.traverse((o) => {
+    if (!o.isMesh || anchors.has(o) || o.children.length || Array.isArray(o.material) || o.material.transparent || o.material.map) return;
+    let a = o.parent;
+    while (a && !anchors.has(a)) a = a.parent;
+    if (!a) return;
+    inv.copy(a.matrixWorld).invert();
+    rel.multiplyMatrices(inv, o.matrixWorld);
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.applyMatrix4(rel);
+    const key = a.uuid + '|' + o.material.uuid;
+    if (!buckets.has(key)) buckets.set(key, { a, m: o.material, list: [] });
+    buckets.get(key).list.push(g);
+    drop.push(o);
+  });
+  for (const o of drop) o.parent.remove(o);
+  for (const { a, m, list } of buckets.values()) {
+    const mesh = new THREE.Mesh(mergeGeometries(list), m);
+    mesh.castShadow = mesh.receiveShadow = true;
+    a.add(mesh);
+  }
 }
 
 export class NPC {
@@ -16,6 +49,7 @@ export class NPC {
     this.name = name;
     this.mesh = make();
     this.parts = this.mesh.userData.parts;
+    mergeParts(this.mesh, this.parts);
     this.pos = new THREE.Vector3(x, heightAt(x, z), z);
     this.baseFacing = facing;
     this.facing = facing;

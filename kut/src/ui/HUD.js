@@ -288,7 +288,7 @@ export class HUD {
     this.bannerT = setTimeout(() => b.classList.add('hidden'), 3200);
   }
   prompt(text) {
-    this.el.prompt.classList.toggle('hidden', !text);
+    if (this.promptOn !== !!text) { this.promptOn = !!text; this.el.prompt.classList.toggle('hidden', !text); }
     if (text && this.el.prompt.textContent !== text) this.el.prompt.textContent = text;
   }
   hurt() {
@@ -414,27 +414,35 @@ export class HUD {
   // -------------------------------------------------------------- güncelle
   update(dt, camera) {
     const g = this.game, P = g.player, el = this.el;
-    el.lvl.textContent = P.level;
-    el.hp.style.width = `${(P.hp / P.maxHp) * 100}%`;
-    el.hpT.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
-    el.sta.style.width = `${(P.sta / P.maxSta) * 100}%`;
-    el.kut.style.width = `${(P.kut / P.maxKut) * 100}%`;
-    el.kutT.textContent = `Kut ${Math.floor(P.kut)}`;
-    el.xp.style.width = `${(P.xp / P.xpToNext()) * 100}%`;
-    el.xpT.textContent = `${P.xp} / ${P.xpToNext()} TP`;
-    el.skillCd.style.height = `${(P.skillCd / P.skill.cooldown) * 100}%`;
-    el.skill.classList.toggle('off', P.skillCd > 0 || P.kut < P.skill.cost);
+    // Sadece değişen değerler DOM'a yazılır (her kare yazmak telefonda sayfa düzenini yeniden hesaplatır)
+    const bar = (e, frac, prop = 'width') => {
+      const v = Math.round(Math.max(0, Math.min(1, frac)) * 1000) / 10;
+      if (e._v !== v) { e._v = v; e.style[prop] = v + '%'; }
+    };
+    const txt = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } };
+    const tog = (e, cls, on) => { const k = '_c' + cls; if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); } };
+    txt(el.lvl, String(P.level));
+    bar(el.hp, P.hp / P.maxHp);
+    txt(el.hpT, `${Math.ceil(P.hp)} / ${P.maxHp}`);
+    bar(el.sta, P.sta / P.maxSta);
+    bar(el.kut, P.kut / P.maxKut);
+    txt(el.kutT, `Kut ${Math.floor(P.kut)}`);
+    bar(el.xp, P.xp / P.xpToNext());
+    txt(el.xpT, `${P.xp} / ${P.xpToNext()} TP`);
+    bar(el.skillCd, P.skillCd / P.skill.cooldown, 'height');
+    tog(el.skill, 'off', P.skillCd > 0 || P.kut < P.skill.cost);
     for (let i = 1; i < 3; i++) {
       const sk = P.skills[i], slot = this.el['sk' + i] || (this.el['sk' + i] = document.getElementById('s-skill' + (i + 1)));
-      if (!sk) { slot.classList.add('hidden'); continue; }
+      if (!sk) { tog(slot, 'hidden', true); continue; }
       const locked = P.level < (sk.unlock || 1);
-      slot.querySelector('.cd').style.height = `${(P.skillCds[i] / sk.cooldown) * 100}%`;
-      slot.classList.toggle('off', locked || P.skillCds[i] > 0 || P.kut < sk.cost);
-      slot.querySelector('.lk').textContent = locked ? `Sv ${sk.unlock}` : '';
+      const cd = slot._cd || (slot._cd = slot.querySelector('.cd')), lk = slot._lk || (slot._lk = slot.querySelector('.lk'));
+      bar(cd, P.skillCds[i] / sk.cooldown, 'height');
+      tog(slot, 'off', locked || P.skillCds[i] > 0 || P.kut < sk.cost);
+      txt(lk, locked ? `Sv ${sk.unlock}` : '');
     }
-    el.pot.textContent = P.potions;
-    el.potSlot.classList.toggle('off', P.potions <= 0);
-    el.vignette.classList.toggle('low', P.hp / P.maxHp < 0.3 && !P.dead);
+    txt(el.pot, String(P.potions));
+    tog(el.potSlot, 'off', P.potions <= 0);
+    tog(el.vignette, 'low', P.hp / P.maxHp < 0.3 && !P.dead);
 
     // Görev takibi
     const q = g.quests.current();
@@ -458,13 +466,13 @@ export class HUD {
 
     // Boss barı
     const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45);
-    el.boss.classList.toggle('hidden', !boss);
-    if (boss) el.bossBar.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+    tog(el.boss, 'hidden', !boss);
+    if (boss) bar(el.bossBar, boss.hp / boss.maxHp);
 
     this.updateFloaters(dt, camera);
     this.updateEnemyBars(camera);
     this.mapT = (this.mapT || 0) + dt;
-    if (this.mapT > 0.05) { this.mapT = 0; this.drawMinimap(); }
+    if (this.mapT > 0.08) { this.mapT = 0; this.drawMinimap(); }
   }
 
   project(pos, camera) {
@@ -490,9 +498,10 @@ export class HUD {
       let b = this.bars.get(e);
       const locked = g.lockTarget === e;
       const show = !e.dead && (locked || (!e.def.boss && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
-      if (!show) { if (b) b.style.display = 'none'; continue; }
+      const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
+      if (!show) { hide(); continue; }
       const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
-      if (!s) { if (b) b.style.display = 'none'; continue; }
+      if (!s) { hide(); continue; }
       if (!b) {
         b = document.createElement('div');
         b.className = 'ebar';
@@ -500,10 +509,11 @@ export class HUD {
         this.el.floaters.appendChild(b);
         this.bars.set(e, b);
       }
-      b.style.display = '';
-      b.classList.toggle('locked', locked);
-      b.style.transform = `translate(${s[0]}px, ${s[1]}px) translate(-50%,-100%)`;
-      b.querySelector('i').style.width = `${(e.hp / e.maxHp) * 100}%`;
+      if (b._shown !== true) { b._shown = true; b.style.display = ''; }
+      if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
+      b.style.transform = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px) translate(-50%,-100%)`;
+      const w = Math.round((e.hp / e.maxHp) * 1000) / 10;
+      if (b._w !== w) { b._w = w; (b._i || (b._i = b.querySelector('i'))).style.width = w + '%'; }
     }
   }
 }

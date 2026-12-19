@@ -102,12 +102,32 @@ export function treeTypes() {
     const tufts = [[1.3, 3.6, 0, 0.35], [-1.0, 3.9, 0.1, 0.3]].map(([x, y, z, r]) => { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); return g; });
     return { trunk: tr, canopy: shadeY(merge(tufts), 3, 4.2, 0.8, 1), height: 4.4 };
   })();
+  // Uzak görünüşler (LOD): aynı siluet, çok daha az üçgen; 110 m ötesinde kullanılır
+  const lo = {
+    pine: (() => {
+      const cs = [[1.7, 3.2, 3.0], [1.1, 2.8, 4.6]].map(([r, h, y]) => { const c = new THREE.ConeGeometry(r, h, 6, 1); c.translate(0, y, 0); return c; });
+      return { trunk: trunkGeo(0.2, 0.28, 2.4, 4), canopy: shadeY(merge(cs), 1.4, 6.4) };
+    })(),
+    spruce: (() => {
+      const c = new THREE.ConeGeometry(1.3, 6.6, 6, 1); c.translate(0, 5.0, 0);
+      return { trunk: trunkGeo(0.16, 0.24, 3, 4), canopy: shadeY(merge([c]), 1.3, 8.2) };
+    })(),
+    broad: (() => {
+      const ls = [[0, 4.4, 0, 2.5], [0.2, 4.0, 0, 2.0]].map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, 0); g.rotateY(i * 0.6); g.translate(x, y, z); return g; });
+      return { trunk: trunkGeo(0.3, 0.42, 3.4, 4), canopy: shadeY(merge(ls), 2.4, 6.4, 0.5, 1.1) };
+    })(),
+    birch: (() => {
+      const g = new THREE.IcosahedronGeometry(1.5, 0); g.translate(0, 4.4, 0);
+      return { trunk: trunkGeo(0.13, 0.17, 4.2, 4), canopy: shadeY(merge([g]), 2.8, 5.8) };
+    })(),
+    dead: { trunk: trunkGeo(0.14, 0.3, 4.2, 4, 0.08), canopy: null },
+  };
   return {
-    pine: { ...pine, trunkColor: '#4f3826', colors: ['#2e5a33', '#36653b', '#29502f', '#3e6f3d', '#447a40'], wind: [0.12, 6.4], flat: true },
-    spruce: { ...spruce, trunkColor: '#3f2e22', colors: ['#24482c', '#2b5233', '#203f28', '#30593a'], wind: [0.1, 8.2], flat: true },
-    broad: { ...broad, trunkColor: '#5a4330', colors: ['#456b2a', '#4f7530', '#5a7d33', '#41632a', '#64803a', '#7a7a36'], wind: [0.2, 6.4], flat: true },
-    birch: { ...birch, trunkColor: '#e4e0d4', colors: ['#6f9440', '#7c9f48', '#87a64c', '#b3a144', '#93ad50'], wind: [0.18, 5.8], flat: true },
-    dead: { ...dead, trunkColor: '#4a3c30', colors: ['#6d6240', '#5e5a3a'], wind: [0.05, 4.4], flat: true },
+    pine: { ...pine, lo: lo.pine, trunkColor: '#4f3826', colors: ['#2e5a33', '#36653b', '#29502f', '#3e6f3d', '#447a40'], wind: [0.12, 6.4], flat: true },
+    spruce: { ...spruce, lo: lo.spruce, trunkColor: '#3f2e22', colors: ['#24482c', '#2b5233', '#203f28', '#30593a'], wind: [0.1, 8.2], flat: true },
+    broad: { ...broad, lo: lo.broad, trunkColor: '#5a4330', colors: ['#456b2a', '#4f7530', '#5a7d33', '#41632a', '#64803a', '#7a7a36'], wind: [0.2, 6.4], flat: true },
+    birch: { ...birch, lo: lo.birch, trunkColor: '#e4e0d4', colors: ['#6f9440', '#7c9f48', '#87a64c', '#b3a144', '#93ad50'], wind: [0.18, 5.8], flat: true },
+    dead: { ...dead, lo: lo.dead, trunkColor: '#4a3c30', colors: ['#6d6240', '#5e5a3a'], wind: [0.05, 4.4], flat: true },
   };
 }
 

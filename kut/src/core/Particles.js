@@ -3,16 +3,32 @@ import * as THREE from 'three';
 /** Havuzlanmış basit parçacıklar (kıvılcım, toz, kara duman, şimşek). */
 export class Particles {
   constructor(scene, max = 360) {
+    // Tüm parçacıklar tek örneklenmiş ağda (tek çizim çağrısı). Saydamlık örnek başına bir
+    // öznitelikle verilir; ölü parçacıkların boyu sıfırdır.
     this.pool = [];
     this.i = 0;
     const geo = new THREE.IcosahedronGeometry(1, 0);
+    this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+    this.alpha.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aAlpha', this.alpha);
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha;');
+      sh.fragmentShader = 'varying float vAlpha;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vAlpha;');
+    };
+    this.im = new THREE.InstancedMesh(geo, mat, max);
+    this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.im.frustumCulled = false;
+    this.im.count = 0;
+    this.zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.m4 = new THREE.Matrix4();
+    this.white = new THREE.Color();
     for (let k = 0; k < max; k++) {
-      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-      mesh.visible = false;
-      mesh.frustumCulled = false;
-      scene.add(mesh);
-      this.pool.push({ mesh, life: 0, max: 1, vel: new THREE.Vector3(), g: 0, size: 0.1 });
+      this.im.setMatrixAt(k, this.zero);
+      this.im.setColorAt(k, this.white);
+      this.pool.push({ pos: new THREE.Vector3(), life: 0, max: 1, vel: new THREE.Vector3(), g: 0, size: 0.1 });
     }
+    scene.add(this.im);
     // Şimşek çizgileri
     this.bolts = [];
     this.scene = scene;
@@ -71,14 +87,14 @@ export class Particles {
   burst(pos, o = {}) {
     const { count = 12, color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
     for (let k = 0; k < count; k++) {
-      const p = this.pool[this.i];
+      const slot = this.i;
+      const p = this.pool[slot];
       this.i = (this.i + 1) % this.pool.length;
-      p.mesh.visible = true;
-      p.mesh.position.copy(pos);
-      p.mesh.position.x += (Math.random() - 0.5) * spread;
-      p.mesh.position.z += (Math.random() - 0.5) * spread;
-      p.mesh.material.color.set(color);
-      p.mesh.material.opacity = 1;
+      p.pos.copy(pos);
+      p.pos.x += (Math.random() - 0.5) * spread;
+      p.pos.z += (Math.random() - 0.5) * spread;
+      this.im.setColorAt(slot, this.white.set(color));
+      this.im.instanceColor.needsUpdate = true;
       const a = Math.random() * Math.PI * 2;
       const s = speed * (0.4 + Math.random() * 0.6);
       p.vel.set(Math.cos(a) * s, up + Math.random() * up, Math.sin(a) * s);
@@ -113,16 +129,24 @@ export class Particles {
   }
 
   update(dt) {
-    for (const p of this.pool) {
+    let top = 0, any = false;
+    for (let i = 0; i < this.pool.length; i++) {
+      const p = this.pool[i];
       if (p.life <= 0) continue;
+      any = true;
       p.life -= dt;
-      if (p.life <= 0) { p.mesh.visible = false; continue; }
+      if (p.life <= 0) { this.im.setMatrixAt(i, this.zero); this.alpha.array[i] = 0; continue; }
+      top = i + 1;
       p.vel.y += p.g * dt;
-      p.mesh.position.addScaledVector(p.vel, dt);
-      const k = p.life / p.max;
-      p.mesh.scale.setScalar(p.size * (0.4 + k * 0.6));
-      p.mesh.material.opacity = Math.min(1, k * 1.5);
+      p.pos.addScaledVector(p.vel, dt);
+      const k = p.life / p.max, sz = p.size * (0.4 + k * 0.6);
+      this.m4.makeScale(sz, sz, sz).setPosition(p.pos);
+      this.im.setMatrixAt(i, this.m4);
+      this.alpha.array[i] = Math.min(1, k * 1.5);
     }
+    // Sadece canlı parçacık varken çiz; dizi sonundaki ölüleri sayma
+    this.im.count = top;
+    if (any) { this.im.instanceMatrix.needsUpdate = true; this.alpha.needsUpdate = true; }
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const b = this.bolts[i];
       b.life -= dt;

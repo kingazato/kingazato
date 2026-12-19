@@ -61,6 +61,7 @@ export class World {
     this.rng = mulberry32(20261218);
     this.statics = [];
     this.chunks = [];
+    this.lodChunks = [];
     this.tmpCol = new THREE.Color();
     this.fires = [];
     // Öğleden sonra güneşi: güneybatıdan; gölgeler belirgin ama karakterleri yutmayacak kadar kısa
@@ -425,7 +426,7 @@ export class World {
    * ayrılır; böylece görüş ve gölge kamerası dışındaki bölgeler hiç çizilmez. maxDist verilirse
    * o uzaklıktan sonraki bölgeler gizlenir (küçük ayrıntılar: çimen, çakıl, çalı).
    */
-  instanced(geo, material, list, colors, shadow = true, cell = 64, maxDist = 0) {
+  instanced(geo, material, list, colors, shadow = true, cell = 64, maxDist = 0, loGeo = undefined, loDist = 110) {
     const cells = new Map();
     list.forEach((m, i) => {
       const k = `${Math.floor(m.elements[12] / cell)},${Math.floor(m.elements[14] / cell)}`;
@@ -445,6 +446,19 @@ export class World {
       im.computeBoundingSphere();
       im.full = idx.length;
       if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist });
+      if (loGeo !== undefined) {
+        // Uzak görünüş: aynı matris ve renkler, sade geometri, gölgesiz (gölge kamerası zaten yakında)
+        const lo = loGeo ? new THREE.InstancedMesh(loGeo, material, idx.length) : null;
+        if (lo) {
+          lo.instanceMatrix.copy(im.instanceMatrix);
+          if (im.instanceColor) lo.instanceColor = im.instanceColor.clone();
+          lo.receiveShadow = true;
+          lo.boundingSphere = im.boundingSphere.clone();
+          lo.visible = false;
+          this.scene.add(lo);
+        }
+        this.lodChunks.push({ hi: im, lo, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, far: false });
+      }
       this.scene.add(im);
       out.push(im);
     }
@@ -511,10 +525,10 @@ export class World {
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list);
+      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list, null, true, 64, 0, t.lo.trunk);
       const cm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: t.flat, roughness: 0.85 });
       addWind(cm, t.wind[0], t.wind[1]);
-      this.instanced(t.canopy, cm, list, t.colors);
+      this.instanced(t.canopy, cm, list, t.colors, true, 64, 0, t.lo.canopy);
     }
     const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
     addWind(bm, 0.05, 1.2);
@@ -743,6 +757,11 @@ export class World {
 
   update(dt, t, focus, camPos) {
     wind.uTime.value = t;
+    this.terrain.updateLod(camPos);
+    for (const c of this.lodChunks) {
+      const far = Math.hypot(c.x - camPos.x, c.z - camPos.z) - c.r * 0.5 > c.dist;
+      if (far !== c.far) { c.far = far; c.hi.visible = !far; if (c.lo) c.lo.visible = far; }
+    }
     // Uzaktaki küçük ayrıntı bölgelerini gizle
     for (const ch of this.chunks) {
       const d = Math.hypot(ch.x - camPos.x, ch.z - camPos.z) - ch.r;

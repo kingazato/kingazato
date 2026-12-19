@@ -97,41 +97,110 @@ export function groundColor(x, z, h, slope, out = new THREE.Color()) {
   return out;
 }
 
+/**
+ * Arazi: 8x8 bölgeye ayrılmış, uzaklığa göre üç ayrıntı seviyeli (LOD) ağ.
+ * Yükseklik, normal ve renk bir kez ortak ızgarada hesaplanır; her bölgenin her seviyesi bu
+ * ızgaradan 1, 2 ya da 4 adımda bir örnek alır (sınırlar birebir örtüşür). Farklı seviyeler
+ * arasındaki küçük boşlukları bölge kenarından aşağı sarkan "etek" şeritleri kapatır.
+ * Görüş dışındaki bölgeler hiç çizilmez; uzaktakiler az üçgenle çizilir.
+ */
 export function buildTerrain(textures) {
-  const seg = 320;
-  const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, seg, seg);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
-  geo.computeVertexNormals();
-
-  const nrm = geo.attributes.normal;
-  const colors = new Float32Array(pos.count * 3);
+  const SEG = 320, CH = 8, CS = SEG / CH; // 40 hücre/bölge
+  const S = WORLD.size, cell = S / SEG, N = SEG + 1;
+  const H = new Float32Array(N * N), NR = new Float32Array(N * N * 3), CO = new Float32Array(N * N * 3);
+  const X = (i) => -S / 2 + i * cell;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = heightAt(X(i), X(j));
   const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), h = pos.getY(i);
-    const ny = nrm.getY(i);
+  const hAt = (i, j) => H[Math.min(N - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i;
+    const dx = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * cell), dz = (hAt(i, j + 1) - hAt(i, j - 1)) / (2 * cell);
+    const l = Math.hypot(dx, 1, dz);
+    const nx = -dx / l, ny = 1 / l, nz = -dz / l;
+    NR[k * 3] = nx; NR[k * 3 + 1] = ny; NR[k * 3 + 2] = nz;
     const slope = Math.sqrt(Math.max(0, 1 - ny * ny)) / Math.max(ny, 0.05);
-    groundColor(x, z, h, slope, c);
+    groundColor(X(i), X(j), H[k], slope, c);
     if (textures) c.multiplyScalar(1.18); // ayrıntı dokusu ortalamada koyulaştırır
-    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+    CO[k * 3] = c.r; CO[k * 3 + 1] = c.g; CO[k * 3 + 2] = c.b;
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.95, map: textures?.map, normalMap: textures?.normalMap,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-    }),
-  );
+
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.95, map: textures?.map, normalMap: textures?.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+  });
   // Ayrıntı dokusunu iki ölçekte karıştır: tekrar eden desen görünmesin
-  mesh.material.onBeforeCompile = (sh) => {
+  material.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       diffuseColor *= mix(t1, t2, 0.45);
     #endif`);
   };
-  mesh.receiveShadow = true;
-  return mesh;
+
+  const chunkGeo = (ci, cj, step) => {
+    const n = CS / step + 1;
+    const pos = [], nor = [], col = [], uv = [], idx = [];
+    const push = (i, j, drop) => {
+      const k = j * N + i, x = X(i), z = X(j);
+      pos.push(x, H[k] - drop, z);
+      nor.push(NR[k * 3], NR[k * 3 + 1], NR[k * 3 + 2]);
+      col.push(CO[k * 3] * (drop ? 0.8 : 1), CO[k * 3 + 1] * (drop ? 0.8 : 1), CO[k * 3 + 2] * (drop ? 0.8 : 1));
+      uv.push(x / S + 0.5, 0.5 - z / S);
+    };
+    const i0 = ci * CS, j0 = cj * CS;
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) push(i0 + a * step, j0 + b * step, 0);
+    for (let b = 0; b < n - 1; b++) for (let a = 0; a < n - 1; a++) {
+      const v = b * n + a;
+      idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
+    }
+    // Etekler: dört kenar boyunca aşağı sarkan şerit (seviye geçişlerindeki çatlakları örter)
+    const drop = 2.5 * step;
+    const edge = (list) => {
+      const base = pos.length / 3;
+      list.forEach(([a, b]) => push(i0 + a * step, j0 + b * step, 0));
+      list.forEach(([a, b]) => push(i0 + a * step, j0 + b * step, drop));
+      const m = list.length;
+      for (let t = 0; t < m - 1; t++) {
+        const p0 = base + t, p1 = base + t + 1, q0 = base + m + t, q1 = base + m + t + 1;
+        idx.push(p0, q0, p1, p1, q0, q1, p0, p1, q0, p1, q1, q0); // iki yüzlü
+      }
+    };
+    const r = [...Array(n).keys()];
+    edge(r.map((a) => [a, 0]));
+    edge(r.map((a) => [a, n - 1]));
+    edge(r.map((b) => [0, b]));
+    edge(r.map((b) => [n - 1, b]));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    return g;
+  };
+
+  const group = new THREE.Group();
+  group.chunks = [];
+  for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) {
+    const lods = [1, 2, 4].map((step) => {
+      const m = new THREE.Mesh(chunkGeo(ci, cj, step), material);
+      m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      m.visible = step === 1;
+      group.add(m);
+      return m;
+    });
+    const sp = lods[0].geometry.boundingSphere;
+    group.chunks.push({ lods, x: sp.center.x, z: sp.center.z, r: sp.radius, level: 0 });
+  }
+  /** Kameraya uzaklığa göre bölge ayrıntısını seçer (her karede çağrılır, çok ucuz). */
+  group.updateLod = (cam) => {
+    for (const ch of group.chunks) {
+      const d = Math.hypot(ch.x - cam.x, ch.z - cam.z) - ch.r * 0.7;
+      const L = d < 70 ? 0 : d < 150 ? 1 : 2;
+      if (L !== ch.level) { ch.lods[ch.level].visible = false; ch.lods[L].visible = true; ch.level = L; }
+    }
+  };
+  return group;
 }

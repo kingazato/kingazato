@@ -469,7 +469,7 @@ export class Game {
     c.curDist = damp(c.curDist || dist, dist, 3, dt);
     const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
-    if (c.target.distanceTo(new THREE.Vector3(tx, ty, tz)) > 10) c.target.set(tx, ty, tz);
+    if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır
     // (parmakla çevirirken titreme ve ani sıçrama olmaz). Büyük sıçramalarda (doğma vb.) direkt geç.
     if (c.vyaw === undefined || Math.abs(angleDiff(c.vyaw, c.yaw)) > 1.6) { c.vyaw = c.yaw; c.vpitch = c.pitch; }
