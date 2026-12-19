@@ -185,7 +185,10 @@ export class HUD {
   renderDiff() {
     const g = this.game;
     for (const row of this.root.querySelectorAll('.diff-row')) {
-      row.innerHTML = DIFF_IDS.map((id) => `<button class="diff${g.diffId === id ? ' on' : ''}" data-d="${id}">${DIFFICULTY[id].name}</button>`).join('');
+      const loss = DIFFICULTY[g.diffId]?.xpLoss ?? 0.3;
+      const note = loss >= 1 ? 'Ölünce bu seviyedeki tüm EXP gider (seviyenin başına dönersin)' : `Ölünce bu seviyenin EXP'sinin %${Math.round(loss * 100)}'u gider`;
+      row.innerHTML = DIFF_IDS.map((id) => `<button class="diff${g.diffId === id ? ' on' : ''}" data-d="${id}">${DIFFICULTY[id].name}</button>`).join('')
+        + `<div class="diff-note">${note}</div>`;
       row.onclick = (e) => {
         e.stopPropagation();
         const b = e.target.closest('.diff');
@@ -204,7 +207,11 @@ export class HUD {
     this.el.death.classList.toggle('hidden', !on);
     const loss = this.$('#death .xploss');
     const n = this.game?.player?.lastXpLoss || 0;
-    loss.textContent = n > 0 ? `Kaybedilen tecrübe: −${n} EXP` : 'Bu seviyede kaybedecek tecrüben yoktu.';
+    const full = (this.game?.diff?.xpLoss ?? 0) >= 1;
+    const lvl = this.game?.player?.level;
+    loss.textContent = n <= 0 ? 'Bu seviyede kaybedecek tecrüben yoktu.'
+      : full ? `Zor mod: tüm tecrüben gitti (−${n} EXP), ${lvl}. seviyenin başına döndün.`
+      : `Kaybedilen tecrübe: −${n} EXP`;
     loss.classList.toggle('hidden', !on);
     this.$('#btn-respawn').onclick = onRespawn;
   }

@@ -346,3 +346,6 @@ body.touch .cm-cell { width: 42px; height: 42px; font-size: 18px; } body.touch .
 .presents { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: #cdbb94; opacity: .85; }
 .presents svg { width: 30px; height: 19px; fill: #e8dcc0; }
 body.touch .presents { font-size: 11px; margin-bottom: 6px; }
+/* Zorluk satırı altındaki ölüm cezası notu */
+.diff-row { flex-wrap: wrap; }
+.diff-note { flex-basis: 100%; width: 100%; margin-top: 4px; font-size: 11px; color: #d9c79a; opacity: .85; }
