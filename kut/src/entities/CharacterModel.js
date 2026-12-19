@@ -31,8 +31,18 @@ function resolveUrl(url) {
   return assetMap.then((m) => (m && typeof m[url] === 'string' ? m[url] : url));
 }
 
+/** Gömülü (base64 data:) modeli ağ isteği yapmadan belleğe çözer. */
+function decodeDataUrl(u) {
+  const bin = atob(u.slice(u.indexOf(',') + 1));
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
 export function loadGltf(url) {
-  if (!cache.has(url)) cache.set(url, resolveUrl(url).then((u) => loader.loadAsync(u)));
+  // Claude sayfası fetch/XHR isteklerini (data: adresleri dahil) güvenlik kuralıyla engelliyor;
+  // bu yüzden gömülü modeller indirilmeden doğrudan çözülür.
+  if (!cache.has(url)) cache.set(url, resolveUrl(url).then((u) => (u.startsWith('data:') ? loader.parseAsync(decodeDataUrl(u), '') : loader.loadAsync(u))));
   return cache.get(url);
 }
 
