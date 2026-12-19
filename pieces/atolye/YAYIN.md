@@ -1,7 +1,7 @@
 # Videolarımızı Nasıl Yapıyoruz? (uzun video, 16:9, perde arkası) — yayın
 
 Yüklenecek dosya: `renders/atolye.mp4` · kapak: `renders/kapak.png` (16:9)
-DİKKAT: Kuzgun satırları (3, 4, 9, 14, 19, 20, 21) ve kapanıştaki "Sıradaki efsane bir sır" şu an geçici yapay zekâ sesi. Kanal kuralı gereği kullanıcının kayıtları gelince değiştirilip öyle yüklenecek.
+DİKKAT: Kuzgun 3, 20, 21 ve kapanış kullanıcının kendi sesiyle (2026-12-19). Kuzgun 4, 9, 14, 19 kayıtları cızırtılı geldi; yeniden kaydedilince değiştirilip öyle yüklenecek (şu an geçici yapay zekâ sesi).
 
 ## 3 başlık önerisi
 1. Videolarımızı Nasıl Yapıyoruz? Kuzgun Defteri'nin Gizli Odası

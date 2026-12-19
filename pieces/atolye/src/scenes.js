@@ -21,7 +21,7 @@ function atChapter() {
     ctx.fillStyle = '#8a1a1a'; ctx.beginPath(); ctx.roundRect(-w / 2, -80, w, 160, 30); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#1a1414'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c[2], 0, 6); ctx.restore(); });
 }
-const AT_TALK = [[7.75, 14.19], [14.5, 18.64], [43.25, 49.65], [74.0, 80.7], [109.5, 112.76], [113.25, 120.22], [120.5, 128.36], [142.0, 147.25]];
+const AT_TALK = [[7.75, 14.49], [14.5, 18.64], [43.25, 49.65], [74.0, 80.7], [109.5, 112.76], [113.25, 120.11], [120.5, 128.04], [142.0, 147.25]];
 const atTalking = () => AT_TALK.findIndex(([a, b]) => TT >= a && TT < b);
 function atCaption() {
   if (atBigNow() || atChNow() || TT >= atCu.sub) return;
