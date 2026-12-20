@@ -27,19 +27,20 @@
 // ranged      : varsa normal/ağır saldırı yakın dövüş yerine mermi fırlatır (hız, menzil, boyut,
 //               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName/heavyName: arayüz adları
 
-const MANKEN = 'models/manken.glb';
 
-// Binekte oturma duruşu (Hips/Thigh/Shin... adlı basit iskeletler için yerel dönüşler)
-const RIDE = {
-  ThighL: [-1.45, 0, -0.42], ThighR: [-1.45, 0, 0.42], ShinL: [1.55, 0, 0], ShinR: [1.55, 0, 0], FootL: [-0.5, 0, 0], FootR: [-0.5, 0, 0],
-};
+// Binekte oturma duruşu (Hips/Thigh/Shin... adlı basit iskeletler için yerel dönüşler).
+// spread: bacak açıklığı; iri gövdeli modeller (Barbar) bacaklarını daha çok açar.
+const RIDE = (spread = 0.6) => ({
+  ThighL: [-1.07, 0, -spread], ThighR: [-1.07, 0, spread], ShinL: [1.35, 0, 0], ShinR: [1.35, 0, 0], FootL: [-0.35, 0, 0], FootR: [-0.35, 0, 0],
+});
+const RIDE_SPREAD = { barbar: 0.91, yigit: 0.68, saman: 0.55, suikast: 0.53 };
 /**
  * Kendi dokulu, kendi animasyonlu modeller (Blender). Hepsi aynı iskelet düzenini ve aynı temel animasyon
  * adlarını kullanır; her model kendine özel hareketlerini (Slash, Invoke, RootSlam...) ekler.
  */
 const ownModel = (id, height, clips, ride = false) => ({
   url: `models/${id}.glb`, height, fixedLook: true,
-  ...(ride ? { ridePose: RIDE } : {}),
+  ...(ride ? { ridePose: RIDE(RIDE_SPREAD[id]) } : {}),
   clips: {
     idle: 'Idle', combatIdle: 'Guard', walk: 'Walk', run: 'Run', sprint: 'Sprint',
     attack: 'Punch', jab: 'Punch', thrust: 'Cross', heavy: 'Cross', cast: 'Roar',
@@ -47,7 +48,20 @@ const ownModel = (id, height, clips, ride = false) => ({
     ...clips,
   },
 });
+/** Rengi oyuncunun seçtiği renklere göre boyanan model: 'main'/'accent' malzemeleri seçilen renkleri,
+ *  'brass' süsleri seviyeye göre (bronz → gümüş → altın) renk alır. */
+const tintModel = (id, height, clips) => ({
+  ...ownModel(id, height, clips, true), fixedLook: false,
+  tint: { main: 'main', accent: 'accent' }, trim: ['#b07a46', '#d7dfed', '#ffc754'],
+});
+/** Binek hayvanları: hepsi aynı adlı animasyonlara ve eyer ('Saddle') kemiğine sahip. */
+const beast = (id, height) => ({ url: `models/${id}.glb`, height, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run' } });
 export const MODELS = {
+  horse: beast('bozat', 2.1),
+  deer: beast('akgeyik', 2.59),
+  bear: beast('bozayi', 1.56),
+  barbar: tintModel('barbar', 2.08, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),
+  suikast: tintModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
   saman: ownModel('saman', 1.92, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true),
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
@@ -91,25 +105,25 @@ export const CLASSES = {
     title: 'Öfkeli Balta',
     desc: 'İki elli baltasıyla yavaş ama yıkıcı. Canı çok yüksek.',
     stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
-    model: { url: MANKEN, height: 2.08, tint: { M_Main: '#b27b54', M_Joints: '#a36f4a' } },
-    outfit: 'barbar',
+    model: MODELS.barbar,
+    outfit: null,
     extra: [
       { type: 'buff', name: 'Kan Öfkesi', short: 'Öfke', unlock: 3, desc: '8 sn boyunca saldırı hızın %35 artar, vurduğun hasarın %12\'si can olarak döner.',
-        cost: 25, cooldown: 18, dur: 0.5, fireAt: 0.2, color: '#ff4a2a', anim: 'heavy', buff: { t: 8, atkSpd: 0.35, leech: 0.12 } },
+        cost: 25, cooldown: 18, dur: 0.5, fireAt: 0.2, color: '#ff4a2a', anim: 'cast', buff: { t: 8, atkSpd: 0.35, leech: 0.12 } },
       { type: 'leap', name: 'Yıkım Sıçrayışı', short: 'Sıçra', unlock: 5, desc: 'Hedefe doğru sıçrar, indiği yeri yarıp çevresindekileri savurur.',
-        cost: 40, cooldown: 11, dur: 0.95, fireAt: 0.6, color: '#ffbf6a', anim: 'attack', range: 9, radius: 4.2, mult: 3, kb: 10 },
+        cost: 40, cooldown: 11, dur: 0.95, fireAt: 0.6, color: '#ffbf6a', anim: 'heavy', range: 9, radius: 4.2, mult: 3, kb: 10 },
     ],
     combo: [
       { name: 'Balta İnişi', anim: 'attack', dur: 0.5, hitStart: 0.2, hitEnd: 0.32, mult: 1.15, range: 3.2, arc: 1.6, sta: 10, kb: 4.5, lunge: 3,
         fx: { a0: -0.2, a1: 0.2, r: 2.8, w: 2.2, tilt: Math.PI / 2, color: '#ffcf9a' } },
-      { name: 'Yarma Savuruşu', anim: 'attack', dur: 0.52, hitStart: 0.18, hitEnd: 0.32, mult: 1.2, range: 3.3, arc: 2.8, sta: 10, kb: 5, lunge: 2.5,
+      { name: 'Yarma Savuruşu', anim: 'jab', dur: 0.52, hitStart: 0.18, hitEnd: 0.32, mult: 1.2, range: 3.3, arc: 2.8, sta: 10, kb: 5, lunge: 2.5,
         yaw: [0.9, -0.9], fx: { a0: 1.6, a1: -1.6, tilt: 0.1, r: 2.3, color: '#ffcf9a' } },
-      { name: 'Kasırga', anim: 'attack', dur: 0.85, hitStart: 0.2, hitEnd: 0.62, hits: 3, mult: 0.75, range: 3.3, arc: Math.PI * 2, sta: 14, kb: 3, lunge: 2.5,
+      { name: 'Kasırga', anim: 'jab', dur: 0.85, hitStart: 0.2, hitEnd: 0.62, hits: 3, mult: 0.75, range: 3.3, arc: Math.PI * 2, sta: 14, kb: 3, lunge: 2.5,
         yaw: [0, Math.PI * 4], fx: { a0: 0, a1: Math.PI * 2, r: 2.4, w: 0.9, dur: 0.3, reveal: 0.12, color: '#ffb36a' } },
-      { name: 'Yer Yaran', anim: 'attack', dur: 0.92, hitStart: 0.5, hitEnd: 0.6, mult: 2.6, range: 4.3, arc: Math.PI * 2, sta: 16, kb: 11, lunge: 5,
+      { name: 'Yer Yaran', anim: 'heavy', dur: 0.92, hitStart: 0.5, hitEnd: 0.6, mult: 2.6, range: 4.3, arc: Math.PI * 2, sta: 16, kb: 11, lunge: 5,
         lungeAt: [0.08, 0.5], jump: 1.4, wave: 4.6, finisher: true, fx: { a0: -0.2, a1: 0.2, r: 3, w: 2.6, tilt: Math.PI / 2 } },
     ],
-    weapons: [{ build: 'balta', hand: 'R', length: 1.5, grip: 0.3, handleX: 0 }],
+    weapons: [],
     skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', desc: 'Baltasını yere vurur, çevresine şok dalgası yayar.',
       cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, kb: 9, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
     look: { main: '#8a1f1f', accent: '#3a2a1a' },
@@ -119,8 +133,8 @@ export const CLASSES = {
     title: 'Gölge Bıçağı',
     desc: 'Çift hançerli, en hızlı sınıf. 2. seviyede kurt ruhu Tengrik’e biner.',
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
-    model: { url: MANKEN, height: 1.86, tint: { M_Main: '#1a1a1d', M_Joints: '#121214' } },
-    outfit: 'suikast',
+    model: MODELS.suikast,
+    outfit: null,
     extra: [
       { type: 'stealth', name: 'Gölgeye Karış', short: 'Gizlen', unlock: 3, desc: '6 sn görünmez olur: düşmanlar seni kaybeder, ilk vuruşun 2,5 kat kritik.',
         cost: 30, cooldown: 18, dur: 0.4, fireAt: 0.1, color: '#9a7ac8', anim: 'cast', buff: { t: 6, stealth: true } },
@@ -139,10 +153,7 @@ export const CLASSES = {
       { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.9, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
         yaw: [0, Math.PI * 4], finisher: true, fx: { a0: 0, a1: Math.PI * 2, r: 2.1, w: 0.8, dur: 0.3, reveal: 0.1 } },
     ],
-    weapons: [
-      { build: 'hancer', hand: 'R', length: 0.5, grip: 0.18, handleX: 0 },
-      { build: 'hancer', hand: 'L', length: 0.5, grip: 0.18, handleX: 0 },
-    ],
+    weapons: [],
     skill: { type: 'dash', name: 'Gölge Adımı', short: 'Gölge', desc: 'Gölge gibi ileri süzülür, değdiği herkese vurur; bu sırada dokunulmazdır.',
       cost: 30, cooldown: 5, radius: 2.4, mult: 2.6, kb: 4, dur: 0.6, fireAt: 0.12, range: 9, color: '#9a7ac8', anim: 'attack' },
     look: { main: '#1f1f24', accent: '#7a1f1f' },

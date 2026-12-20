@@ -200,19 +200,20 @@ export function buildMount(cls) {
   root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
 
   let phase = 0, gallop = 0;
-  // Kurt: kendi iskeletli modeli (Tengrik) yüklenince kodla yapılmış gövdenin yerine geçer
+  // Her binek kendi iskeletli modeli (Bozat, Boz Ayı, Tengrik, Ak Geyik) yüklenince kodla yapılmış
+  // gövdenin yerine geçer; yüklenemezse kodla yapılmış gövde kalır.
   let model = null, back = null;
   const tmp = new THREE.Vector3();
   /** Yürüyüş/dörtnala döngüsü. speed: m/sn */
   function update(dt, speed) {
     if (model) {
-      model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < 14 ? 'run' : 'sprint', 0.16);
+      model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (D.speed + D.sprint) / 2 ? 'run' : 'sprint', 0.16);
       model.update(dt);
       if (back) {
-        // Binicinin yüksekliği sırt kemiğini izler (koşarken inip kalkar)
+        // Binicinin yüksekliği eyer (yoksa sırt) kemiğini izler (koşarken inip kalkar)
         back.updateWorldMatrix(true, false);
         root.updateWorldMatrix(true, false);
-        body.position.y = root.worldToLocal(back.getWorldPosition(tmp)).y + 0.24 - saddleY;
+        body.position.y = root.worldToLocal(back.getWorldPosition(tmp)).y + (back.name === 'Saddle' ? 0 : 0.24) - saddleY;
       }
       return;
     }
@@ -241,17 +242,18 @@ export function buildMount(cls) {
   }
 
   const mount = { root, def: D, saddleY, update, body };
-  if (D.kind === 'wolf') {
-    mount.ready = CharacterModel.create({ model: MODELS.tengrik }).then((cm) => {
+  const beast = D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind];
+  if (beast) {
+    mount.ready = CharacterModel.create({ model: beast }).then((cm) => {
       model = cm;
-      back = cm.model.getObjectByName('Back');
+      back = cm.model.getObjectByName('Saddle') || cm.model.getObjectByName('Back');
       mount.cm = cm;
       body.visible = false;
       body.position.y = body.rotation.x = 0;
       root.add(cm.root);
       cm.update(0);
       return cm;
-    }).catch((err) => console.warn('Tengrik yüklenemedi, eski kurt kullanılacak', err));
+    }).catch((err) => console.warn(D.name + ' yüklenemedi, geçici binek kullanılacak', err));
   }
   return mount;
 }

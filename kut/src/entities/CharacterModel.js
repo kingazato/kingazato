@@ -172,6 +172,9 @@ export class CharacterModel {
     const cm = new CharacterModel(gltf, def, clips);
     cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
+    // Süs ('brass') malzemeleri kademeye göre: bronz → gümüş → altın
+    const trim = def.model.trim?.[tier - 1];
+    if (trim) for (const m of cm.mats) if (m.name === 'brass') m.color.set(trim);
     await cm.attachWeapons(def.weapons || []);
     cm.enableCulling();
     return cm;

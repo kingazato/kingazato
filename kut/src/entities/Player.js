@@ -9,6 +9,8 @@ import { sumStats } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX } from '../data/training.js';
 import { buildMount, MOUNTS } from '../world/mounts.js';
 
+const hipW = new THREE.Vector3();
+
 const buildMountName = (cls) => MOUNTS[cls]?.name || 'At';
 export const MOUNT_LEVEL = 2; // binek bu seviyede açılır
 // Binekte oturma duruşu (iskelet kemiklerine eklenen yerel dönüşler)
@@ -814,7 +816,7 @@ export class Player {
       this.recalc();
       this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
       g.sfx.levelUp();
-      if (this.tier !== this.modelTier && this.def.outfit) { // kendi modeli olanlar kademeyle değişmez
+      if (this.tier !== this.modelTier && (this.def.outfit || this.def.model.trim)) { // kendi modeli olanlar kademeyle değişmez (süslüler hariç)
         g.ui.banner(`Seviye ${this.level}`, TIER_NAMES[this.tier] + ': zırhın ve giysin güzelleşti');
         this.loadModel();
       } else g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
@@ -898,12 +900,13 @@ export class Player {
     cm.pose = this.def?.model?.ridePose || RIDE_POSE;
     cm.oneShot = null;
     cm.play('idle', 0.2, 1);
-    // Eyere otur: kalça eyer yüksekliğine; hayvanın inip kalkmasını izle
-    cm.root.position.y = M.saddleY + M.body.position.y - (this.def.model.height || 1.9) * 0.47;
-    cm.root.position.z = 0.02;
-    cm.root.rotation.y = 0;
-    cm.root.rotation.x = M.body.rotation.x * 0.8 + clamp(this.speedNow / 30, 0, 0.18); // koşarken öne eğil
+    cm.root.rotation.set(M.body.rotation.x * 0.8 + clamp(this.speedNow / 30, 0, 0.18), 0, 0); // koşarken öne eğil
+    cm.root.position.set(0, 0, 0);
     cm.update(dt);
+    // Eyere otur: kalça kemiği eyerin tam üstüne gelsin (her modelin boyu/duruşu farklı)
+    if (cm.bones?.Hips) { cm.bones.Hips.getWorldPosition(hipW); this.mesh.worldToLocal(hipW); }
+    else hipW.set(0, (this.def.model.height || 1.9) * 0.47, 0).applyQuaternion(cm.root.quaternion);
+    cm.root.position.set(0, M.saddleY + M.body.position.y + 0.055 - hipW.y, -hipW.z);
     this.mesh.visible = true;
   }
 

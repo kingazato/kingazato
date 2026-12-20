@@ -7,4 +7,6 @@ Dosyalar oyun için küçültüldü (gereksiz animasyonlar çıkarıldı, meshop
 (eski) yigit.glb - ilk Yiğit modeli, artık models-eski/ klasöründe.
 yigit.glb (yeni), saman.glb, abasi.glb, albasti.glb, tepegoz.glb, tengrik.glb
             - Oyunun sahibinin kendi modelleri (Kut.html sürümünden alındı); dokular JPEG'e çevrildi, meshopt ile sıkıştırıldı.
+barbar.glb, suikast.glb, bozat.glb (at), akgeyik.glb (geyik), bozayi.glb (ayı)
+            - Oyunun sahibinin kendi modelleri (Kut-Tam.html sürümünden alındı); aynı şekilde küçültüldü.
 Eski Yiğit modeli silinmedi: src/assets/models-eski/yigit.glb (pakete girmez).
