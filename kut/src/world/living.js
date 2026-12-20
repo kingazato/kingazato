@@ -83,6 +83,54 @@ export function surfaceTextures(kind) {
   return out;
 }
 
+/**
+ * Oba ateşi alevi (V12): kameraya dönük tek düzlemde, gürültüyle kıvrılan alev ve üstünde ince duman.
+ * Eski 36 parçalı alev dillerinin yerine; her kare yalnız bir saat değeri değişir.
+ */
+function buildFlame(parent) {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { clock: { value: 0 } },
+    vertexShader: `varying vec2 coord;
+     void main(){
+       coord=uv;
+       vec4 base=modelViewMatrix*vec4(0.,0.,0.,1.);
+       base.xy+=position.xy;
+       gl_Position=projectionMatrix*base;
+     }`,
+    fragmentShader: `varying vec2 coord; uniform float clock;
+   float hash(vec2 p){
+     vec3 h=fract(p.xyx*.1031);
+     h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);
+   }
+   float noise2d(vec2 p){
+     vec2 a=floor(p),s=fract(p);s=s*s*(3.-2.*s);
+     return mix(mix(hash(a),hash(a+vec2(1.,0.)),s.x),
+                mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),s.x),s.y);
+   }
+   void main(){
+     float y=coord.y*4.2,x=(coord.x-.5)*3.4;
+     vec2 p=vec2(x*4.,y*1.8-clock*3.7);
+     float curl=noise2d(p)*.57+noise2d(p*2.4+clock*.7)*.28+noise2d(p*5.1)*.15;
+     float bend=x-y*.12-y*.135*sin(y*2.-clock*2.2)-.31*(curl-.5);
+     float core=.69-abs(bend)*1.42-y*.62+1.43*(curl-.49);
+     vec3 fire=mix(vec3(2.4,.19,.006),vec3(5.4,2.35,.18),smoothstep(.0,.39,core));
+     fire+=vec3(3.8,3.1,1.9)*smoothstep(.39,.8,core);
+     float alpha=smoothstep(-.14,.11,core)*smoothstep(.0,.18,y);
+     float smoke=(1.-smoothstep(.05,.19+.24*y,abs(bend)))*smoothstep(.52,1.5,y)*(1.-smoothstep(1.6,4.1,y))*smoothstep(.32,.74,curl)*.24;
+     gl_FragColor=vec4(mix(vec3(.146,.129,.12),fire,alpha),max(alpha,smoke));
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+   }`,
+  });
+  mat.forceSinglePass = true;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.2).translate(0, 2.1, 0), mat);
+  mesh.position.y = 0.13;
+  mesh.frustumCulled = false;
+  parent.add(mesh);
+  return (t, visible) => { mesh.visible = visible; mat.uniforms.clock.value = t; };
+}
+
 /** Malzemeye yüzey dokusu ekler; birleştirmede (mergeStatics) geometriye uv yansıtılır. */
 export function applySurface(material, kind) {
   Object.assign(material, surfaceTextures(kind));
@@ -108,35 +156,51 @@ export function projectUV(geo, kind) {
 // ------------------------------------------------------------- uzak dağlar
 /** Dünyanın çevresinde iki katlı, karlı sıradağ halkası (tek ağ). */
 function buildMountainRing(scene) {
-  const pos = [], col = [], idx = [];
+  const pos = [], col = [], idx = [], idxLow = [];
   const low = new THREE.Color('#455970'), mid = new THREE.Color('#7e91a1'), snow = new THREE.Color('#f7fcff');
-  const SEG = 416, ROWS = 12; // 300 m ötesinde: daha sık dilim fark edilmez
+  const SEG = 480, ROWS = 24; // V12: daha sık sırt ve yamaç (V12'nin 1080 diliminden telefon için azaltıldı)
   for (let ring = 0; ring < 2; ring++) for (let s = 0; s <= SEG; s++) {
     const a = ((s % SEG) * Math.PI * 2) / SEG, cx = Math.cos(a), sz = Math.sin(a);
     const big = fbm(cx * 6 + 15, sz * 6 + 17, 5, 43 + ring);
     const ridge = Math.abs(0.5 - fbm(cx * 19, sz * 19, 4, 89 + ring));
-    const peak = 18 + ring * 30 + big * 88 + ridge * 61 + 32 * Math.sin(9 * a + ring) * Math.cos(3 * a) - 12 * Math.sin(23 * a);
+    const peak = 21 + ring * 37 + big * 88 + ridge * 61 + 32 * Math.sin(9 * a + ring) * Math.cos(3 * a) - 12 * Math.sin(23 * a);
     for (let r = 0; r <= ROWS; r++) {
       const f = r / ROWS;
       const m = fbm(cx * 55 + f * 2, sz * 55 - f * 3, 4, 77);
       const dist = 291 + ring * 71 + f * 85 + 47 * (m - 0.5) + 19 * Math.sin(a * 14 + ring);
       const y = -14 + f * peak + 19 * (m - 0.5);
-      const snowK = THREE.MathUtils.smoothstep(y + m * 42 + 13 * Math.sin(27 * a), 99, 131);
+      const snowK = THREE.MathUtils.smoothstep(y + m * 42 + 13 * Math.sin(27 * a), 87, 114);
       const c = low.clone().lerp(mid, m).lerp(snow, snowK).multiplyScalar(0.59 + m * 0.72);
       pos.push(cx * dist, y, sz * dist);
       col.push(c.r, c.g, c.b);
       if (r && s) {
         const v = pos.length / 3 - 1, u = v - ROWS - 1;
         idx.push(u - 1, v - 1, v, u - 1, v, u);
+        // Düşük kalite: dilimlerin yarısı (ikişer atlayarak)
+        if (s % 2 === 0) { const w = v - 2 * (ROWS + 1); idxLow.push(w - 1, v - 1, v, w - 1, v, w); }
       }
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setIndex(idx);
+  const full = new THREE.Uint32BufferAttribute(idx, 1), half = new THREE.Uint32BufferAttribute(idxLow, 1);
+  geo.setIndex(full);
   geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  // Keskin yüzlü kayalık ve katman katman sırt çizgileri (V12)
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    vec3 rockWorld=cameraPosition+vFogRel;
+    vec2 ridgeUV=vec2(atan(rockWorld.z,rockWorld.x)*380.,rockWorld.y);
+    float ledge=ridgeUV.y+.25*ridgeUV.x+sin(.24*ridgeUV.x)*3.;
+    float grain=sin(ledge*2.+sin(ridgeUV.x*1.7))+sin(ledge*5.+ridgeUV.x*.42);
+    diffuseColor.rgb*=.79+.14*grain;
+    `);
+  };
+  scene.add(new THREE.Mesh(geo, mat));
+  return (low) => geo.setIndex(low ? half : full);
 }
 
 // ------------------------------------------------- gece-gündüz ve hava durumu
@@ -154,8 +218,9 @@ function dayCycle(world, rng) {
     vec3 night = mix(vec3(.045, .082, .154), vec3(.002, .004, .023), smoothstep(-.04, .56, direction.y));
     float moon = max(0., dot(direction, normalize(vec3(.34, .36, -1.))));
     night += vec3(.51, .75, 1.) * (.19 * pow(moon, 85.) + 2. * smoothstep(.9987, .99895, moon));
-    vec3 skyFinal = mix(night, texColor * uSkyScale, dayLight);
-    gl_FragColor = vec4(mix(skyFinal, vec3(.076, .114, .18) * (.34 + dayLight), storm * .71), 1.);
+    // Ufukta sıcak, tepede serin gök; güneşin çevresinde parlak hale (V12)
+    vec3 skyFinal = mix(night, texColor * uSkyScale * mix(vec3(1.46, .86, .53), vec3(.72, .91, 1.04), smoothstep(.015, .38, direction.y)) + vec3(1.5, .68, .22) * pow(max(cosTheta, 0.), 54.), dayLight);
+    gl_FragColor = vec4(mix(min(skyFinal, vec3(4., 3.2, 2.1)), vec3(.076, .114, .18) * (.34 + dayLight), storm * .71), 1.);
   `);
   const stars = [], rain = [];
   for (let i = 0; i < 1050; i++) {
@@ -170,23 +235,33 @@ function dayCycle(world, rng) {
   const starPts = new THREE.Points(geo(stars), new THREE.PointsMaterial({ color: 0xd1e8ff, size: 1.55, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
   const rainLines = new THREE.LineSegments(geo(rain), new THREE.LineBasicMaterial({ color: 0xbed5ed, transparent: true, depthWrite: false }));
   const embers = new THREE.Points(geo(new Float32Array(135)), new THREE.PointsMaterial({ size: 0.067, color: 0xffac46, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  // Yıldız ve kıvılcımlar yumuşak, yuvarlak nokta (V12)
+  const dotCv = document.createElement('canvas');
+  dotCv.width = dotCv.height = 64;
+  const dc = dotCv.getContext('2d'), dg = dc.createRadialGradient(32, 32, 0, 32, 32, 32);
+  dg.addColorStop(0, '#fff'); dg.addColorStop(0.25, '#ffffffe0'); dg.addColorStop(0.54, '#ffffff52'); dg.addColorStop(1, '#ffffff00');
+  dc.fillStyle = dg;
+  dc.fillRect(0, 0, 64, 64);
+  embers.material.map = new THREE.CanvasTexture(dotCv);
+  starPts.material.map = embers.material.map;
+  starPts.material.size = 2.24;
   embers.position.copy(world.firePos);
   embers.frustumCulled = false;
   rainLines.frustumCulled = false;
   world.scene.add(starPts, rainLines, embers);
-  const noon = new THREE.Color(0xffdaaa), dusk = new THREE.Color(0xff9452), moonCol = new THREE.Color(0x9dc1ff);
-  const skyDay = new THREE.Color(0xa2b9ce), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
+  const noon = new THREE.Color(0xffd6a1), dusk = new THREE.Color(0xff9452), moonCol = new THREE.Color(0x9dc1ff);
+  const skyDay = new THREE.Color(0xa3bed4), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
   world.daylight = 1;
   world.weather = 'Açık';
 
   return (t, camPos) => {
-    const ang = (t * Math.PI) / 240 + 2.6, sunH = Math.sin(ang);
+    const ang = (t * Math.PI) / 240 + 2.72, sunH = Math.sin(ang);
     const day = smoothstep(-0.18, 0.22, sunH);
     const storm = smoothstep(0.55, 0.93, Math.sin(t * 0.038 - 1.85));
     world.daylight = day;
     world.weather = storm > 0.32 ? 'Yağmur' : day < 0.28 ? 'Gece' : sunH < 0.29 ? 'Alacakaranlık' : 'Açık';
     // Güneş yayı; gölge kamerasının eksenleri de güneşle döner
-    world.sunDir.set(0.94 * Math.cos(ang), 0.1 + Math.abs(sunH) * 0.8, 0.57).normalize();
+    world.sunDir.set(0.8 * Math.cos(ang), 0.052 + Math.abs(sunH) * 0.65, 0.92).normalize();
     world.sunRight.crossVectors(world.sunDir, up).normalize();
     world.sunUp.crossVectors(world.sunRight, world.sunDir).normalize();
     u.sunPosition.value.copy(world.sunDir);
@@ -194,13 +269,13 @@ function dayCycle(world, rng) {
     u.storm.value = storm;
     if (u.cloudCoverage) u.cloudCoverage.value = 0.42 + storm * 0.5;
     u.turbidity.value = 3.2 + storm * 7 + 4 * (1 - smoothstep(0, 0.33, sunH));
-    world.hemi.intensity = 0.59 + 0.28 * storm;
+    world.hemi.intensity = 0.63 + 0.28 * storm;
     world.hemi.color.set(0x779eea).lerp(skyDay, day);
-    world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0, 0.55, sunH));
-    world.sun.intensity = (0.76 + 3.35 * smoothstep(-0.1, 0.54, sunH)) * (1 - 0.69 * storm);
-    world.scene.environmentIntensity = 0.15 + day * 0.25;
+    world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0, 0.48, sunH));
+    world.sun.intensity = (0.76 + 4.1 * smoothstep(-0.1, 0.42, sunH)) * (1 - 0.69 * storm);
+    world.scene.environmentIntensity = 0.14 + day * 0.35;
     world.scene.fog.color.set(0x243654).lerp(skyDay, day).lerp(stormFog, storm * 0.54);
-    world.scene.fog.density = 0.0051 + storm * 0.004;
+    world.scene.fog.density = 0.0063 + storm * 0.004;
     starPts.position.copy(camPos);
     starPts.material.opacity = (1 - day) * (1 - storm);
     starPts.visible = starPts.material.opacity > 0.015;
@@ -322,6 +397,10 @@ export function buildLivingWorld(world) {
   for (const a of [0.45, 1.65, 2.75, 3.95, 5.15]) {
     const x = Math.sin(a) * 17, z = Math.cos(a) * 17;
     const yard = spot(x, z, Math.atan2(-x, -z));
+    // Keçe duvarın kuşakları ve saçak halkası (V12)
+    for (const y of [0.21, 0.34, 1.61, 1.89]) cyl(yard, y === 0.34 || y === 1.61 ? GOLD : RED, 0, y, 0, 3.24, 3.24, y === 0.21 ? 0.2 : 0.038, 48);
+    cyl(yard, RED, 0, 2.23, 0, 2.63, 2.99, 0.166, 48);
+    cyl(yard, GOLD, 0, 2.336, 0, 2.56, 2.62, 0.028, 48);
     for (let i = 0; i < 24; i++) {
       const ang = (TAU * i) / 24, seg = new THREE.Group();
       yard.add(seg);
@@ -333,6 +412,13 @@ export function buildLivingWorld(world) {
           box(seg, RED, sx * 0.135, 0.86, 3.21, 0.057, 0.41, 0.06).rotation.z = -sx * 0.79;
         }
         box(seg, GOLD, 0, 1, 3.22, 0.13, 0.13, 0.08).rotation.z = Math.PI / 4;
+      }
+      if (i % 3 === 0 && i !== 0) { // dayanak direkleri, kazıkları ve süs levhaları
+        box(seg, WOOD, 0, 0.64, 3.24, 0.047, 1.47, 0.044);
+        box(seg, WOOD, 0, 0.88, 3.59, 0.025, 2.07, 0.025).rotation.x = -0.384;
+        cyl(seg, WOOD, 0, 0.09, 3.98, 0.042, 0.055, 0.41, 5);
+        box(seg, RED, 0, 1.42, 3.29, 0.098, 0.36, 0.05);
+        box(seg, GOLD, 0, 1.49, 3.327, 0.089, 0.089, 0.024).rotation.z = 0.785;
       }
       if (i % 2) box(seg, WOOD, 0, 2.71, 1.9, 0.052, 0.056, 3.65).rotation.x = 0.46;
     }
@@ -365,6 +451,12 @@ export function buildLivingWorld(world) {
       for (const y of [0.25, 1.33]) box(yard, GOLD, (i - 3) * 0.155, y, 3.31, 0.06, 0.06, 0.055);
     }
     for (const y of [0.25, 1.33]) box(yard, IRON, 0, y, 3.29, 1.12, 0.11, 0.05);
+    for (const sx of [-1, 1]) { // kapı tokmakları, fener askıları, kilim saçakları
+      cyl(yard, WOOD, sx * 0.84, 1.26, 3.23, 0.16, 0.16, 0.073, 8);
+      cyl(yard, WOOD, sx * 0.84, 1.64, 3.23, 0.06, 0.21, 0.13, 8);
+      for (const k of [-1, 1]) box(yard, WOOD, sx * 0.84 + k * 0.092, 1.45, 3.325, 0.022, 0.36, 0.022);
+      box(yard, GOLD, sx * 0.68, 0.081, 4.18, 0.034, 0.02, 2.17);
+    }
     box(yard, RED, 0, 0.045, 4.2, 1.55, 0.06, 2.2); // kilim
     for (let i = 0; i < 4; i++) box(yard, GOLD, 0, 0.085, 4.84 + i * 0.1, 1.47, 0.02, 0.036);
   }
@@ -508,7 +600,7 @@ export function buildLivingWorld(world) {
   }
   for (let i = 0; i < 3; i++) add(altar, new THREE.TorusGeometry(3.7 + i * 0.46, 0.033, 5, 72), i === 1 ? rune : GOLD, 0, 0.09, 0).rotation.x = Math.PI / 2;
 
-  buildMountainRing(world.scene);
+  world.mountainLod = buildMountainRing(world.scene);
 
   // ---------------------------------------------------------- Ak Çağlayan
   /** Yumru kaya geometrisi. */
@@ -609,10 +701,7 @@ export function buildLivingWorld(world) {
   halo.scale.set(3.2, 3.2, 1);
   halo.position.set(0, 0.58, 0);
   fire.group.add(halo);
-  const tongues = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false }), 36);
-  for (let i = 0; i < 36; i++) tongues.setColorAt(i, new THREE.Color([0xff5318, 0xff9824, 0xffe785][i % 3]));
-  fire.group.add(tongues);
-  tongues.frustumCulled = false;
+  const flame = buildFlame(fire.group);
   const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softTex, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), 84);
   // Işık haleleri: tapınak küresi ve kapı fenerleri
   for (const [x, y, z, s, c] of [[SX, 16.7, SZ, 7, 0x42ecff], ...[4, -4].map((x) => [x, heightAt(x, -21) + 2, -20.43, 2, 0xff8924])]) {
@@ -627,20 +716,9 @@ export function buildLivingWorld(world) {
   const dummy = new THREE.Object3D();
   const sky = dayCycle(world, rng);
   return (t, camPos) => {
-    // Ateş dilleri yalnız yakındayken (105 m) güncellenir
-    tongues.visible = halo.visible = camPos.lengthSq() < 11025;
-    if (tongues.visible) {
-      for (let i = 0; i < 36; i++) {
-        const k = (t * (0.7 + 0.17 * Math.sin(i)) + i * 0.618) % 1, r = 0.35 * (1 - k);
-        dummy.position.set(r * Math.sin(i * 1.9) + k * k * 0.18, 0.3 + k * (0.7 + 0.43 * Math.sin(i)), r * Math.cos(i * 1.9));
-        dummy.scale.set(0.074 + 0.11 * (1 - k), 0.19 + 0.23 * Math.sin(Math.PI * k), 0.074 + 0.093 * (1 - k));
-        dummy.rotation.set(0.19 * Math.cos(i + t * 6), i, 0.24 * Math.sin(i + t * 8));
-        dummy.updateMatrix();
-        tongues.setMatrixAt(i, dummy.matrix);
-      }
-      dummy.rotation.set(0, 0, 0);
-      tongues.instanceMatrix.needsUpdate = true;
-    }
+    // Ateş yalnız yakındayken (105 m) çizilir
+    halo.visible = camPos.lengthSq() < 11025;
+    flame(t, halo.visible);
     sky(t, camPos);
     wheel.rotation.x = t * 0.21;
     shrineLight.intensity = 75 + 11 * Math.sin(2 * t);

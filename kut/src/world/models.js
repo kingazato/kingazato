@@ -274,9 +274,18 @@ export function makeYurt() {
 
 export function makeCampfire() {
   const g = new THREE.Group();
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    g.add(at(ico(0.22, rockMat('#6d675e')), Math.cos(a) * 0.85, 0.1, Math.sin(a) * 0.85));
+  // Ocak taşları (V12): 14 yassı, yumru taş, üç ton
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const stone = ico(0.227, mat(['#73675a', '#514b44', '#62584a'][i % 3]), 2);
+    const p = stone.geometry.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k), w = 1 + 0.1 * Math.sin(x * 23 + y * 12 + i * 3) * Math.cos(z * 35);
+      p.setXYZ(k, x * w, 0.14 * Math.tanh(y * 10) + 0.11 * x + 0.014 * Math.sin(z * 36 + i), z * w);
+    }
+    stone.geometry.computeVertexNormals();
+    stone.scale.set(1 + 0.12 * Math.sin(i * 7), 0.94 + 0.19 * Math.cos(i * 9), 0.96);
+    g.add(at(stone, Math.cos(a) * 0.82, 0.086, Math.sin(a) * 0.82, 0.16 * Math.sin(i), a * 1.59, 0.12 * Math.cos(i)));
   }
   for (let i = 0; i < 4; i++) g.add(at(cyl(0.08, 0.08, 1.3, mat('#4a3220'), 5), 0, 0.2, 0, Math.PI / 2 - 0.3, (i / 4) * Math.PI, 0));
   const flames = [];
@@ -290,6 +299,53 @@ export function makeCampfire() {
   light.position.set(0, 1.4, 0);
   g.add(light);
   return { group: g, flames, light };
+}
+
+let ringMat = null;
+/** Kütük uçlarına yıllık halkalı kesit (V12). `g`, kütükle aynı konum ve dönüşteki grup. */
+export function addLogEnds(g) {
+  if (!ringMat) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#38241a';
+    c.fillRect(0, 0, 256, 256);
+    for (let r = 40; r > 0; r--) {
+      c.beginPath();
+      for (let k = 0; k <= 140; k++) {
+        const a = (k * Math.PI) / 70;
+        const d = 2.83 * r * (1 + 0.034 * Math.sin(4 * a + 0.041 * r) + 0.016 * Math.sin(13 * a) + 0.006 * Math.sin(27 * a + r));
+        c.lineTo(126 + d * Math.cos(a), 132 + d * Math.sin(a));
+      }
+      c.closePath();
+      c.fillStyle = ['#a87847', '#bf9463', '#b58a5f', '#996539'][r % 4];
+      c.fill();
+      c.strokeStyle = '#644122';
+      c.lineWidth = 0.84;
+      c.stroke();
+    }
+    c.strokeStyle = '#3b2719';
+    c.lineWidth = 1.8;
+    for (let i = 0; i < 6; i++) { // kuruma çatlakları
+      c.beginPath();
+      const a = 2.411 * i;
+      for (let k = 0; k < 8; k++) {
+        const d = 121 - k * (7 + 4 * Math.sin(i * 23));
+        c.lineTo(128 + d * Math.cos(a) + Math.sin(k * 4) * 2, 128 + d * Math.sin(a) + Math.cos(k * 7) * 2);
+      }
+      c.stroke();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    ringMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94 });
+  }
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.25, 22), ringMat);
+    m.position.y = s * 0.902;
+    m.rotation.x = (-s * Math.PI) / 2;
+    m.receiveShadow = true;
+    g.add(m);
+  }
 }
 
 export function makeTug() {

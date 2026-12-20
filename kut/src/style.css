@@ -375,3 +375,12 @@ body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
   #select .sel-right { padding: 7px 9px; }
   #select .sel-name { gap: 4px; }
 }
+
+/* V12: Yakından İncele (seçim ekranı yüz portresi) */
+#select #inspect-hero { position: absolute; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; pointer-events: auto; white-space: nowrap; letter-spacing: .6px; color: #ffe4ac; background: linear-gradient(#33251aea, #151113eb); border: 1px solid #d2ab67; padding: 8px 14px; font-size: 14px; }
+#select.portraitView { background: radial-gradient(#0000 45%, #06070b78); }
+#select.portraitView .sel-col, #select.portraitView .sel-hint { display: none; }
+#select.portraitView #inspect-hero { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+@media (orientation: portrait) {
+  #select:not(.portraitView) #inspect-hero { padding: 7px; font-size: 12px; top: 44%; left: auto; right: 8px; transform: none; }
+}

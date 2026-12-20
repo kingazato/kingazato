@@ -51,7 +51,7 @@ export class Game {
     this.renderer = renderer;
     this.touch = isTouchDevice();
     renderer.mobile = this.touch;
-    this.cam = { yaw: Math.PI, pitch: 0.32, dist: 7.5, shake: 0, target: new THREE.Vector3() };
+    this.cam = { yaw: Math.PI, pitch: 0.255, dist: 5.35, shake: 0, target: new THREE.Vector3() };
 
     this.input = new Input(renderer.domElement);
     this.sfx = new Sfx();
@@ -201,6 +201,7 @@ export class Game {
     P.respawn();
     const sel = { cls: P.cls, look: { ...P.look }, name: P.name };
     this.ui.showSelect(sel, {
+      inspect: (on) => { this.detailView = on; },
       pick: (id, look) => { P.setClass(id, look); P.respawn(); },
       look: (look) => P.setLook(look),
       start: (name) => { P.name = name; this.start(true); },
@@ -231,7 +232,7 @@ export class Game {
     this.ui.hideTitle();
     this.ui.setName(this.player.name);
     this.cam.yaw = this.player.facing;
-    this.state = 'play';
+    this.state = 'play'; this.detailView = false;
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
@@ -337,14 +338,31 @@ export class Game {
     }
 
     this.updateCamera(rawDt);
+    // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
+    const pcm = this.player.cm;
+    if (pcm?.trimMesh) {
+      const cd = this.camera.position.distanceTo(this.player.pos);
+      const far = this.state !== 'select' && cd > (this.quality === 'low' ? 4.4 : 8.4) + (pcm.farTrim ? 0 : 0.7);
+      if (pcm.farTrim !== far) { pcm.farTrim = far; pcm.trimMesh.geometry.setDrawRange(0, far ? pcm.trimRange : Infinity); }
+    }
+    // Arazi: oyuncunun ayak altı temas gölgesi
+    this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
     const hidden = this.hiddenFar || (this.hiddenFar = []);
     const cp = this.camera.position;
+    // Gölge menzilinin ötesinde ve görüş konisinin dışındaki düşmanları da çizme
+    const frus = this.viewBounds || (this.viewBounds = new THREE.Frustum());
+    this.camera.updateMatrixWorld();
+    frus.setFromProjectionMatrix((this.viewProj || (this.viewProj = new THREE.Matrix4())).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    const eb = this.enemyBounds || (this.enemyBounds = new THREE.Sphere());
+    const cullD = (this.renderer.q?.shadowExt ?? 40) * 1.55 + 6;
     for (const e of this.enemies) {
       const d = Math.hypot(e.pos.x - cp.x, e.pos.z - cp.z);
-      if (e.mesh.visible && d > 115) { e.mesh.visible = false; hidden.push(e.mesh); continue; }
+      eb.center.copy(e.pos); eb.center.y += 2; eb.radius = e.def?.boss ? 12 : 5;
+      const out = d > cullD && !frus.intersectsSphere(eb);
+      if (e.mesh.visible && (out || d > 115)) { e.mesh.visible = false; hidden.push(e.mesh); continue; }
       // Uzaktaki düşmanlarda sadece gövde gölge düşürsün; kıyafet parçaları yakındayken
       if (!e.shadowParts || e.shadowPartsOf !== e.mesh.children.length) {
         e.shadowParts = [];
@@ -433,9 +451,18 @@ export class Game {
       // Karakterin önünden, hafif aşağıdan bakan vitrin kamerası
       const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
       const portrait = innerHeight > innerWidth;
-      const d = portrait ? 6.2 : P.cls === 'suikast' ? 2.98 : 3.48; // yatayda daha yakın vitrin
+      if (this.detailView) {
+        // Yakından İncele: göz hizasında yüz portresi
+        const head = { barbar: 1.73, saman: 1.62, yigit: 1.635, suikast: 1.64 }[P.cls] || 1.63;
+        c.target.set(P.pos.x, P.pos.y + head, P.pos.z);
+        const dd = portrait ? 0.84 : 0.73;
+        this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.046, P.pos.z - dd), 1 - Math.exp(-10 * dt));
+        this.camera.lookAt(c.target);
+        return;
+      }
+      const d = portrait ? 6.2 : P.cls === 'suikast' ? 2.84 : 3.06; // yatayda daha yakın vitrin
       c.target.set(P.pos.x, P.pos.y + 1.05, P.pos.z);
-      const want = new THREE.Vector3(P.pos.x + Math.sin(a) * d, P.pos.y + 1.55, P.pos.z + Math.cos(a) * d);
+      const want = new THREE.Vector3(P.pos.x + Math.sin(a) * d, P.pos.y + 1.25, P.pos.z + Math.cos(a) * d);
       this.camera.position.lerp(want, 1 - Math.exp(-6 * dt));
       this.camera.lookAt(c.target);
       return;
@@ -470,7 +497,7 @@ export class Game {
       }
     }
     const boss = this.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 40);
-    const dist = c.dist + (boss ? 4 : 0);
+    const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0);
     c.curDist = damp(c.curDist || dist, dist, 3, dt);
     const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));

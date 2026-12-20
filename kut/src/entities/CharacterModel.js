@@ -6,6 +6,7 @@ import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
+import { initLife, patchHeroMaterial, prepareDetailMesh, updateLife } from './heroLife.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
 
@@ -219,6 +220,7 @@ export class CharacterModel {
     const model = SkeletonUtils.clone(gltf.scene);
     this.mats = [];
     this.tintMats = [];
+    initLife(this, def); // kahraman modellerinde nefes, göz kırpma, gövde salınımı (heroLife.js)
     const seen = new Map();
     model.traverse((o) => {
       if (!o.isMesh) return;
@@ -226,10 +228,11 @@ export class CharacterModel {
       o.receiveShadow = true;
       if (o.isSkinnedMesh) o.frustumCulled = false; // animasyonlu kemikler sınırların dışına taşabilir
       const src = o.material;
+      if (src.name === 'KutDetail') prepareDetailMesh(this, o); // göz kapağı, kaş, saç/püskül ağı
       if (!seen.has(src)) {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
-        if (m.isMeshStandardMaterial) { m.envMapIntensity = 1; if (m.emissive.getHex() === 0) this.mats.push(m); }
+        if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
         if (slot?.startsWith('#')) { m.color.set(slot); if (m.isMeshStandardMaterial) { m.roughness = 0.62; m.metalness = 0; } }
@@ -468,7 +471,12 @@ export class CharacterModel {
     if (!a) return;
     a.timeScale = timeScale;
     if (this.current === a) return;
+    // Yürü/koş/depar arasında geçişte adım evresi korunur (ayak kayması olmaz)
+    const A = this.actions, gait = (x) => x === A.walk || x === A.run || x === A.sprint;
+    const keep = this.lifeProfile && this.current && gait(this.current) && gait(a);
+    const phase = keep ? (this.current.time / this.current.getClip().duration) % 1 : 0;
     a.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveWeight(1);
+    if (keep) a.time = phase * a.getClip().duration;
     a.clampWhenFinished = false;
     if (this.current && !this.oneShot) a.crossFadeFrom(this.current, fade, false);
     a.play();
@@ -489,7 +497,7 @@ export class CharacterModel {
     a.setEffectiveWeight(1);
     if (from && from !== a) a.crossFadeFrom(from, fade, false);
     a.play();
-    this.oneShot = { action: a, hold: !!opts.hold };
+    this.oneShot = { action: a, role, hold: !!opts.hold };
     this.current = null;
     return true;
   }
@@ -521,11 +529,13 @@ export class CharacterModel {
       for (const [b, q] of this.posed) b.quaternion.copy(q);
       this.posed = null;
     }
+    this.grip?.restore();
     this.mixer.update(dt);
+    updateLife(this, dt);
     // Animasyonun üstüne elle duruş (ör. binekte oturma): { kemikAdı: [x, y, z] } yerel dönüşler
     if (this.pose) {
       if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
-      this.posed = [];
+      this.posed ??= [];
       for (const [name, r] of Object.entries(this.pose)) {
         const b = this.bones[name];
         if (!b) continue;
@@ -533,6 +543,8 @@ export class CharacterModel {
         b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0], r[1], r[2])));
       }
     }
+    if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
+    if (this.grip && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
   }

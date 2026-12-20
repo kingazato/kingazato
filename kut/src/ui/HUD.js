@@ -97,6 +97,7 @@ export class HUD {
           <div class="sw-title">Zorluk</div><div class="diff-row"></div>
           <div class="buttons"><button id="btn-back">Geri</button><button id="btn-start">Bozkıra Çık</button></div>
         </div>
+        <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
       <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><p>Devam etmek için tıkla</p></div></div>
@@ -133,6 +134,16 @@ export class HUD {
     const el = this.el.select;
     this.el.title.classList.add('hidden');
     el.classList.remove('hidden');
+    // Yakından İncele: paneller gizlenir, kamera yüze yaklaşır
+    const insp = el.querySelector('#inspect-hero');
+    const setInspect = (on) => {
+      el.classList.toggle('portraitView', on);
+      insp.setAttribute('aria-pressed', String(on));
+      insp.textContent = on ? 'Sınıf Seçimine Dön' : 'Yakından İncele';
+      cb.inspect?.(on);
+    };
+    setInspect(false);
+    insp.onclick = () => setInspect(!el.classList.contains('portraitView'));
     const list = el.querySelector('.cls-list');
     const bar = (label, v, max) => `<div class="st"><span>${label}</span><i><b style="width:${Math.round(Math.min(1, v / max) * 100)}%"></b></i></div>`;
     list.innerHTML = CLASS_IDS.map((id) => {

@@ -8,6 +8,7 @@ import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
+import { buildGrove, buildOcclusion } from './grove.js';
 import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
 
 const CELL = 16;
@@ -42,10 +43,21 @@ function installAtmosphere(sunDir) {
       float fogDist = length(vFogRel);
       float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDist * fogDist);
       float fogY = cameraPosition.y + vFogRel.y;
-      fogFactor *= mix(0.71, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
+      fogFactor *= mix(0.44, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
       vec3 fogDir = vFogRel / max(fogDist, 0.001);
-      float fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0);
-      vec3 fogCol = mix(fogColor, vec3(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}), fogSun * 0.45);
+      float fogSun = 0.0;
+      #if NUM_DIR_LIGHTS > 0 && (defined(STANDARD) || defined(LAMBERT) || defined(PHONG))
+        vec3 solar = (vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz;
+        fogSun = pow(max(dot(fogDir, solar), 0.0), 5.0) * smoothstep(0.9, 3.0, directionalLights[0].color.r);
+      #else
+        fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0) * 0.5;
+      #endif
+      fogFactor = 1.0 - (1.0 - fogFactor) * exp(- fogDist * (0.0017 + 0.005 * fogSun));
+      // Bulut gölgeleri: dünyaya sabit, ucuz sinüs örtüsü
+      vec2 kutCloudXZ = (vFogRel + cameraPosition).xz;
+      float cover = sin(0.119 * kutCloudXZ.x + 0.085 * kutCloudXZ.y) + 0.59 * sin(0.213 * kutCloudXZ.y - 0.047 * kutCloudXZ.x) + 0.33 * cos(0.41 * kutCloudXZ.x + 0.18 * kutCloudXZ.y);
+      gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.48, 0.59, 0.72), smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist));
+      vec3 fogCol = mix(fogColor, vec3(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}), fogSun * 0.88);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
     #else
       float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -85,6 +97,9 @@ export class World {
     this.buildRocks();
     this.buildShore();
     this.buildGrass();
+    // V12 kamp korusu + engellerin altına zemin gölgesi
+    this.groveQuality = buildGrove(this);
+    buildOcclusion(this);
     this.buildRoadPebbles();
     this.buildPollen();
     this.buildButterflies();
@@ -255,8 +270,8 @@ export class World {
       if (u.cloudCoverage) {
         u.cloudCoverage.value = clouds ? 0.42 : 0;
         u.cloudDensity.value = 0.55;
-        u.cloudScale.value = 0.00025;
-        u.cloudSpeed.value = 0.00004;
+        u.cloudScale.value = 0.00063;
+        u.cloudSpeed.value = 0.000006;
       }
       return sky;
     };
@@ -382,9 +397,14 @@ export class World {
 
     for (let i = 0; i < 3; i++) { // ateş başındaki kütükler
       const a = i * 2.1 + 0.6;
-      const log = M.at(M.cyl(0.25, 0.25, 1.8, M.mat('#5a3e28'), 7), 0, 0.25, 0, 0, 0, Math.PI / 2);
+      const log = M.at(M.cyl(0.25, 0.25, 1.8, M.mat('#5a3e28'), 22), 0, 0.25, 0, 0, 0, Math.PI / 2);
       const g = new THREE.Group();
       g.add(log);
+      const ends = new THREE.Group(); // yıllık halkalı uçlar
+      ends.position.copy(log.position);
+      ends.rotation.copy(log.rotation);
+      g.add(ends);
+      M.addLogEnds(ends);
       this.place(g, Math.sin(a) * 3.2, Math.cos(a) * 3.2, a + Math.PI / 2);
     }
     this.place(M.makeTug(), -4, -3.5);
@@ -802,10 +822,13 @@ export class World {
   setDetail(q) {
     const k = q.detail ?? 1;
     for (const ch of this.chunks) ch.max = ch.base * k;
+    this.vegetationRange = (q.grass ?? 1) < 0.5 ? 138 : (q.grass ?? 1) < 0.9 ? 183 : 260;
     for (const c of this.lodChunks) c.dist = q.treeLod ?? c.base;
     this.terrain.lodScale = q.terrLod ?? 1;
     if (this.waterUni) this.waterUni.uGlitter.value = q.glitter ?? 0;
     if (this.flies) this.flies.mesh.visible = !!q.life;
+    this.groveQuality?.(q);
+    this.mountainLod?.((q.grass ?? 1) < 0.5);
   }
 
   /** Çayırlarda oyuncunun çevresinde uçuşan kelebekler: tek InstancedMesh, tek çizim. */
@@ -897,8 +920,11 @@ export class World {
     wind.uTime.value = t;
     this.terrain.updateLod(camPos);
     for (const c of this.lodChunks) {
-      const far = Math.hypot(c.x - camPos.x, c.z - camPos.z) - c.r * 0.5 > c.dist;
-      if (far !== c.far) { c.far = far; c.hi.visible = !far; if (c.lo) c.lo.visible = far; }
+      const d = Math.hypot(c.x - camPos.x, c.z - camPos.z);
+      const far = d - c.r * 0.5 > c.dist;
+      if (far !== c.far) { c.far = far; c.hi.visible = !far; }
+      // Basit (uzak) ağaçlar da kaliteye bağlı bitki menzilinin ötesinde çizilmez (sisin içinde)
+      if (c.lo) c.lo.visible = far && d - c.r < (this.vegetationRange ?? 260);
     }
     // Uzaktaki küçük ayrıntı bölgelerini gizle
     for (const ch of this.chunks) {

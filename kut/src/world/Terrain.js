@@ -167,9 +167,16 @@ export function buildTerrain(textures) {
   // Ayrıntı dokusunu iki ölçekte karıştır: tekrar eden desen görünmesin
   // Kale yolu: tekerlek izli toprak şerit (dünya konumu dokunun uv'sinden çıkarılır);
   // kıyı çizgisi: su seviyesinde ıslak, koyu bir şerit
+  // Oyuncunun ayak altı temas gölgesi (x, z, açık) ve oba çevresindeki yapıların zemin gölgesi (V12)
+  const actor = { value: new THREE.Vector3(0, 8, 1) };
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.needsUpdate = true;
+  const occlusion = { value: white };
   material.onBeforeCompile = (sh) => {
+    sh.uniforms.kutActor = actor;
+    sh.uniforms.kutOcclusion = occlusion;
     sh.vertexShader = 'varying float groundY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y;');
-    sh.fragmentShader = 'varying float groundY;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    sh.fragmentShader = 'uniform vec3 kutActor; uniform sampler2D kutOcclusion; varying float groundY;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       diffuseColor *= mix(t1, t2, 0.32);
@@ -181,6 +188,13 @@ export function buildTerrain(textures) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53, .342, .195) * (.7 * t1.r + .3 * t2.r) * (1. - .38 * rut), dust * .88);
       float strand = 1. - smoothstep(.05, 1.05, abs(groundY - (${WORLD.water.toFixed(2)})) + (t2.r - .5) * .35);
       diffuseColor.rgb *= 1. - .38 * strand;
+      vec2 foot = (ground - kutActor.xy) * vec2(1., 1.47);
+      float ao = texture2D(kutOcclusion, ground / 128. + .5).r;
+      float contact = exp(-dot(foot, foot) * 5.5);
+      vec2 toes = vec2(abs(foot.x) - .15, foot.y);
+      contact += .5 * exp(-dot(toes, toes) * 42.);
+      diffuseColor.rgb *= mix(.24, 1., ao) * (1. - kutActor.z * min(.83, .66 * contact));
+      diffuseColor.rgb *= .81 + .3 * t2.g;
     #endif`);
   };
 
@@ -251,5 +265,6 @@ export function buildTerrain(textures) {
       if (L !== ch.level) { ch.lods[ch.level].visible = false; ch.lods[L].visible = true; ch.level = L; }
     }
   };
+  Object.assign(group.userData, { actor, occlusion });
   return group;
 }
