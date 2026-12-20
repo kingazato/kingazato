@@ -17,17 +17,17 @@ function tileNoise(x, y, P, seed) {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-/** Zemin için ayrıntı dokusu ve normal haritası (çim/toprak pürüzü). */
+/** Zemin için ayrıntı dokusu ve normal haritası (çim/toprak pürüzü, ince ot çizgileri). */
 export function makeGroundTextures(anisotropy = 8) {
-  const S = 256;
+  const S = 512;
   const h = new Float32Array(S * S);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     let v = 0, amp = 0.5, norm = 0;
-    for (const P of [8, 16, 32, 64]) {
+    for (const P of [6, 12, 24, 48, 96, 192]) {
       v += amp * tileNoise((i / S) * P, (j / S) * P, P, P * 7);
       norm += amp; amp *= 0.55;
     }
-    h[j * S + i] = v / norm;
+    h[j * S + i] = v / norm + 0.019 * (hash(i, j, 21) - 0.5);
   }
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
   const cc = mk(), cn = mk();
@@ -36,8 +36,8 @@ export function makeGroundTextures(anisotropy = 8) {
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const k = (j * S + i) * 4;
     const v = at(i, j);
-    const speck = hash(i, j, 99) > 0.93 ? 0.12 : 0;
-    const g = Math.max(0, Math.min(1, 0.72 + (v - 0.5) * 0.7 + speck));
+    const speck = hash(i, j, 99) > 0.953 ? 0.14 : 0;
+    const g = Math.max(0, Math.min(1, 0.76 + (v - 0.5) * 0.66 + speck));
     ci.data[k] = ci.data[k + 1] = ci.data[k + 2] = g * 255;
     ci.data[k + 3] = 255;
     const dx = (at(i - 1, j) - at(i + 1, j)) * 6, dy = (at(i, j - 1) - at(i, j + 1)) * 6;
@@ -48,6 +48,17 @@ export function makeGroundTextures(anisotropy = 8) {
     ni.data[k + 3] = 255;
   }
   cc.getContext('2d').putImageData(ci, 0, 0);
+  // Açık ve koyu ince çizgiler: tek tek ot sapı ve kuru dal izlenimi
+  const cx = cc.getContext('2d');
+  for (let e = 0; e < 12500; e++) {
+    const x = hash(e, 6, 41) * S, y = hash(13, e, 37) * S, len = hash(e, 1, 53) * 10 + 2;
+    cx.strokeStyle = e % 2 ? 'rgba(240,239,213,.33)' : 'rgba(47,42,33,.24)';
+    cx.lineWidth = hash(e, 1, 8) * 1.7 + 0.45;
+    cx.beginPath();
+    cx.moveTo(x, y);
+    cx.lineTo(x + len * Math.sin(e), y + len * Math.cos(e));
+    cx.stroke();
+  }
   cn.getContext('2d').putImageData(ni, 0, 0);
   const setup = (t, srgb) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;

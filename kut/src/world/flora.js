@@ -58,24 +58,29 @@ const trunkGeo = (r0, r1, h, seg = 6, lean = 0) => {
 
 /** Ağaç türleri: { trunk, canopy, trunkColor, colors, wind:[güç,yükseklik], flat } */
 export function treeTypes() {
-  // Çam: kademeli koniler
-  const pine = (() => {
-    const cones = [[1.7, 2.6, 2.7], [1.35, 2.3, 3.8], [1.0, 2.0, 4.8], [0.6, 1.5, 5.7]]
-      .map(([r, h, y], i) => { const c = new THREE.ConeGeometry(r, h, 8, 1); c.rotateY(i * 0.4); c.translate(0, y, 0); return c; });
-    return { trunk: trunkGeo(0.17, 0.28, 2.4), canopy: shadeY(jitter(merge(cones), 0.12, 2.2, 3), 1.4, 6.4), height: 6.4 };
-  })();
-  // Ladin: ince uzun, koyu, çok katlı
-  const spruce = (() => {
-    const cones = [];
-    for (let i = 0; i < 6; i++) {
-      const t = i / 5;
-      const c = new THREE.ConeGeometry(1.3 - t * 0.95, 1.9 - t * 0.5, 8, 1);
-      c.rotateY(i * 0.7);
-      c.translate(0, 2.2 + i * 1.05, 0);
-      cones.push(c);
+  // İğne yapraklılar (çam, ladin): kat kat koniler; her katın kenarından aşağı sarkan küçük
+  // dal uçları siluete tırtıklı, gerçek iğne yaprak görünüşü verir
+  const conifer = (height, radius, layers) => {
+    const parts = [];
+    for (let i = 0; i < layers; i++) {
+      const t = i / layers, y = 1.35 + t * (height - 1.55), r = radius * (1 - t * 0.81);
+      const c = new THREE.ConeGeometry(r * 0.76, 1.77 - t * 0.5, 9);
+      c.translate(0, y + 0.61, 0);
+      parts.push(c);
+      for (let k = 0; k < 6; k++) {
+        const a = (k * 6.283) / 6 + i * 2.41, rr = r * (0.85 + 0.18 * Math.sin(i * 8 + k * 41));
+        const tip = new THREE.ConeGeometry(rr * 0.36, rr * 1.23, 4, 1);
+        tip.scale(1, 1, 0.65);
+        tip.rotateZ(-0.94);
+        tip.translate(-rr * 0.49, y + 0.36 + 0.15 * Math.sin(a * 4), 0);
+        tip.rotateY(a);
+        parts.push(tip);
+      }
     }
-    return { trunk: trunkGeo(0.14, 0.24, 3), canopy: shadeY(jitter(merge(cones), 0.1, 2.6, 5), 1.3, 8.2), height: 8.2 };
-  })();
+    return { trunk: trunkGeo(0.08, 0.25, height * 0.72), canopy: shadeY(jitter(merge(parts), 0.115, 3.7, 11), 1, height, 0.46, 1.29), height };
+  };
+  const pine = conifer(6.4, 1.7, 6);
+  const spruce = conifer(8.2, 1.35, 8);
   // Kayın/meşe benzeri geniş yapraklı: kalın gövde, kabarık geniş taç
   const broad = (() => {
     const lumps = [[0, 4.3, 0, 2.1], [1.4, 3.9, 0.5, 1.5], [-1.3, 4.0, -0.4, 1.6], [0.3, 4.0, -1.4, 1.4], [-0.4, 5.3, 0.5, 1.4], [0.6, 3.6, 1.3, 1.2]]
@@ -102,6 +107,20 @@ export function treeTypes() {
     const tufts = [[1.3, 3.6, 0, 0.35], [-1.0, 3.9, 0.1, 0.3]].map(([x, y, z, r]) => { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); return g; });
     return { trunk: tr, canopy: shadeY(merge(tufts), 3, 4.2, 0.8, 1), height: 4.4 };
   })();
+  // Geniş yapraklı ve huş taçlarına yaprak kümeleri: taç yüzeyinin her üç köşesinden birine küçük,
+  // yassı bir topak (yakından bakınca yaprak dokusu, uzaktan aynı siluet)
+  for (const t of [broad, birch]) {
+    const p = t.canopy.attributes.position, blobs = [];
+    // Her 6 köşeden biri (yaprak kümesi başına 20 üçgen; ağaç binlerce kez çizildiği için seyrek tutulur)
+    for (let i = 0; i < p.count; i += 6) {
+      const g = new THREE.IcosahedronGeometry(0.34 + 0.18 * Math.sin(i * 2));
+      g.scale(1.7, 0.82, 1.3);
+      g.rotateY(i * 1.4);
+      g.translate(p.getX(i), p.getY(i), p.getZ(i));
+      blobs.push(g);
+    }
+    t.canopy = shadeY(merge([t.canopy, ...blobs]), 2.4, 6.4, 0.46, 1.26);
+  }
   // Uzak görünüşler (LOD): aynı siluet, çok daha az üçgen; 110 m ötesinde kullanılır
   const lo = {
     pine: (() => {

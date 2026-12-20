@@ -369,6 +369,19 @@ export class HUD {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.worldMap, sx, sz, VIEW * 2 * pxPerM, VIEW * 2 * pxPerM, 0, 0, W, W);
     const toMap = (x, z) => [half + (x - P.pos.x) * scale, half + (z - P.pos.z) * scale];
+    // Önemli yerler: kale ve tapınak altın, şelale mavi baklava
+    for (const p of [PLACES.citadel, PLACES.shrine, PLACES.falls]) {
+      const [mx, my] = toMap(p.x, p.z);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = p === PLACES.falls ? '#7fe5ff' : '#ffcd73';
+      ctx.strokeStyle = '#362214';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.strokeRect(-4, -4, 8, 8);
+      ctx.restore();
+    }
 
     // Görev bölgesi
     const q = g.quests.current();

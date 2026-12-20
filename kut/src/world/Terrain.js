@@ -6,10 +6,13 @@ import { smoothstep, lerp } from '../util/math.js';
 export const WORLD = { size: 520, radius: 226, water: -1.2 };
 
 export const PLACES = {
+  citadel: { x: 0, z: -88, r: 23, h: 14, name: 'Demir Kale' },
+  shrine: { x: -132, z: 35, r: 15, h: 12, name: 'Gök Tapınağı' },
   camp: { x: 0, z: 0, r: 30, h: 6, name: 'Oba' },
   hills: { x: 75, z: -60, r: 26, name: 'Kara Tepeler' },
   lake: { x: 85, z: 80, r: 40, name: 'Ak Göl' },
   balbal: { x: -85, z: 35, r: 24, name: 'Balbal Ovası' },
+  falls: { x: 157, z: 80, r: 14, name: 'Ak Çağlayan' },
   lair: { x: -150, z: -140, r: 26, h: 14, name: 'Tepegöz İni' },
 };
 
@@ -23,7 +26,7 @@ export function heightAt(x, z) {
   // Dünyanın kenarındaki sıradağlar
   const d = Math.hypot(x, z);
   const e = smoothstep(185, 250, d);
-  h += e * e * 55 * (0.55 + 0.9 * fbm(x * 0.02, z * 0.02, 3, 7));
+  h += e * e * 45 * (0.13 + 1.06 * fbm(x * 0.02, z * 0.02, 3, 7));
 
   // Oba ve Tepegöz inini düzleştir
   for (const p of [PLACES.camp, PLACES.lair]) {
@@ -35,6 +38,23 @@ export function heightAt(x, z) {
   const L = PLACES.lake;
   const tl = smoothstep(L.r * 1.3, L.r * 0.35, Math.hypot(x - L.x, z - L.z));
   h = lerp(h, -8, tl);
+
+  // Ak Çağlayan: gölün doğusunda kıvrılan dere yatağı ve şelalenin döküldüğü kaya basamağı
+  if (x > 91 && x < 186 && z > 48 && z < 112) {
+    const bed = Math.abs(z - 80 - 5 * Math.sin((x - 160) * 0.107));
+    const span = smoothstep(91, 109, x) * smoothstep(172, 159, x);
+    h = lerp(h, -3.6, span * smoothstep(18, 4, bed));
+    h = lerp(h, 15.8, smoothstep(160, 167, x) * smoothstep(186, 175, x) * smoothstep(24, 8, Math.abs(z - 80)));
+  }
+  // Demir Kale ve Gök Tapınağı: kare düzlükler
+  for (const p of [PLACES.citadel, PLACES.shrine]) {
+    const d = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
+    h = lerp(h, p.h, smoothstep(p.r + 16, p.r, d));
+  }
+  // Obadan kaleye çıkan yol: hafif bir sırt boyunca yükselir
+  if (z < -24 && z > -75) {
+    h = lerp(h, 6 + 8 * smoothstep(24, 70, -z), smoothstep(12, 3, Math.abs(x)) * smoothstep(24, 42, -z) * smoothstep(75, 60, -z));
+  }
   return h;
 }
 
@@ -94,6 +114,22 @@ export function groundColor(x, z, h, slope, out = new THREE.Color()) {
   out.lerp(C.dirt, smoothstep(13, 5, dc) * 0.6);
   const dlr = Math.hypot(x - PLACES.lair.x, z - PLACES.lair.z);
   out.lerp(C.lair, smoothstep(34, 14, dlr) * 0.85);
+  // Kaleye giden toprak yol
+  if (z < -6 && z > -106) out.lerp(C.dirt, 0.88 * smoothstep(3.9, 1.7, Math.abs(x + 0.65 * Math.sin(z * 0.17))));
+  if (dc < 23) {
+    // Çadırların önü ezilmiş ot, ateşin çevresi çiğnenmiş toprak halkası
+    for (const a of [0.45, 1.65, 2.75, 3.95, 5.15]) {
+      const r = Math.hypot(x - 17 * Math.sin(a), z - 17 * Math.cos(a));
+      out.multiplyScalar(0.51 + 0.49 * smoothstep(2.5, 5.4, r));
+    }
+    out.lerp(C.dirt, 0.52 * smoothstep(4, 1, Math.abs(dc - 11)));
+    out.multiplyScalar(0.44 + 0.56 * smoothstep(0.3, 2.2, dc));
+  }
+  // Kale avlusu
+  if (Math.abs(x) < 24 && z < -63 && z > -111) {
+    out.lerp(C.soil, 0.62 * smoothstep(23, 16, Math.abs(x)) * smoothstep(65, 72, -z));
+    for (const n of [-18, -6, 6, 18]) out.multiplyScalar(0.33 + 0.67 * smoothstep(3, 5.8, Math.hypot(x - n, z + 70)));
+  }
   return out;
 }
 
@@ -129,11 +165,22 @@ export function buildTerrain(textures) {
     normalScale: new THREE.Vector2(0.8, 0.8),
   });
   // Ayrıntı dokusunu iki ölçekte karıştır: tekrar eden desen görünmesin
+  // Kale yolu: tekerlek izli toprak şerit (dünya konumu dokunun uv'sinden çıkarılır);
+  // kıyı çizgisi: su seviyesinde ıslak, koyu bir şerit
   material.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    sh.vertexShader = 'varying float groundY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y;');
+    sh.fragmentShader = 'varying float groundY;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
-      diffuseColor *= mix(t1, t2, 0.45);
+      diffuseColor *= mix(t1, t2, 0.32);
+      vec2 ground = (vMapUv * 3.5 - vec2(${(WORLD.size / 2).toFixed(1)})) * vec2(1., -1.);
+      float offset = abs(ground.x + .65 * sin(ground.y * .17) + .39 * (t2.r - .55));
+      float road = smoothstep(1., 7., -ground.y) * (1. - smoothstep(83., 92., -ground.y));
+      float dust = road * (1. - smoothstep(1.27, 2.85, offset + t1.r * .82));
+      float rut = 1. - smoothstep(.055, .21, abs(offset - .84));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53, .342, .195) * (.7 * t1.r + .3 * t2.r) * (1. - .38 * rut), dust * .88);
+      float strand = 1. - smoothstep(.05, 1.05, abs(groundY - (${WORLD.water.toFixed(2)})) + (t2.r - .5) * .35);
+      diffuseColor.rgb *= 1. - .38 * strand;
     #endif`);
   };
 

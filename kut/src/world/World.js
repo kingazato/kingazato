@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
+import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
 
 const CELL = 16;
 
@@ -40,7 +41,7 @@ function installAtmosphere(sunDir) {
       float fogDist = length(vFogRel);
       float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDist * fogDist);
       float fogY = cameraPosition.y + vFogRel.y;
-      fogFactor *= mix(0.5, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
+      fogFactor *= mix(0.71, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
       vec3 fogDir = vFogRel / max(fogDist, 0.001);
       float fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0);
       vec3 fogCol = mix(fogColor, vec3(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}), fogSun * 0.45);
@@ -76,13 +77,42 @@ export class World {
     this.buildCamp();
     this.buildLair();
     this.buildLandmarks();
+    this.livingWorld = buildLivingWorld(this);
     this.buildTrees();
     this.buildRocks();
     this.buildShore();
     this.buildGrass();
+    this.buildRoadPebbles();
     this.buildPollen();
     this.buildButterflies();
+    // Çadır keçesi ve ahşap parçalar da yüzey dokusu alsın (birleştirmede uv yansıtılır)
+    const FELT = ['e3d8c0', 'd6c7a8', '8e2a20', '9b2a1f'], WOOD = ['5a3b22', '5a3e28', '4a3220'];
+    for (const root of this.statics) root.traverse((o) => {
+      const m = o.material;
+      if (!m?.isMeshStandardMaterial || m.map || m.transparent) return;
+      const hex = m.color.getHexString();
+      if (FELT.includes(hex)) applySurface(m, 'felt');
+      else if (WOOD.includes(hex)) applySurface(m, 'wood');
+    });
     this.mergeStatics();
+  }
+
+  /** Kale yolunda çakıl taşları. */
+  buildRoadPebbles() {
+    const rng = mulberry32(249), list = [], cols = [], d = new THREE.Object3D();
+    const pal = ['#907861', '#675440', '#afa48d', '#927552'];
+    for (let i = 0; i < 1700; i++) {
+      const z = -rng() * 87;
+      const x = (rng() > 0.5 ? 1 : -1) * (0.5 + rng() * 3) - 0.65 * Math.sin(z * 0.17);
+      const s = 0.024 + 0.12 * rng() ** 3;
+      d.position.set(x, heightAt(x, z) + 0.008, z);
+      d.scale.set(s * 1.23, s * 0.48, s);
+      d.rotation.y = rng() * 6.28;
+      d.updateMatrix();
+      list.push(d.matrix.clone());
+      cols.push(new THREE.Color(pal[i % 4]));
+    }
+    this.instanced(new THREE.IcosahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 24, 42);
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -149,10 +179,11 @@ export class World {
       const cell = `${Math.floor(root.position.x / CELLM)},${Math.floor(root.position.z / CELLM)}`;
       root.traverse((o) => {
         const m = o.material;
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !m || Array.isArray(m) || m.transparent || m.map) return;
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !m || Array.isArray(m) || m.transparent || (m.map && !m.userData.projection)) return;
         let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
         g.applyMatrix4(o.matrixWorld);
         for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        if (m.userData.projection) projectUV(g, m.userData.projection);
         g.morphAttributes = {};
         const key = `${cell}|${m.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`;
         if (!groups.has(key)) groups.set(key, { m, cast: o.castShadow, recv: o.receiveShadow, list: [] });
@@ -214,7 +245,7 @@ export class World {
     }
     // Atmosferik derinlik: üstel sis, yükseklikle incelir, güneş yönünde sıcak tonlu
     installAtmosphere(this.sunDir);
-    this.scene.fog = new THREE.FogExp2('#b4c4d2', 0.0034);
+    this.scene.fog = new THREE.FogExp2('#b4c4d2', 0.005);
   }
 
   buildLights() {
@@ -421,7 +452,7 @@ export class World {
     this.ovoos = [];
     for (const p of picks) {
       if (this.ovoos.length >= 5) break;
-      if (this.ovoos.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 70)) continue;
+      if (this.ovoos.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 70) || this.avoid(p.x, p.z)) continue;
       if (slopeAt(p.x, p.z) > 0.6) continue;
       this.place(M.makeOvoo(), p.x, p.z, this.rng() * 6, 0.2);
       this.addCollider(p.x, p.z, 1.6);
@@ -430,7 +461,8 @@ export class World {
   }
 
   avoid(x, z, margin = 0) {
-    for (const p of [PLACES.camp, PLACES.lair]) if (Math.hypot(x - p.x, z - p.z) < p.r + 12 + margin) return true;
+    if (Math.abs(x) < 5 + margin && z < 0 && z > -92) return true; // kale yolu
+    for (const p of [PLACES.camp, PLACES.lair, PLACES.citadel, PLACES.shrine, PLACES.falls]) if (Math.hypot(x - p.x, z - p.z) < p.r + 12 + margin) return true;
     return false;
   }
 
@@ -485,7 +517,7 @@ export class World {
     const bushes = [], bushCols = [];
     const dummy = new THREE.Object3D();
     const L = PLACES.lake;
-    for (let i = 0; i < 9000 && Object.values(lists).reduce((a, l) => a + l.length, 0) < 600; i++) {
+    for (let i = 0; i < 9000 && Object.values(lists).reduce((a, l) => a + l.length, 0) < 675; i++) {
       const x = (this.rng() * 2 - 1) * 215, z = (this.rng() * 2 - 1) * 215;
       const d = Math.hypot(x, z);
       if (d > 205 || this.avoid(x, z)) continue;
@@ -497,7 +529,8 @@ export class World {
       const dens = fbm(x * 0.012 + 7, z * 0.012 - 3, 3, 41);
       // Orman kümeleri; arada tek tük ağaçlar
       const lone = this.rng() < 0.05 && dry < 0.6;
-      if (!lone && dens < (nearLake ? 0.45 : 0.54)) continue;
+      // Kale yolunun batısındaki koru her zaman ağaçlı
+      if (Math.hypot(x + 52, z + 62) > 29 && !lone && dens < (nearLake ? 0.45 : 0.54)) continue;
       if (!this.isClear(x, z, 1.6)) continue;
       // Tür seçimi: yükseklik, nem ve kuruluğa göre
       const r = this.rng();
@@ -539,7 +572,8 @@ export class World {
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list, null, true, 64, 0, t.lo.trunk);
+      if (!t.trunk.attributes.uv) projectUV(t.trunk, 'wood'); // birleşik gövdelerin uv'si yok
+      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...surfaceTextures('wood'), color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list, null, true, 64, 0, t.lo.trunk);
       const cm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: t.flat, roughness: 0.85 });
       addWind(cm, t.wind[0], t.wind[1]);
       this.instanced(t.canopy, cm, list, t.colors, true, 64, 0, t.lo.canopy);
@@ -589,7 +623,9 @@ export class World {
       for (let k = 0; k <= group; k++) {
         const ss = k ? s * (0.25 + this.rng() * 0.35) : s;
         const a = this.rng() * 6.28, rr = k ? s * (0.9 + this.rng() * 0.6) : 0;
-        const rx = x + Math.sin(a) * rr, rz = z + Math.cos(a) * rr;
+        let rx = x + Math.sin(a) * rr;
+        const rz = z + Math.cos(a) * rr;
+        if (rz < 0 && rz > -90 && Math.abs(rx) < 4 + ss) rx = (rx < 0 ? -1 : 1) * (4 + ss); // kale yolunu kapatma
         dummy.position.set(rx, heightAt(rx, rz) - ss * (kind === 1 ? 0.15 : 0.3), rz);
         dummy.rotation.set((this.rng() - 0.5) * 0.4, this.rng() * 6.28, (this.rng() - 0.5) * 0.4);
         dummy.scale.set(ss * (0.8 + this.rng() * 0.5), ss * (0.6 + this.rng() * 0.5), ss * (0.8 + this.rng() * 0.5));
@@ -686,6 +722,7 @@ export class World {
       const sl = slopeAt(cx, cz);
       const nearLakeC = Math.hypot(cx - PLACES.lake.x, cz - PLACES.lake.z) < PLACES.lake.r * 1.5;
       if (ch < WORLD.water + 0.9 || ch > 30 || sl > (nearLakeC ? 0.9 : 0.6)) continue;
+      if (Math.abs(cx) < 3 && cz < 0 && cz > -100) continue; // yolun ortası çimsiz
       if (Math.hypot(cx, cz) < 8 || Math.hypot(cx - PLACES.lair.x, cz - PLACES.lair.z) < 26) continue;
       const dryness = fbm(cx * 0.012, cz * 0.012, 3, 33);
       const meadow = fbm(cx * 0.04, cz * 0.04, 2, 5);
@@ -732,6 +769,37 @@ export class World {
     this.grass = this.instanced(blade, gm, gList, (i, cc) => cc.copy(gCols[i]), false, 32, 80);
     this.instanced(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), fList, (i, cc) => cc.copy(fCols[i]), false, 32, 75);
     this.grassTotal = n;
+
+    // Kuru ot tutamları: yol kenarında ve oba çevresinde (yolun ve ateş halkasının üstü boş)
+    const rng = mulberry32(923), tList = [], tCols = [];
+    const tuft = new THREE.BufferGeometry(), P = [], C = [], NR = [];
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, bx = 0.17 * Math.sin(a), bz = 0.17 * Math.cos(a), h = 0.28 + 0.35 * rng();
+      const wx = 0.026 * Math.cos(a), wz = -0.026 * Math.sin(a);
+      P.push(bx - wx, 0, bz - wz, bx + wx, 0, bz + wz, bx * 1.88, h, bz * 1.88);
+      C.push(0.34, 0.35, 0.27, 0.4, 0.39, 0.3, 1.35, 1.31, 1.1);
+      NR.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+    }
+    tuft.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    tuft.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    tuft.setAttribute('normal', new THREE.Float32BufferAttribute(NR, 3));
+    const tPal = ['#b3a451', '#95853b', '#909339', '#6e8135', '#ab9746'];
+    for (let i = 0; i < 4200; i++) {
+      const a = rng() * 6.283, r = 5 + rng() * 23;
+      const z = i < 1800 ? -7 - rng() * 59 : r * Math.cos(a);
+      const x = i < 1800 ? (2.1 + rng() ** 2 * 5) * (i % 2 ? 1 : -1) - 0.65 * Math.sin(0.17 * z) : r * Math.sin(a);
+      if ((z < 0 && Math.abs(x + 0.65 * Math.sin(0.17 * z)) < 2.16) || Math.abs(Math.hypot(x, z) - 11) < 1.2) continue;
+      const s = 0.23 + 0.72 * rng() ** 1.6;
+      dummy.position.set(x, heightAt(x, z) - 0.035, z);
+      dummy.rotation.set(0, a, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      tList.push(dummy.matrix.clone());
+      tCols.push(new THREE.Color(tPal[i % 5]));
+    }
+    const tm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    addWind(tm, 0.06, 0.67);
+    this.instanced(tuft, tm, tList, (i, cc) => cc.copy(tCols[i]), false, 26, 60);
   }
 
   /** Kalite seviyesine göre ayrıntı mesafeleri, göl parıltısı ve kelebekler. */
@@ -827,6 +895,7 @@ export class World {
   }
 
   update(dt, t, focus, camPos) {
+    this.livingWorld(t, camPos);
     wind.uTime.value = t;
     this.terrain.updateLod(camPos);
     for (const c of this.lodChunks) {

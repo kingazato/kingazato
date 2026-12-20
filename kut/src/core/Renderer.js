@@ -11,9 +11,9 @@ export const QUALITY = {
   // shadowExt: gölge kameranın oyuncu çevresinde kapsadığı yarıçap (m); küçük harita dar alanı keskin tutar
   // detail: ot/çiçek/çalı/saz çizim mesafesi çarpanı; treeLod: ağaçların tam ayrıntılı kaldığı mesafe (m)
   // terrLod: arazi ayrıntı eşiği çarpanı; life: kelebekler; glitter: gölde güneş parıltısı
-  low: { name: 'Düşük', pr: 1, shadow: 1024, shadowExt: 30, shadowSoft: 2, post: false, ao: false, grass: 0.4, detail: 0.7, treeLod: 80, terrLod: 0.8, life: false, glitter: 0 },
-  mid: { name: 'Orta', pr: 1.25, shadow: 2048, shadowExt: 40, shadowSoft: 3, post: true, ao: false, grass: 0.7, detail: 1, treeLod: 110, terrLod: 1, life: false, glitter: 0 },
-  high: { name: 'Yüksek', pr: 2, shadow: 4096, shadowExt: 52, shadowSoft: 3.5, post: true, ao: true, grass: 1, detail: 1.35, treeLod: 150, terrLod: 1.3, life: true, glitter: 1 },
+  low: { name: 'Düşük', pr: 1, shadow: 1024, shadowExt: 30, shadowSoft: 2, post: false, ao: false, grass: 0.4, detail: 0.7, treeLod: 65, terrLod: 0.8, life: false, glitter: 0 },
+  mid: { name: 'Orta', pr: 1.25, shadow: 2048, shadowExt: 40, shadowSoft: 3, post: true, ao: false, grass: 0.7, detail: 1, treeLod: 90, terrLod: 1, life: false, glitter: 0 },
+  high: { name: 'Yüksek', pr: 2, shadow: 4096, shadowExt: 52, shadowSoft: 3.5, post: true, ao: true, grass: 1, detail: 1.35, treeLod: 120, terrLod: 1.3, life: true, glitter: 1 },
 };
 export const LEVELS = ['low', 'mid', 'high'];
 
