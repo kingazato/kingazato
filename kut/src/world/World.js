@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
+import { buildMeadow, grassTuft } from './meadow.js';
 import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
 
 const CELL = 16;
@@ -723,17 +724,14 @@ export class World {
   }
 
   buildGrass() {
-    // Çim yaprağı: tabanı koyu, ucu açık; normaller yukarı (zemin gibi aydınlanır)
-    const blade = new THREE.BufferGeometry();
-    const w = 0.045;
-    blade.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, -w * 0.65, 0.5, 0.04, w * 0.65, 0.5, 0.04, 0, 1, 0.14], 3));
-    blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    blade.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.82, 0.82, 0.82, 0.82, 0.82, 0.82, 1, 1, 1], 3));
-    blade.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+    // Çim tutamı (V4): kıvrık yapraklar, tabanı koyu, ucu açık (telefon için 6 yerine 4 yaprak)
+    const blade = grassTuft(4, 581);
+    // Kameranın çevresinde ayrıca sık, dokulu yakın çayır
+    this.meadow = buildMeadow(this.scene);
     const N = 75000;
     const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
     addWind(gm, 0.14, 1);
-    const flower = new THREE.IcosahedronGeometry(0.09, 0);
+    const flower = new THREE.IcosahedronGeometry(0.028, 0);
     flower.translate(0, 0.42, 0);
     const FN = 2600;
     const fList = [], fCols = [];
@@ -771,7 +769,7 @@ export class World {
         dummy.position.set(x, h - 0.03, z);
         dummy.rotation.set((this.rng() - 0.5) * 0.55, this.rng() * 6.28, (this.rng() - 0.5) * 0.55);
         const s = (0.26 + this.rng() * 0.44) * hMul;
-        dummy.scale.set(0.9 + this.rng() * 0.6, s, 1);
+        dummy.scale.set(0.9 + this.rng() * 0.6, s * 1.16, 1);
         dummy.updateMatrix();
         if (fn < FN && meadow > 0.56 && this.rng() < 0.09) {
           fList.push(dummy.matrix.clone());
@@ -798,37 +796,6 @@ export class World {
     this.grass = this.instanced(blade, gm, gList, (i, cc) => cc.copy(gCols[i]), false, 32, 80);
     this.instanced(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), fList, (i, cc) => cc.copy(fCols[i]), false, 32, 75);
     this.grassTotal = n;
-
-    // Kuru ot tutamları: yol kenarında ve oba çevresinde (yolun ve ateş halkasının üstü boş)
-    const rng = mulberry32(923), tList = [], tCols = [];
-    const tuft = new THREE.BufferGeometry(), P = [], C = [], NR = [];
-    for (let i = 0; i < 14; i++) {
-      const a = i * 2.4, bx = 0.17 * Math.sin(a), bz = 0.17 * Math.cos(a), h = 0.28 + 0.35 * rng();
-      const wx = 0.026 * Math.cos(a), wz = -0.026 * Math.sin(a);
-      P.push(bx - wx, 0, bz - wz, bx + wx, 0, bz + wz, bx * 1.88, h, bz * 1.88);
-      C.push(0.34, 0.35, 0.27, 0.4, 0.39, 0.3, 1.35, 1.31, 1.1);
-      NR.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
-    }
-    tuft.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    tuft.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    tuft.setAttribute('normal', new THREE.Float32BufferAttribute(NR, 3));
-    const tPal = ['#b3a451', '#95853b', '#909339', '#6e8135', '#ab9746'];
-    for (let i = 0; i < 4200; i++) {
-      const a = rng() * 6.283, r = 5 + rng() * 23;
-      const z = i < 1800 ? -7 - rng() * 59 : r * Math.cos(a);
-      const x = i < 1800 ? (2.1 + rng() ** 2 * 5) * (i % 2 ? 1 : -1) - 0.65 * Math.sin(0.17 * z) : r * Math.sin(a);
-      if ((z < 0 && Math.abs(x + 0.65 * Math.sin(0.17 * z)) < 2.16) || Math.abs(Math.hypot(x, z) - 11) < 1.2) continue;
-      const s = 0.23 + 0.72 * rng() ** 1.6;
-      dummy.position.set(x, heightAt(x, z) - 0.035, z);
-      dummy.rotation.set(0, a, 0);
-      dummy.scale.set(s, s, s);
-      dummy.updateMatrix();
-      tList.push(dummy.matrix.clone());
-      tCols.push(new THREE.Color(tPal[i % 5]));
-    }
-    const tm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    addWind(tm, 0.06, 0.67);
-    this.instanced(tuft, tm, tList, (i, cc) => cc.copy(tCols[i]), false, 26, 60);
   }
 
   /** Kalite seviyesine göre ayrıntı mesafeleri, göl parıltısı ve kelebekler. */
@@ -889,6 +856,7 @@ export class World {
   }
 
   setGrassDensity(k) {
+    this.meadowDensity = k;
     // Her bölgede örnekler karışık sırada: baştan k oranı kadarını çizmek eşit seyreltir
     for (const im of this.grass) im.count = Math.floor(im.full * k);
   }
@@ -925,6 +893,7 @@ export class World {
 
   update(dt, t, focus, camPos) {
     this.livingWorld(t, camPos);
+    this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;
     this.terrain.updateLod(camPos);
     for (const c of this.lodChunks) {

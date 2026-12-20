@@ -48,11 +48,11 @@ const ownModel = (id, height, clips, ride = false) => ({
     ...clips,
   },
 });
-/** Rengi oyuncunun seçtiği renklere göre boyanan model: 'main'/'accent' malzemeleri seçilen renkleri,
- *  'brass' süsleri seviyeye göre (bronz → gümüş → altın) renk alır. */
-const tintModel = (id, height, clips) => ({
-  ...ownModel(id, height, clips, true), fixedLook: false,
-  tint: { main: 'main', accent: 'accent' }, trim: ['#b07a46', '#d7dfed', '#ffc754'],
+/** Kendi zırh renkleri sabit olan sınıf modeli (Boz Pençe, Kuzgun Zırhı). Renk seçimi yok;
+ *  'brass' süsler yalnız 2. ve 3. kademede gümüşe ve altına döner (1. kademede modelin kendi bronzu). */
+const armorModel = (id, height, clips) => ({
+  ...ownModel(id, height, clips, true),
+  trim: [null, '#d7dfed', '#ffc754'],
 });
 /** Binek hayvanları: hepsi aynı adlı animasyonlara ve eyer ('Saddle') kemiğine sahip. */
 const beast = (id, height) => ({ url: `models/${id}.glb`, height, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run' } });
@@ -60,8 +60,8 @@ export const MODELS = {
   horse: beast('bozat', 2.1),
   deer: beast('akgeyik', 2.59),
   bear: beast('bozayi', 1.56),
-  barbar: tintModel('barbar', 2.08, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),
-  suikast: tintModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
+  barbar: armorModel('barbar', 2.08, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),
+  suikast: armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
   saman: ownModel('saman', 1.92, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true),
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),

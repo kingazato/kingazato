@@ -4,6 +4,12 @@ import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 
+/** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
+const FIXED_NOTE = {
+  barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
+  suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',
+};
+
 const MAP_PX = 220; // ön hesaplanmış dünya haritası çözünürlüğü
 const VIEW = 85; // mini haritada gösterilen yarıçap (metre)
 
@@ -147,7 +153,11 @@ export class HUD {
         row.classList.toggle('hidden', fixed);
         row.innerHTML = PALETTE[slot].map((c) => `<button class="sw${state.look[slot] === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('');
       }
-      el.querySelector('.sel-fixed').classList.toggle('hidden', !fixed);
+      const note = el.querySelector('.sel-fixed');
+      note.classList.toggle('hidden', !fixed);
+      note.textContent = FIXED_NOTE[state.cls] || 'Bu karakterin kendine özel zırhı ve renkleri var.';
+      el.dataset.hero = state.cls; // sınıfa özel vurgu renkleri (style.css)
+      el.querySelector('.sel-right').scrollTop = 0;
       const sk = CLASSES[state.cls].skill;
       const combo = (CLASSES[state.cls].combo || []).map((c) => c.name).join(' → ');
       el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`

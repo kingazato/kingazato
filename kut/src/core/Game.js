@@ -433,7 +433,7 @@ export class Game {
       // Karakterin önünden, hafif aşağıdan bakan vitrin kamerası
       const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
       const portrait = innerHeight > innerWidth;
-      const d = portrait ? 6.2 : 4.4;
+      const d = portrait ? 6.2 : P.cls === 'suikast' ? 2.98 : 3.48; // yatayda daha yakın vitrin
       c.target.set(P.pos.x, P.pos.y + 1.05, P.pos.z);
       const want = new THREE.Vector3(P.pos.x + Math.sin(a) * d, P.pos.y + 1.55, P.pos.z + Math.cos(a) * d);
       this.camera.position.lerp(want, 1 - Math.exp(-6 * dt));

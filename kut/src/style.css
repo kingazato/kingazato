@@ -350,3 +350,28 @@ body.touch .presents { font-size: 11px; margin-bottom: 6px; }
 .diff-row { flex-wrap: wrap; }
 .diff-note { flex-basis: 100%; width: 100%; margin-top: 4px; font-size: 11px; color: #d9c79a; opacity: .85; }
 .sel-fixed { margin: 8px 0 10px; font-size: 13px; color: #d9c79a; font-style: italic; }
+
+/* ---- Seçim ekranı (V4): oyun arayüzü gizli, sınıfa özel vurgu, yatay telefonda sıkı düzen ---- */
+body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
+#select[data-hero=barbar] .sel-fixed { color: #ffcb8c; font-style: normal; line-height: 1.32; }
+#select[data-hero=barbar] .cls.on { background: linear-gradient(110deg, #762619, #301810); border-color: #ecaa63; box-shadow: inset 3px 0 #eeb069; }
+#select[data-hero=suikast] .sel-fixed { color: #8de4d5; font-style: normal; line-height: 1.32; }
+#select[data-hero=suikast] .cls.on { background: linear-gradient(110deg, #0e4548, #101f2d); border-color: #88ddce; box-shadow: inset 3px 0 #efc474; }
+#select .sel-right .buttons { position: sticky; bottom: 0; z-index: 2; background: #17120ceb; border-radius: 4px; }
+@media (orientation: landscape) {
+  #select .sel-col { width: min(30vw, 310px); scrollbar-width: thin; touch-action: pan-y; }
+  #select .sel-name input { box-sizing: border-box; width: 100%; min-width: 0; }
+  #select .diff-row { gap: 3px; }
+  #select .diff { flex: 1; padding: 5px 3px; font-size: 12px; letter-spacing: .2px; }
+  #select .sel-skill { line-height: 1.17; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #select .sel-right h3 { display: none; }
+  #select .sel-fixed { margin: 4px 0; font-size: 12px; }
+  #select .diff-note { margin: 0; font-size: 10px; }
+  #select .sel-skill small { font-size: 11px; }
+  #select .buttons { margin-top: 4px; }
+  #select .buttons button { padding: 7px 5px; font-size: 12px; letter-spacing: 0; }
+  #select .sel-right { padding: 7px 9px; }
+  #select .sel-name { gap: 4px; }
+}
