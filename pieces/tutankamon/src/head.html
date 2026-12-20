@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutankamon'un Laneti</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1714; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  TUTANKAMON'UN LANETİ (short, 9:16, voiced; painted-ink style = media/boya.js). The tomb door in torchlight;
+//  Carter opens the sealed door in the Valley of the Kings; candlelight: "wonderful things"; the boy king's golden mask;
+//  Lord Carnarvon dies; Cairo goes dark; the newspapers: CURSE!; the raven: Carter lived 17 more years; is the curse real? Prefix tk*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 44.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const HAND = '"Comic Neue", "Ink Free", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+const CX = 540;
+const MF = [540, 1000];
+const SEGID = 'short', SEG = { shots: [] };
+const SHOT_LIST = [
+  [0.0, 'hook', 'hook'],
+  [3.0, 'door', 'push'],
+  [8.0, 'candle', 'push'],
+  [12.25, 'mask', 'mask'],
+  [17.5, 'lord', 'none'],
+  [21.5, 'cairo', 'none'],
+  [25.5, 'news', 'slam'],
+  [29.25, 'raven', 'talk'],
+  [35.0, 'ask', 'none'],
+  [39.25, 'end', 'end'],
+];
+const SCENE = Object.fromEntries(SHOT_LIST.map(([, n]) => [n, () => TK_SC[n]()]));
+const ERA_LIST = SHOT_LIST.map(([t0, sc], i) => [t0, i + 1 < SHOT_LIST.length ? SHOT_LIST[i + 1][0] : DURATION, SCENE[sc]]);
+const SHOTS = SHOT_LIST.map(([t0, sc, cam], i) => [sc + '-' + cam, i, t0, ERA_LIST[i][1], `${sc} (${cam})`]);
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F5',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: SHOT_LIST.slice(1).map(([t0]) => t0),
+  fastFrom: 0, fastTo: 0,
+  morphs: [],
+  cues: {hookText: 2.0, badgeTo: 7.9, acti: 6.93, harika: 9.88, maske: 15.5, oldu: 20.54, karanlik: 24.08, lanet: 27.54, bigTo: 29.2, yasadi: 31.66, secici: 33.41, ask: 35.0, askTo: 39.25, next: 39.25, sub: 43.01, loop: 44.5},
+  acts: [
+    { name: '1 Hook', role: 'journey', t0: 0, t1: 3.0 },
+    { name: '2 Door', role: 'build', t0: 3.0, t1: 12.25 },
+    { name: '3 Mask', role: 'peak', t0: 12.25, t1: 17.5 },
+    { name: '4 Death', role: 'build', t0: 17.5, t1: 25.5 },
+    { name: '5 Curse', role: 'gift', t0: 25.5, t1: 35.0 },
+    { name: '6 Ask', role: 'goodbye', t0: 35.0, t1: 44.5 },
+  ],
+  board: SHOT_LIST.map(([t, n], i) => ({ t: t + 0.5, title: n, sound: '', next: SHOT_LIST[i + 1]?.[1] ?? 'hook' })),
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

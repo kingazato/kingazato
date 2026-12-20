@@ -72,3 +72,24 @@ function bEmbers(n, key, y0 = 300, y1 = 1000) { for (let i = 0; i < n; i++) { co
 function bVignette(rgb = '6,4,10', a = 0.55) { const v = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H / 2, H * 0.95); v.addColorStop(0, `rgba(${rgb},0)`); v.addColorStop(1, `rgba(${rgb},${a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
 // a row of silhouettes (stakes, trees, posts) at a depth — cached as one sprite
 function bPosts(key, n, y0, h0, h1, w0, col, inkc) { const R = RNG('bposts', key); for (let i = 0; i < n; i++) { const x = R.r(-40, W + 40), h = R.r(h0, h1), w = R.r(w0 * 0.7, w0), lean = R.n(14); ctx.save(); ctx.translate(x, y0); bShape(key + i, [[-w / 2, 0], [w / 2, 0], [lean + w * 0.12, -h], [lean - w * 0.12, -h]], { cols: [col, col, col], ink: inkc, inkN: 1, inkW: [0.8, 1.6], rough: 1.2, step: 30, n: 0 }); ctx.restore(); } }
+// the channel's raven, painted: (x, y) = body centre like raven(); o.flip, o.fly, o.talk (0..1 beak open), o.rim (warm rim-light colour), o.key
+function bRaven(x, y, s, o = {}) {
+  const k = (o.key ?? 'brv') + '@' + s.toFixed(2), C = ['#07080e', '#121624', '#232a3c'], ink = '#020205', rim = o.rim ?? 'rgba(255,190,110,0.9)';
+  ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1);
+  const wing = (ph, key, back) => { const f = Math.sin(TT * 10 + ph) * 0.9, P = back ? [[-10 * s, -6 * s], [-70 * s, (-50 - f * 40) * s], [-122 * s, (-24 - f * 60) * s], [-96 * s, (-8 - f * 30) * s], [-30 * s, 10 * s]] : [[-14 * s, 0], [-40 * s, (-70 - f * 50) * s], [-96 * s, (-94 - f * 70) * s], [-80 * s, (-60 - f * 40) * s], [-50 * s, 12 * s]];
+    ctx.fillStyle = back ? C[1] : C[0]; bPath(ctx, P); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2.2 * s; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,110,150,0.35)'; ctx.lineWidth = 1.4 * s; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(lerp(P[1][0], P[2][0], i / 4), lerp(P[1][1], P[2][1], i / 4)); ctx.stroke(); } };
+  if (o.fly) wing(0, 'w1', true);
+  bShape(k + 't', [[-62 * s, 2 * s], [-104 * s, -6 * s], [-108 * s, 14 * s], [-98 * s, 22 * s], [-60 * s, 20 * s]], { cols: C, ink, inkN: 2, inkW: [1, 2], rough: 1.2 * s, step: 10 * s, mode: 'ly', size: s * 0.5 });
+  bShape(k + 'b', ellipsePts(-14 * s, 6 * s, 54 * s, 28 * s, -0.12, 26), { cols: C, ink, inkN: 2, inkW: [1, 2.2], rough: 1.5 * s, step: 12 * s, mode: 'ly', size: s * 0.5, rim: { col: rim, side: 't', w: 3 * s, a: 0.55 } });
+  bShape(k + 'h', ellipsePts(34 * s, -16 * s, 25 * s, 23 * s, 0, 20), { cols: C, ink, inkN: 2, inkW: [1, 2], rough: 1 * s, step: 10 * s, mode: 'ly', size: s * 0.4, rim: { col: rim, side: 't', w: 3 * s, a: 0.6 } });
+  if (!o.fly) bShape(k + 'wf', ellipsePts(-22 * s, 6 * s, 36 * s, 17 * s, -0.25, 18), { cols: ['#0c0f1a', '#1c2234', '#2e3850'], ink: 'rgba(2,2,5,0.6)', inkN: 1, inkW: [0.8, 1.6], rough: 1 * s, step: 10 * s, mode: 'ly', size: s * 0.4 });
+  // beak (opens while talking), eye with a gold glint
+  const op = clamp(o.talk ?? 0); ctx.fillStyle = '#2a2a30'; bPath(ctx, [[52 * s, -24 * s], [90 * s, -12 * s], [52 * s, -10 * s]]); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1.8 * s; ctx.stroke();
+  if (op > 0.05) { ctx.fillStyle = '#5a1a1a'; bPath(ctx, [[54 * s, -12 * s], [84 * s, -9 * s], [54 * s, (-9 + op * 12) * s]]); ctx.fill(); }
+  ctx.fillStyle = '#1e1e24'; bPath(ctx, [[52 * s, (-10 + op * 8) * s], [84 * s, (-6 + op * 16) * s], [52 * s, (-2 + op * 8) * s]]); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.shadowColor = 'rgba(255,200,80,0.9)'; ctx.shadowBlur = 10 * s; ctx.fillStyle = '#ffc83a'; ctx.beginPath(); ctx.arc(41 * s, -22 * s, 6.5 * s, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#0a0a0e'; ctx.beginPath(); ctx.arc(42 * s, -22 * s, 3.6 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(43.5 * s, -23.5 * s, 1.4 * s, 0, 7); ctx.fill();
+  if (o.fly) wing(0.6, 'w2', false); else { ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round'; for (const dx of [-6, 8]) { ctx.beginPath(); ctx.moveTo(dx * s, 30 * s); ctx.lineTo((dx + 2) * s, 46 * s); ctx.stroke(); } }
+  ctx.restore();
+}
