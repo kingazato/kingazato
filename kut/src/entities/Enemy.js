@@ -3,6 +3,7 @@ import { makeAbasi, makeAlbasti, makeTepegoz, uniqueMaterials, setFlash } from '
 import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CharacterModel } from './CharacterModel.js';
+import { MODELS } from '../data/classes.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -15,7 +16,7 @@ import { CharacterModel } from './CharacterModel.js';
 const TAU = Math.PI * 2;
 export const ENEMY_TYPES = {
   abasi: {
-    name: 'Abası', make: makeAbasi, outfit: 'abasi', model: { url: 'models/manken.glb', height: 2.05, tint: { M_Main: '#4a3a5e', M_Joints: '#2c2238' } }, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
+    name: 'Abası', make: makeAbasi, model: MODELS.abasi, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
     windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40, fx: '#c04aff',
     moves: {
       claw1: { anim: 'jab', windup: 0.5, strike: 0.14, recover: 0.22, mult: 0.7, range: 2.3, arc: 1.3, lunge: 3, fx: { a0: -0.7, a1: 0.7, tilt: 0.9 } },
@@ -30,11 +31,11 @@ export const ENEMY_TYPES = {
     ],
   },
   albasti: {
-    name: 'Albastı', make: makeAlbasti, outfit: 'albasti', model: { url: 'models/manken.glb', height: 1.95, tint: { M_Main: '#c9cfbf', M_Joints: '#aab3a2' } }, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
+    name: 'Albastı', make: makeAlbasti, model: MODELS.albasti, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
     windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40, fx: '#7dffb0',
     moves: {
       slash1: { anim: 'attack', windup: 0.4, strike: 0.12, recover: 0.12, mult: 0.6, range: 2.2, arc: 1.5, lunge: 4, fx: { a0: -1.2, a1: 1.2, tilt: -0.8 } },
-      slash2: { anim: 'attack', windup: 0.2, strike: 0.14, recover: 0.14, mult: 0.6, range: 2.3, arc: 1.7, lunge: 4, yaw: [0.7, -0.7], fx: { a0: 1.3, a1: -1.3, tilt: 0.2 } },
+      slash2: { anim: 'thrust', windup: 0.2, strike: 0.14, recover: 0.14, mult: 0.6, range: 2.3, arc: 1.7, lunge: 4, yaw: [0.7, -0.7], fx: { a0: 1.3, a1: -1.3, tilt: 0.2 } },
       whirl: { anim: 'attack', windup: 0.24, strike: 0.36, recover: 0.7, mult: 0.55, range: 2.5, arc: TAU, hits: 2, yaw: [0, TAU], fx: { a0: 0, a1: TAU, r: 1.9, w: 0.7 } },
       scream: { anim: 'cast', windup: 0.65, strike: 0.2, recover: 0.8, mult: 0.9, range: 3.4, arc: TAU, wave: 3.4, ring: 3.4, armor: true },
       glide: { anim: 'combatIdle', strikeAnim: 'dodge', windup: 0.35, strike: 0.45, recover: 0.12, mult: 0.7, range: 1.6, arc: TAU, lunge: 14, trail: '#9fe8c0' },
@@ -47,13 +48,13 @@ export const ENEMY_TYPES = {
     ],
   },
   tepegoz: {
-    name: 'Tepegöz', make: makeTepegoz, outfit: 'tepegoz', model: { url: 'models/manken.glb', height: 2.0, tint: { M_Main: '#9b7556', M_Joints: '#8a6648' } },
+    name: 'Tepegöz', make: makeTepegoz, model: MODELS.tepegoz,
     weapons: [{ build: 'gurz', hand: 'R', length: 1.25, grip: 0.12, handleX: 0 }], hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
     windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180, fx: '#ff7a3a',
     boss: true, slamRadius: 7,
     moves: {
       sweep: { anim: 'attack', windup: 0.95, strike: 0.24, recover: 0.35, mult: 1.0, range: 5.4, arc: 2.6, yaw: [0.9, -0.9], fx: { a0: 1.5, a1: -1.5, r: 2.1, w: 0.8, tilt: 0.1 } },
-      back: { anim: 'attack', windup: 0.5, strike: 0.24, recover: 0.4, mult: 1.0, range: 5.4, arc: 2.6, yaw: [-0.9, 0.9], fx: { a0: -1.5, a1: 1.5, r: 2.1, w: 0.8, tilt: -0.1 } },
+      back: { anim: 'thrust', windup: 0.5, strike: 0.24, recover: 0.4, mult: 1.0, range: 5.4, arc: 2.6, yaw: [-0.9, 0.9], fx: { a0: -1.5, a1: 1.5, r: 2.1, w: 0.8, tilt: -0.1 } },
       slam: { anim: 'heavy', windup: 1.4, strike: 0.25, recover: 1.2, mult: 1.4, range: 7, arc: TAU, wave: 7, ring: 7, jump: 0.35 },
       rock: { anim: 'cast', windup: 0.9, strike: 0.2, recover: 0.6, mult: 1.1, rock: { radius: 2.8, time: 1.05 } },
     },
@@ -83,7 +84,7 @@ export class Enemy {
     this.parts = this.body.userData.parts;
     this.mats = uniqueMaterials(this.body);
     game.scene.add(this.mesh);
-    if (this.def.outfit) {
+    if (this.def.model) {
       CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
         await CharacterModel.warm(cm, game);
         this.body.removeFromParent();

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { CharacterModel } from '../entities/CharacterModel.js';
+import { MODELS } from '../data/classes.js';
 
 // Binekler: her sınıfın kendi hayvanı. Kodla yapılmış dört ayaklı gövde + yürüyüş/dörtnala döngüsü.
 // Ölçüler metre; hayvan +Z yönüne bakar, ayakları y=0'da.
@@ -17,7 +19,7 @@ export const MOUNTS = {
     tack: '#3a2a1a', gold: '#9a9a9a',
   },
   suikast: {
-    name: 'Kara Kurt', kind: 'wolf', speed: 13, sprint: 17.5,
+    name: 'Tengrik', kind: 'wolf', speed: 13, sprint: 17.5,
     h: 1.05, len: 1.25, r: 0.3, w: 0.18, neckLen: 0.45, neckAng: 0.45, headLen: 0.48, headR: 0.14, legR: 0.07,
     body: '#232328', belly: '#3a3a42', mane: '#18181c', hoof: '#111', eye: '#c84aff',
     tack: '#2a1a2e', gold: '#8a8aa0',
@@ -198,8 +200,22 @@ export function buildMount(cls) {
   root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
 
   let phase = 0, gallop = 0;
+  // Kurt: kendi iskeletli modeli (Tengrik) yüklenince kodla yapılmış gövdenin yerine geçer
+  let model = null, back = null;
+  const tmp = new THREE.Vector3();
   /** Yürüyüş/dörtnala döngüsü. speed: m/sn */
   function update(dt, speed) {
+    if (model) {
+      model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < 14 ? 'run' : 'sprint', 0.16);
+      model.update(dt);
+      if (back) {
+        // Binicinin yüksekliği sırt kemiğini izler (koşarken inip kalkar)
+        back.updateWorldMatrix(true, false);
+        root.updateWorldMatrix(true, false);
+        body.position.y = root.worldToLocal(back.getWorldPosition(tmp)).y + 0.24 - saddleY;
+      }
+      return;
+    }
     const run = THREE.MathUtils.clamp((speed - 4) / 6, 0, 1);
     gallop += (run - gallop) * Math.min(1, dt * 5);
     const moving = speed > 0.3;
@@ -224,5 +240,18 @@ export function buildMount(cls) {
     tail.rotation.z = Math.sin(phase * 0.7) * (moving ? 0.25 : 0.12);
   }
 
-  return { root, def: D, saddleY, update, body };
+  const mount = { root, def: D, saddleY, update, body };
+  if (D.kind === 'wolf') {
+    mount.ready = CharacterModel.create({ model: MODELS.tengrik }).then((cm) => {
+      model = cm;
+      back = cm.model.getObjectByName('Back');
+      mount.cm = cm;
+      body.visible = false;
+      body.position.y = body.rotation.x = 0;
+      root.add(cm.root);
+      cm.update(0);
+      return cm;
+    }).catch((err) => console.warn('Tengrik yüklenemedi, eski kurt kullanılacak', err));
+  }
+  return mount;
 }

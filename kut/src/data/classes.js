@@ -29,21 +29,41 @@
 
 const MANKEN = 'models/manken.glb';
 
+// Binekte oturma duruşu (Hips/Thigh/Shin... adlı basit iskeletler için yerel dönüşler)
+const RIDE = {
+  ThighL: [-1.45, 0, -0.42], ThighR: [-1.45, 0, 0.42], ShinL: [1.55, 0, 0], ShinR: [1.55, 0, 0], FootL: [-0.5, 0, 0], FootR: [-0.5, 0, 0],
+};
+/**
+ * Kendi dokulu, kendi animasyonlu modeller (Blender). Hepsi aynı iskelet düzenini ve aynı temel animasyon
+ * adlarını kullanır; her model kendine özel hareketlerini (Slash, Invoke, RootSlam...) ekler.
+ */
+const ownModel = (id, height, clips, ride = false) => ({
+  url: `models/${id}.glb`, height, fixedLook: true,
+  ...(ride ? { ridePose: RIDE } : {}),
+  clips: {
+    idle: 'Idle', combatIdle: 'Guard', walk: 'Walk', run: 'Run', sprint: 'Sprint',
+    attack: 'Punch', jab: 'Punch', thrust: 'Cross', heavy: 'Cross', cast: 'Roar',
+    dodge: 'Dodge_L', drink: 'Inspect', hit: 'Hit', death: 'Fall',
+    ...clips,
+  },
+});
+export const MODELS = {
+  yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
+  saman: ownModel('saman', 1.92, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true),
+  abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
+  albasti: ownModel('albasti', 1.95, { cast: 'Wail' }),
+  tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
+  // Suikastçının bineği: kurt ruhu
+  tengrik: { url: 'models/tengrik.glb', height: 1.7, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },
+};
+
 export const CLASSES = {
   yigit: {
     name: 'Yiğit',
     title: 'Savaşçı',
     desc: 'Kılıç ve kalkanlı ön saf savaşçısı. Dayanıklı ve dengeli.',
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
-    // Kendi dokulu modeli (kendi Idle/Walk/Run/Hit animasyonlarıyla); kılıç, takla, büyü vb. mankenden aktarılır
-    model: {
-      url: 'models/yigit.glb', height: 1.97, fixedLook: true,
-      retarget: { from: MANKEN, map: 'simple', hip: ['Hips', 'DEF-hips'],
-        clips: ['Sword_Attack', 'Sword_Idle', 'Punch_Jab', 'Punch_Cross', 'Roll', 'Spell_Simple_Shoot', 'Interact', 'Death01', 'Sprint_Loop'] },
-      ridePose: {
-        ThighL: [-1.45, 0, -0.42], ThighR: [-1.45, 0, 0.42], ShinL: [1.55, 0, 0], ShinR: [1.55, 0, 0], FootL: [-0.5, 0, 0], FootR: [-0.5, 0, 0],
-      },
-    },
+    model: MODELS.yigit,
     outfit: null,
     extra: [
       { type: 'buff', name: 'Savaş Narası', short: 'Nara', unlock: 3, desc: 'Haykırır: 8 sn hasarı %30, zırhı %20 artar; yakındaki düşmanları sendeletir.',
@@ -58,16 +78,12 @@ export const CLASSES = {
         fx: { a0: -0.6, a1: 0.6, r: 1.6, w: 0.6, tilt: 1.3, color: '#ffd98a' } },
       { name: 'Ters Kesiş', anim: 'attack', dur: 0.5, hitStart: 0.16, hitEnd: 0.3, mult: 1.25, range: 3.0, arc: 2.7, sta: 10, kb: 4.5, lunge: 2.5,
         yaw: [0.75, -0.75], fx: { a0: 1.5, a1: -1.5, tilt: 0.12 } },
-      { name: 'Alp Hamlesi', anim: 'attack', dur: 0.82, hitStart: 0.42, hitEnd: 0.52, mult: 2.2, range: 3.6, arc: Math.PI * 2, sta: 14, kb: 9, lunge: 7,
+      { name: 'Alp Hamlesi', anim: 'thrust', dur: 0.82, hitStart: 0.42, hitEnd: 0.52, mult: 2.2, range: 3.6, arc: Math.PI * 2, sta: 14, kb: 9, lunge: 7,
         lungeAt: [0.05, 0.42], jump: 1.1, wave: 3.4, finisher: true, fx: { a0: -0.15, a1: 0.15, r: 2.6, w: 2.2, tilt: Math.PI / 2 } },
     ],
-    weapons: [
-      // Bu modelin elinde parmak boğumu kemiği yok: tutuş elle verilir (sap parmak sırası boyunca)
-      { build: 'kilic', hand: 'R', length: 1.25, grip: 0.1, handleX: 0, rot: [0, 0, Math.PI / 2], pos: [0, 0.085, 0] },
-      { build: 'kalkan', hand: 'L', length: 0.72, shield: true, rot: [0, 0, Math.PI / 2], pos: [0, 0.06, 0.08] },
-    ],
+    weapons: [], // kılıç ve kalkan modelin kendi parçası
     skill: { type: 'dash', name: 'Kalkan Hücumu', short: 'Hücum', desc: 'Kalkanıyla ileri atılır, yolundakileri savurur.',
-      cost: 30, cooldown: 6, radius: 2.6, mult: 2.2, kb: 11, dur: 0.6, fireAt: 0.1, range: 6.5, color: '#ffd98a', anim: 'attack' },
+      cost: 30, cooldown: 6, radius: 2.6, mult: 2.2, kb: 11, dur: 0.6, fireAt: 0.1, range: 6.5, color: '#ffd98a', anim: 'jab' },
     look: { main: '#2c4f86', accent: '#c9a03a' },
   },
   barbar: {
@@ -101,7 +117,7 @@ export const CLASSES = {
   suikast: {
     name: 'Suikastçı',
     title: 'Gölge Bıçağı',
-    desc: 'Çift hançerli, en hızlı sınıf. Az canlı ama arkadan vurunca ölümcül.',
+    desc: 'Çift hançerli, en hızlı sınıf. 2. seviyede kurt ruhu Tengrik’e biner.',
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
     model: { url: MANKEN, height: 1.86, tint: { M_Main: '#1a1a1d', M_Joints: '#121214' } },
     outfit: 'suikast',
@@ -138,8 +154,8 @@ export const CLASSES = {
     stats: { hp: 85, sta: 90, kut: 110, dmg: 11, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 20, crit: 0.08, kutRegen: 4.5 },
     ranged: { speed: 26, range: 20, size: 0.16, color: '#7fd4ff', homing: 5, heavySpeed: 17, heavySize: 0.32, blast: 3, anim: 'cast' },
     attackName: 'Kam Serisi', heavyName: 'Büyük Top',
-    model: { url: MANKEN, height: 1.92, tint: { M_Main: '#4a3322', M_Joints: '#2a1e14' } },
-    outfit: 'saman',
+    model: MODELS.saman,
+    outfit: null,
     extra: [
       { type: 'heal', name: 'Umay\'ın Şifası', short: 'Şifa', unlock: 3, desc: 'Canının %35\'ini hemen, %25\'ini de 6 sn içinde yeniler.',
         cost: 35, cooldown: 15, dur: 0.7, fireAt: 0.35, color: '#9fffb0', anim: 'cast', heal: 0.35, hot: { t: 6, frac: 0.25 } },
@@ -153,10 +169,7 @@ export const CLASSES = {
         wave: 3.8 },
       { name: 'Ruh Yelpazesi', anim: 'cast', dur: 0.72, hitStart: 0.28, hitEnd: 0.4, mult: 0.8, sta: 12, kb: 4, bolts: 5, spread: 0.2, finisher: true },
     ],
-    weapons: [
-      { build: 'staff', hand: 'R', length: 1.7, grip: 0.45 },
-      { build: 'drum', hand: 'L', length: 0.55, shield: true },
-    ],
+    weapons: [], // asa modelin kendi parçası
     skill: { type: 'lightning', name: 'Tengri Şimşeği', short: 'Şimşek', desc: 'Uzaktaki düşmanların üstüne gökten yıldırımlar indirir.',
       cost: 35, cooldown: 6, radius: 6, mult: 4, kb: 6, dist: 7, dur: 0.75, fireAt: 0.38, color: '#9fd0ff', anim: 'cast' },
     look: { main: '#5a3d26', accent: '#2f6a6a' },

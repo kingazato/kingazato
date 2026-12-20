@@ -814,7 +814,7 @@ export class Player {
       this.recalc();
       this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
       g.sfx.levelUp();
-      if (this.tier !== this.modelTier) {
+      if (this.tier !== this.modelTier && this.def.outfit) { // kendi modeli olanlar kademeyle değişmez
         g.ui.banner(`Seviye ${this.level}`, TIER_NAMES[this.tier] + ': zırhın ve giysin güzelleşti');
         this.loadModel();
       } else g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');

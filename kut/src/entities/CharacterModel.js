@@ -147,6 +147,7 @@ export const RIG_MAPS = {
   simple: { Hips: 'DEF-hips', Chest: 'DEF-spine003', Head: 'DEF-head', ...side('L'), ...side('R') },
 };
 const retargetCache = new Map();
+const boxCache = new WeakMap();
 
 /** Modelin kendi animasyonları + (tanımlıysa) başka modelden aktarılanlar. Bir kez hesaplanır. */
 async function clipsFor(def, gltf) {
@@ -224,7 +225,8 @@ export class CharacterModel {
       const src = o.material;
       if (!seen.has(src)) {
         const m = src.clone();
-        if (m.isMeshStandardMaterial) { m.envMapIntensity = 1; this.mats.push(m); }
+        // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
+        if (m.isMeshStandardMaterial) { m.envMapIntensity = 1; if (m.emissive.getHex() === 0) this.mats.push(m); }
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
         if (slot?.startsWith('#')) { m.color.set(slot); if (m.isMeshStandardMaterial) { m.roughness = 0.62; m.metalness = 0; } }
@@ -234,7 +236,9 @@ export class CharacterModel {
     });
 
     // Boyu normalize et, ayaklar y=0'da olsun
-    const box = new THREE.Box3().setFromObject(model);
+    // Boy ölçüsü: kemiklerle şekillenen gerçek köşelerden (precise), model başına bir kez hesaplanır
+    let box = boxCache.get(gltf);
+    if (!box) { model.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(model, true); boxCache.set(gltf, box); }
     const h = box.max.y - box.min.y || 1;
     const k = (def.model.height || 1.9) / h;
     model.scale.setScalar(k);
