@@ -2228,10 +2228,20 @@ function tkMask(x, y, s, key, o = {}) {
 // ---------------- the scenes
 const TK_SC = {};
 TK_SC.hook = () => {
-  tkCorridor('hk', { doorGlow: 0.7 + 0.3 * Math.sin(TT * 3) });
-  const top = tkBlock(870, 1300, 220, 150, 'hkbl'); tkRaven(870, top - 40, 1.1, 'hkrv', { flip: true });
-  const u = seg(TT, 0, 0.45); if (u < 1) { ctx.fillStyle = `rgba(0,0,0,${(0.85 * (1 - u)).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800); }
-  bVignette('6,3,1', 0.6); tkUI();
+  // cold open: pitch dark tomb, a torch flares, the golden mask fills the frame, its eyes snap open red
+  bSky('hkdk', [[0, '#040201'], [0.6, '#0e0704'], [1, '#050302']], ['#0a0503', '#140a05'], { n: 500 });
+  const fl = EZ.o2(seg(TT, 0.05, 0.5)), fk = 0.85 + 0.15 * Math.sin(TT * 23) * Math.sin(TT * 7.3);
+  bHalo(540, 980, 620, 760, '255,170,70', 0.42 * fl * fk);
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * fl; tkMask(540, 900, 1.6, 'hkmk', { eyeGlow: Math.max(0, EZ.back(seg(TT, 0.55, 0.85))) * (0.85 + 0.15 * Math.sin(TT * 11)) }); ctx.restore();
+  // side darkness, as if seen through a crack
+  const sg = ctx.createLinearGradient(0, 0, W, 0); sg.addColorStop(0, 'rgba(0,0,0,0.85)'); sg.addColorStop(0.22, 'rgba(0,0,0,0)'); sg.addColorStop(0.78, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = sg; ctx.fillRect(-400, -400, W + 800, H + 800);
+  const vg = ctx.createLinearGradient(0, 300, 0, 1500); vg.addColorStop(0, 'rgba(0,0,0,0.7)'); vg.addColorStop(0.35, 'rgba(0,0,0,0.15)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = vg; ctx.fillRect(-400, -400, W + 800, H + 800);
+  const eg = EZ.back(seg(TT, 0.55, 0.85)); if (eg > 0) for (const sd of [-1, 1]) bHalo(540 + sd * 77, 868, 130 * eg, 90 * eg, '255,60,30', 0.55 * eg);
+  tkTorch(120, 1180, 1.3, 'hktc');
+  const top = tkBlock(880, 1720, 300, 200, 'hksr', { cols: TKC.gold, rim: { col: '#ffcc66', side: 't', w: 6, a: 0.7 } }); tkRaven(880, top - 50, 1.5, 'hkrv', { flip: true, rim: 'rgba(255,190,110,0.9)', ph: 1.5 });
+  bEmbers(30, 'hkem', 300, 1700);
+  const u = seg(TT, 0, 0.3); if (u < 1) { ctx.fillStyle = `rgba(0,0,0,${(1 - u).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800); }
+  bVignette('4,2,0', 0.7); tkUI();
 };
 TK_SC.door = () => {
   // the Valley of the Kings at dusk: cliffs, steps cut into the rock, Carter with a lantern at the sealed door
@@ -2247,7 +2257,7 @@ TK_SC.door = () => {
   bShape('drdr', [[430, 1700], [440, 1420], [540, 1390], [640, 1420], [650, 1700]], { cols: ['#6a4a2a', '#8a6438', '#a87c48'], ink: '#1a0e06', inkN: 3, rough: 3, step: 20, mode: 'ly' });
   if (op > 0) { bHalo(540, 1560, 160 + 200 * op, 200 + 200 * op, '255,200,110', 0.7 * op); ctx.fillStyle = `rgba(255,220,140,${(0.9 * op).toFixed(2)})`; ctx.fillRect(530 - 30 * op, 1420, 20 + 60 * op, 280); }
   tkCarter(380, 1260, 0.62, 'drca', { lamp: true, face: 0.4 });
-  const top = tkBlock(880, 1150, 170, 110, 'drrk', { cols: TKC.sand }); tkRaven(880, top - 34, 0.95, 'drrv', { flip: true, flyIn: true, t0: 3.0 });
+  const top = tkBlock(880, 1150, 170, 110, 'drrk', { cols: TKC.sand }); tkRaven(880, top - 46, 1.3, 'drrv', { flip: true, flyIn: true, t0: 3.0 });
   bEmbers(14, 'drem', 900, 1700); bVignette('10,4,2', 0.5); tkUI();
 };
 TK_SC.candle = () => {
@@ -2263,7 +2273,7 @@ TK_SC.candle = () => {
   tkCarter(330, 2150, 1.75, 'cnca', { face: 0.55 + 0.45 * g, rim: '#ffcc66' });
   bHalo(610, 960, 200, 200, '255,190,100', 0.5); bFlame(610, 980, 0.9, 'cnfl');
   const top = tkBlock(940, 1380, 210, 160, 'cncr', { cols: ['#3a2410', '#5a3a1c', '#7a5428'] }); ctx.strokeStyle = 'rgba(20,10,4,0.7)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(840, 1300); ctx.lineTo(1040, 1300); ctx.stroke();
-  tkRaven(940, top - 36, 0.95, 'cnrv', { flip: true, ph: 1.1 });
+  tkRaven(940, top - 46, 1.25, 'cnrv', { flip: true, ph: 1.1 });
   bEmbers(16, 'cnem', 700, 1300); bVignette('6,3,1', 0.62); tkUI();
 };
 TK_SC.mask = () => {
@@ -2275,31 +2285,38 @@ TK_SC.mask = () => {
   bShape('mkpd', [[160, 1420], [920, 1420], [960, 1560], [120, 1560]], { cols: TKC.stone, ink: '#100804', inkN: 3, rough: 4, step: 26, mode: 'ly' });
   // a sparkle on the gold at "maskesi"
   const sp = seg(TT, tkCu.maske - 0.1, tkCu.maske + 0.6); if (sp > 0 && sp < 1) { const k = Math.sin(sp * Math.PI); ctx.save(); ctx.shadowColor = '#fff6c0'; ctx.shadowBlur = 30; ctx.strokeStyle = `rgba(255,250,220,${k.toFixed(2)})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(420 - 50 * k, 700); ctx.lineTo(420 + 50 * k, 700); ctx.moveTo(420, 700 - 50 * k); ctx.lineTo(420, 700 + 50 * k); ctx.stroke(); ctx.restore(); }
-  const top = tkBlock(900, 1420, 150, 230, 'mkja', { cols: ['#5a4430', '#8a6a48', '#b08a60'] }); tkRaven(900, top - 34, 0.9, 'mkrv', { flip: true, ph: 2.0 });
+  const top = tkBlock(900, 1420, 150, 230, 'mkja', { cols: ['#5a4430', '#8a6a48', '#b08a60'] }); tkRaven(900, top - 44, 1.2, 'mkrv', { flip: true, ph: 2.0 });
   bEmbers(30, 'mkem', 300, 1400); bVignette('4,2,0', 0.65); tkUI();
 };
 TK_SC.lord = () => {
-  // Lord Carnarvon's room in Cairo: a sick man in bed by an oil lamp; at "öldü" the flame goes out
+  // close-up: Lord Carnarvon on his pillow, feverish, a mosquito circling; the bedside lamp gutters and dies at "öldü"
   bSky('ldbg', [[0, '#1a1410'], [1, '#2a2018']], ['#221a14', '#3a2c20', '#2a2018'], { n: 900 });
-  bShape('ldwn', [[620, 300], [960, 300], [960, 820], [620, 820]], { cols: TKC.night, ink: '#0a0806', inkN: 3, rough: 3, step: 24, mode: 'ly' });
-  ctx.fillStyle = '#e8e4d0'; ctx.beginPath(); ctx.arc(850, 420, 34, 0, 7); ctx.fill(); bHalo(850, 420, 90, 90, '220,230,255', 0.25);
-  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 16; ctx.strokeRect(620, 300, 340, 520); ctx.beginPath(); ctx.moveTo(790, 300); ctx.lineTo(790, 820); ctx.moveTo(620, 560); ctx.lineTo(960, 560); ctx.stroke();
-  const out = seg(TT, tkCu.oldu, tkCu.oldu + 0.4), on = 1 - out;
-  // bed with the sick lord
-  bShape('ldbd', [[80, 1250], [80, 1060], [180, 1020], [760, 1040], [800, 1250]], { cols: ['#c8c0b0', '#e0d8c8', '#f0ece0'], ink: '#2a2018', inkN: 2, rough: 4, step: 26, mode: 'lx' });
-  bShape('ldhd', ellipsePts(220, 990, 56, 48, 0.2, 18), { cols: ['#a88a70', '#c8a888', '#e0c0a0'], ink: '#2a1a10', inkN: 2, rough: 1.5, step: 12 });
-  ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 3; for (const dx of [-16, 14]) { ctx.beginPath(); ctx.arc(232 + dx, 984, 7, 0.2, Math.PI - 0.2); ctx.stroke(); }
-  bShape('ldpl', ellipsePts(200, 1030, 110, 40, 0, 18), { cols: ['#d8d0c0', '#ece6da', '#ffffff'], ink: '#3a3028', inkN: 2, rough: 2, step: 14 });
-  bShape('ldfr', [[60, 1250], [820, 1250], [820, 1560], [60, 1560]], { cols: ['#3a2010', '#5a3418', '#7a4a24'], ink: '#140a04', inkN: 3, rough: 3, step: 28, mode: 'ly' });
-  // the table with the oil lamp; the raven on the window sill
-  bShape('ldtb', [[860, 1250], [1060, 1250], [1060, 1270], [860, 1270]], { cols: ['#3a2010', '#5a3418'], ink: '#140a04', rough: 1, step: 20 });
-  ctx.save(); ctx.translate(960, 1250); bShape('ldlp', [[-40, 0], [40, 0], [26, -50], [-26, -50]], { cols: ['#5a3a10', '#8a5a1c', '#b07a28'], ink: '#140a04', rough: 1, step: 10 }); ctx.restore();
-  if (on > 0.02) { ctx.save(); ctx.globalAlpha = on; bFlame(960, 1200, 0.7, 'ldfl'); ctx.restore(); bHalo(800, 1050, 700, 600, '255,170,80', 0.3 * on); }
-  else { ctx.strokeStyle = 'rgba(200,200,200,0.35)'; ctx.lineWidth = 4; const u = TT - tkCu.oldu - 0.4; ctx.beginPath(); for (let i = 0; i < 20; i++) { const y = 1200 - i * 12 - u * 40; ctx.lineTo(960 + Math.sin(i * 0.6 + TT * 3) * 10, y); } ctx.stroke(); }
-  bShape('ldsl', [[600, 820], [980, 820], [980, 850], [600, 850]], { cols: ['#3a2410', '#5a3a1c'], ink: '#140a04', rough: 1, step: 20 });
-  tkRaven(700, 820 - 34, 0.85, 'ldrv', { ph: 0.6 });
-  ctx.fillStyle = `rgba(0,0,0,${(0.5 * out).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800);
-  bVignette('4,2,0', 0.6); tkUI();
+  const out = seg(TT, tkCu.oldu, tkCu.oldu + 0.4), on = 1 - out, fk = 0.9 + 0.1 * Math.sin(TT * 19);
+  // carved headboard (the raven's perch)
+  bShape('ldhb', [[60, 1180], [60, 560], [140, 500], [940, 500], [1020, 560], [1020, 1180]], { cols: ['#2a160a', '#4a2a14', '#6a4020'], ink: '#140a04', inkN: 3, rough: 3, step: 26, mode: 'ly', rim: { col: '#ffb060', side: 'r', w: 6, a: 0.5 * on } });
+  ctx.strokeStyle = 'rgba(20,10,4,0.6)'; ctx.lineWidth = 6; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(180 + i * 180, 580); ctx.lineTo(180 + i * 180, 1140); ctx.stroke(); }
+  // pillow and the big feverish face
+  bShape('ldpl', ellipsePts(500, 1260, 430, 170, 0, 24), { cols: ['#c8c0b0', '#e6dfd0', '#fbf8ee'], ink: '#3a3028', inkN: 2, rough: 3, step: 20, mode: 'lx' });
+  bShape('ldfc', ellipsePts(500, 1180, 170, 200, 0.08, 24), { cols: ['#a88a70', '#c8a084', '#e0b898'], ink: '#2a1a10', inkN: 2, rough: 2, step: 14, mode: 'rx' });
+  bShape('ldhr', [[340, 1080], [380, 990], [500, 960], [630, 990], [660, 1080], [600, 1040], [500, 1030], [400, 1050]], { cols: ['#5a4a3a', '#7a6a58', '#9a8a76'], ink: '#2a1a10', inkN: 2, rough: 2, step: 12 });
+  // closed eyes, furrowed brow, moustache, sweat
+  ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(500 + sd * 62, 1150, 26, 0.25, Math.PI - 0.25); ctx.stroke(); ctx.beginPath(); ctx.moveTo(500 + sd * 30, 1100); ctx.lineTo(500 + sd * 92, 1112 - 10); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(500, 1170); ctx.lineTo(488, 1225); ctx.lineTo(506, 1230); ctx.stroke();
+  bShape('ldms', [[430, 1262], [500, 1246], [570, 1262], [550, 1282], [450, 1282]], { cols: ['#3a2a1c', '#5a4430'], ink: null, rough: 1, step: 8, n: 20, size: 0.4 });
+  ctx.strokeStyle = '#3a2418'; ctx.beginPath(); ctx.moveTo(462, 1310); ctx.quadraticCurveTo(500, 1300, 540, 1312); ctx.stroke();
+  for (let i = 0; i < 5; i++) { const R = RNG('ldsw', i), u = mod(TT * 0.35 + R.f(), 1), x = 400 + R.r(0, 200), y = 1080 + R.r(0, 60) + u * 120; ctx.fillStyle = `rgba(220,235,255,${(0.75 * Math.sin(u * Math.PI)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(x, y, 5, 8, 0, 0, 7); ctx.fill(); }
+  // blanket
+  bShape('ldbk', [[-60, 1420], [300, 1370], [800, 1390], [1140, 1360], [1140, 2000], [-60, 2000]], { cols: ['#5a1a14', '#7a2a1c', '#9a3a24'], ink: '#1a0806', inkN: 3, rough: 4, step: 30, mode: 'lx' });
+  // the mosquito circling the face
+  if (TT < tkCu.oldu + 0.3) { const a = TT * 5, mx = 560 + Math.cos(a) * 190, my = 1100 + Math.sin(a * 1.3) * 120; ctx.save(); ctx.translate(mx, my); ctx.strokeStyle = '#140c08'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(10, 0); ctx.lineTo(22, 4); for (const s2 of [-1, 1]) { ctx.moveTo(0, 0); ctx.lineTo(-6, s2 * 14 * Math.abs(Math.sin(TT * 60))); } ctx.stroke(); ctx.restore(); }
+  // bedside lamp, the only light
+  ctx.save(); ctx.translate(960, 1500); bShape('ldlp', [[-50, 0], [50, 0], [32, -64], [-32, -64]], { cols: ['#5a3a10', '#8a5a1c', '#b07a28'], ink: '#140a04', rough: 1, step: 10 }); ctx.restore();
+  if (on > 0.02) { ctx.save(); ctx.globalAlpha = on; bFlame(960, 1440, 0.9, 'ldfl'); ctx.restore(); bHalo(760, 1250, 760, 700, '255,170,80', 0.34 * on * fk); }
+  else { ctx.strokeStyle = 'rgba(200,200,200,0.35)'; ctx.lineWidth = 5; const u = TT - tkCu.oldu - 0.4; ctx.beginPath(); for (let i = 0; i < 24; i++) ctx.lineTo(960 + Math.sin(i * 0.6 + TT * 3) * 12, 1440 - i * 14 - u * 40); ctx.stroke(); }
+  tkRaven(880, 500 - 44, 1.2, 'ldrv', { flip: true, ph: 0.6 });
+  ctx.fillStyle = `rgba(0,0,0,${(0.55 * out).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800);
+  bVignette('4,2,0', 0.62); tkUI();
 };
 TK_SC.cairo = () => {
   // Cairo at night: domes and minarets; at "karanlığa" the lights go out one by one
@@ -2313,7 +2330,7 @@ TK_SC.cairo = () => {
   const dark = seg(TT, k, k + 1.0); if (dark > 0) { ctx.fillStyle = `rgba(0,0,4,${(0.45 * dark).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800); }
   // the raven on a minaret's balcony
   bShape('cabl', [[880, 760], [960, 760], [952, 776], [888, 776]], { cols: ['#0c1018', '#141a26'], ink: '#020306', rough: 1, step: 10 });
-  tkRaven(920, 760 - 30, 0.7, 'carv', { flip: true, rim: 'rgba(170,190,240,0.9)', ph: 1.6 });
+  tkRaven(920, 760 - 38, 0.95, 'carv', { flip: true, rim: 'rgba(170,190,240,0.9)', ph: 1.6 });
   bVignette('0,0,6', 0.55); tkUI();
 };
 TK_SC.news = () => {
@@ -2331,7 +2348,7 @@ TK_SC.news = () => {
   ctx.save(); ctx.translate(-160, 60); ctx.scale(0.42, 0.42); ctx.globalAlpha = 0.85; tkMask(0, 0, 1, 'nwmk'); ctx.restore();
   ctx.fillStyle = 'rgba(40,36,24,0.45)'; for (let i = 0; i < 10; i++) { ctx.fillRect(30, -80 + i * 42, 300, 12); ctx.fillRect(-340, 300 + (i % 4) * 36, 300 - (i % 3) * 40, 12); }
   ctx.restore();
-  const top = tkBlock(880, 1400, 200, 120, 'nwst', { cols: ['#b8ac90', '#d8ccb0', '#efe6cc'], mode: 'ly' }); tkRaven(880, top - 34, 0.9, 'nwrv', { flip: true, ph: 0.3 });
+  const top = tkBlock(880, 1400, 200, 120, 'nwst', { cols: ['#b8ac90', '#d8ccb0', '#efe6cc'], mode: 'ly' }); tkRaven(880, top - 44, 1.2, 'nwrv', { flip: true, ph: 0.3 });
   if (sl > 0 && sl < 1) { ctx.fillStyle = `rgba(255,60,30,${(0.25 * (1 - sl)).toFixed(2)})`; ctx.fillRect(-400, -400, W + 800, H + 800); }
   bVignette('4,2,0', 0.55); tkUI();
 };
@@ -2356,7 +2373,7 @@ TK_SC.ask = () => {
   bHalo(540, 980, 420, 520, '255,150,60', 0.25);
   ctx.save(); ctx.globalAlpha = 0.85; tkMask(540, 980, 0.95, 'akmk', { eyeGlow: e }); ctx.restore();
   const sh = ctx.createLinearGradient(240, 0, 840, 0); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.5, 'rgba(0,0,0,0.2)'); sh.addColorStop(1, 'rgba(0,0,0,0.78)'); ctx.fillStyle = sh; ctx.fillRect(240, 500, 700, 1000);
-  const top = tkBlock(170, 1560, 140, 300, 'akcl', { cols: TKC.stone }); tkRaven(170, top - 34, 0.9, 'akrv', { ph: 0.9 });
+  const top = tkBlock(170, 1560, 140, 300, 'akcl', { cols: TKC.stone }); tkRaven(170, top - 44, 1.2, 'akrv', { ph: 0.9 });
   bEmbers(14, 'akem', 600, 1500); bVignette('0,0,0', 0.7); tkUI();
 };
 TK_SC.end = () => {
