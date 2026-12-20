@@ -491,6 +491,12 @@ export class Game {
 
     const pos = this.camera.position;
     pos.set(c.target.x - sy * cp * camD, c.target.y + sp * camD, c.target.z - cy * cp * camD);
+    // Duvara yaslanınca kamera çok yaklaşır: yatayda yerinde kalıp yukarı çıkar, karakterin
+    // sırtına yapışmak yerine omzunun üstünden aşağı bakar
+    const tight = Math.max(0, 2.2 - camD);
+    if (tight > 0) pos.y += tight * 0.55;
+    // Kamera neredeyse kafanın içindeyse karakteri bu kare gizle (içinden görünmesin)
+    if (this.state === 'play' && camD < 0.8) P.mesh.visible = false;
     const ground = heightAt(pos.x, pos.z) + 0.6;
     if (pos.y < ground) pos.y = ground;
     if (c.shake > 0) {
@@ -501,7 +507,12 @@ export class Game {
       pos.z += (Math.sin(t * 33.9 + 4.2) + Math.sin(t * 29.5 + 0.7)) * 0.5 * s;
       c.shake = Math.max(0, c.shake - dt * 2.2);
     }
-    this.camera.lookAt(c.target);
+    if (tight > 0) {
+      // Dar yerde hedefin önüne bak: kamera aşağı değil ileri baksın
+      const k = tight * 3.5;
+      this._look = (this._look || new THREE.Vector3()).set(c.target.x + sy * k, c.target.y, c.target.z + cy * k);
+      this.camera.lookAt(this._look);
+    } else this.camera.lookAt(c.target);
   }
 
   /** Hedeften kameraya giden çizgide ilk engele kadarki güvenli uzaklık. */
@@ -518,10 +529,10 @@ export class Game {
     const hx = -sy * cp, hz = -cy * cp; // birim uzunluk başına yatay ilerleme
     const hl2 = hx * hx + hz * hz;
     if (hl2 > 1e-4) {
-      const mx = T.x + hx * best * 0.5, mz = T.z + hz * best * 0.5;
-      for (const col of this.world.near(mx, mz)) {
-        if (col.r < 1.2) continue;
-        const r = col.r * 0.9 + 0.3;
+      // Yalnız orta noktanın değil, çizginin geçtiği bütün hücrelerin engellerine bak
+      for (const col of this.world.nearSeg(T.x, T.z, T.x + hx * best, T.z + hz * best)) {
+        if (col.r < 1.2 || col.camBox) continue; // camBox: gerçek boyutuyla aşağıda sınanır
+        const r = col.r * 0.95 + 0.35;
         const fx = T.x - col.x, fz = T.z - col.z;
         // |f + h t|^2 = r^2
         const b = 2 * (fx * hx + fz * hz), cc = fx * fx + fz * fz - r * r;
@@ -533,9 +544,51 @@ export class Game {
         // Yapının üstünden bakıyorsa engel değil (yapı boyu ~ yarıçapın 1,5 katı)
         const y = T.y + sp * t;
         if (y > heightAt(col.x, col.z) + col.r * 1.5) continue;
-        best = Math.max(1.4, t - 0.3);
+        best = Math.max(0.6, t - 0.3); // çok yakınsa da yapının içine girmesin
       }
+    }
+    // Yüksek yapılar (sur, kule, saray, kapı kemeri, sütun): gerçek kutu/silindir ile ışın testi.
+    // Duvara yaslanınca da kamera duvarın içine girmesin diye en yakın sınır daha kısa.
+    const dir = [hx, sp, hz];
+    for (const B of this.world.camBlockers) {
+      if (Math.hypot(B.cx - T.x, B.cz - T.z) > best + B.rad + 0.5) continue;
+      // Önce paylı dene; hedef payın içinde kalıyorsa (duvara yaslanmış) paysız dene
+      let t = rayBlocker(T, dir, hl2, B, 0.45, best);
+      if (t !== null && t <= 0.05) t = rayBlocker(T, dir, hl2, B, 0, best);
+      if (t === null || t <= 0.05) continue; // hedef yapının içinde (kemerin altından geçerken vb.)
+      best = Math.max(0.35, t - 0.25);
     }
     return best;
   }
+}
+
+/** Işının (T + dir·t) yapıya girdiği ilk t, ya da null. */
+function rayBlocker(T, d, hl2, B, pad, maxT) {
+  let t0 = 0, t1 = maxT;
+  const yr = slab(T.y, d[1], B.y0 - pad, B.y1 + pad);
+  if (!yr) return null;
+  t0 = Math.max(t0, yr[0]); t1 = Math.min(t1, yr[1]);
+  if (B.box) {
+    const xr = slab(T.x, d[0], B.x0 - pad, B.x1 + pad), zr = slab(T.z, d[2], B.z0 - pad, B.z1 + pad);
+    if (!xr || !zr) return null;
+    t0 = Math.max(t0, xr[0], zr[0]); t1 = Math.min(t1, xr[1], zr[1]);
+  } else {
+    const r = B.r + pad, fx = T.x - B.x, fz = T.z - B.z;
+    const cc = fx * fx + fz * fz - r * r;
+    if (hl2 < 1e-6) { if (cc > 0) return null; } else {
+      const b = 2 * (fx * d[0] + fz * d[2]), disc = b * b - 4 * hl2 * cc;
+      if (disc < 0) return null;
+      const q = Math.sqrt(disc);
+      t0 = Math.max(t0, (-b - q) / (2 * hl2)); t1 = Math.min(t1, (-b + q) / (2 * hl2));
+    }
+  }
+  return t0 <= t1 ? t0 : null;
+}
+
+/** Işının [lo, hi] aralığında kaldığı t aralığı (yoksa null). */
+function slab(o, d, lo, hi) {
+  if (Math.abs(d) < 1e-6) return o >= lo && o <= hi ? [-Infinity, Infinity] : null;
+  let a = (lo - o) / d, b = (hi - o) / d;
+  if (a > b) { const k = a; a = b; b = k; }
+  return [a, b];
 }

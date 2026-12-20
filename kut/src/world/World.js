@@ -58,6 +58,8 @@ export class World {
     this.scene = scene;
     this.renderer = renderer;
     this.colliders = [];
+    /** Kamerayı engelleyen yüksek yapılar (duvar, kule, saray): gerçek boyutlarıyla kutu ve silindirler. */
+    this.camBlockers = [];
     this.grid = new Map();
     this.rng = mulberry32(20261218);
     this.statics = [];
@@ -122,6 +124,32 @@ export class World {
     const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
     if (!this.grid.has(k)) this.grid.set(k, []);
     this.grid.get(k).push(c);
+    return c;
+  }
+  /** Kamera engeli: dünya koordinatlarında eksen hizalı kutu. */
+  addCamBox(x0, x1, y0, y1, z0, z1) {
+    this.camBlockers.push({ box: true, x0, x1, y0, y1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, rad: Math.hypot(x1 - x0, z1 - z0) / 2 });
+  }
+  /** Kamera engeli: bir nesnenin kapladığı kutu (yumru kayalar için yatayda k ile daraltılır). */
+  addCamBoxOf(obj, k = 1, topCut = 0.4, precise = false) {
+    const bb = new THREE.Box3().setFromObject(obj, precise);
+    const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    const hx = ((bb.max.x - bb.min.x) * k) / 2, hz = ((bb.max.z - bb.min.z) * k) / 2;
+    this.addCamBox(cx - hx, cx + hx, bb.min.y, bb.max.y - topCut, cz - hz, cz + hz);
+    return { x: cx, z: cz, r: Math.min(hx, hz), y0: bb.min.y, y1: bb.max.y - topCut };
+  }
+  /** Kamera engeli: dik silindir (y0..y1 dünya yüksekliği). */
+  addCamCyl(x, z, r, y0, y1) {
+    this.camBlockers.push({ box: false, x, z, r, y0, y1, cx: x, cz: z, rad: r });
+  }
+  /** Bir doğru parçasının geçtiği bütün hücrelerdeki çarpışma çemberleri. */
+  *nearSeg(x0, z0, x1, z1) {
+    const ax = Math.floor(Math.min(x0, x1) / CELL) - 1, bx = Math.floor(Math.max(x0, x1) / CELL) + 1;
+    const az = Math.floor(Math.min(z0, z1) / CELL) - 1, bz = Math.floor(Math.max(z0, z1) / CELL) + 1;
+    for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) {
+      const list = this.grid.get(`${i},${j}`);
+      if (list) yield* list;
+    }
   }
   *near(x, z) {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
@@ -390,7 +418,8 @@ export class World {
       rock.scale.set(s * (0.8 + this.rng() * 0.5), s * (1.1 + this.rng() * 0.8), s * (0.8 + this.rng() * 0.5));
       rock.rotation.set(this.rng(), this.rng() * 6, this.rng());
       this.place(rock, x, z, rock.rotation.y, 0.8);
-      this.addCollider(x, z, s * 0.85);
+      this.addCollider(x, z, s * 0.85).camBox = true;
+      this.addCamBoxOf(rock, 0.8);
     }
     // Mağara ağzı (obanın karşı tarafında)
     const back = toCamp + Math.PI;

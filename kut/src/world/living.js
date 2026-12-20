@@ -308,10 +308,12 @@ export function buildLivingWorld(world) {
     for (let i = 0; i < 6; i++) cyl(g, GOLD, 0, 0.5 + i, 0, 0.34 - i * 0.02, 0.34 - i * 0.02, 0.12);
     banner(g, 0, 4.2, 0.32, RED, 1.22);
     world.addCollider(sx * 4, -21, 0.46);
+    world.addCamCyl(sx * 4, -21, 0.4, heightAt(sx * 4, -21), heightAt(sx * 4, -21) + 6.3);
     box(g, WOOD, 0, 5.68, 0, 2.8, 0.24, 0.26).rotation.z = 0.23 * sx;
     cyl(g, glow, 0, 2, 0.52, 0.2, 0.24, 0.52);
   }
   const arch = spot(0, -21);
+  { const y = arch.position.y; world.addCamBox(-5, 5, y + 5, y + 6, -21.3, -20.7); }
   box(arch, WOOD, 0, 5.43, 0, 10, 0.46, 0.45);
   box(arch, GOLD, 0, 5.45, 0.24, 10, 0.058, 0.036);
   for (let i = -5; i <= 5; i++) box(arch, i % 2 ? RED : TEAL, i * 0.59, 5 - 0.24 * Math.cos(i * 0.36), 0, 0.27, 0.5 + 0.41 * Math.cos(i * 0.36), 0.06);
@@ -393,7 +395,8 @@ export function buildLivingWorld(world) {
     }
     roof(g, h + 2.6, 4.3, 8);
     banner(g, 0, h - 2, 3.34, RED, 1.3);
-    world.addCollider(x, z, 3.5);
+    world.addCollider(x, z, 3.5).camBox = true;
+    world.addCamCyl(x, z, 3.75, g.position.y, g.position.y + h + 5.2);
   }
   for (const sx of [-1, 1]) {
     tower(sx * 6, -70, 10);
@@ -402,6 +405,11 @@ export function buildLivingWorld(world) {
     // Surlar: taş duvar, demir başlık, payandalar, mazgal dişleri
     for (const [x, z, len, alongX, alongZ] of [[sx * 12, -70, 7, 1, 0], [sx * 18, -87, 30, 0, 1], [sx * 9, -104, 18, 1, 0]]) {
       const w = spot(x, z, alongX ? 0 : Math.PI / 2);
+      { // kamera engeli: gövde + payandalar (1,46) ve mazgal dişleri (7,5 m)
+        const hl = len / 2 + 0.4, ht = 1.5, y = w.position.y;
+        if (alongX) world.addCamBox(x - hl, x + hl, y, y + 7.6, z - ht, z + ht);
+        else world.addCamBox(x - ht, x + ht, y, y + 7.6, z - hl, z + hl);
+      }
       box(w, STONE, 0, 3, 0, len, 6.4, 2);
       box(w, IRON, 0, 6.12, 0, len, 0.42, 2.3);
       for (let i = 2; i < len - 1; i += 5) {
@@ -410,7 +418,7 @@ export function buildLivingWorld(world) {
       }
       for (let i = 0.5; i < len; i += 2) {
         box(w, STONE, i - len / 2, 6.88, 0, 1.1, 1.26, 1.95);
-        world.addCollider(x + alongX * (i - len / 2), z + alongZ * (i - len / 2), 1.39);
+        world.addCollider(x + alongX * (i - len / 2), z + alongZ * (i - len / 2), 1.39).camBox = true;
       }
     }
     spot(10 * sx, -83).add(M.makeYurt()); // avluda çadırlar
@@ -418,6 +426,7 @@ export function buildLivingWorld(world) {
   }
   // Kale kapısı
   const gate = spot(0, -70);
+  { const y = gate.position.y; world.addCamBox(-5, 5, y + 5.5, y + 9.5, -71.95, -68.05); } // kapı kemeri
   box(gate, WOOD, 0, 7, 0, 10, 2.8, 3);
   box(gate, GOLD, 0, 6, 0, 10, 0.18, 3.1);
   for (let i = -2; i <= 2; i++) box(gate, RED, i * 1.46, 7, 1.54, 1.26, 1.26, 0.16).rotation.z = 0.785;
@@ -437,7 +446,13 @@ export function buildLivingWorld(world) {
     roof(keep, 6 + 7 * i, w + 2);
     for (let k = -2; k <= 2; k++) box(keep, glow, k * 1.6, 4 + 7 * i, w * 0.7, 0.52, 1.65, 0.1);
   }
-  world.addCollider(0, -96, 7.5);
+  world.addCollider(0, -96, 7.5).camBox = true;
+  { // saray: alt kat + geniş saçak, üst kat + çatı
+    const y = keep.position.y;
+    world.addCamBox(-5.7, 5.7, y, y + 6.2, -101.7, -90.3);
+    world.addCamBox(-7.1, 7.1, y + 6.2, y + 8.6, -103.1, -88.9);
+    world.addCamBox(-5.7, 5.7, y + 8.6, y + 15.8, -101.7, -90.3);
+  }
 
   // ---------------------------------------------------------- Gök Tapınağı
   const SX = -132, SZ = 35;
@@ -449,7 +464,8 @@ export function buildLivingWorld(world) {
     for (const y of [1.6, h - 0.65, h]) cyl(col, GOLD, 0, y, 0, 1.06, 1.06, 0.2, 8);
     cyl(col, IRON, 0, h + 0.55, 0, 0.1, 1.3, 1.13, 8);
     banner(col, -1.13, h - 2.9, 0, TEAL, 0.76).rotation.y = Math.PI / 2;
-    world.addCollider(x, z, 1.58);
+    world.addCollider(x, z, 1.58).camBox = true;
+    world.addCamCyl(x, z, 1.2, col.position.y, col.position.y + h + 1.2);
   }
   const rune = new THREE.MeshBasicMaterial({ color: 0x79ffee });
   for (let i = 1; i < 12; i++) {
@@ -534,7 +550,14 @@ export function buildLivingWorld(world) {
       }
       if (i === 5) add(g, lumpyRock(), CRAG[4], i * 0.9 - 4, up + 3.1, 0).scale.set(4.5, 1.7, 3.6);
     }
-    world.addCollider(x, z, 3.9);
+    world.addCollider(x, z, 3.9).camBox = true;
+    // Her büyük kaya için köşe noktalarından hesaplanan kutu (yumru kaya kutudan biraz dar)
+    g.updateMatrixWorld(true);
+    for (const ch of g.children) if (ch.scale.x > 2.5) {
+      const b = world.addCamBoxOf(ch, 0.85, 0.5, true);
+      // Kaya yer yüzeyine değiyorsa içine yürünmesin
+      if (b.y1 > heightAt(b.x, b.z) + 0.5 && b.y0 < heightAt(b.x, b.z) + 1.5) world.addCollider(b.x, b.z, b.r * 0.8).camBox = true;
+    }
   }
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
