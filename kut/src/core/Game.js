@@ -58,6 +58,7 @@ export class Game {
     this.world = new World(this.scene, renderer.r);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this);
+    this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff'))]);
     this.setDifficulty(null);
     this.ui = new HUD(this);
     this.player = new Player(this);

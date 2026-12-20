@@ -41,13 +41,41 @@ export class Particles {
     this.slashes = [];
     this.waveGeo = new THREE.RingGeometry(0.75, 1, 56);
     this.waveGeo.rotateX(-Math.PI / 2);
+    // Malzeme havuzları: efekt başına yeni malzeme yaratıp atmak gölgelendirici programını
+    // serbest bırakıp sonraki efektte yeniden derletiyordu (anlık takılma).
+    this.waveMats = [];
+    this.slashMats = [];
+  }
+
+  /**
+   * Efekt malzemelerini açılışta derle: ilk vuruşta/atışta takılma olmasın. Program anahtarı
+   * sisi ve son işlem hedefini de içerdiği için gerçek sahnede, gözle görülmeyecek kadar küçük
+   * çizilirler; birkaç kare sonra kaldırılırlar.
+   */
+  prewarm(extra = []) {
+    const w = this.takeMat(this.waveMats, '#ffffff', 1, false), sl = this.takeMat(this.slashMats, '#ffffff', 1, true);
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3));
+    sg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4));
+    const grp = new THREE.Group();
+    grp.add(new THREE.Mesh(this.waveGeo, w), new THREE.Mesh(sg, sl), ...extra);
+    grp.traverse((o) => { o.frustumCulled = false; });
+    grp.scale.setScalar(1e-4);
+    grp.position.y = -50;
+    this.scene.add(grp);
+    this.warm = { grp, frames: 4, done: () => { this.scene.remove(grp); this.waveMats.push(w); this.slashMats.push(sl); sg.dispose(); } };
+  }
+
+  takeMat(pool, color, mul, vertexColors) {
+    const m = pool.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors });
+    m.color.set(color).multiplyScalar(mul);
+    m.opacity = 1;
+    return m;
   }
 
   /** Yerde genişleyip sönen halka (Batur'un Yer Sarsıntısı vb.). */
   shockwave(pos, radius, color = '#ffcf7a') {
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    mat.color.multiplyScalar(2.5);
-    const mesh = new THREE.Mesh(this.waveGeo, mat);
+    const mesh = new THREE.Mesh(this.waveGeo, this.takeMat(this.waveMats, color, 2.5, false));
     mesh.position.copy(pos).setY(pos.y + 0.2);
     mesh.frustumCulled = false;
     this.scene.add(mesh);
@@ -74,9 +102,7 @@ export class Particles {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
     geo.setIndex(I);
     geo.setDrawRange(0, 0);
-    const mat = new THREE.MeshBasicMaterial({ color: o.color || '#ffe6b0', vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    mat.color.multiplyScalar(o.glow ?? 2.2);
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, this.takeMat(this.slashMats, o.color || '#ffe6b0', o.glow ?? 2.2, true));
     mesh.position.copy(pos);
     mesh.rotation.set(0, yaw, o.tilt ?? 0, 'YZX');
     mesh.frustumCulled = false;
@@ -129,6 +155,7 @@ export class Particles {
   }
 
   update(dt) {
+    if (this.warm && --this.warm.frames <= 0) { this.warm.done(); this.warm = null; }
     let top = 0, any = false;
     for (let i = 0; i < this.pool.length; i++) {
       const p = this.pool[i];
@@ -163,7 +190,7 @@ export class Particles {
       const k = Math.min(1, w.t / w.dur);
       w.mesh.scale.setScalar(0.3 + w.radius * (1 - (1 - k) * (1 - k)));
       w.mesh.material.opacity = 1 - k;
-      if (k >= 1) { this.scene.remove(w.mesh); w.mesh.material.dispose(); this.waves.splice(i, 1); }
+      if (k >= 1) { this.scene.remove(w.mesh); this.waveMats.push(w.mesh.material); this.waves.splice(i, 1); }
     }
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const sl = this.slashes[i];
@@ -172,7 +199,7 @@ export class Particles {
       sl.mesh.geometry.setDrawRange(0, Math.floor(sl.n * rv / 6) * 6);
       sl.mesh.material.opacity = sl.t < sl.reveal ? 1 : Math.max(0, 1 - (sl.t - sl.reveal) / (sl.dur - sl.reveal));
       sl.mesh.scale.setScalar(1 + sl.t * 0.35);
-      if (sl.t >= sl.dur) { this.scene.remove(sl.mesh); sl.mesh.geometry.dispose(); sl.mesh.material.dispose(); this.slashes.splice(i, 1); }
+      if (sl.t >= sl.dur) { this.scene.remove(sl.mesh); sl.mesh.geometry.dispose(); this.slashMats.push(sl.mesh.material); this.slashes.splice(i, 1); }
     }
     this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 900);
   }

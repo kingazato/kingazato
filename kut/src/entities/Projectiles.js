@@ -13,17 +13,53 @@ export class Projectiles {
     this.game = game;
     this.list = [];
     this.geo = new THREE.IcosahedronGeometry(1, 2);
+    // Renk başına tek malzeme: mermi başına yeni malzeme yaratıp atmak, programın
+    // serbest kalıp bir sonraki atışta yeniden derlenmesine yol açıyordu.
+    this.mats = new Map();
+    // Sabit ışık havuzu: mermiye ışık ekleyip çıkarmak sahnedeki ışık sayısını değiştirir
+    // ve TÜM malzemelerin gölgelendiricilerini yeniden derletir (Şaman'daki takılmanın
+    // kaynağı). Işıklar bir kez eklenir, kullanılmayınca sönük bekler.
+    const n = game.renderer?.mobile ? 1 : 2;
+    this.lights = [];
+    for (let k = 0; k < n; k++) {
+      const l = new THREE.PointLight('#ffffff', 0, 6, 1.5);
+      l.position.set(0, -500, 0);
+      game.scene.add(l);
+      this.lights.push(l);
+    }
+  }
+
+  matFor(color) {
+    let m = this.mats.get(color);
+    if (!m) {
+      m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+      m.color.multiplyScalar(3);
+      this.mats.set(color, m);
+    }
+    return m;
+  }
+
+  /** Işık havuzunu canlı mermilere dağıt (en yenisi önce; ağır atış öncelikli). */
+  placeLights() {
+    const L = this.lights;
+    let k = 0;
+    for (let i = this.list.length - 1; i >= 0 && k < L.length; i--) {
+      const p = this.list[i];
+      if (p.noLight) continue;
+      const l = L[k++];
+      l.position.copy(p.mesh.position);
+      l.color.set(p.color);
+      l.intensity = p.blast ? 16 : 12;
+    }
+    for (; k < L.length; k++) L[k].intensity = 0;
   }
 
   /** o: { from, dir (birim), target, speed, range, size, color, dmg, crit, kb, blast, homing } */
   fire(o) {
-    const mat = new THREE.MeshBasicMaterial({ color: o.color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
-    mat.color.multiplyScalar(3);
-    const mesh = new THREE.Mesh(this.geo, mat);
+    const mesh = new THREE.Mesh(this.geo, this.matFor(o.color));
     mesh.scale.setScalar(o.size);
     mesh.position.copy(o.from);
     mesh.frustumCulled = false;
-    if (!o.noLight) mesh.add(new THREE.PointLight(o.color, 12, 6, 1.5));
     this.game.scene.add(mesh);
     this.list.push({ ...o, mesh, vel: o.dir.clone().multiplyScalar(o.speed), dist: 0, trailT: 0 });
   }
@@ -56,10 +92,10 @@ export class Projectiles {
       if (hit || ground || p.dist > p.range) {
         this.explode(p, hit);
         g.scene.remove(p.mesh);
-        p.mesh.material.dispose();
         this.list.splice(i, 1);
       }
     }
+    this.placeLights();
   }
 
   collide(pos, size) {
