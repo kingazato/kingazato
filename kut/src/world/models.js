@@ -274,6 +274,9 @@ export function makeYurt() {
 
 export function makeCampfire() {
   const g = new THREE.Group();
+  // Taşlar ve kütükler sabit: ayrı alt grupta durur, dünya kurulurken tek ağda birleştirilir
+  const base = new THREE.Group();
+  g.add(base);
   // Ocak taşları (V12): 14 yassı, yumru taş, üç ton
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
@@ -285,9 +288,9 @@ export function makeCampfire() {
     }
     stone.geometry.computeVertexNormals();
     stone.scale.set(1 + 0.12 * Math.sin(i * 7), 0.94 + 0.19 * Math.cos(i * 9), 0.96);
-    g.add(at(stone, Math.cos(a) * 0.82, 0.086, Math.sin(a) * 0.82, 0.16 * Math.sin(i), a * 1.59, 0.12 * Math.cos(i)));
+    base.add(at(stone, Math.cos(a) * 0.82, 0.086, Math.sin(a) * 0.82, 0.16 * Math.sin(i), a * 1.59, 0.12 * Math.cos(i)));
   }
-  for (let i = 0; i < 4; i++) g.add(at(cyl(0.08, 0.08, 1.3, mat('#4a3220'), 5), 0, 0.2, 0, Math.PI / 2 - 0.3, (i / 4) * Math.PI, 0));
+  for (let i = 0; i < 4; i++) base.add(at(cyl(0.08, 0.08, 1.3, mat('#4a3220'), 5), 0, 0.2, 0, Math.PI / 2 - 0.3, (i / 4) * Math.PI, 0));
   const flames = [];
   const fc = ['#ffb22e', '#ff7a1a', '#ffd76a'];
   for (let i = 0; i < 3; i++) {
@@ -298,7 +301,7 @@ export function makeCampfire() {
   const light = new THREE.PointLight('#ff9a3c', 40, 26, 1.4);
   light.position.set(0, 1.4, 0);
   g.add(light);
-  return { group: g, flames, light };
+  return { group: g, base, flames, light };
 }
 
 let ringMat = null;

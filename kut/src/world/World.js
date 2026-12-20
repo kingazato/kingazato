@@ -78,6 +78,7 @@ export class World {
     this.statics = [];
     this.chunks = [];
     this.lodChunks = [];
+    this.loGroups = [];
     this.tmpCol = new THREE.Color();
     this.fires = [];
     // Öğleden sonra güneşi: güneybatıdan; gölgeler belirgin ama karakterleri yutmayacak kadar kısa
@@ -218,26 +219,61 @@ export class World {
     const CELLM = 80;
     const groups = new Map();
     const drop = [];
+    // Malzeme imzası: rengi dışarıda bırakır (renk köşe rengine gömülür), böylece yalnız rengi
+    // farklı yüzlerce malzeme tek çizimde birleşir. Gölgelendirici kancaları kimliğiyle ayrılır.
+    const fnIds = new WeakMap();
+    const fid = (f, base) => { if (!f || f === base) return 0; if (!fnIds.has(f)) fnIds.set(f, fnIds.size + 1 + Math.random()); return fnIds.get(f); };
+    const P = THREE.Material.prototype;
+    const tex = (t) => t?.uuid || '';
+    const sig = (m) => [m.type, m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.flatShading, m.side,
+      tex(m.map), tex(m.normalMap), tex(m.roughnessMap), tex(m.bumpMap), tex(m.emissiveMap), m.envMapIntensity, m.alphaTest, m.fog,
+      m.wireframe, m.polygonOffset, m.depthWrite, m.depthTest, m.userData.projection || '', JSON.stringify(m.defines || {}),
+      fid(m.onBeforeCompile, P.onBeforeCompile), fid(m.customProgramCacheKey, P.customProgramCacheKey)].join('|');
     for (const root of this.statics) {
       root.updateMatrixWorld(true);
-      const cell = `${Math.floor(root.position.x / CELLM)},${Math.floor(root.position.z / CELLM)}`;
+      // Izgara kampı ortalar (kamp tek hücrede kalsın, dört parçaya bölünmesin)
+      const wp = new THREE.Vector3().setFromMatrixPosition(root.matrixWorld);
+      const cell = `${Math.floor((wp.x + CELLM / 2) / CELLM)},${Math.floor((wp.z + CELLM / 2) / CELLM)}`;
       root.traverse((o) => {
         const m = o.material;
         if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !m || Array.isArray(m) || m.transparent || (m.map && !m.userData.projection)) return;
+        if (!m.isMeshStandardMaterial && !m.isMeshLambertMaterial && !m.isMeshBasicMaterial && !m.isMeshPhongMaterial) return;
         let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        if (!g.attributes.normal) g.computeVertexNormals();
         g.applyMatrix4(o.matrixWorld);
+        // Renk: malzeme rengi (doğrusal) köşe rengine; malzemede zaten köşe rengi varsa çarpılır
+        const n = g.attributes.position.count, col = new Float32Array(n * 3);
+        const src = m.vertexColors ? g.attributes.color : null;
+        for (let i = 0; i < n; i++) {
+          col[i * 3] = m.color.r * (src ? src.getX(i) : 1);
+          col[i * 3 + 1] = m.color.g * (src ? src.getY(i) : 1);
+          col[i * 3 + 2] = m.color.b * (src ? src.getZ(i) : 1);
+        }
         for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         if (m.userData.projection) projectUV(g, m.userData.projection);
         g.morphAttributes = {};
-        const key = `${cell}|${m.uuid}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`;
+        const key = `${cell}|${sig(m)}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`;
         if (!groups.has(key)) groups.set(key, { m, cast: o.castShadow, recv: o.receiveShadow, list: [] });
         groups.get(key).list.push(g);
         drop.push(o);
       });
     }
     for (const o of drop) o.parent?.remove(o);
+    const mats = new Map();
     for (const { m, cast, recv, list } of groups.values()) {
-      const mesh = new THREE.Mesh(mergeGeometries(list), m);
+      // Aynı imzalı gruplar (farklı hücreler) tek malzemeyi paylaşır: daha az program/durum değişimi
+      const k = sig(m);
+      let mm = mats.get(k);
+      if (!mm) {
+        mm = m.clone();
+        mm.color.set(0xffffff);
+        mm.vertexColors = true;
+        mm.onBeforeCompile = m.onBeforeCompile;
+        mm.customProgramCacheKey = m.customProgramCacheKey;
+        mats.set(k, mm);
+      }
+      const mesh = new THREE.Mesh(mergeGeometries(list), mm);
       mesh.castShadow = cast;
       mesh.receiveShadow = recv;
       mesh.matrixAutoUpdate = false;
@@ -250,7 +286,7 @@ export class World {
       root.traverse((o) => { if (o !== root && (o.isMesh || o.isLight || o.isPoints)) any = true; });
       if (!any) this.scene.remove(root);
     }
-    this.staticMerged = { meshes: drop.length, into: groups.size };
+    this.staticMerged = { meshes: drop.length, into: groups.size, sigs: [...groups.keys()] };
   }
 
   // ------------------------------------------------------------- gökyüzü
@@ -392,6 +428,8 @@ export class World {
     const fire = M.makeCampfire();
     this.place(fire.group, 0, 0, 0, 0, true);
     this.fires.push(fire);
+    fire.group.updateMatrixWorld(true);
+    this.statics.push(fire.base);
     this.addCollider(0, 0, 1.0);
     this.firePos = new THREE.Vector3(0, heightAt(0, 0), 0);
 
@@ -531,8 +569,24 @@ export class World {
     });
     const c = new THREE.Color();
     const out = [];
+    // Uzak (sade) görünüş: tüm bölgeler için TEK örneklenmiş ağ; o an uzakta olan bölgelerin
+    // örnekleri buna kopyalanır (bölge başına ayrı çizim yerine tür başına bir çizim)
+    let G = null;
+    if (loGeo) {
+      const mesh = new THREE.InstancedMesh(loGeo, material, list.length);
+      mesh.count = 0;
+      mesh.visible = false;
+      mesh.frustumCulled = false; // örnekler tüm dünyaya yayılı; sade ağ çok ucuz
+      mesh.receiveShadow = true;
+      mesh.name = `lo${list.length}`;
+      if (colors) mesh.setColorAt(0, c.set(0xffffff));
+      this.scene.add(mesh);
+      G = { mesh, chunks: [], dirty: false };
+      this.loGroups.push(G);
+    }
     for (const idx of cells.values()) {
       const im = new THREE.InstancedMesh(geo, material, idx.length);
+      im.name = `inst${list.length}`;
       idx.forEach((src, i) => {
         im.setMatrixAt(i, list[src]);
         if (colors) im.setColorAt(i, typeof colors === 'function' ? colors(src, c) : c.set(colors[Math.floor(this.rng() * colors.length)]));
@@ -544,16 +598,9 @@ export class World {
       if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist, base: maxDist });
       if (loGeo !== undefined) {
         // Uzak görünüş: aynı matris ve renkler, sade geometri, gölgesiz (gölge kamerası zaten yakında)
-        const lo = loGeo ? new THREE.InstancedMesh(loGeo, material, idx.length) : null;
-        if (lo) {
-          lo.instanceMatrix.copy(im.instanceMatrix);
-          if (im.instanceColor) lo.instanceColor = im.instanceColor.clone();
-          lo.receiveShadow = true;
-          lo.boundingSphere = im.boundingSphere.clone();
-          lo.visible = false;
-          this.scene.add(lo);
-        }
-        this.lodChunks.push({ hi: im, lo, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, base: loDist, far: false });
+        const ch = { hi: im, G, loOn: false, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, base: loDist, far: false };
+        G?.chunks.push(ch);
+        this.lodChunks.push(ch);
       }
       this.scene.add(im);
       out.push(im);
@@ -828,7 +875,7 @@ export class World {
     if (this.waterUni) this.waterUni.uGlitter.value = q.glitter ?? 0;
     if (this.flies) this.flies.mesh.visible = !!q.life;
     this.groveQuality?.(q);
-    this.mountainLod?.((q.grass ?? 1) < 0.5);
+    this.mountainLod?.((q.grass ?? 1) < 0.9); // tam çözünürlüklü sıradağ yalnız yüksekte
   }
 
   /** Çayırlarda oyuncunun çevresinde uçuşan kelebekler: tek InstancedMesh, tek çizim. */
@@ -924,7 +971,26 @@ export class World {
       const far = d - c.r * 0.5 > c.dist;
       if (far !== c.far) { c.far = far; c.hi.visible = !far; }
       // Basit (uzak) ağaçlar da kaliteye bağlı bitki menzilinin ötesinde çizilmez (sisin içinde)
-      if (c.lo) c.lo.visible = far && d - c.r < (this.vegetationRange ?? 260);
+      const on = far && d - c.r < (this.vegetationRange ?? 260);
+      if (c.G && on !== c.loOn) { c.loOn = on; c.G.dirty = true; }
+    }
+    // Uzak ağaç kümesi değiştiyse sade ağları yeniden doldur (yalnız eşik geçilince, her karede değil)
+    for (const G of this.loGroups) {
+      if (!G.dirty) continue;
+      G.dirty = false;
+      const m = G.mesh, mat = m.instanceMatrix.array, col = m.instanceColor?.array;
+      let n = 0;
+      for (const ch of G.chunks) {
+        if (!ch.loOn) continue;
+        const k = ch.hi.count;
+        mat.set(ch.hi.instanceMatrix.array.subarray(0, k * 16), n * 16);
+        if (col && ch.hi.instanceColor) col.set(ch.hi.instanceColor.array.subarray(0, k * 3), n * 3);
+        n += k;
+      }
+      m.count = n;
+      m.visible = n > 0;
+      m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true;
+      if (col) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; }
     }
     // Uzaktaki küçük ayrıntı bölgelerini gizle
     for (const ch of this.chunks) {

@@ -104,6 +104,12 @@ export class Renderer {
     // Kayan noktalı renk tamponu yoksa (bazı eski telefonlar) efekt katmanı kurma
     q.post &&= this.r.extensions.has('EXT_color_buffer_float') || this.r.extensions.has('EXT_color_buffer_half_float');
     this.keyLight = sun;
+    // Telefonda ve düşük kalitede gölge haritası iki karede bir çizilir (gölge geçişi çağrıların ~üçte biri);
+    // gölge matrisi de haritayla birlikte güncellendiği için kayma olmaz, hareketli gölge yalnız 1 kare gecikir
+    this.shadowEvery = this.mobile || level === 'low' ? 2 : 1;
+    this.r.shadowMap.autoUpdate = this.shadowEvery === 1;
+    this.r.shadowMap.needsUpdate = true;
+    this.frameN = 0;
     this.level = level;
     this.q = q;
     this.basePr = Math.min(devicePixelRatio, q.pr);
@@ -192,6 +198,7 @@ export class Renderer {
   }
 
   render() {
+    if (this.shadowEvery > 1 && ++this.frameN % this.shadowEvery === 0) this.r.shadowMap.needsUpdate = true;
     if (this.composer) {
       const u = this.grade.uniforms, sun = this.keyLight;
       u.delta.value.set(1 / this.composer.readBuffer.width, 1 / this.composer.readBuffer.height);
