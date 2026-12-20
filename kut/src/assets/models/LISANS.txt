@@ -4,3 +4,4 @@ sword.glb, axe_double.glb, dagger.glb, shield_round.glb
             - Quaternius, Medieval Weapons Pack, CC0 1.0
               https://quaternius.com/packs/medievalweapons.html
 Dosyalar oyun için küçültüldü (gereksiz animasyonlar çıkarıldı, meshopt ile sıkıştırıldı).
+yigit.glb  - Oyunun sahibinin kendi Yiğit modeli (Blender), dokular JPEG, meshopt ile sıkıştırıldı.

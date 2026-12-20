@@ -84,6 +84,7 @@ export class HUD {
         <div class="sel-col sel-right">
           <h3>Görünüş</h3>
           <label class="sel-name">Adın <input id="in-name" maxlength="14" autocomplete="off" spellcheck="false" /></label>
+          <div class="sel-fixed hidden">Bu karakterin kendine özel zırhı ve renkleri var.</div>
           <div class="sw-title">Giysi</div><div class="sw-row" data-slot="main"></div>
           <div class="sw-title">Süs / Zırh</div><div class="sw-row" data-slot="accent"></div>
           <div class="sel-skill"></div>
@@ -138,10 +139,15 @@ export class HUD {
     name.value = state.name || '';
     const refresh = () => {
       for (const b of list.children) b.classList.toggle('on', b.dataset.id === state.cls);
+      // Kendi dokulu modeli olan sınıfta renk seçimi yok: yerine kısa not
+      const fixed = !!CLASSES[state.cls].model.fixedLook;
+      for (const t of el.querySelectorAll('.sw-title')) if (t.nextElementSibling?.classList.contains('sw-row')) t.classList.toggle('hidden', fixed);
       for (const row of el.querySelectorAll('.sw-row')) {
         const slot = row.dataset.slot;
+        row.classList.toggle('hidden', fixed);
         row.innerHTML = PALETTE[slot].map((c) => `<button class="sw${state.look[slot] === c ? ' on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('');
       }
+      el.querySelector('.sel-fixed').classList.toggle('hidden', !fixed);
       const sk = CLASSES[state.cls].skill;
       const combo = (CLASSES[state.cls].combo || []).map((c) => c.name).join(' → ');
       el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`

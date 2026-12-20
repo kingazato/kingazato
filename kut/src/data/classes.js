@@ -35,8 +35,16 @@ export const CLASSES = {
     title: 'Savaşçı',
     desc: 'Kılıç ve kalkanlı ön saf savaşçısı. Dayanıklı ve dengeli.',
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
-    model: { url: MANKEN, height: 1.97, tint: { M_Main: '#3b3226', M_Joints: '#2b211a' } },
-    outfit: 'yigit',
+    // Kendi dokulu modeli (kendi Idle/Walk/Run/Hit animasyonlarıyla); kılıç, takla, büyü vb. mankenden aktarılır
+    model: {
+      url: 'models/yigit.glb', height: 1.97, fixedLook: true,
+      retarget: { from: MANKEN, map: 'simple', hip: ['Hips', 'DEF-hips'],
+        clips: ['Sword_Attack', 'Sword_Idle', 'Punch_Jab', 'Punch_Cross', 'Roll', 'Spell_Simple_Shoot', 'Interact', 'Death01', 'Sprint_Loop'] },
+      ridePose: {
+        ThighL: [-1.45, 0, -0.42], ThighR: [-1.45, 0, 0.42], ShinL: [1.55, 0, 0], ShinR: [1.55, 0, 0], FootL: [-0.5, 0, 0], FootR: [-0.5, 0, 0],
+      },
+    },
+    outfit: null,
     extra: [
       { type: 'buff', name: 'Savaş Narası', short: 'Nara', unlock: 3, desc: 'Haykırır: 8 sn hasarı %30, zırhı %20 artar; yakındaki düşmanları sendeletir.',
         cost: 25, cooldown: 16, dur: 0.6, fireAt: 0.25, color: '#ff9a4a', anim: 'cast', radius: 4, mult: 0.4, kb: 7, buff: { t: 8, dmg: 0.3, armor: 0.2 } },
@@ -54,8 +62,9 @@ export const CLASSES = {
         lungeAt: [0.05, 0.42], jump: 1.1, wave: 3.4, finisher: true, fx: { a0: -0.15, a1: 0.15, r: 2.6, w: 2.2, tilt: Math.PI / 2 } },
     ],
     weapons: [
-      { build: 'kilic', hand: 'R', length: 1.25, grip: 0.1, handleX: 0 },
-      { build: 'kalkan', hand: 'L', length: 0.72, shield: true },
+      // Bu modelin elinde parmak boğumu kemiği yok: tutuş elle verilir (sap parmak sırası boyunca)
+      { build: 'kilic', hand: 'R', length: 1.25, grip: 0.1, handleX: 0, rot: [0, 0, Math.PI / 2], pos: [0, 0.085, 0] },
+      { build: 'kalkan', hand: 'L', length: 0.72, shield: true, rot: [0, 0, Math.PI / 2], pos: [0, 0.06, 0.08] },
     ],
     skill: { type: 'dash', name: 'Kalkan Hücumu', short: 'Hücum', desc: 'Kalkanıyla ileri atılır, yolundakileri savurur.',
       cost: 30, cooldown: 6, radius: 2.6, mult: 2.2, kb: 11, dur: 0.6, fireAt: 0.1, range: 6.5, color: '#ffd98a', anim: 'attack' },

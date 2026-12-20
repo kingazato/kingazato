@@ -895,7 +895,7 @@ export class Player {
   animateRiding(dt) {
     const cm = this.cm, M = this.mount;
     M.update(dt, this.speedNow);
-    cm.pose = RIDE_POSE;
+    cm.pose = this.def?.model?.ridePose || RIDE_POSE;
     cm.oneShot = null;
     cm.play('idle', 0.2, 1);
     // Eyere otur: kalça eyer yüksekliğine; hayvanın inip kalkmasını izle

@@ -5,6 +5,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { retargetClips } from './retarget.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
 
@@ -13,6 +14,14 @@ const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (pay
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+// Gömülü dokular: GLTFLoader normalde onları fetch(blob:) ile açar, Claude sayfasının güvenlik kuralı bunu
+// engelliyor (model gri kalıyordu). <img> ile açan TextureLoader'a geçilir; blob: resimlere izin var.
+loader.register((parser) => {
+  parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
+  parser.textureLoader.setCrossOrigin(parser.options.crossOrigin);
+  parser.textureLoader.setRequestHeader?.(parser.options.requestHeader);
+  return { name: 'kut_img_textures' };
+});
 const cache = new Map();
 
 // İsteğe bağlı adres eşlemesi: dosyalar başka bir yerde barındırılıyorsa (ör. Claude
@@ -124,11 +133,42 @@ const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion();
 const _e = new THREE.Euler();
 
+// Basit (Hips/Chest/UpperArm.L...) iskeletten mankenin Rigify (DEF-...) iskeletine kemik eşlemesi
+const side = (s) => ({
+  [`UpperArm${s}`]: `DEF-upper_arm${s}`, [`Forearm${s}`]: `DEF-forearm${s}`, [`Hand${s}`]: `DEF-hand${s}`,
+  [`Finger0${s}`]: `DEF-f_index01${s}`, [`Tip0${s}`]: `DEF-f_index02${s}`,
+  [`Finger1${s}`]: `DEF-f_middle01${s}`, [`Tip1${s}`]: `DEF-f_middle02${s}`,
+  [`Finger2${s}`]: `DEF-f_ring01${s}`, [`Tip2${s}`]: `DEF-f_ring02${s}`,
+  [`Finger3${s}`]: `DEF-f_pinky01${s}`, [`Tip3${s}`]: `DEF-f_pinky02${s}`,
+  [`Thumb${s}`]: `DEF-thumb02${s}`,
+  [`Thigh${s}`]: `DEF-thigh${s}`, [`Shin${s}`]: `DEF-shin${s}`, [`Foot${s}`]: `DEF-foot${s}`,
+});
+export const RIG_MAPS = {
+  simple: { Hips: 'DEF-hips', Chest: 'DEF-spine003', Head: 'DEF-head', ...side('L'), ...side('R') },
+};
+const retargetCache = new Map();
+
+/** Modelin kendi animasyonları + (tanımlıysa) başka modelden aktarılanlar. Bir kez hesaplanır. */
+async function clipsFor(def, gltf) {
+  const rt = def.model.retarget;
+  if (!rt) return gltf.animations;
+  const key = def.model.url + '<' + rt.from;
+  if (!retargetCache.has(key)) {
+    retargetCache.set(key, loadGltf(rt.from).then((src) => {
+      const own = new Set(gltf.animations.map((c) => c.name));
+      const extra = retargetClips(src, gltf.scene, rt.clips.filter((n) => !own.has(n)), RIG_MAPS[rt.map] || rt.map, { hip: rt.hip });
+      return [...gltf.animations, ...extra];
+    }));
+  }
+  return retargetCache.get(key);
+}
+
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
   static async create(def, look, tier = 1) {
     const gltf = await loadGltf(def.model.url);
-    const cm = new CharacterModel(gltf, def);
+    const clips = await clipsFor(def, gltf);
+    const cm = new CharacterModel(gltf, def, clips);
     cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
     await cm.attachWeapons(def.weapons || []);
@@ -170,7 +210,7 @@ export class CharacterModel {
     });
   }
 
-  constructor(gltf, def) {
+  constructor(gltf, def, clips = gltf.animations) {
     this.def = def;
     const model = SkeletonUtils.clone(gltf.scene);
     this.mats = [];
@@ -209,7 +249,7 @@ export class CharacterModel {
     this.mixer = new THREE.AnimationMixer(model);
     this.actions = {};
     for (const role of Object.keys(ROLE_PATTERNS)) {
-      const clip = findClip(gltf.animations, role, def.model.clips);
+      const clip = findClip(clips, role, def.model.clips);
       if (clip) this.actions[role] = this.mixer.clipAction(clip);
     }
     this.missing = Object.keys(ROLE_PATTERNS).filter((r) => !this.actions[r]);
@@ -468,13 +508,22 @@ export class CharacterModel {
   }
 
   update(dt) {
+    // Önceki karede eklenen elle duruşu geri al: three, değişmeyen (sabit) animasyon izlerini her karede
+    // yeniden yazmaz; geri alınmazsa duruş her karede üst üste biner (bacaklar döner)
+    if (this.posed) {
+      for (const [b, q] of this.posed) b.quaternion.copy(q);
+      this.posed = null;
+    }
     this.mixer.update(dt);
     // Animasyonun üstüne elle duruş (ör. binekte oturma): { kemikAdı: [x, y, z] } yerel dönüşler
     if (this.pose) {
       if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
+      this.posed = [];
       for (const [name, r] of Object.entries(this.pose)) {
         const b = this.bones[name];
-        if (b) b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0], r[1], r[2])));
+        if (!b) continue;
+        this.posed.push([b, b.quaternion.clone()]);
+        b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0], r[1], r[2])));
       }
     }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));

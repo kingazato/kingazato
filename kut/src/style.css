@@ -349,3 +349,4 @@ body.touch .presents { font-size: 11px; margin-bottom: 6px; }
 /* Zorluk satırı altındaki ölüm cezası notu */
 .diff-row { flex-wrap: wrap; }
 .diff-note { flex-basis: 100%; width: 100%; margin-top: 4px; font-size: 11px; color: #d9c79a; opacity: .85; }
+.sel-fixed { margin: 8px 0 10px; font-size: 13px; color: #d9c79a; font-style: italic; }
