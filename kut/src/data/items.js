@@ -54,6 +54,7 @@ const BASES = {
   weapon: {
     yigit: ['Kılıç', 'Kılıç', 'Pala', 'Selçuklu Kılıcı'],
     barbar: ['Balta', 'Teber', 'Savaş Baltası', 'Aybalta'],
+    demir: ['Demir Tokmak', 'Dağ Çekici', 'Örs Kıran', 'Savaş Çekici'],
     suikast: ['Hançer', 'Bıçak', 'Kama', 'Bıçkı'],
     saman: ['Asa', 'Kam Asası', 'Değnek', 'Tuğ Asa'],
   },
@@ -98,7 +99,7 @@ export function makeItem(lvl, rarity, cls, slot = pick(SLOT_IDS)) {
   for (const k of S.main) add(k, MAIN_K[k] ?? 1);
   const pool = [...S.extra];
   for (let i = 0; i < R.extra && pool.length; i++) add(pool.splice(Math.floor(Math.random() * pool.length), 1)[0], 0.8);
-  const base = slot === 'weapon' ? pick(BASES.weapon[cls] || BASES.weapon.yigit) : pick(BASES[slot]);
+  const base = slot === 'weapon' ? pick(BASES.weapon[{ ayca: 'suikast' }[cls] || cls] || BASES.weapon.yigit) : pick(BASES[slot]);
   const item = { id: `i${idc++}`, slot, rarity, lvl, name: `${pick(PREFIX[rarity])} ${base}`, stats };
   item.value = Math.round((6 + lvl * 4) * R.k * R.k * (1 + R.extra * 0.3));
   return item;

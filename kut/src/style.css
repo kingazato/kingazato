@@ -388,3 +388,8 @@ body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
 /* V23 · Bölüm II geçişi */
 .passageFade{pointer-events:none;z-index:800;opacity:0;color:#ffdd95;letter-spacing:.12em;background:radial-gradient(#352117,#08070b 69%);place-items:center;font:clamp(24px,6vw,54px) Georgia;transition:opacity .5s;display:grid;position:fixed;inset:0}
 .passageFade.on{opacity:1;transition:none}
+/* V23 · binek seçimi */
+.stable-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;display:grid}
+.stable-row button{min-height:40px;padding:6px 1px!important;font-size:clamp(12px,2vw,17px)!important}
+.stable-row button[aria-pressed=true]{color:#ffe5a4;background:#664018;box-shadow:inset 0 0 0 2px #efc677}
+@media (width<=480px){.stable-row{grid-template-columns:1fr 1fr}}

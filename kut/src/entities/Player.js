@@ -1,3 +1,4 @@
+import { Reins } from './reins.js';
 import * as THREE from 'three';
 import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt } from '../world/Terrain.js';
@@ -7,7 +8,7 @@ import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
 import { sumStats } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX } from '../data/training.js';
-import { buildMount, MOUNTS } from '../world/mounts.js';
+import { buildMount, MOUNTS, STEEDS } from '../world/mounts.js';
 
 const hipW = new THREE.Vector3();
 
@@ -277,7 +278,13 @@ export class Player {
     if (this.level < MOUNT_LEVEL) return g.ui.toast(`Binek ${MOUNT_LEVEL}. seviyede açılır`, 'warn', 1.5);
     if (this.action || this.dead) return;
     if (this.combatT < 2.5) return g.ui.toast('Savaşın ortasında binek çağrılamaz', 'warn', 1.5);
-    if (!this.mount || this.mount.cls !== this.cls) { this.mount = buildMount(this.cls); this.mount.cls = this.cls; }
+    const steed = this.steed || ''; // V23: sürüden seçilmiş at (boşsa sınıfın kendi bineği)
+    if (!this.mount || this.mount.cls !== this.cls || (this.mount.horse || '') !== steed) {
+      this.mount?.ready?.then((cm) => cm?.dispose());
+      this.mount = buildMount(this.cls, steed);
+      this.mount.cls = this.cls;
+    }
+    g.world.departed = steed; // binilen at obadaki sürüden ayrılır
     this.mesh.add(this.mount.root);
     this.riding = true;
     g.sfx.mount?.();
@@ -287,6 +294,8 @@ export class Player {
     if (!this.riding) return;
     this.riding = false;
     this.mount.root.removeFromParent();
+    this.game.world.departed = null;
+    this.cm?.ride?.off();
     if (this.cm) { this.cm.pose = null; this.cm.root.position.y = 0; }
     if (this.body && !this.cm) this.body.position.y = 0;
     const g = this.game;
@@ -315,7 +324,7 @@ export class Player {
 
   serialize() {
     return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: this.pos.x, z: this.pos.z,
-      inv: this.inv, eq: this.eq, gold: this.gold, tp: this.tp, trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
+      inv: this.inv, eq: this.eq, gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
   }
   load(d) {
     this.level = d.level || 1;
@@ -324,6 +333,7 @@ export class Player {
     this.inv = Array.isArray(d.inv) ? d.inv : [];
     this.eq = d.eq && typeof d.eq === 'object' ? d.eq : {};
     this.gold = d.gold || 0;
+    this.steed = Object.hasOwn(STEEDS, d.steed) ? d.steed : '';
     this.trainFor = d.trainFor || {};
     this.tp = d.tp ?? TP_PER_LEVEL * (this.level - 1);
     this.setClass(d.cls, d.look);
@@ -811,7 +821,7 @@ export class Player {
       this.level++;
       this.tp += TP_PER_LEVEL;
       for (const sk of this.skills.slice(1)) if (sk.unlock === this.level) setTimeout(() => g.ui.banner(`Yeni yetenek: ${sk.name}`, g.touch ? sk.short + ' düğmesi' : (sk === this.skills[1] ? 'Z' : 'X') + ' tuşu'), 3400);
-      if (this.level === MOUNT_LEVEL) setTimeout(() => g.ui.banner(`Binek: ${buildMountName(this.cls)}`, g.touch ? 'Binek düğmesiyle bin' : 'F tuşuyla bin'), 3400);
+      if (this.level === MOUNT_LEVEL) setTimeout(() => g.ui.banner(`Binek: ${STEEDS[this.steed] || buildMountName(this.cls)}`, g.touch ? 'Binek düğmesiyle bin' : 'F tuşuyla bin'), 3400);
       for (const e of g.enemies) if (!e.dead && !e.engaged) e.rescale(); // düşmanlar da güçlenir
       this.recalc();
       this.hp = this.maxHp; this.sta = this.maxSta; this.kut = this.maxKut;
@@ -907,6 +917,11 @@ export class Player {
     if (cm.bones?.Hips) { cm.bones.Hips.getWorldPosition(hipW); this.mesh.worldToLocal(hipW); }
     else hipW.set(0, (this.def.model.height || 1.9) * 0.47, 0).applyQuaternion(cm.root.quaternion);
     cm.root.position.set(0, M.saddleY + M.body.position.y + 0.055 - hipW.y, -hipW.z);
+    // V23: dizgin, kol IK'sı ve sırta asılan silah (kahraman modeli ve iskeletli binek gerekir)
+    if (cm.trimMesh && M.cm) {
+      if (cm.ride?.m !== M) { cm.ride?.dispose(); cm.ride = new Reins(cm, M, this.mesh); }
+      cm.ride.update(cm, M, dt, this.speedNow);
+    }
     this.mesh.visible = true;
   }
 

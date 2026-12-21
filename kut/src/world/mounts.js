@@ -32,6 +32,103 @@ export const MOUNTS = {
   },
 };
 
+// V23 · Ayça'nın kanatlı atı ve Demir'in dikenli ayısı: aynı modeller, kendi renk paletleriyle (spirit)
+MOUNTS.ayca = { ...MOUNTS.yigit, name: 'Ay Tulparı', speed: 13.4, sprint: 18,
+  spirit: { bay: '#dfcacf', blood: '#80214e', dark: '#5d3253', hide: '#5b204e', black: '#412137' } };
+MOUNTS.demir = { ...MOUNTS.barbar, name: 'Gök Diken', speed: 11.8, sprint: 15.6,
+  spirit: { umber: '#164246', cocoa: '#21464a', honey: '#62867c', coffee: '#192f39', sable: '#142632', blood: '#165f52', tan: '#5f9a94' } };
+
+/** V23 · Obadaki at sürüsü: her sınıf eğitim menüsünden bunlardan birini binek seçebilir. */
+export const STEEDS = { bozkir: 'Bozkır', akyel: 'Ak Yel', karayele: 'Kara Yele' };
+
+/** Ay Tulparı'nın tüy kanadı (tek geometri, köşe renkli). */
+function wingGeometry() {
+  const pos = [], col = [], idx = [];
+  const c = new THREE.Color();
+  for (let f = 0; f < 16; f++) {
+    const cov = f >= 9, a = (cov ? f - 9 : f) / (cov ? 6 : 8), len = (cov ? 0.92 : 1.58) * (1 - 0.45 * a);
+    c.set(cov ? (f % 2 ? '#ffc579' : '#e58079') : f % 2 ? '#fae5da' : '#d696bf');
+    const base = pos.length / 3;
+    for (let i = 0; i <= 8; i++) {
+      const l = i / 8, w = 0.135 * Math.sin(Math.PI * l) ** 0.64 + 0.014;
+      for (let d = -1; d <= 1; d++) {
+        pos.push(0.05 + len * l + 0.23 * Math.sin(Math.PI * l),
+          0.14 + 0.46 * l + 0.13 * Math.sin(l * Math.PI) - 0.25 * a + (cov ? 0.12 : 0) - Math.abs(d) * 0.05,
+          0.1 - 0.63 * a - l * (0.46 + 0.94 * a) + w * d);
+        const k = (0.64 + 0.48 * l) * (d === 0 ? 1 : 0.79);
+        col.push(c.r * k, c.g * k, c.b * k);
+        if (i < 8 && d < 1) { const e = base + i * 3 + d + 1; idx.push(e, e + 3, e + 1, e + 1, e + 3, e + 4); }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Ruh bineklerinin süsü: atta çırpınan kanatlar, ayıda sırt dikenleri. Döndürdüğü işlev her karede çağrılır. */
+function spiritDecor(root, D) {
+  const horse = D.kind === 'horse', g = new THREE.Group();
+  root.add(g);
+  if (horse) {
+    const geo = wingGeometry(), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0.19 });
+    for (const s of [-1, 1]) { const w = new THREE.Mesh(geo, m); w.scale.set(s, 0.74, 0.9); w.position.set(0.27 * s, 1.31, -0.02); g.add(w); }
+  } else {
+    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6), new THREE.MeshStandardMaterial({ metalness: 0.54, roughness: 0.39 }), 24);
+    const o = new THREE.Object3D(), c = new THREE.Color();
+    let n = 0;
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) for (let a = 0; a < 2; a++) {
+      const t = i * 0.64;
+      o.position.set(s * (0.43 + 0.15 * Math.sin(t) + a * 0.085), 1.03 + 0.16 * Math.sin(t) + a * 0.14, 0.58 - i * 0.24 - a * 0.08);
+      o.rotation.set(-0.53, 0, -s * 0.55);
+      o.scale.setScalar(a ? 0.083 : 0.166); o.scale.y = a ? 0.52 : 0.31;
+      o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n++, c.set(a ? '#98ffe4' : '#a28a51'));
+    }
+    g.add(im);
+  }
+  let ph = 0;
+  return (dt, speed, y) => {
+    g.position.y = y;
+    if (!horse) return;
+    ph += dt * (1.8 + speed * 0.31);
+    for (const w of g.children) w.rotation.z = w.scale.x * (0.14 + Math.sin(ph) * (0.07 + Math.min(0.27, speed * 0.022)));
+  };
+}
+
+/** V23 · Sürüden seçilen at: hız sınıfın bineğinden, görünüş seçilen atın modelinden. */
+export function buildSteed(cls, steed) {
+  const own = MOUNTS[cls] || MOUNTS.yigit;
+  const root = new THREE.Group(), body = new THREE.Group(), tmp = new THREE.Vector3();
+  root.add(body);
+  const def = { ...MOUNTS.yigit, speed: own.speed, sprint: own.sprint, name: STEEDS[steed] };
+  const m = { root, body, def, horse: steed, saddleY: 1.6, update: () => {} };
+  m.ready = CharacterModel.create({ model: { ...MODELS.horse, url: `models/${steed}.glb` } }).then((cm) => {
+    m.cm = cm;
+    root.add(cm.root);
+    const saddle = cm.model.getObjectByName('Saddle'), tail = cm.model.getObjectByName('Tail1'), ruff = cm.model.getObjectByName('Ruff');
+    const qt = new THREE.Quaternion(), qr = new THREE.Quaternion();
+    let t = 0, stored = false;
+    m.update = (dt, speed) => {
+      cm.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (def.speed + def.sprint) * 0.5 ? 'run' : 'sprint', 0.16);
+      if (stored) { tail.quaternion.copy(qt); ruff.quaternion.copy(qr); }
+      cm.update(dt);
+      t += dt;
+      if (tail && ruff) { // kuyruk ve yele salınımı animasyonun üstüne eklenir
+        qt.copy(tail.quaternion); qr.copy(ruff.quaternion); stored = true;
+        tail.rotateY(0.13 * Math.sin(t * 3.1) + 0.19 * Math.sin(t * 1.15) ** 9);
+        ruff.rotateY((0.057 * Math.sin(t * 1.45)) / (1 + speed));
+      }
+      if (saddle) body.position.y = root.worldToLocal(saddle.getWorldPosition(tmp)).y - m.saddleY;
+    };
+    m.update(0, 0);
+    return cm;
+  }).catch((err) => console.warn(def.name + ' yüklenemedi', err));
+  return m;
+}
+
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, ...o });
 function mesh(geo, m, x = 0, y = 0, z = 0) {
   const o = new THREE.Mesh(geo, m);
@@ -41,7 +138,8 @@ function mesh(geo, m, x = 0, y = 0, z = 0) {
 }
 
 /** Bir sınıfın bineğini kurar. Dönen nesne: { root, def, saddleY, update(dt, speed) } */
-export function buildMount(cls) {
+export function buildMount(cls, steed = '') {
+  if (STEEDS[steed]) return buildSteed(cls, steed);
   const D = MOUNTS[cls] || MOUNTS.yigit;
   const root = new THREE.Group();
   const body = new THREE.Group(); // gövde (sallanır)
@@ -202,13 +300,14 @@ export function buildMount(cls) {
   let phase = 0, gallop = 0;
   // Her binek kendi iskeletli modeli (Bozat, Boz Ayı, Tengrik, Ak Geyik) yüklenince kodla yapılmış
   // gövdenin yerine geçer; yüklenemezse kodla yapılmış gövde kalır.
-  let model = null, back = null;
+  let model = null, back = null, decor = null;
   const tmp = new THREE.Vector3();
   /** Yürüyüş/dörtnala döngüsü. speed: m/sn */
   function update(dt, speed) {
     if (model) {
       model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (D.speed + D.sprint) / 2 ? 'run' : 'sprint', 0.16);
       model.update(dt);
+      decor?.(dt, speed, body.position.y);
       if (back) {
         // Binicinin yüksekliği eyer (yoksa sırt) kemiğini izler (koşarken inip kalkar)
         back.updateWorldMatrix(true, false);
@@ -244,8 +343,9 @@ export function buildMount(cls) {
   const mount = { root, def: D, saddleY, update, body };
   const beast = D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind];
   if (beast) {
-    mount.ready = CharacterModel.create({ model: beast }).then((cm) => {
+    mount.ready = CharacterModel.create({ model: D.spirit ? { ...beast, tint: D.spirit } : beast }).then((cm) => {
       model = cm;
+      if (D.spirit) decor = spiritDecor(root, D);
       back = cm.model.getObjectByName('Saddle') || cm.model.getObjectByName('Back');
       mount.cm = cm;
       body.visible = false;

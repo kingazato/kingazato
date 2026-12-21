@@ -218,7 +218,7 @@ export class Game {
     if (fresh) {
       clearSave();
       this.player.level = 1; this.player.xp = 0;
-      this.player.inv = []; this.player.eq = {}; this.player.gold = 0;
+      this.player.inv = []; this.player.eq = {}; this.player.gold = 0; this.player.steed = '';
       this.player.tp = 0; this.player.trainFor = {}; this.player.train = { skills: [0, 0, 0], attr: {}, mount: 0 };
       this.loot.clear();
       this.player.recalc();
@@ -360,7 +360,12 @@ export class Game {
     if (pcm?.trimMesh) {
       const cd = this.camera.position.distanceTo(this.player.pos);
       const far = this.state !== 'select' && cd > (this.quality === 'low' ? 4.4 : 8.4) + (pcm.farTrim ? 0 : 0.7);
-      if (pcm.farTrim !== far) { pcm.farTrim = far; pcm.trimMesh.geometry.setDrawRange(0, far ? pcm.trimRange : Infinity); }
+      const mcm = this.player.riding && this.player.mount?.cm; // V23: binilen atın uzak dizini
+      if (mcm?.mountLOD && mcm.lowDetail !== far) {
+        mcm.lowDetail = far;
+        for (const g of mcm.mountLOD) g.setDrawRange(0, far ? g.userData.rideFar : Infinity);
+      }
+      if (pcm.farTrim !== far) { pcm.farTrim = far; pcm.personLOD?.(far); pcm.trimMesh.geometry.setDrawRange(0, far ? pcm.trimRange : Infinity); }
     }
     // Arazi: oyuncunun ayak altı temas gölgesi
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);

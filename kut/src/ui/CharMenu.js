@@ -1,7 +1,7 @@
 import { SLOTS, SLOT_IDS, RARITY, STATS, itemPower } from '../data/items.js';
 import { INV_MAX, MOUNT_LEVEL } from '../entities/Player.js';
 import { ATTRS, ATTR_IDS, SKILL_MAX, ATTR_MAX, MOUNT_MAX, skillCost, attrCost, mountCost, rankSkill } from '../data/training.js';
-import { MOUNTS } from '../world/mounts.js';
+import { MOUNTS, STEEDS } from '../world/mounts.js';
 
 /**
  * Karakter penceresi: sekmeler (Çanta, Eğitim...). Açıkken oyun durur.
@@ -154,14 +154,18 @@ export class CharMenu {
         ${r < ATTR_MAX ? btn(`data-a="${id}"`, attrCost(r), '+') : ''}</div>`;
     }).join('');
     const M = MOUNTS[P.cls], mr = P.train.mount || 0;
-    const mountRow = `<div class="tr-row"><div class="t"><b>${M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small></div>
+    // V23: sınıfın kendi bineği ya da obadaki üç attan biri
+    const stable = `<div class="stable-row">${Object.entries({ '': M.name, ...STEEDS })
+      .map(([id, n]) => `<button data-steed="${id}" aria-pressed="${id === (P.steed || '')}">${n}</button>`).join('')}</div>`;
+    const mountRow = `<div class="tr-row"><div class="t"><b>${STEEDS[P.steed] || M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small></div>
       ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
     b.innerHTML = `<div class="tr-head"><span>Eğitim puanı: <b>${P.tp}</b></span><small>Her seviyede 2 puan kazanırsın</small></div>
       <div class="tr-sec">YETENEKLER</div><div class="tr-skills">${cards}</div>
       <div class="tr-sec">BECERİLER</div><div class="tr-attrs">${attrs}</div>
-      <div class="tr-sec">BİNEK</div>${mountRow}`;
+      <div class="tr-sec">BİNEK SEÇ</div>${stable}${mountRow}`;
     b.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => { P.trainSkill(+x.dataset.s); this.refresh(); }; });
     b.querySelectorAll('[data-a]').forEach((x) => { x.onclick = () => { P.trainAttr(x.dataset.a); this.refresh(); }; });
+    b.querySelectorAll('[data-steed]').forEach((x) => { x.onclick = () => { if (P.riding) P.dismount(); P.steed = x.dataset.steed; this.refresh(); this.game.save(); }; });
     b.querySelectorAll('[data-m]').forEach((x) => { x.onclick = () => { P.trainMount(); this.refresh(); }; });
   }
 

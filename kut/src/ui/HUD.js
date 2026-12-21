@@ -8,6 +8,8 @@ import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 const FIXED_NOTE = {
   barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
   suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',
+  ayca: 'Ay Tulparı · Kanatlı at ve çift hançer.',
+  demir: 'Gök Diken · Zırhlı ayı ve savaş çekici.',
 };
 
 const MAP_PX = 220; // ön hesaplanmış dünya haritası çözünürlüğü

@@ -1,3 +1,5 @@
+import { forgedMaterial } from '../world/forge.js';
+import { attachPerson } from './person.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -177,6 +179,7 @@ export class CharacterModel {
     const trim = def.model.trim?.[tier - 1];
     if (trim) for (const m of cm.mats) if (m.name === 'brass') m.color.set(trim);
     await cm.attachWeapons(def.weapons || []);
+    if (def.model.person) attachPerson(cm, def.model.person, tier); // V23: Ayça / Demir yüzü
     cm.enableCulling();
     return cm;
   }
@@ -227,12 +230,25 @@ export class CharacterModel {
       o.castShadow = true;
       o.receiveShadow = true;
       if (o.isSkinnedMesh) o.frustumCulled = false; // animasyonlu kemikler sınırların dışına taşabilir
+      // V23: süs parçalarının (rigidTrim) yüz ifadesi şekil anahtarları yok sayılır
+      if (o.geometry.userData.rigidTrim) { o.geometry.morphAttributes = {}; o.morphTargetInfluences = undefined; o.morphTargetDictionary = undefined; }
       const src = o.material;
+      // V23: at modellerinde uzak görünüş için kısaltılmış dizin aralığı (rideFar); geometri
+      // kopyalanır ki aynı modeli paylaşan atlar birbirinin çizim aralığını değiştirmesin
+      if (o.geometry.userData.rideFar) {
+        const g0 = o.geometry, g = new THREE.BufferGeometry();
+        g.setIndex(g0.index); g.userData = g0.userData;
+        for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
+        o.geometry = g;
+        (this.mountLOD ??= []).push(g);
+        if (src.name === 'KutHarness') o.castShadow = false;
+      }
       if (src.name === 'KutDetail') prepareDetailMesh(this, o); // göz kapağı, kaş, saç/püskül ağı
       if (!seen.has(src)) {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
         if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
+        if (src.name === 'SteppeIron') { forgedMaterial(m); this.giantTrim = o; } // V23: Tepegöz'ün dövme süsleri
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
         if (slot?.startsWith('#')) { m.color.set(slot); if (m.isMeshStandardMaterial) { m.roughness = 0.62; m.metalness = 0; } }
@@ -423,7 +439,7 @@ export class CharacterModel {
       const bone = findBone(this.model, w.hand);
       if (!bone) continue;
       const mesh = w.build ? WEAPON_BUILDERS[w.build]() : (await loadGltf(w.url)).scene.clone(true);
-      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.emissive && o.material.emissive.getHex() === 0) this.mats.push(o.material); } });
+      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.name === 'KutForged') forgedMaterial(o.material); if (o.material.emissive && o.material.emissive.getHex() === 0) this.mats.push(o.material); } });
       // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
       const b = new THREE.Box3().setFromObject(mesh);
       const size = b.getSize(new THREE.Vector3());
@@ -544,7 +560,8 @@ export class CharacterModel {
       }
     }
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
-    if (this.grip && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
+    // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
+    if (this.grip && !this.pose && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
   }
@@ -581,6 +598,8 @@ export class CharacterModel {
   }
 
   dispose() {
+    this.ride?.dispose();
+    this.mountLOD?.forEach((g) => g.dispose());
     this.mixer.stopAllAction();
     this.root.removeFromParent();
     for (const m of this.mats) m.dispose();

@@ -1,3 +1,4 @@
+import { buildSteed } from './mounts.js';
 import * as THREE from 'three';
 import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
 import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -451,11 +452,25 @@ export class World {
     this.place(M.makeWishTree(), -9.5, 7.5, 0.4);
     this.addCollider(-9.5, 7.5, 0.8);
 
-    const horses = [[25, 4, '#6b4226', -1.3], [26.5, 7.5, '#d8cbb0', -1.5], [25.5, 11, '#2a211b', -1.2]];
-    for (const [x, z, col, r] of horses) {
-      this.place(M.makeHorse(col), x, z, r);
+    // V23: obadaki üç at artık iskeletli ve canlı (eğitim menüsünden binek olarak seçilebilir)
+    this.herd = [[25, 4, 'bozkir', -1.21], [26.5, 7.5, 'akyel', -1.49], [25.5, 11, 'karayele', -1.12]].map(([x, z, id, r], i) => {
+      const h = buildSteed('yigit', id);
+      this.place(h.root, x, z, r, 0, true);
       this.addCollider(x, z, 1.1);
-    }
+      h.elapsed = 0;
+      h.ready.then((cm) => {
+        if (!cm) return;
+        h.update(0.53 * i, 0);
+        cm.model.traverse((o) => {
+          if (o.isSkinnedMesh) {
+            o.frustumCulled = true;
+            o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.45);
+            o.castShadow = ['bay', 'hide'].includes(o.material.name);
+          }
+        });
+      });
+      return h;
+    });
     const post = new THREE.Group(); // at bağlama direği
     post.add(M.at(M.cyl(0.08, 0.08, 1.4, M.mat('#5a3e28'), 5), 0, 0.7, -4));
     post.add(M.at(M.cyl(0.08, 0.08, 1.4, M.mat('#5a3e28'), 5), 0, 0.7, 4));
@@ -965,7 +980,25 @@ export class World {
     this.scene.add(this.pollen);
   }
 
+  /** V23: sürüdeki atlar; uzakta seyrek güncellenir ve kısaltılmış dizinle çizilir. */
+  updateHerd(dt, camPos) {
+    for (const h of this.herd || []) {
+      const d2 = h.root.position.distanceToSquared(camPos);
+      h.root.visible = d2 < 4096 && h.horse !== this.departed;
+      if (!h.root.visible || !h.cm) continue;
+      const far = d2 > ((this.meadowDensity ?? 1) < 0.5 ? 81 : 196);
+      if (h.far !== far || h.detail !== d2 < 324) {
+        h.detail = d2 < 324; h.far = far;
+        for (const g of h.cm.mountLOD || []) g.setDrawRange(0, far ? g.userData.rideFar : Infinity);
+        h.cm.model.traverse((o) => { if (o.material?.name === 'Oba') o.visible = d2 < 324; });
+      }
+      h.elapsed += dt;
+      if (!far || h.elapsed >= 0.12) { h.update(Math.min(0.16, h.elapsed), 0); h.elapsed = 0; }
+    }
+  }
+
   update(dt, t, focus, camPos) {
+    this.updateHerd(dt, camPos);
     this.livingWorld(t, camPos);
     this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;

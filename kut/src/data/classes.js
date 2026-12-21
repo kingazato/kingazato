@@ -187,6 +187,47 @@ export const CLASSES = {
   },
 };
 
+// V23 · Yeni kahramanlar: hazır gövdeler üzerine prosedürel yüz ve takı (entities/person.js)
+{
+  const { barbar: B, suikast: S, saman: K, yigit: Y } = CLASSES;
+  CLASSES.ayca = {
+    ...S,
+    name: 'Ayça',
+    title: 'Ay Avcısı',
+    desc: 'Hilal biçiminde yedi hançer fırlatır. Uzaktan zehirler, yakında çift bıçak kullanır.',
+    stats: { ...S.stats, hp: 92, kut: 93, crit: 0.19, speed: 7.3, dmg: 11 },
+    model: {
+      ...S.model,
+      person: 'ayca',
+      ridePose: Y.model.ridePose,
+      tint: { main: '#76265b', night: '#381231', black: '#39112c', iron: '#d19b74', storm: '#ac3465', cyan: '#ff76b3', steel: '#ffce94', moon: '#ffe49a', accent: '#e89065' },
+    },
+    skill: {
+      ...S.extra[1], unlock: 1, name: 'Hilal Yağmuru', short: 'Hilal', desc: 'Yedi hançeri yay biçiminde fırlatır. Zehir dört saniye sürer.',
+      count: 7, spread: 0.125, mult: 0.73, range: 21, cost: 26, cooldown: 6, color: '#ff91c2',
+    },
+    extra: [S.extra[0], K.extra[1]],
+  };
+  CLASSES.demir = {
+    ...B,
+    name: 'Demir',
+    title: 'Dağ Alpı',
+    desc: 'Sıçrayarak savunmayı yarar. Ağır zırhıyla ön safta kalır.',
+    stats: { ...B.stats, hp: 168, kut: 72, dmg: 17, speed: 5.6, atkSpeed: 1.15 },
+    model: {
+      ...B.model,
+      person: 'demir',
+      tint: { main: '#146057', hide: '#153e39', iron: '#76bdaf', wool: '#cee8df', russet: '#176961', accent: '#5cccc1', brass: '#ddd5a1', dark: '#112f38', steel: '#8adac8' },
+    },
+    skill: {
+      ...B.extra[1], unlock: 1, name: 'Dağ Kıran', short: 'Sıçra', desc: 'İleri sıçrar ve inişte çekiciyle taşları yararak çevresindekileri savurur.',
+      range: 8, cost: 29, cooldown: 7, mult: 2.35, color: '#87ffdc',
+    },
+    combo: B.combo.map((c, i) => ({ ...c, name: ['Çekiç İnişi', 'Örs Savuruşu', 'Demir Fırtına', 'Dağ Yaran'][i] })),
+    extra: [Y.extra[0], { ...B.skill, unlock: 5, desc: 'Çekicini yere indirerek çevresine şok dalgası yayar.' }],
+  };
+}
+
 /** Eski kayıtlardaki taslak sınıf adları. */
 export const CLASS_ALIAS = { alp: 'yigit', batur: 'barbar', bori: 'suikast' };
 
