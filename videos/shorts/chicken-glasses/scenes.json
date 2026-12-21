@@ -97,9 +97,9 @@
   "spot": "R",
   "nolabel": true,
   "lead": 0.4,
-  "tail": 0.8,
+  "tail": 1.0,
   "enter": "hop",
-  "shock": 8.2,
+  "shock": 15.18,
   "images": [
    {
     "file": "cards/glasses.jpg",

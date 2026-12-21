@@ -13,7 +13,7 @@ Follow Nyx Atlas for a weird invention every week. Which strange invention shoul
 
 Sources: US Patent 730,918, "Eye-protector for chickens" (granted June 16, 1903); U.S. National Archives, AOTUS blog "Patent of the Month"; Wikipedia, "Chicken eyeglasses".
 Images: US Patent 730,918 drawing and a 1903 newspaper item "Eye Glasses for Chickens", public domain.
-Mascot: original character. Narration voice: AI-generated.
+Mascot: original character. Narration: Nyx Atlas.
 
 #Shorts #Inventions #WeirdHistory
 ---
@@ -22,7 +22,7 @@ Mascot: original character. Narration voice: AI-generated.
 chicken glasses, chicken eyeglasses, glasses for chickens, weird patents, weird inventions, strange inventions, 1903 patent, invention history, weird history, history shorts, Nyx Atlas
 
 ## Upload settings
-- Upload the vertical file short.mp4 (YouTube makes it a Short automatically).
+- Upload the vertical file short_myvoice.mp4 (YouTube makes it a Short automatically).
 - Category: Education
 - Audience: No, it's not made for kids
-- Altered or synthetic content: Yes (AI voice). If you replace it with your own voice: No, and change the description line to "Narration: Nyx Atlas".
+- Altered or synthetic content: No (real human voice). The older short.mp4 uses an AI voice: if you upload that one instead, set this to Yes.

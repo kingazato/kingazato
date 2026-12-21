@@ -2,3 +2,4 @@ videos/*/build/
 videos/*/photos/.part
 videos/shorts/*/build/
 **/photos/.part
+videos/shorts/*/voice/*.wav
