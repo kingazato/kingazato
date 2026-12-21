@@ -186,6 +186,7 @@ export class World {
     for (const c of this.near(pos.x, pos.z)) {
       const dx = pos.x - c.x, dz = pos.z - c.z;
       const rr = c.r + radius;
+      if (c.r < 0) continue; // devre dışı (ör. açılmış geçit kilidi)
       const d2 = dx * dx + dz * dz;
       if (d2 < rr * rr && d2 > 1e-8) {
         const d = Math.sqrt(d2);
@@ -487,11 +488,12 @@ export class World {
     const r1 = M.at(M.ico(1, dark[0]), -3.2, 3, 0); r1.scale.set(2, 4, 2.4);
     const r2 = M.at(M.ico(1, dark[1]), 3.2, 3, 0); r2.scale.set(2, 4.2, 2.4);
     const top = M.at(M.ico(1, dark[2]), 0, 6.6, 0); top.scale.set(5.2, 1.8, 2.6);
-    const hole = M.at(new THREE.Mesh(new THREE.CircleGeometry(2.6, 10), M.glow('#070505')), 0, 2.4, 0.9);
-    hole.scale.y = 1.25;
-    cave.add(r1, r2, top, hole);
+    // V23: mağara ağzı artık Bölüm II geçidi (src/world/chapter.js · Passage). Ağzı kapatan
+    // çarpıştırıcı `caveLock`; geçit açılınca yarıçapı -1 yapılarak devre dışı bırakılır.
+    cave.add(r1, r2, top);
     this.place(cave, cx, cz, toCamp, 0.5);
-    this.addCollider(cx + Math.sin(back) * 1.5, cz + Math.cos(back) * 1.5, 4.5);
+    this.caveLock = this.addCollider(cx, cz, 2.38);
+    for (const s of [-1, 1]) this.addCollider(cx + Math.cos(toCamp) * s * 3.2, cz - Math.sin(toCamp) * s * 3.2, 1.51);
 
     for (let i = 0; i < 22; i++) {
       const a = this.rng() * Math.PI * 2, r = 3 + this.rng() * 16;
@@ -549,6 +551,8 @@ export class World {
   }
 
   avoid(x, z, margin = 0) {
+    // V23 · Bölüm II alanları (Zümrüt Avlu, Sis Mezarlığı, Kül Kapısı) ağaçsız
+    if (Math.hypot(x + 37, z - 153) < 21 || Math.hypot(x + 152, z - 85) < 21 || Math.hypot(x + 106, z - 119) < 18) return true;
     if (Math.abs(x) < 5 + margin && z < 0 && z > -92) return true; // kale yolu
     for (const p of [PLACES.camp, PLACES.lair, PLACES.citadel, PLACES.shrine, PLACES.falls]) if (Math.hypot(x - p.x, z - p.z) < p.r + 12 + margin) return true;
     return false;

@@ -6,6 +6,11 @@ import { smoothstep, lerp } from '../util/math.js';
 export const WORLD = { size: 520, radius: 226, water: -1.2 };
 
 export const PLACES = {
+  // V23: ikinci bölüm bölgeleri (batı ve kuzeybatı)
+  tomb: { x: -152, z: 85, r: 20, h: 10, name: 'Sis Mezarlığı' },
+  court: { x: -37, z: 153, r: 22, h: 8, name: 'Zümrüt Avlu' },
+  gate: { x: -106, z: 119, r: 20, h: 9, name: 'Kül Kapısı' },
+  stones: { x: -66, z: 87, r: 16, h: 7, name: 'Üç Damga' },
   citadel: { x: 0, z: -88, r: 23, h: 14, name: 'Demir Kale' },
   shrine: { x: -132, z: 35, r: 15, h: 12, name: 'Gök Tapınağı' },
   camp: { x: 0, z: 0, r: 30, h: 6, name: 'Oba' },
@@ -47,7 +52,7 @@ export function heightAt(x, z) {
     h = lerp(h, 15.8, smoothstep(160, 167, x) * smoothstep(186, 175, x) * smoothstep(24, 8, Math.abs(z - 80)));
   }
   // Demir Kale ve Gök Tapınağı: kare düzlükler
-  for (const p of [PLACES.citadel, PLACES.shrine]) {
+  for (const p of [PLACES.citadel, PLACES.shrine, PLACES.gate, PLACES.stones, PLACES.tomb, PLACES.court]) {
     const d = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
     h = lerp(h, p.h, smoothstep(p.r + 16, p.r, d));
   }
@@ -194,7 +199,11 @@ export function buildTerrain(textures) {
       vec2 toes = vec2(abs(foot.x) - .15, foot.y);
       contact += .5 * exp(-dot(toes, toes) * 42.);
       diffuseColor.rgb *= mix(.24, 1., ao) * (1. - kutActor.z * min(.83, .66 * contact));
-      diffuseColor.rgb *= .81 + .3 * t2.g;
+      // V23: çayır tonu (yeşil/sarı yamalar), yol tozu ve tekerlek izinde koyulaşma
+      float meadowTone = smoothstep(.32, .78, t2.g + .14 * (t1.g - .5));
+      vec3 soil = mix(vec3(.71, .77, .67), vec3(1.14, 1.12, .93), meadowTone);
+      diffuseColor.rgb *= mix(soil, vec3(1.06, .94, .87), dust);
+      diffuseColor.rgb *= 1. - .15 * road * (1. - smoothstep(.12, .49, abs(offset - .84)));
     #endif`);
   };
 

@@ -11,6 +11,8 @@ import { heightAt, PLACES } from '../world/Terrain.js';
 import { makeKam } from '../world/models.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
+import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
+import { Chapter, Passage } from '../world/chapter.js';
 import { NPC } from '../entities/NPC.js';
 import { Raven } from '../entities/Raven.js';
 import { Projectiles } from '../entities/Projectiles.js';
@@ -97,6 +99,8 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
+    this.chapter = new Chapter(this); // V23 · Bölüm II
+    this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
     if (this.testMode) {
       const cls = params.get('cls');
@@ -228,6 +232,8 @@ export class Game {
         this.cam.yaw = this.player.facing;
       }
     }
+    this.chapter.sync();
+    this.passage.sync();
     this.ui.hideSelect();
     this.ui.hideTitle();
     this.ui.setName(this.player.name);
@@ -254,8 +260,17 @@ export class Game {
   onEnemyKilled(e) {
     this.player.gainXp(e.def.xp);
     this.loot.roll(e);
-    this.quests.onKill(e.type);
-    if (e.def.boss) this.ui.banner('Tepegöz Yenildi!', 'Bozkır derin bir nefes aldı');
+    this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);
+    if (e.type === 'tepegoz') {
+      // V23: Tepegöz bir kez ölür; inin arkasındaki geçit açılır
+      e.respawnT = Infinity;
+      const q3 = this.quests.state.q3;
+      q3.slain = true;
+      if (q3.status === 'available') { q3.progress = 1; q3.status = 'ready'; }
+      if (q3.status === 'ready') { this.ui.banner('Tepegöz yenildi', 'Altın damgalı mağaradan geç'); this.raven.guide(this.passage.goal); }
+      else this.ui.banner('Tepegöz yenildi', 'Obada Kam Bögü ile konuş');
+      this.save();
+    } else if (e.def.boss) this.ui.banner(e.def.name + ' Yenildi!', 'Bozkır derin bir nefes aldı');
   }
 
   onPlayerDeath() {
@@ -328,6 +343,8 @@ export class Game {
     if (this.state === 'play') {
       const n = this.nearestNpc();
       this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
+      this.passage.update(rawDt);
+      this.chapter.update(rawDt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;

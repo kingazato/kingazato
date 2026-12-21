@@ -384,3 +384,7 @@ body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
 @media (orientation: portrait) {
   #select:not(.portraitView) #inspect-hero { padding: 7px; font-size: 12px; top: 44%; left: auto; right: 8px; transform: none; }
 }
+
+/* V23 · Bölüm II geçişi */
+.passageFade{pointer-events:none;z-index:800;opacity:0;color:#ffdd95;letter-spacing:.12em;background:radial-gradient(#352117,#08070b 69%);place-items:center;font:clamp(24px,6vw,54px) Georgia;transition:opacity .5s;display:grid;position:fixed;inset:0}
+.passageFade.on{opacity:1;transition:none}

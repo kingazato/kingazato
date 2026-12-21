@@ -70,6 +70,7 @@ export const ENEMY_TYPES = {
 const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
 const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
 const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
+const VENOM_MAT = new THREE.MeshBasicMaterial({ color: 0x79ff43 });
 
 export class Enemy {
   constructor(game, type, x, z) {
@@ -82,7 +83,9 @@ export class Enemy {
     this.mesh.add(this.body);
     this.mesh.scale.setScalar(this.def.scale);
     this.parts = this.body.userData.parts;
-    this.mats = uniqueMaterials(this.body);
+    // V23: dövme gövdeli düşmanlar (Gölge, Gulyabani, Engerek, Şahmeran) kendi malzemelerini taşır
+    if (this.body.userData.act) { this.mats = []; this.body.traverse((o) => { if (o.isMesh) this.mats.push(o.material); }); }
+    else this.mats = uniqueMaterials(this.body);
     game.scene.add(this.mesh);
     if (this.def.model) {
       CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
@@ -391,20 +394,33 @@ export class Enemy {
     const from = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
     const to = P.pos.clone();
     to.y = heightAt(to.x, to.z);
-    const mesh = new THREE.Mesh(ROCK_GEO, ROCK_MAT);
-    mesh.scale.setScalar(0.55);
+    const mesh = new THREE.Mesh(ROCK_GEO, m.venom ? VENOM_MAT : ROCK_MAT);
+    mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
     const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
+    if (m.venom) ring.material.color.setHex(0x8cff34);
     ring.position.copy(to).setY(to.y + 0.2);
     g.scene.add(mesh, ring);
-    this.rocks.push({ mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
+    this.rocks.push({ venom: m.venom, mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
   }
 
   updateRocks(dt) {
     const g = this.game, P = g.player;
     for (let i = this.rocks.length - 1; i >= 0; i--) {
       const r = this.rocks[i];
+      if (r.pool !== undefined) { // V23: yerde kalan zehir havuzu
+        r.pool -= dt;
+        r.ring.material.opacity = 0.55 + 0.22 * Math.cos(g.time * 8);
+        if (r.pool <= 0) { g.scene.remove(r.ring); r.ring.material.dispose(); this.rocks.splice(i, 1); continue; }
+        r.next -= dt;
+        if (r.next <= 0) {
+          r.next = 0.86;
+          g.particles.burst(r.to.clone(), { count: 10, color: '#98fa50', speed: 2.4, up: 1.5, gravity: 0, size: 0.11, life: 0.7, spread: r.R * 0.55 });
+          if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R) P.takeDamage(Math.ceil(r.dmg * 0.36));
+        }
+        continue;
+      }
       r.t += dt;
       const k = Math.min(1, r.t / r.T);
       r.mesh.position.lerpVectors(r.from, r.to, k);
@@ -413,11 +429,12 @@ export class Enemy {
       r.ring.scale.setScalar(r.R * (0.3 + 0.7 * k));
       r.ring.material.opacity = 0.3 + 0.5 * k;
       if (k >= 1) {
-        g.particles.shockwave(r.to, r.R, '#ff8a4a');
+        g.particles.shockwave(r.to, r.R, r.venom ? '#75fa38' : '#ff8a4a');
         g.particles.burst(r.to.clone().setY(r.to.y + 0.4), { count: 22, color: '#7a6a58', speed: 7, up: 4, gravity: -12, size: 0.2, life: 0.8, spread: 1 });
         g.sfx.slam();
         g.cam.shake = Math.max(g.cam.shake, 0.4);
         if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R + P.radius) P.takeDamage(r.dmg);
+        if (r.venom) { g.scene.remove(r.mesh); r.pool = 3.4; r.next = 0.85; continue; }
         g.scene.remove(r.mesh, r.ring);
         r.ring.material.dispose();
         this.rocks.splice(i, 1);
@@ -475,8 +492,27 @@ export class Enemy {
   }
 
   /** İskeletli model: duruma göre animasyon seç. */
+  /** V23: dövme gövdeli düşmanlar. Uzakta seyrek geometriye geçer, 60 m dışında poz güncellenmez. */
+  animateForged(dt) {
+    const g = this.game, q = g.quality;
+    const base = q === 'low' ? 8 : q === 'mid' ? 11 : 14;
+    const lim = this.def.boss ? 26 : base - (this.coarse ? 1.5 : 0);
+    const coarse = this.pos.distanceToSquared(g.camera.position) > lim * lim;
+    if (coarse !== this.coarse) { this.coarse = coarse; this.body.traverse((o) => o.switchDistance?.(coarse)); }
+    this.mesh.position.copy(this.pos);
+    this.mesh.rotation.y = this.facing;
+    if (this.pos.distanceToSquared(g.player.pos) >= 3600) return;
+    this.walkPhase += dt * (1 + this.speedNow * 0.26);
+    const st = this.state;
+    const wind = st === 'windup' ? Math.min(1, this.stateT / this.windupDur) : st === 'strike' ? 1 : st === 'recover' ? Math.max(0, 1 - this.stateT * 4) : 0;
+    const hit = st === 'strike' ? Math.sin(Math.PI * Math.min(1, this.stateT / Math.max(0.1, this.move?.strike || 0.2))) : 0;
+    this.body.userData.act(this.walkPhase, this.speedNow, wind, hit);
+  }
+
   animateModel(dt) {
     const cm = this.cm, d = this.def, m = this.mesh;
+    // V23: Tepegöz'ün dövme süsleri yalnız yakında çizilir
+    if (cm.giantTrim) cm.giantTrim.visible = this.pos.distanceToSquared(this.game.camera.position) < 45 * 45;
     m.position.copy(this.pos);
     m.rotation.y = this.facing;
     if (this.animState !== this.state) {
@@ -513,6 +549,7 @@ export class Enemy {
   }
 
   animate(dt) {
+    if (this.body.userData.act) return this.animateForged(dt);
     if (this.cm) return this.animateModel(dt);
     const P = this.parts, m = this.mesh;
     m.position.copy(this.pos);

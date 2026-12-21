@@ -406,7 +406,9 @@ export class HUD {
 
     // Görev bölgesi
     const q = g.quests.current();
-    const goal = q ? (g.quests.state[q.id].status === 'ready' ? { ...PLACES.camp, r: 8 } : q.area) : (g.quests.nextAvailable() ? { ...PLACES.camp, r: 8 } : null);
+    const goal = q
+      ? (g.quests.state[q.id].status === 'ready' ? (q.id === 'q3' ? g.passage.goal : { ...PLACES.camp, r: 8 }) : g.chapter?.goal(q) || q.area)
+      : (g.quests.nextAvailable() ? { ...PLACES.camp, r: 8 } : null);
     if (goal) {
       const [gx, gz] = toMap(goal.x, goal.z);
       const dist = Math.hypot(gx - half, gz - half);
@@ -502,12 +504,12 @@ export class HUD {
     if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
-        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">Obaya dön, Kam Bögü ile konuş</div>`
-        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
+        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : 'Obaya dön, Kam Bögü ile konuş'}</div>`
+        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${q.target === 'seal' ? 'Damga' : q.target === 'kor' ? 'Muhafız' : g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">GÖREV</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">BÖLÜM 1</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">BÖLÜM II</div><div class="qn">Bölüm tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 
@@ -519,7 +521,10 @@ export class HUD {
     // Boss barı
     const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45);
     tog(el.boss, 'hidden', !boss);
-    if (boss) bar(el.bossBar, boss.hp / boss.maxHp);
+    if (boss) {
+      if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
+      bar(el.bossBar, boss.hp / boss.maxHp);
+    }
 
     this.updateFloaters(dt, camera);
     this.updateEnemyBars(camera);

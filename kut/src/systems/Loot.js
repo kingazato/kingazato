@@ -6,6 +6,8 @@ import { makeItem, rollRarity, RARITY } from '../data/items.js';
 const TABLE = {
   abasi: { gold: [4, 9], chance: 0.4, n: 1 },
   albasti: { gold: [5, 11], chance: 0.5, n: 1 },
+  gulyabani: { gold: [125, 170], chance: 1, n: 3, min: 'rare' }, // V23 Bölüm II bossları
+  sahmeran: { gold: [170, 230], chance: 1, n: 4, min: 'rare' },
   tepegoz: { gold: [90, 140], chance: 1, n: 3, min: 'rare' },
 };
 const LUCK = { kolay: 0, normal: 0.15, zor: 0.35 };
