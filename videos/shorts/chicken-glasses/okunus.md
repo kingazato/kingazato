@@ -1,54 +1,21 @@
-# Okunuş rehberi: "Glasses for Chickens"
+# Okunuş: "Glasses for Chickens" (sadece okunuş)
 
-Nasıl kaydedeceksin:
-- Telefonun ses kaydedicisini aç, sessiz bir odada, telefonu ağzından bir karış uzakta tut.
-- Her numaralı paragrafı ayrı ayrı oku. Paragraflar arasında 2 saniye sessiz bekle (ben oradan keseceğim).
-- Hata yaparsan durma: 2 saniye bekle, o cümleyi baştan oku. Ben düzeltirim.
-- Neşeli ve yavaş oku, öğretmen gibi. Acele etme.
-- Kaydı bana gönder (m4a, mp3 ya da wav, fark etmez).
+Kurallar:
+- BÜYÜK harfli heceyi vurgulu oku.
+- "dh" = dilinin ucunu üst dişlerine değdirip yumuşak "d" de (the, they, this).
+- Her paragraftan sonra 2 saniye sus. Hata yaparsan 2 saniye bekle, cümleyi baştan oku.
 
-## 1
-In 1903, a man got a patent for glasses. For chickens. Yes, really.
-- **In 1903** → "in nayntiin oh-thrii" (nineteen-oh-three)
-- **patent** → "PET-ınt"
-- **glasses** → "GLES-ız"
-- **chickens** → "ÇİK-ınz"
-- **really** → "Rİİ-li"
+1.
+İn NAYN-tiin oh THRİİ, ı men gat ı PET-ınt for GLES-ız. For ÇİK-ınz. Yes, Rİİ-li!
 
-## 2
-Farm chickens often pecked each other, sometimes right in the eyes. So Andrew Jackson Junior, from Tennessee, invented tiny eye protectors.
-- **often** → "OF-ın"
-- **pecked** → "pekt"
-- **each other** → "iiç ADHır"
-- **eyes** → "ayz"
-- **Andrew Jackson Junior** → "EN-druu CEK-sın CUU-nyır"
-- **Tennessee** → "te-nı-Sİİ"
-- **invented** → "in-VEN-tıd"
-- **protectors** → "prı-TEK-tırz"
+2.
+Farm ÇİK-ınz OF-ın pekt iiç ADH-ır, SAM-taymz rayt in dhi AYZ. Sou EN-druu CEK-sın CUU-nyır, fram te-nı-Sİİ, in-VEN-tıd TAY-ni ay prı-TEK-tırz.
 
-## 3
-They sat on the beak, like little goggles. Later versions even had red lenses, so the chickens could not see blood.
-- **beak** → "biik"
-- **goggles** → "GA-gılz"
-- **versions** → "VÖR-jınz"
-- **lenses** → "LEN-zız"
-- **could not** → "kud nat"
-- **blood** → "blad"
+3.
+Dhey set an dhı BİİK, layk LİT-ıl GA-gılz. LEY-tır VÖR-jınz İİ-vın hed RED LEN-zız, sou dhı ÇİK-ınz kud NAT sii BLAD.
 
-## 4
-And farmers really bought them. Chicken glasses were sold by mail and in feed stores for years.
-- **farmers** → "FAR-mırz"
-- **bought** → "boot"
-- **were sold** → "wör sould"
-- **mail** → "meyl"
-- **feed stores** → "fiid storz"
-- **years** → "yiırz"
+4.
+End FAR-mırz Rİİ-li BOOT dhem. ÇİK-ın GLES-ız wör sould bay MEYL, end in FİİD storz, for YİIRZ.
 
-## 5
-As an owl, I fully support this. Glasses make everyone look smarter. Class dismissed!
-- **owl** → "aul"
-- **fully** → "FU-li"
-- **support** → "sı-PORT"
-- **everyone** → "EV-ri-wan"
-- **smarter** → "SMAR-tır"
-- **Class dismissed** → "klas dis-MİST"
+5.
+Ez ın AUL, ay FU-li sı-PORT dhis. GLES-ız meyk EV-ri-wan luk SMAR-tır. Klas dis-MİST!
