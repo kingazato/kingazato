@@ -1,0 +1,234 @@
+[
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.3,
+  "tail": 0.35,
+  "enter": "top",
+  "title_card": "GLASSES|FOR CHICKENS",
+  "images": [
+   {
+    "file": "cards/rooster.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.35
+     ],
+     [
+      1,
+      1.12,
+      0.5,
+      0.35
+     ]
+    ]
+   },
+   {
+    "file": "cards/header.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.1,
+      0.5,
+      0.16
+     ],
+     [
+      1,
+      1.6,
+      0.5,
+      0.16
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "cards/rooster.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.15,
+      0.5,
+      0.25
+     ],
+     [
+      1,
+      1.4,
+      0.5,
+      0.25
+     ]
+    ]
+   },
+   {
+    "file": "cards/patent.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.32
+     ],
+     [
+      1,
+      1.2,
+      0.5,
+      0.32
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.8,
+  "enter": "hop",
+  "shock": 8.2,
+  "images": [
+   {
+    "file": "cards/glasses.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.1,
+      0.5,
+      0.3
+     ],
+     [
+      1,
+      1.5,
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "file": "cards/clip_hen.jpg",
+    "credit": "\"Eye Glasses for Chickens\", newspaper item, about 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.32
+     ],
+     [
+      1,
+      1.2,
+      0.5,
+      0.32
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "L",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 0.35,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "cards/clip_head.jpg",
+    "credit": "\"Eye Glasses for Chickens\", newspaper item, about 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.32
+     ],
+     [
+      1,
+      1.08,
+      0.5,
+      0.32
+     ]
+    ]
+   },
+   {
+    "file": "cards/clip_hen.jpg",
+    "credit": "\"Eye Glasses for Chickens\", newspaper item, about 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.2,
+      0.5,
+      0.33
+     ],
+     [
+      1,
+      1.4,
+      0.5,
+      0.33
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "costume": "teacher",
+  "spot": "R",
+  "nolabel": true,
+  "lead": 0.4,
+  "tail": 1.0,
+  "enter": "hop",
+  "images": [
+   {
+    "file": "cards/clip_text.jpg",
+    "credit": "\"Eye Glasses for Chickens\", newspaper item, about 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.36
+     ],
+     [
+      1,
+      1.3,
+      0.5,
+      0.36
+     ]
+    ]
+   },
+   {
+    "file": "cards/rooster.jpg",
+    "credit": "Eye protector for chickens, US Patent 730,918, Andrew Jackson Jr., 1903. Public domain",
+    "zoom": [
+     [
+      0,
+      1.0,
+      0.5,
+      0.32
+     ],
+     [
+      1,
+      1.15,
+      0.5,
+      0.32
+     ]
+    ]
+   }
+  ]
+ }
+]
