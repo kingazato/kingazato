@@ -106,7 +106,7 @@ export class Fiber {
 }
 
 const VERT_HEAD = 'uniform vec2 kutFocus; uniform vec3 kutMotion; uniform float kutClose; varying vec3 restPos;\n';
-const FRAG_HEAD = 'uniform float kutSkin;uniform float kutPortrait;uniform float kutFiber;varying vec3 restPos;\n';
+const FRAG_HEAD = 'uniform vec2 kutFocus;uniform float kutSkin;uniform float kutPortrait;uniform float kutFiber;varying vec3 restPos;\n';
 
 /**
  * Karakter malzemesine yakın plan ayrıntısı: kumaş/deri/metal dokusu, aşınma kabartısı, yüzde gözenek
@@ -160,6 +160,20 @@ export function patchHeroMaterial(m, name, cm) {
               vec2 skinUV=restPos.xy+vec2(.19,-.17)*restPos.z;
               float localSkin=kutSkin*smoothstep(.061,.104,restPos.z)*(1.-smoothstep(.065,.089,abs(restPos.x)))*smoothstep(1.56,1.60,restPos.y)*(1.-smoothstep(1.693,1.732,restPos.y));
               float pores=0.;
+              // V23: göz çukuru gölgesi, yanakta sıcaklık, ifadeyle değişen göz kapağı kırışığı
+              if(kutFocus.y>0. && localSkin>.01 && fade>.01){
+                float sx=abs(restPos.x);
+                float dy=restPos.y-kutFocus.y;
+                float radial=abs(sx-.034);
+                float orbit=(1.-smoothstep(.008,.032,radial))*(1.-smoothstep(.002,.021,abs(dy)));
+                float cheek=smoothstep(.018,.048,sx)*(1.-smoothstep(.009,.027,abs(dy+.023)));
+                float crease=abs(dy+.013+.004*kutFocus.x-9.*(sx-.034)*(sx-.034));
+                float fold=(1.-smoothstep(.00035,.0021,crease))*(1.-smoothstep(.011,.022,radial));
+                float nose=(1.-smoothstep(.003,.012,sx))*(1.-smoothstep(.014,.037,abs(dy+.012)));
+                vec3 shape=vec3(.094,-.046,-.064)*cheek+vec3(.16,.102,.075)*nose;
+                shape-=vec3(.19,.23,.21)*orbit+vec3(.22)*fold;
+                diffuseColor.rgb*=1.+localSkin*fade*shape;
+              }
               if(localSkin>.001){
                 vec2 uvSkin=floor(skinUV*859.);
                 pores=fract(52.982*fract(dot(uvSkin,vec2(.06711,.005837))))-.5;
@@ -190,6 +204,17 @@ export function patchHeroMaterial(m, name, cm) {
               float reflectedSky=clamp(length(reflectedLight.indirectDiffuse)*7.,.14,1.);
               float keyLight=.38+.62*max(0.,dot(normal,normalize(vec3(.43,.29,.85))));
               outgoingLight+=kutPortrait*keyLight*reflectedSky*faceMask*(diffuseColor.rgb*.58+vec3(.012,.007,.004));
+              // V23: portrede parlak noktalar yumuşatılır, kaş altına sıcak yansıma
+              if(kutPortrait>.5){
+                float edge=1.-smoothstep(.022,.085,abs(restPos.x));
+                float browAO=smoothstep(1.672,1.735,restPos.y)*edge;
+                outgoingLight*=1.-faceMask*(.26*browAO+.08);
+                outgoingLight+=vec3(.043,.023,.015)*faceMask*reflectedSky*(.42+edge);
+                vec3 peak=max(outgoingLight-vec3(.52),vec3(0.));
+                outgoingLight-=peak*(.46*faceMask+.15*metalnessFactor);
+                float glint=max(0.,dot(normal,normalize(vec3(-.61,.61,.5))));
+                outgoingLight+=metalnessFactor*glint*glint*vec3(.085,.123,.165)*reflectedSky;
+              }
               float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
               outgoingLight+=rim*(.045+.24*metalnessFactor)*vec3(.76,.86,1.)*min(1.,length(reflectedLight.indirectDiffuse)*5.+.19);
               #include <opaque_fragment>
@@ -239,7 +264,7 @@ export function updateLife(cm, dt) {
     cm.focus.value.x = 0;
     cm.strideWeight = 0;
     cm.lids.value = 0;
-    cm.lean = cm.turn = cm.roll = 0;
+    cm.headBalance = cm.lean = cm.turn = cm.roll = 0;
     return;
   }
   if (!cm.bones) { cm.bones = {}; cm.model.traverse((o) => { if (o.isBone) cm.bones[o.name] = o; }); }
@@ -287,12 +312,13 @@ export function updateLife(cm, dt) {
   }
   cm.focus.value.x = THREE.MathUtils.damp(cm.focus.value.x, focus, focus > cm.focus.value.x ? 23 : 12, dt);
   if (cm.focus.value.y) cm.lids.value = Math.max(cm.lids.value, cm.focus.value.x * 0.29); // gerilince göz kısılır
+  cm.headBalance = THREE.MathUtils.damp(cm.headBalance || 0, turn, 12, dt); // V23: baş gövdeden daha yavaş döner
   cm.roll = THREE.MathUtils.damp(cm.roll || 0, roll, 21, dt);
   cm.lean = THREE.MathUtils.damp(cm.lean || 0, lean, 24, dt);
   cm.turn = THREE.MathUtils.damp(cm.turn || 0, turn, 19, dt);
   if (Math.abs(cm.lean) + Math.abs(cm.turn) + Math.abs(cm.roll) > 1e-4 && !shot?.hold) {
     for (const [bone, k] of [[cm.bones.Chest, 1], [cm.bones.Head, -0.58]]) {
-      pose(cm, bone, k * cm.lean, k * cm.turn, k * (cm.roll - 0.2 * cm.turn));
+      pose(cm, bone, k * cm.lean, k * (k < 0 ? cm.headBalance : cm.turn), k * (cm.roll - 0.2 * cm.turn));
     }
   }
 }

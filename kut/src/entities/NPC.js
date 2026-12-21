@@ -49,7 +49,8 @@ export class NPC {
     this.name = name;
     this.mesh = make();
     this.parts = this.mesh.userData.parts;
-    mergeParts(this.mesh, this.parts);
+    if (!this.mesh.userData.forged) mergeParts(this.mesh, this.parts); // dövme kam zaten birleşik
+    this.markerY = this.mesh.userData.forged ? 2.64 : 3.2;
     this.pos = new THREE.Vector3(x, heightAt(x, z), z);
     this.baseFacing = facing;
     this.facing = facing;
@@ -73,17 +74,27 @@ export class NPC {
     this.t += dt;
     const P = this.game.player;
     const d = P.pos.distanceTo(this.pos);
+    if (this.far !== d > 14) { this.far = d > 14; this.mesh.traverse((o) => o.switchDistance?.(this.far)); }
     const target = d < 8 ? Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) : this.baseFacing;
     this.facing = dampAngle(this.facing, target, 3, dt);
     this.mesh.rotation.y = this.facing;
-    // Davul çalma
-    const beat = Math.max(0, Math.sin(this.t * 4.2));
     const p = this.parts;
-    p.armR.rotation.x = damp(p.armR.rotation.x, -1.0 - beat * 0.7, 12, dt);
-    p.armL.rotation.x = -1.2;
-    p.armL.rotation.z = -0.2;
-    p.body.rotation.x = Math.sin(this.t * 2.1) * 0.05;
-    p.headPivot.rotation.z = Math.sin(this.t * 2.1) * 0.08;
-    this.marker.position.y = 3.2 + Math.sin(this.t * 3) * 0.12;
+    if (this.mesh.userData.forged) { // V23: konuşurken davulu bırakıp başını sallar
+      const talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 : Math.max(0, Math.sin(this.t * 4.2));
+      p.armR.rotation.x = damp(p.armR.rotation.x, -0.58 - beat * 0.48, 12, dt);
+      p.armL.rotation.x = -0.55;
+      p.armL.rotation.z = -0.18;
+      p.body.rotation.x = Math.sin(this.t * 2.1) * 0.05;
+      p.headPivot.rotation.z = Math.sin(this.t * 2.1) * 0.045;
+      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.08 + 0.05 * Math.sin(this.t * 5) : 0, 9, dt);
+    } else { // Davul çalma
+      const beat = Math.max(0, Math.sin(this.t * 4.2));
+      p.armR.rotation.x = damp(p.armR.rotation.x, -1.0 - beat * 0.7, 12, dt);
+      p.armL.rotation.x = -1.2;
+      p.armL.rotation.z = -0.2;
+      p.body.rotation.x = Math.sin(this.t * 2.1) * 0.05;
+      p.headPivot.rotation.z = Math.sin(this.t * 2.1) * 0.08;
+    }
+    this.marker.position.y = this.markerY + Math.sin(this.t * 3) * 0.12;
   }
 }

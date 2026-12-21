@@ -128,11 +128,12 @@ export function treeTypes() {
       return { trunk: trunkGeo(0.2, 0.28, 2.4, 4), canopy: shadeY(merge(cs), 1.4, 6.4) };
     })(),
     spruce: (() => {
-      const c = new THREE.ConeGeometry(1.3, 6.6, 6, 1); c.translate(0, 5.0, 0);
+      // V23: üç katlı çam silueti (uzak görünüş)
+      const c = merge([0, 1, 2].map((i) => new THREE.ConeGeometry(1.39 - i * 0.31, 3.47 - i * 0.35, 5, 1, true).rotateY(i * 0.61).translate(0, 3.51 + i * 1.66, 0)));
       return { trunk: trunkGeo(0.16, 0.24, 3, 4), canopy: shadeY(merge([c]), 1.3, 8.2) };
     })(),
     broad: (() => {
-      const ls = [[0, 4.4, 0, 2.5], [0.2, 4.0, 0, 2.0]].map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, 0); g.rotateY(i * 0.6); g.translate(x, y, z); return g; });
+      const ls = [[0, 5.09, 0, 1.93], [1.18, 4.04, 0.3, 1.5], [-1.04, 4.12, -0.45, 1.6]] /* V23 */.map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, 0); g.rotateY(i * 0.6); g.translate(x, y, z); return g; });
       return { trunk: trunkGeo(0.3, 0.42, 3.4, 4), canopy: shadeY(merge(ls), 2.4, 6.4, 0.5, 1.1) };
     })(),
     birch: (() => {

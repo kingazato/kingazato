@@ -104,7 +104,7 @@ export function buildGrove(world) {
   }
   for (const [x, z, h, a] of [
     [-6.7, 13.7, 6.8, 1], [-8, 15, 5, 0], [3.75, 20, 7, 1], [-13, -4, 7, 1], [9, -6, 7, 0],
-    [6, -11, 5, 1], [13, 7, 6, 1], [-18, 13, 9, 0], [-4, 26, 9, 0], [-8, 30, 7, 1],
+    [6, -11, 5, 1], [13, 4.8, 6.8, 1], [-18, 13, 9, 0], [-4, 26, 9, 0], [-8, 30, 7, 1],
     [8, 32, 8, 0], [-7, -31, 9, 1], [9, -38, 8, 0], [-9, -52, 7, 0], [10, -64, 8, 1],
   ]) tree(x, z, h, a);
 
@@ -200,11 +200,21 @@ export function buildGrove(world) {
   }
   const flowers = [];
   flowers.push(inst(stems, new THREE.CylinderGeometry(0.52, 1, 1, 3, 1, true).translate(0, 0.5, 0), new THREE.MeshLambertMaterial(), false));
-  const cup = new THREE.CylinderGeometry(1.12, 0.38, 0.93, 8, 1, true);
-  const cp = cup.attributes.position;
-  for (let i = 0; i < cp.count; i++) if (cp.getY(i) > 0) cp.setY(i, i % 2 ? 0.45 : 0.96);
+  // V23: beş taç yapraklı çiçek başı (yaprak dibi koyu, ucu açık köşe rengi)
+  const cup = new THREE.BufferGeometry(), cpos = [], ccol = [], cidx = [];
+  for (let p = 0; p < 5; p++) {
+    const a = (p * 2 * Math.PI) / 5, base = cpos.length / 3;
+    for (const [da, r, y, k] of [[0, 0, 0.03, 0.06], [-0.63, 0.42, -0.09, 0.22], [0.63, 0.42, -0.09, 0.22], [-0.55, 0.98, 0.42, 1], [0, 1.23, 0.61, 1.35], [0.55, 0.98, 0.42, 1]]) {
+      cpos.push(Math.cos(a + da) * r, y, Math.sin(a + da) * r);
+      ccol.push(k, k * 0.92, k * 0.83);
+    }
+    for (const i of [0, 2, 1, 1, 2, 4, 1, 4, 3, 2, 5, 4]) cidx.push(base + i);
+  }
+  cup.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
+  cup.setAttribute('color', new THREE.Float32BufferAttribute(ccol, 3));
+  cup.setIndex(cidx);
   cup.computeVertexNormals();
-  flowers.push(inst(heads, cup, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), false));
+  flowers.push(inst(heads, cup, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true }), false));
 
   // Düşük kalitede (telefon) yaprak gölgesi ve yaban çiçekleri kapalı
   return (q) => {

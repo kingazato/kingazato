@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mat, glow, at, cone } from './models.js';
+import { Forge } from './forge.js';
 
 // Dosyası olmayan, kodla yapılan silahlar. Hepsi +Y yönünde uzanır, alt ucu y=0'dadır.
 const cyl = (rt, rb, h, m, seg = 10) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
@@ -179,20 +180,19 @@ function hancer() {
   return g;
 }
 
+/** Tepegöz'ün dikenli gürzü (V23: dövme kit, tek ağ; KutForged malzemesi CharacterModel'de işlenir). */
 function gurz() {
-  // Tepegöz'ün dikenli ağaç gürzü
-  const g = new THREE.Group();
-  const wood = mat('#5a3e28', { roughness: 0.9, flatShading: true });
-  const spike = mat('#cfc8b8', { roughness: 0.5 });
-  g.add(at(cyl(0.035, 0.05, 0.5, wood, 7), 0, 0.25, 0));
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.06, 0.75, 8), wood);
-  head.position.y = 0.85;
-  g.add(head);
-  for (let i = 0; i < 14; i++) {
-    const a = i * 2.4, y = 0.65 + (i % 5) * 0.1, r = 0.07 + (y - 0.5) * 0.12;
-    g.add(at(cone(0.022, 0.1, spike, 4), Math.cos(a) * r, y, Math.sin(a) * r, Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4));
+  const g = new THREE.Group(), f = new Forge();
+  f.form(0x462417, [[0, 0.05, 0.05], [0.1, 0.039, 0.039], [0.68, 0.046, 0.046], [1, 0.055, 0.055]], 12);
+  f.m = 0.65;
+  f.form(0x344155, [[0.65, 0.08, 0.08], [0.829, 0.128, 0.128], [1.026, 0.165, 0.165], [1.186, 0.14, 0.14], [1.24, 0.065, 0.065], [1.266, 0.025, 0.025]], 14);
+  for (let e = 0; e < 15; e++) f.ring(e % 4 ? 0x583429 : 0xcd9854, 0.04 + e * 0.041, 0.047, 0.047, 0, 0.007, 0, 10); // sap sargısı
+  for (let e = 0; e < 4; e++) { const r = 0.11 + 0.044 * Math.sin(e * 0.85); f.ring(0xc18b44, 0.725 + e * 0.142, r, r, 0, 0.012, 0, 16); }
+  for (let e = 0; e < 18; e++) {
+    const a = e * 2.4, y = 0.79 + (e % 6) * 0.067;
+    f.tube(0xada89c, [[0.105 * Math.cos(a), y, 0.105 * Math.sin(a)], [0.27 * Math.cos(a), y + 0.048, 0.27 * Math.sin(a)]], (t) => 0.001 + 0.039 * (1 - t), 6, 2);
   }
-  g.add(at(cyl(0.06, 0.06, 0.04, mat('#3a2817'), 8), 0, 0.5, 0));
+  f.mesh(g);
   return g;
 }
 

@@ -59,6 +59,17 @@ export function makeGroundTextures(anisotropy = 8) {
     cx.lineTo(x + len * Math.sin(e), y + len * Math.cos(e));
     cx.stroke();
   }
+  // V23: dağınık küçük çakıllar (koyu gölge, açık gövde, parlak üst)
+  for (let e = 0; e < 510; e++) {
+    const x = 7 + hash(e, 42, 36) * (S - 14), y = 7 + hash(e, 51, 82) * (S - 14);
+    const r = 0.55 + 4.6 * hash(e, 11, 7) ** 4, rot = hash(e, 74, 12) * Math.PI;
+    for (let k = 0; k < 3; k++) {
+      cx.beginPath();
+      cx.ellipse(x + (1 - k) * r * 0.22, y + (1 - k) * r * 0.29, r * (1.16 - k * 0.19), r * (0.74 - k * 0.135), rot, 0, Math.PI * 2);
+      cx.fillStyle = ['rgba(44,34,28,.58)', 'rgba(179,155,127,.69)', 'rgba(246,232,206,.72)'][k];
+      cx.fill();
+    }
+  }
   cn.getContext('2d').putImageData(ni, 0, 0);
   const setup = (t, srgb) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;

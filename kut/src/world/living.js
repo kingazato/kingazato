@@ -154,53 +154,80 @@ export function projectUV(geo, kind) {
 }
 
 // ------------------------------------------------------------- uzak dağlar
-/** Dünyanın çevresinde iki katlı, karlı sıradağ halkası (tek ağ). */
+/**
+ * Dünyanın çevresinde iki katlı, karlı sıradağ halkası (V23 biçimi). Halka 8 dilime bölünür: her dilim
+ * kendi sınır kutusuyla ayrı ağdır, görüş dışındakiler çizilmez. Düşük/orta kalitede her dilim için
+ * ikişer atlayan yarım dizin kullanılır (dönen işlev ile seçilir).
+ */
 function buildMountainRing(scene) {
-  const pos = [], col = [], idx = [], idxLow = [];
+  const pos = [], col = [], idx = [];
   const low = new THREE.Color('#455970'), mid = new THREE.Color('#7e91a1'), snow = new THREE.Color('#f7fcff');
-  const SEG = 480, ROWS = 24; // V12: daha sık sırt ve yamaç (V12'nin 1080 diliminden telefon için azaltıldı)
+  const SEG = 960, ROWS = 14, PARTS = 8;
   for (let ring = 0; ring < 2; ring++) for (let s = 0; s <= SEG; s++) {
     const a = ((s % SEG) * Math.PI * 2) / SEG, cx = Math.cos(a), sz = Math.sin(a);
     const big = fbm(cx * 6 + 15, sz * 6 + 17, 5, 43 + ring);
     const ridge = Math.abs(0.5 - fbm(cx * 19, sz * 19, 4, 89 + ring));
-    const peak = 21 + ring * 37 + big * 88 + ridge * 61 + 32 * Math.sin(9 * a + ring) * Math.cos(3 * a) - 12 * Math.sin(23 * a);
+    const peak = 13 + ring * 35 + big * 74 + ridge * 68 + 28 * Math.sin(9 * a + ring) * Math.cos(3 * a) - 12 * Math.sin(23 * a)
+      + 35 * Math.abs(Math.cos(8 * a + ring)) ** 9 + 9 * Math.sin(47 * a + ring);
     for (let r = 0; r <= ROWS; r++) {
       const f = r / ROWS;
       const m = fbm(cx * 55 + f * 2, sz * 55 - f * 3, 4, 77);
-      const dist = 291 + ring * 71 + f * 85 + 47 * (m - 0.5) + 19 * Math.sin(a * 14 + ring);
+      const dist = 291 + ring * 71 + f * 85 + (64 - 26 * f) * (m - 0.5) + 19 * Math.sin(a * 14 + ring);
       const y = -14 + f * peak + 19 * (m - 0.5);
-      const snowK = THREE.MathUtils.smoothstep(y + m * 42 + 13 * Math.sin(27 * a), 87, 114);
+      const snowK = THREE.MathUtils.smoothstep(y + m * 30 + 10 * Math.sin(27 * a), 105, 148);
       const c = low.clone().lerp(mid, m).lerp(snow, snowK).multiplyScalar(0.59 + m * 0.72);
       pos.push(cx * dist, y, sz * dist);
       col.push(c.r, c.g, c.b);
-      if (r && s) {
-        const v = pos.length / 3 - 1, u = v - ROWS - 1;
-        idx.push(u - 1, v - 1, v, u - 1, v, u);
-        // Düşük kalite: dilimlerin yarısı (ikişer atlayarak)
-        if (s % 2 === 0) { const w = v - 2 * (ROWS + 1); idxLow.push(w - 1, v - 1, v, w - 1, v, w); }
-      }
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const full = new THREE.Uint32BufferAttribute(idx, 1), half = new THREE.Uint32BufferAttribute(idxLow, 1);
-  geo.setIndex(full);
+  // Tam dizin (normaller için) ve dilim başına tam/yarım dizinler
+  const V = (ring, s, r) => (ring * (SEG + 1) + s) * (ROWS + 1) + r;
+  const quad = (out, ring, s0, s1, r) => out.push(V(ring, s0, r - 1), V(ring, s1, r - 1), V(ring, s1, r), V(ring, s0, r - 1), V(ring, s1, r), V(ring, s0, r));
+  for (let ring = 0; ring < 2; ring++) for (let s = 1; s <= SEG; s++) for (let r = 1; r <= ROWS; r++) quad(idx, ring, s - 1, s, r);
+  geo.setIndex(idx);
   geo.computeVertexNormals();
-  // Keskin yüzlü kayalık ve katman katman sırt çizgileri (V12)
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+    sh.fragmentShader = `
+    float ridgeHash(vec2 p){ vec3 q=fract(p.xyx*vec3(.1031,.103,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+    float ridgeField(vec2 p){ vec2 k=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(ridgeHash(k),ridgeHash(k+vec2(1,0)),f.x),mix(ridgeHash(k+vec2(0,1)),ridgeHash(k+1.),f.x),f.y); }
+    ` + sh.fragmentShader.replace('#include <color_fragment>', `
     #include <color_fragment>
-    vec3 rockWorld=cameraPosition+vFogRel;
-    vec2 ridgeUV=vec2(atan(rockWorld.z,rockWorld.x)*380.,rockWorld.y);
-    float ledge=ridgeUV.y+.25*ridgeUV.x+sin(.24*ridgeUV.x)*3.;
-    float grain=sin(ledge*2.+sin(ridgeUV.x*1.7))+sin(ledge*5.+ridgeUV.x*.42);
-    diffuseColor.rgb*=.79+.14*grain;
+    // V23: oyuk, kaya ve raf katmanlarıyla yamaç; kar çizgisi kayaya göre kırılır
+    vec3 wp=cameraPosition+vFogRel;
+    vec2 uvRock=vec2(wp.x*.89-wp.z*.71,wp.y);
+    uvRock.x+=12.*sin(wp.z*.043+wp.x*.021)+wp.y*.34;
+    float gully=ridgeField(uvRock*vec2(.089,.032));
+    float rock=ridgeField(uvRock*vec2(.39,.114)+gully*2.7);
+    float shelf=ridgeField(uvRock*vec2(.21,.5)+rock);
+    float lee=clamp(.08+.54*gully+.67*rock+.19*shelf,0.,1.3);
+    float snowM=smoothstep(94.,117.,wp.y+46.*(rock-.52)+44.*(gully-.56)+14.*shelf);
+    vec3 scree=mix(vec3(.028,.044,.073),vec3(.26,.235,.215),lee*.76);
+    diffuseColor.rgb=.08*diffuseColor.rgb+.92*mix(scree*lee*.65,vec3(.68,.79,.91)*(.46+.57*lee),snowM);
     `);
   };
-  scene.add(new THREE.Mesh(geo, mat));
-  return (low) => geo.setIndex(low ? half : full);
+  const per = SEG / PARTS, parts = [], tmp = new THREE.Vector3();
+  for (let p = 0; p < PARTS; p++) {
+    const full = [], half = [], box = new THREE.Box3();
+    for (let ring = 0; ring < 2; ring++) {
+      for (let s = p * per + 1; s <= (p + 1) * per; s++) for (let r = 1; r <= ROWS; r++) quad(full, ring, s - 1, s, r);
+      for (let s = p * per + 2; s <= (p + 1) * per; s += 2) for (let r = 1; r <= ROWS; r++) quad(half, ring, s - 2, s, r);
+    }
+    for (const i of full) box.expandByPoint(tmp.fromBufferAttribute(geo.attributes.position, i));
+    const g = new THREE.BufferGeometry();
+    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    const fa = new THREE.Uint32BufferAttribute(full, 1), ha = new THREE.Uint32BufferAttribute(half, 1);
+    g.setIndex(fa);
+    g.boundingBox = box;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    scene.add(new THREE.Mesh(g, mat));
+    parts.push([g, fa, ha]);
+  }
+  return (lowRes) => { for (const [g, fa, ha] of parts) g.setIndex(lowRes ? ha : fa); };
 }
 
 // ------------------------------------------------- gece-gündüz ve hava durumu
@@ -220,6 +247,10 @@ function dayCycle(world, rng) {
     night += vec3(.51, .75, 1.) * (.19 * pow(moon, 85.) + 2. * smoothstep(.9987, .99895, moon));
     // Ufukta sıcak, tepede serin gök; güneşin çevresinde parlak hale (V12)
     vec3 skyFinal = mix(night, texColor * uSkyScale * mix(vec3(1.46, .86, .53), vec3(.72, .91, 1.04), smoothstep(.015, .38, direction.y)) + vec3(1.5, .68, .22) * pow(max(cosTheta, 0.), 54.), dayLight);
+    // V23: ufukta havanın kalınlığı (gündüz pus ve güneş yönünde sıcak parıltı)
+    float air = 1. - smoothstep(.025, .46, direction.y);
+    float glow = pow(max(0., cosTheta), 8.);
+    skyFinal += dayLight * air * (vec3(.11, .126, .145) + vec3(.24, .122, .048) * glow);
     gl_FragColor = vec4(mix(min(skyFinal, vec3(4., 3.2, 2.1)), vec3(.076, .114, .18) * (.34 + dayLight), storm * .71), 1.);
   `);
   const stars = [], rain = [];
@@ -249,8 +280,8 @@ function dayCycle(world, rng) {
   embers.frustumCulled = false;
   rainLines.frustumCulled = false;
   world.scene.add(starPts, rainLines, embers);
-  const noon = new THREE.Color(0xffd6a1), dusk = new THREE.Color(0xff9452), moonCol = new THREE.Color(0x9dc1ff);
-  const skyDay = new THREE.Color(0xa3bed4), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
+  const noon = new THREE.Color(0xffcf99), dusk = new THREE.Color(0xff9452), moonCol = new THREE.Color(0x9dc1ff);
+  const skyDay = new THREE.Color(0x9db7cc), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
   world.daylight = 1;
   world.weather = 'Açık';
 
@@ -267,7 +298,7 @@ function dayCycle(world, rng) {
     u.sunPosition.value.copy(world.sunDir);
     u.dayLight.value = day;
     u.storm.value = storm;
-    if (u.cloudCoverage) u.cloudCoverage.value = 0.42 + storm * 0.5;
+    if (u.cloudCoverage) u.cloudCoverage.value = 0.465 + storm * 0.44;
     u.turbidity.value = 3.2 + storm * 7 + 4 * (1 - smoothstep(0, 0.33, sunH));
     world.hemi.intensity = 0.63 + 0.28 * storm;
     world.hemi.color.set(0x779eea).lerp(skyDay, day);
@@ -275,7 +306,7 @@ function dayCycle(world, rng) {
     world.sun.intensity = (0.76 + 4.1 * smoothstep(-0.1, 0.42, sunH)) * (1 - 0.69 * storm);
     world.scene.environmentIntensity = 0.14 + day * 0.35;
     world.scene.fog.color.set(0x243654).lerp(skyDay, day).lerp(stormFog, storm * 0.54);
-    world.scene.fog.density = 0.0063 + storm * 0.004;
+    world.scene.fog.density = 0.0056 + storm * 0.004;
     starPts.position.copy(camPos);
     starPts.material.opacity = (1 - day) * (1 - storm);
     starPts.visible = starPts.material.opacity > 0.015;

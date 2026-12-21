@@ -1,4 +1,5 @@
 import { buildSteed } from './mounts.js';
+import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
 import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -471,11 +472,7 @@ export class World {
       });
       return h;
     });
-    const post = new THREE.Group(); // at bağlama direği
-    post.add(M.at(M.cyl(0.08, 0.08, 1.4, M.mat('#5a3e28'), 5), 0, 0.7, -4));
-    post.add(M.at(M.cyl(0.08, 0.08, 1.4, M.mat('#5a3e28'), 5), 0, 0.7, 4));
-    post.add(M.at(M.cyl(0.06, 0.06, 8.2, M.mat('#5a3e28'), 5), 0, 1.3, 0, Math.PI / 2));
-    this.place(post, 23, 7.5);
+    this.place(makeHitchingPost(), 23, 7.5, 0, 0, true); // V23: at bağlama direği (dövme, uzakta seyrek)
   }
 
   // ------------------------------------------------------------ Tepegöz ini
@@ -692,6 +689,20 @@ export class World {
       this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...surfaceTextures('wood'), color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list, null, true, 64, 0, t.lo.trunk);
       const cm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: t.flat, roughness: 0.85 });
       addWind(cm, t.wind[0], t.wind[1]);
+      // V23: yaprak kümeleri ve yakında ince benekler (uzakta fwidth ile söner)
+      const prev = cm.onBeforeCompile;
+      cm.onBeforeCompile = (sh, r) => {
+        prev(sh, r);
+        sh.vertexShader = 'varying vec3 leafP;\n' + sh.vertexShader.replace('#include <project_vertex>', 'leafP=position;\n#include <project_vertex>');
+        sh.fragmentShader = 'varying vec3 leafP;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+          #include <color_fragment>
+          float specks=fract(52.982*fract(dot(floor(leafP*12.),vec3(.0671,.0058,.081))));
+          float clusters=sin(leafP.x*6.+sin(leafP.z*4.))*cos(leafP.z*5.+leafP.y*7.);
+          float detail=1.-smoothstep(.02,.18,length(fwidth(leafP)));
+          diffuseColor.rgb*=vec3(.86,.94,.82)*(.91+.24*clusters+detail*(specks-.5)*.56);
+        `);
+      };
+      cm.customProgramCacheKey = () => 'leaves23' + t.wind.join();
       this.instanced(t.canopy, cm, list, t.colors, true, 64, 0, t.lo.canopy);
     }
     const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
@@ -812,6 +823,13 @@ export class World {
   buildGrass() {
     // Çim tutamı (V4): kıvrık yapraklar, tabanı koyu, ucu açık (telefon için 6 yerine 4 yaprak)
     const blade = grassTuft(4, 581);
+    // V23: uzak çim tutamı aynı köşeleri paylaşır, her yaprak tek üçgen (3 yerine 1)
+    const farBlade = new THREE.BufferGeometry();
+    for (const k of Object.keys(blade.attributes)) farBlade.setAttribute(k, blade.attributes[k]);
+    const fi = [];
+    for (let e = 0; e < blade.attributes.position.count; e += 5) fi.push(e, e + 1, e + 4);
+    farBlade.setIndex(fi);
+    this.nearBlade = blade; this.farBlade = farBlade;
     // Kameranın çevresinde ayrıca sık, dokulu yakın çayır
     this.meadow = buildMeadow(this.scene);
     const N = 75000;
@@ -1033,6 +1051,10 @@ export class World {
     for (const ch of this.chunks) {
       const d = Math.hypot(ch.x - camPos.x, ch.z - camPos.z) - ch.r;
       ch.im.visible = d < ch.max;
+      if (ch.im.visible && (ch.im.geometry === this.nearBlade || ch.im.geometry === this.farBlade)) {
+        const lim = this.meadowDensity < 0.5 ? 18 : this.meadowDensity < 1 ? 26 : 39; // gecikmeli geçiş
+        ch.im.geometry = d > lim + (ch.im.geometry === this.nearBlade ? 3 : 0) ? this.farBlade : this.nearBlade;
+      }
     }
     this.sky.position.copy(camPos);
     if (this.sky.material.uniforms.time) this.sky.material.uniforms.time.value = t;

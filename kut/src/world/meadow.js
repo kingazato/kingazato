@@ -17,8 +17,8 @@ export function grassTuft(count, seed) {
     const base = pos.length / 3;
     for (const [t, side] of [[0, -1], [0, 1], [0.56, -0.62], [0.56, 0.62], [1, 0]]) {
       pos.push(bx + bend * t * t * Math.cos(lean) + side * w * Math.sin(lean), h * t, bz + bend * t * t * Math.sin(lean) - side * w * Math.cos(lean));
-      const k = 0.31 + 0.83 * t + lift;
-      col.push(k * (0.89 + t * 0.22), k, k * (0.78 + t * 0.15));
+      const k = 0.23 + 0.96 * t + lift;
+      col.push(k * (0.79 + t * 0.38), k, k * (0.82 + t * 0.1));
       nrm.push(0.26 * Math.cos(lean), 0.96, 0.26 * Math.sin(lean));
     }
     for (const i of [0, 1, 2, 2, 1, 3, 2, 3, 4]) idx.push(base + i);
@@ -37,11 +37,11 @@ function meadowCard() {
   cv.width = 512; cv.height = 256;
   const ctx = cv.getContext('2d'), rng = mulberry32(347);
   for (let i = 0; i < 151; i++) {
-    const x = 46 + rng() * 420, k = 0.33 + rng() * 0.67, h = (i < 7 ? 232 : 170) * k;
-    const lean = (x - 256) * 0.18 + (rng() - 0.5) * 94, tip = x + lean, mid = x + 0.16 * lean, w = 1.4 + rng() * 3.6;
+    const x = 25 + rng() * 462, k = (0.34 + rng() * 0.66) * (0.36 + 0.64 * Math.sin((Math.PI * x) / 512)), h = (i < 7 ? 232 : 170) * k;
+    const lean = (x - 256) * 0.18 + (rng() - 0.5) * 94, tip = x + lean, mid = x + 0.16 * lean, w = 1.1 + rng() * 2.86;
     const gr = ctx.createLinearGradient(x, 256, tip, 256 - h);
-    gr.addColorStop(0, '#363e35');
-    gr.addColorStop(0.48, i % 3 ? '#a5bb87' : '#c8c79c');
+    gr.addColorStop(0, '#6b7154');
+    gr.addColorStop(0.48, i % 3 ? '#9aba79' : '#c8c79c');
     gr.addColorStop(1, '#fffed6');
     ctx.fillStyle = gr;
     ctx.beginPath();
@@ -59,6 +59,13 @@ function meadowCard() {
       }
     }
   }
+  // V23: otların dibi yumuşakça saydamlaşır (yere gömülmüş sert çizgi kalmaz)
+  const img = ctx.getImageData(0, 0, 512, 256);
+  for (let x = 0; x < 512; x++) {
+    const edge = 235 + 7 * Math.sin(0.051 * x) + 5 * Math.cos(0.153 * x) + 4 * rng();
+    for (let y = 214; y < 256; y++) img.data[4 * (x + y * 512) + 3] *= THREE.MathUtils.smoothstep(edge - y, -12, 17);
+  }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 2;
@@ -101,7 +108,7 @@ export function buildMeadow(scene) {
      #include <project_vertex>`);
   };
   mat.customProgramCacheKey = () => 'kut-meadow';
-  const dummy = new THREE.Object3D(), green = new THREE.Color('#53762f'), straw = new THREE.Color('#b99d53'), c = new THREE.Color();
+  const dummy = new THREE.Object3D(), green = new THREE.Color('#608342'), straw = new THREE.Color('#cca856'), c = new THREE.Color();
   for (let i = 0; i < GRID * GRID; i++) {
     const m = new THREE.InstancedMesh(geo, mat, PER);
     m.receiveShadow = true;
@@ -130,8 +137,8 @@ export function buildMeadow(scene) {
       const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(H[b], H[b + 1], fx), THREE.MathUtils.lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
       if (y < WORLD.water + 0.26 || y > 29 || Math.abs(H[b] - H[b + CELL + 2]) > 1.12) continue;
       const fade = Math.min(1, (dc - 4) * 0.54, dk * 0.69, (road - 1.35) * 0.65);
-      const h = (0.39 + 0.47 * patch + rng() * 0.39) * fade;
-      dummy.position.set(x, y - 0.042, z);
+      const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade;
+      dummy.position.set(x, y - 0.087, z);
       dummy.rotation.y = rng() * Math.PI * 2;
       dummy.scale.set(0.73 + rng() * 0.44, h, 0.73 + rng() * 0.44);
       dummy.updateMatrix();
