@@ -12,6 +12,8 @@ import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
 import { Chapter, Passage } from '../world/chapter.js';
+import { BossFight } from '../systems/BossFight.js';
+import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
 import { Raven } from '../entities/Raven.js';
@@ -100,6 +102,8 @@ export class Game {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
     this.chapter = new Chapter(this); // V23 · Bölüm II
+    this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
+    this.music = new Music(this.sfx);
     this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
     if (this.testMode) {
@@ -317,6 +321,7 @@ export class Game {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
       if (inp.pressed('KeyG')) this.cycleQuality();
       if (inp.pressed('KeyT')) this.toggleLock();
+      if (inp.pressed('KeyM')) this.ui.toast(this.music.toggle() ? 'Müzik açık' : 'Müzik kapalı', 'info', 1.6);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -325,10 +330,15 @@ export class Game {
     }
 
     // Vuruş duraksaması (hit-stop) sadece oyun nesnelerini yavaşlatır
-    let dt = rawDt;
+    let dt = rawDt * this.bossFight.timeScale(rawDt); // boss zaferinde ağır çekim
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
+    const cine = this.bossFight.cine; // boss giriş sahnesi: dünya durur, yalnız boss canlanır
 
-    if (this.state === 'play' || this.state === 'title' || this.state === 'select') {
+    if (cine) {
+      cine.e.update(dt);
+      this.particles.update(dt);
+      this.bossFight.update(rawDt);
+    } else if (this.state === 'play' || this.state === 'title' || this.state === 'select') {
       if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
       if (this.state !== 'title') this.player.update(dt);
       for (const e of this.enemies) e.update(dt);
@@ -345,6 +355,7 @@ export class Game {
       this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
       this.passage.update(rawDt);
       this.chapter.update(rawDt);
+      if (!cine) this.bossFight.update(rawDt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
@@ -355,6 +366,8 @@ export class Game {
     }
 
     this.updateCamera(rawDt);
+    // Müzik: savaşan boss varsa davullu ezgi, gece seyrek, gündüz sakin bozkır
+    if (this.sfx.ctx) this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore');
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
     if (pcm?.trimMesh) {
@@ -489,6 +502,7 @@ export class Game {
       this.camera.lookAt(c.target);
       return;
     }
+    if (this.bossFight.camera(this.camera, dt)) return;
     if (this.state === 'play') {
       c.yaw -= inp.dx * 0.0026;
       c.pitch = clamp(c.pitch + inp.dy * 0.002, -0.25, 1.2);

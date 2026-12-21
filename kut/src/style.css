@@ -393,3 +393,31 @@ body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
 .stable-row button{min-height:40px;padding:6px 1px!important;font-size:clamp(12px,2vw,17px)!important}
 .stable-row button[aria-pressed=true]{color:#ffe5a4;background:#664018;box-shadow:inset 0 0 0 2px #efc677}
 @media (width<=480px){.stable-row{grid-template-columns:1fr 1fr}}
+
+/* ---- Boss dövüşü: aşama çizgileri, denge çubuğu, giriş kartı ---- */
+.bar.boss s { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,230,180,.75); box-shadow: 0 0 4px #000; }
+.bar.boss s.t50 { left: 50%; } .bar.boss s.t25 { left: 25%; }
+.bar.poise { width: 360px; height: 6px; margin: 4px auto 0; border-color: rgba(255,211,74,.45); }
+.bar.poise i { background: linear-gradient(#ffe48a, #c99a1c); }
+#boss.stunned .bar.poise i { background: linear-gradient(#fff6c8, #ffd34a); box-shadow: 0 0 10px #ffd34a; animation: kutPulse .35s ease-in-out infinite alternate; }
+#boss .bphase { font-size: 11px; letter-spacing: 3px; color: #f3d9a0; margin-top: 3px; text-shadow: 0 1px 3px #000; }
+#boss.stunned .bphase { color: #ffe36a; }
+@keyframes kutPulse { from { opacity: .6; } to { opacity: 1; } }
+.boss-intro { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14vh;
+  background: linear-gradient(transparent 0 12%, transparent 60%, rgba(0,0,0,.55)); box-shadow: inset 0 9vh 0 #000, inset 0 -9vh 0 #000; color: #f6e2b5; text-align: center; font-family: inherit; }
+.boss-intro.hidden { display: none; }
+.boss-intro .bi-line { width: 0; height: 1px; background: linear-gradient(90deg, transparent, #e3b95c, transparent); margin-bottom: 10px; }
+.boss-intro .bi-name { font-size: clamp(34px, 7vw, 74px); letter-spacing: .32em; color: #ffcf8a; text-shadow: 0 3px 18px #000, 0 0 30px rgba(255,120,40,.45); opacity: 0; transform: translateY(14px); }
+.boss-intro .bi-title { font-size: clamp(14px, 2.4vw, 22px); letter-spacing: .2em; margin-top: 4px; opacity: 0; }
+.boss-intro .bi-sub { font-size: clamp(12px, 1.8vw, 15px); font-style: italic; opacity: 0; margin-top: 6px; color: #d9c7a0; }
+.boss-intro .bi-skip { position: absolute; bottom: 2.5vh; right: 3vw; font-size: 11px; color: #a89a7c; opacity: .8; }
+.boss-intro.show .bi-line { animation: kutLine 1.1s ease-out forwards; }
+.boss-intro.show .bi-name { animation: kutRise .9s .25s ease-out forwards; }
+.boss-intro.show .bi-title { animation: kutFade .8s .8s ease-out forwards; }
+.boss-intro.show .bi-sub { animation: kutFade .8s 1.2s ease-out forwards; }
+.boss-intro.out { transition: opacity .5s; opacity: 0; }
+@keyframes kutLine { to { width: min(70vw, 620px); } }
+@keyframes kutRise { to { opacity: 1; transform: none; } }
+@keyframes kutFade { to { opacity: 1; } }
+@media (max-width: 700px) { .bar.boss { width: 78vw; } .bar.poise { width: 56vw; } }
+body.cine #hud, body.cine .touch-ui, body.cine #touch { opacity: 0; transition: opacity .3s; pointer-events: none; }

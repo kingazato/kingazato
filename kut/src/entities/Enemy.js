@@ -156,7 +156,7 @@ export class Enemy {
     if (this.cm) { this.cm.resetPose(); this.animState = null; }
   }
 
-  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt'].includes(this.state); }
+  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt', 'stun', 'intro'].includes(this.state); }
 
   setState(s) { this.state = s; this.stateT = 0; }
 
@@ -264,6 +264,12 @@ export class Enemy {
       case 'hurt':
         if (this.stateT >= 0.32) this.setState('chase');
         break;
+      case 'stun': // boss dengesi kırıldı (BossFight)
+        g.bossFight?.stunTick(this, dt);
+        break;
+      case 'intro': // giriş sahnesi: yerinde durup oyuncuya bakar
+        this.facing = dampAngle(this.facing, toP, 3, dt);
+        break;
       case 'return': {
         const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z;
         this.facing = dampAngle(this.facing, Math.atan2(hx, hz), 6, dt);
@@ -277,6 +283,7 @@ export class Enemy {
     if (speed > 0) g.world.move(this.pos, Math.sin(this.facing) * speed * dt, Math.cos(this.facing) * speed * dt, this.radius);
     this.speedNow = damp(this.speedNow, speed, 10, dt);
     this.animate(dt);
+    if (d.boss) this.body.rotation.x = damp(this.body.rotation.x, this.state === 'stun' ? 0.24 : 0, 6, dt); // sersemleyince öne eğilir
   }
 
   aggro() {
@@ -389,10 +396,10 @@ export class Enemy {
   }
 
   /** Oyuncunun durduğu yere kaya fırlatır; düşeceği yerde uyarı halkası çıkar. */
-  throwRock(m) {
+  throwRock(m, target) {
     const g = this.game, P = g.player;
     const from = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
-    const to = P.pos.clone();
+    const to = (target || P.pos).clone();
     to.y = heightAt(to.x, to.z);
     const mesh = new THREE.Mesh(ROCK_GEO, m.venom ? VENOM_MAT : ROCK_MAT);
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
@@ -448,6 +455,7 @@ export class Enemy {
   takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
+    if (this.def.boss && g.bossFight) amount = Math.round(amount * g.bossFight.onHit(this, amount));
     this.hp -= amount;
     this.flash = 0.12;
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.4 * this.scale), amount, crit ? 'crit' : 'hit', color);
@@ -476,6 +484,7 @@ export class Enemy {
 
   die() {
     const g = this.game;
+    if (this.def.boss) g.bossFight?.onBossDeath(this);
     this.dead = true;
     this.hp = 0;
     this.setState('dead');
@@ -485,7 +494,7 @@ export class Enemy {
     if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
     g.sfx.enemyDie();
     g.particles.burst(this.pos.clone().setY(this.pos.y + 1 * this.scale), {
-      count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * this.scale, life: 1.4, spread: this.scale,
+      count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * Math.min(this.scale, 1.3), life: 1.4, spread: this.scale,
     });
     g.onEnemyKilled(this);
     if (this.cm) this.cm.once('death', 1.3, 0.1, { hold: true });
@@ -525,11 +534,13 @@ export class Enemy {
         else cm.once(cm.has(role) ? role : 'attack', this.windupDur / (m?.hitAt ?? 0.5), 0.12);
       } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
       else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
+      else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', 3.2, 0.1);
+      else if (this.state === 'intro') cm.once(cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
     }
     const sp = this.speedNow, sc = this.scale;
     const loco = sp < 0.25 ? (this.engaged ? 'combatIdle' : 'idle') : sp < (d.speed + d.run) / 2 ? 'walk' : 'run';
     const ts = loco === 'walk' ? clamp(sp / (1.5 * sc), 0.6, 1.6) : loco === 'run' ? clamp(sp / (4.2 * sc), 0.7, 1.5) : 1;
-    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'chain' || this.state === 'hurt' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
+    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'chain' || this.state === 'hurt' || this.state === 'stun' || this.state === 'intro' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
     if (cm.oneShot && !busy) cm.release(cm.has(loco) ? loco : 'idle');
     if (!cm.oneShot) cm.play(cm.has(loco) ? loco : 'idle', 0.25, ts);
     // Kombo gövde dönüşü ve zıplama

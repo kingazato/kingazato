@@ -1,0 +1,152 @@
+/**
+ * Dosyasız, Web Audio ile çalınan müzik. Hicaz dizisinde kopuz benzeri telli çalgı, uzun dem (drone),
+ * savaşta davul. Üç ruh hâli: 'explore' (sakin bozkır), 'boss' (davullu, hızlı), 'night' (seyrek, derin).
+ * Notalar ~0,1 sn önceden zamanlanır; ruh hâli değişince kısa bir geçişle (crossfade) diğerine geçilir.
+ * Kapatma tercihi localStorage'da saklanır ('kut-music' = 'off').
+ */
+const HICAZ = [0, 1, 4, 5, 7, 8, 10, 12]; // D hicaz: re, mi♭, fa♯, sol, la, si♭, do, re
+const ROOT = 146.83; // re (D3)
+const hz = (step, oct = 0) => ROOT * 2 ** ((HICAZ[((step % 8) + 8) % 8] + 12 * (oct + Math.floor(step / 8))) / 12);
+
+export class Music {
+  constructor(sfx) {
+    this.sfx = sfx;
+    this.mood = 'none';
+    this.want = 'explore';
+    this.on = (() => { try { return localStorage.getItem('kut-music') !== 'off'; } catch { return true; } })();
+    this.step = 0;
+    this.next = 0;
+    this.phrase = [];
+  }
+
+  /** Ses bağlamı hazır olduğunda (ilk dokunuş/tıklama sonrası) kurulur. */
+  ensure() {
+    const c = this.sfx.ctx;
+    if (!c || this.bus) return !!this.bus;
+    this.bus = c.createGain();
+    this.bus.gain.value = this.on ? 0.55 : 0;
+    // Hafif oda yankısı: kısa gecikme + geri besleme
+    const delay = c.createDelay(1);
+    delay.delayTime.value = 0.27;
+    const fb = c.createGain(); fb.gain.value = 0.28;
+    const wet = c.createGain(); wet.gain.value = 0.22;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    this.bus.connect(c.destination);
+    this.send = c.createGain();
+    this.send.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(this.bus);
+    // Dem (drone): iki hafif akortsuz testere dalga, alçak geçiren süzgeçle yumuşatılmış
+    this.drone = c.createGain(); this.drone.gain.value = 0;
+    const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 320;
+    for (const [f, d] of [[ROOT / 2, 0], [ROOT / 2, 4], [ROOT * 0.75, -3]]) {
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d;
+      const g = c.createGain(); g.gain.value = 0.05;
+      o.connect(g); g.connect(dl); o.start();
+    }
+    dl.connect(this.drone); this.drone.connect(this.bus);
+    this.next = c.currentTime + 0.1;
+    return true;
+  }
+
+  toggle() {
+    this.on = !this.on;
+    try { localStorage.setItem('kut-music', this.on ? 'on' : 'off'); } catch { /* özel kip */ }
+    if (this.bus) this.bus.gain.setTargetAtTime(this.on ? 0.55 : 0, this.sfx.ctx.currentTime, 0.3);
+    return this.on;
+  }
+
+  /** Her karede çağrılır: istenen ruh hâlini uygular ve önümüzdeki notaları zamanlar. */
+  update(mood) {
+    if (mood) this.want = mood;
+    if (!this.ensure() || !this.on) return;
+    const c = this.sfx.ctx;
+    if (this.want !== this.mood) {
+      this.mood = this.want;
+      const dg = { explore: 0.75, boss: 1, night: 0.55, none: 0 }[this.mood] ?? 0;
+      this.drone.gain.setTargetAtTime(dg, c.currentTime, 1.2);
+      this.step = 0; this.phrase = [];
+      if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
+    }
+    if (this.mood === 'none') return;
+    const beat = this.mood === 'boss' ? 60 / 138 / 2 : this.mood === 'night' ? 60 / 64 / 2 : 60 / 84 / 2; // sekizlik
+    // Sekme açıkken geride kaldıysak toparlan (arka plandan dönüş)
+    if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05;
+    while (this.next < c.currentTime + 0.12) { this.tick(this.next, beat); this.next += beat; this.step++; }
+  }
+
+  tick(t, beat) {
+    const s = this.step, bar = s % 16;
+    if (this.mood === 'boss') {
+      // Davul: 9/8 değil, düz ama aksak vurgulu 16'lık desen (düm ... tek-tek düm)
+      if ([0, 6, 10].includes(bar)) this.drum(t, 1);
+      if ([4, 12].includes(bar)) this.drum(t, 0.55, 190);
+      if ([3, 7, 9, 14, 15].includes(bar)) this.tek(t, bar === 15 ? 0.5 : 0.3);
+      if (bar % 2 === 0) this.melody(t, beat, 0.15, true);
+    } else {
+      if (this.mood === 'explore' && bar === 0 && (s >> 4) % 2 === 0) this.drum(t, 0.25, 70);
+      if (bar % 2 === 0 && Math.random() < (this.mood === 'night' ? 0.35 : 0.62)) this.melody(t, beat * 2, this.mood === 'night' ? 0.09 : 0.12, false);
+    }
+  }
+
+  /** Dizide gezinen, ara ara tekrar eden kısa ezgi parçaları (kopuz). */
+  melody(t, len, gain, fierce) {
+    if (!this.phrase.length) {
+      let p = fierce ? 4 : 0;
+      const n = fierce ? 8 : 6;
+      for (let i = 0; i < n; i++) {
+        p += [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)];
+        p = Math.max(-1, Math.min(fierce ? 10 : 8, p));
+        this.phrase.push(Math.random() < (fierce ? 0.08 : 0.25) ? null : p);
+      }
+      this.phrase.push(fierce ? 0 : null); // cümle sonunda kök sese dönüş
+      this.motif = this.phrase.slice();
+      this.repeat = fierce ? 1 : 0;
+    }
+    const p = this.phrase.shift();
+    if (!this.phrase.length && this.repeat-- > 0) this.phrase = this.motif.slice();
+    if (p === null || p === undefined) return;
+    this.pluck(t, hz(p, fierce ? 1 : 0), len * 1.6, gain);
+    if (fierce && Math.random() < 0.3) this.pluck(t + len / 2, hz(p + 1, 1), len * 0.8, gain * 0.6);
+  }
+
+  pluck(t, f, dur, gain) {
+    const c = this.sfx.ctx;
+    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = f;
+    o2.type = 'sawtooth'; o2.frequency.value = f * 1.003;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 7, t); lp.frequency.exponentialRampToValueAtTime(f * 1.6, t + dur);
+    const g2 = c.createGain(); g2.gain.value = 0.32;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(this.bus); g.connect(this.send);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+
+  drum(t, gain, f = 95) {
+    const c = this.sfx.ctx;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.22);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    o.connect(g); g.connect(this.bus);
+    o.start(t); o.stop(t + 0.42);
+  }
+
+  tek(t, gain) {
+    const c = this.sfx.ctx;
+    const src = c.createBufferSource(); src.buffer = this.sfx.noiseBuf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.4;
+    const g = c.createGain();
+    g.gain.setValueAtTime(gain * 0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    src.connect(f); f.connect(g); g.connect(this.bus);
+    src.start(t, Math.random() * 0.5); src.stop(t + 0.1);
+  }
+
+  /** Boss yenilince kısa zafer nağmesi. */
+  victory() {
+    if (!this.ensure() || !this.on) return;
+    const t = this.sfx.ctx.currentTime + 0.05;
+    [0, 2, 4, 7, 8].forEach((p, i) => this.pluck(t + i * 0.16, hz(p, 1), 0.9, 0.16));
+    this.drum(t, 1); this.drum(t + 0.64, 1);
+  }
+}

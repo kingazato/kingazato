@@ -37,7 +37,7 @@ export class HUD {
             <div id="xp" class="bar xp"><i></i><b></b></div>
           </div>
         </div>
-        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><i></i></div></div>
+        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><i></i><s class="t50"></s><s class="t25"></s></div><div class="bar poise"><i></i></div><div class="bphase"></div></div>
         <div id="mapwrap"><canvas id="minimap" width="180" height="180"></canvas><div class="n">K</div><div id="place"></div></div>
         <div id="quest"></div>
         <div id="skills">
@@ -67,7 +67,7 @@ export class HUD {
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
-          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li>
+          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Müzik aç/kapa</li>
         </ul>
       </div>
       <div id="title" class="screen">
@@ -114,7 +114,7 @@ export class HUD {
       kut: $('.bar.kut i'), kutT: $('.bar.kut b'), xp: $('#xp i'), xpT: $('#xp b'), quest: $('#quest'),
       skillCd: $('#s-skill .cd'), skill: $('#s-skill'), pot: $('#s-pot em'), potSlot: $('#s-pot'),
       prompt: $('#prompt'), toasts: $('#toasts'), floaters: $('#floaters'), dialog: $('#dialog'),
-      who: $('#dialog .who'), text: $('#dialog .text'), boss: $('#boss'), bossBar: $('#boss i'),
+      who: $('#dialog .who'), text: $('#dialog .text'), boss: $('#boss'), bossBar: $('#boss .boss i'), poise: $('#boss .poise i'), bphase: $('#boss .bphase'),
       vignette: $('#vignette'), flash: $('#flash'), banner: $('#banner'), place: $('#place'),
       title: $('#title'), select: $('#select'), pname: $('#pname'), pause: $('#pause'), death: $('#death'), help: $('#help'),
     };
@@ -526,6 +526,10 @@ export class HUD {
     if (boss) {
       if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
       bar(el.bossBar, boss.hp / boss.maxHp);
+      bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
+      tog(el.boss, 'stunned', boss.state === 'stun');
+      const ph = boss.state === 'stun' ? 'SERSEM · +%50 HASAR' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
+      if (this.lastPhase !== ph) { el.bphase.textContent = ph; this.lastPhase = ph; }
     }
 
     this.updateFloaters(dt, camera);

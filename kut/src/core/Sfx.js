@@ -72,4 +72,15 @@ export class Sfx {
     });
   }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
+  /** Boss kükremesi: alçak, hırıltılı ve yavaşça düşen ses. */
+  roar(pitch = 1) {
+    this.tone(110 * pitch, 1.5, 'sawtooth', 0.32, 48 * pitch);
+    this.tone(165 * pitch, 1.2, 'square', 0.08, 70 * pitch, 0.05);
+    const f = this.noise(1.4, 420 * pitch, 'bandpass', 0.6, 0.7);
+    f?.frequency.exponentialRampToValueAtTime(160 * pitch, this.ctx.currentTime + 1.3);
+  }
+  /** Boss sersemledi: metalik gong. */
+  gong() { [196, 293, 415].forEach((f, i) => this.tone(f, 1.6 - i * 0.3, 'sine', 0.2 - i * 0.05, f * 0.98)); this.noise(0.08, 3200, 'highpass', 0.3); }
+  /** Yeni aşama: yükselen gerilim. */
+  phase() { this.tone(80, 1.1, 'sawtooth', 0.22, 160); this.noise(0.9, 300, 'lowpass', 0.6); }
 }
