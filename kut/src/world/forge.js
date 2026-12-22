@@ -165,9 +165,14 @@ export function grainTexture() {
   );
 }
 export function forgedMaterial(e) {
+  // Malzeme başına kenar ışığı rengi ve kor parlaklığı (bosslarda aşamayla değişir: bossLooks.js)
+  let forge = { glow: { value: 1.55 }, rim: { value: new THREE.Color(0.063, 0.108, 0.135) } };
+  e.userData.forge = forge;
   return (
     (e.onBeforeCompile = (e) => {
       ((e.uniforms.kutGrain = { value: grainTexture() }),
+        (e.uniforms.kutGlow = forge.glow),
+        (e.uniforms.kutRim = forge.rim),
         (e.vertexShader =
           `varying vec3 bp;
 ` +
@@ -177,7 +182,7 @@ export function forgedMaterial(e) {
  bp=position;`,
           )),
         (e.fragmentShader =
-          `varying vec3 bp;uniform sampler2D kutGrain;
+          `varying vec3 bp;uniform sampler2D kutGrain;uniform float kutGlow;uniform vec3 kutRim;
 ` +
           e.fragmentShader
             .replace(
@@ -195,11 +200,22 @@ export function forgedMaterial(e) {
               `float roughnessFactor=clamp(.77-metal*.47+grain.g*.22+patina.r*.32,.21,.95);`,
             )
             .replace(
+              `#include <normal_fragment_maps>`,
+              `#include <normal_fragment_maps>
+   { // Yüzey kabartısı: tahıl dokusunun ekran türevinden (deri gözeneği, dövme izi)
+     float bh=(grain.r*.6+patina.r*.6)*.0055;
+     vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+     float det=dot(sx,r1);
+     vec3 gr=sign(det)*(dFdx(bh)*r1+dFdy(bh)*r2);
+     normal=normalize(max(abs(det),1e-7)*normal-gr);
+   }`,
+            )
+            .replace(
               `#include <opaque_fragment>`,
               `
    float rim=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);
-   outgoingLight+=diffuseColor.rgb*(.095+metal*.19)+rim*vec3(.063,.108,.135)*(.46+metal);
-   if(metal>.97)outgoingLight+=vColor.rgb*1.55;
+   outgoingLight+=diffuseColor.rgb*(.095+metal*.19)+rim*kutRim*(.46+metal);
+   if(metal>.97)outgoingLight+=vColor.rgb*kutGlow;
    #include <opaque_fragment>`,
             )));
     }),

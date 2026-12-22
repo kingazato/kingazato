@@ -4,6 +4,7 @@ import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CharacterModel } from './CharacterModel.js';
 import { MODELS } from '../data/classes.js';
+import { dressBoss } from '../world/bossLooks.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -100,6 +101,7 @@ export class Enemy {
     // V23: dövme gövdeli düşmanlar (Gölge, Gulyabani, Engerek, Şahmeran) kendi malzemelerini taşır
     if (this.body.userData.act) { this.mats = []; this.body.traverse((o) => { if (o.isMesh) this.mats.push(o.material); }); }
     else this.mats = uniqueMaterials(this.body);
+    if (!this.def.model) this.look = dressBoss(this); // iskeletli bossunki model yüklenince takılır
     game.scene.add(this.mesh);
     if (this.def.model) {
       CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
@@ -111,6 +113,7 @@ export class Enemy {
         this.mesh.add(cm.root);
         this.mesh.rotation.x = 0;
         this.animState = null;
+        this.look = dressBoss(this);
         if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
       }).catch((err) => console.warn('Düşman modeli yüklenemedi, basit model kalıyor:', err));
     }
@@ -650,6 +653,7 @@ export class Enemy {
   }
 
   animate(dt) {
+    if (this.look && this.pos.distanceToSquared(this.game.player.pos) < 3600) this.look(dt);
     if (this.body.userData.act) return this.animateForged(dt);
     if (this.cm) return this.animateModel(dt);
     const P = this.parts, m = this.mesh;
