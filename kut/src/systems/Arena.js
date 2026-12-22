@@ -144,6 +144,7 @@ export class Arena {
       P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3);
       if (w % 3 === 0) g.loot.grant(w >= 9 ? 'epic' : 'rare');
       if (w > this.best) this.best = w;
+      g.feats?.on('wave', w);
       g.ui.toast(`${w}. dalga temizlendi: +${gold} akçe, can yenilendi`, 'quest', 3);
       g.sfx.levelUp();
       r.next = 5;
@@ -212,6 +213,7 @@ export class Arena {
       if (d2 < 3.2) {
         this.tamgas.push(i);
         this.applyTamgas();
+        g.feats?.on('tamga', this.tamgas.length);
         g.sfx.loot('legend');
         g.particles.burst(p.clone().setY(p.y + 0.9), { count: 30, color: '#ffd36a', speed: 4, up: 3, size: 0.12, life: 1, spread: 0.5 });
         const all = this.tamgas.length >= this.tamgaPos.length;

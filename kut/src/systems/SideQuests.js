@@ -203,6 +203,7 @@ export class SideQuests {
   complete(q) {
     const g = this.game, P = g.player, st = this.state[q.id];
     st.status = 'done';
+    g.feats?.on('side');
     g.sfx.quest();
     g.ui.banner('Yan Görev Tamamlandı', q.title);
     P.gainXp(q.xp);

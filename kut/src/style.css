@@ -441,3 +441,20 @@ body.cine .arena-hud { display: none; }
 #pause .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
 .ebar.elite span { color: #ffd36a; font-weight: bold; letter-spacing: .04em; }
 .ebar.elite div { width: 86px; border-color: #b8892c; }
+/* Ün ve günlük sınavlar */
+.toast.feat { border: 1px solid #e3b95c; border-left: 4px solid #ffd36a; background: linear-gradient(90deg, rgba(60,38,8,.95), rgba(25,16,6,.9)); padding: 8px 18px; box-shadow: 0 0 18px rgba(255,200,90,.35); }
+.toast.feat b { display: block; color: #ffe39a; letter-spacing: .06em; }
+.toast.feat small { color: #d9c69a; font-size: 12px; }
+#pause .pause-feats { display: flex; gap: 18px; justify-content: center; margin: 10px auto 0; max-width: 860px; text-align: left; }
+#pause .fx-col { flex: 1; min-width: 0; }
+#pause .pause-feats ul { list-style: none; margin: 4px 0 0; padding: 0; max-height: 190px; overflow-y: auto; }
+#pause .daily li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; margin-bottom: 4px; background: rgba(0,0,0,.35); border-left: 2px solid #b8892c; font-size: 13px; }
+#pause .daily li.done { border-color: #9fe07a; color: #b8d8a0; }
+#pause .daily em { font-style: normal; color: #ffd36a; }
+#pause .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#pause .feats li { padding: 4px 7px; background: rgba(0,0,0,.35); opacity: .45; font-size: 12px; line-height: 1.25; }
+#pause .feats li.got { opacity: 1; border-left: 2px solid #ffd36a; }
+#pause .feats li b { display: block; color: #ffe39a; font-weight: normal; }
+#pause .feats li small { color: #bba985; font-size: 11px; }
+body.touch #pause .pause-feats { flex-direction: column; gap: 6px; } body.touch #pause .pause-feats ul { max-height: 120px; }
+#pause .pause-feats { background: rgba(12,7,3,.72); border: 1px solid rgba(227,185,92,.35); padding: 10px 14px; cursor: default; }

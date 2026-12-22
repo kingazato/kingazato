@@ -835,6 +835,7 @@ export class Player {
     g.sfx.perfect?.();
     g.particles.shockwave(this.pos.clone(), 2.6, '#9fe0ff');
     g.side?.onEvent('perfect');
+    g.feats?.on('perfect');
   }
 
   gainXp(n) {
@@ -844,6 +845,7 @@ export class Player {
     while (this.xp >= this.xpToNext()) {
       this.xp -= this.xpToNext();
       this.level++;
+      g.feats?.on('level', this.level);
       this.tp += TP_PER_LEVEL;
       for (const sk of this.skills.slice(1)) if (sk.unlock === this.level) setTimeout(() => g.ui.banner(`Yeni yetenek: ${sk.name}`, g.touch ? sk.short + ' düğmesi' : (sk === this.skills[1] ? 'Z' : 'X') + ' tuşu'), 3400);
       if (this.level === MOUNT_LEVEL) setTimeout(() => g.ui.banner(`Binek: ${STEEDS[this.steed] || buildMountName(this.cls)}`, g.touch ? 'Binek düğmesiyle bin' : 'F tuşuyla bin'), 3400);

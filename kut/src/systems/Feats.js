@@ -1,0 +1,139 @@
+/**
+ * Başarımlar (Ün) ve Günlük Sınavlar — oyuncuyu geri getiren hedefler.
+ *  - 18 başarım: ilk açıldığında altın çerçeveli bildirim ve ses. Kayıttan bağımsız (localStorage 'kut-feats'),
+ *    böylece yeni oyunda da kalır.
+ *  - Her gün tarihe göre seçilen 3 sınav (herkes için aynı gün aynı sınavlar): akçe ve tecrübe ödülü.
+ * Olaylar: kill(e), perfect, stun, wave(n), tamga(n), level(n), side, elite, boss(type)
+ */
+const KEY = 'kut-feats';
+
+export const FEATS = [
+  { id: 'ilkkan', name: 'İlk Kan', desc: 'İlk düşmanını yen', stat: 'kills', goal: 1 },
+  { id: 'avci', name: 'Bozkır Avcısı', desc: '100 düşman yen', stat: 'kills', goal: 100 },
+  { id: 'alp', name: 'Alp Er', desc: '500 düşman yen', stat: 'kills', goal: 500 },
+  { id: 'tepegoz', name: 'Tek Gözü Kör Eden', desc: 'Tepegöz\'ü yen', stat: 'boss_tepegoz', goal: 1 },
+  { id: 'gulyabani', name: 'Gölge Avcısı', desc: 'Gulyabani\'yi yen', stat: 'boss_gulyabani', goal: 1 },
+  { id: 'sahmeran', name: 'Yılan Kıran', desc: 'Şahmeran\'ı yen', stat: 'boss_sahmeran', goal: 1 },
+  { id: 'kacis', name: 'Rüzgâr Gibi', desc: '10 kusursuz kaçış yap', stat: 'perfect', goal: 10 },
+  { id: 'kacis50', name: 'Değmez Kılıç', desc: '50 kusursuz kaçış yap', stat: 'perfect', goal: 50 },
+  { id: 'sersem', name: 'Dev Devirici', desc: 'Bir bossu 5 kez sersemlet', stat: 'stun', goal: 5 },
+  { id: 'secki', name: 'Seçkin Avı', desc: '10 seçkin düşman yen', stat: 'elite', goal: 10 },
+  { id: 'meydan5', name: 'Meydan Eri', desc: 'Er Meydanı\'nda 5. dalgayı geç', stat: 'wave', goal: 5, max: true },
+  { id: 'meydan10', name: 'Meydan Beyi', desc: 'Er Meydanı\'nda 10. dalgayı geç', stat: 'wave', goal: 10, max: true },
+  { id: 'meydan15', name: 'Meydan Hanı', desc: 'Er Meydanı\'nda 15. dalgayı geç', stat: 'wave', goal: 15, max: true },
+  { id: 'tamga3', name: 'Tamga Arayıcı', desc: '3 Tamga Taşı bul', stat: 'tamga', goal: 3, max: true },
+  { id: 'tamga12', name: 'Boyların Bilgesi', desc: '12 Tamga Taşının hepsini bul', stat: 'tamga', goal: 12, max: true },
+  { id: 'seviye10', name: 'Yiğitlik Yolu', desc: '10. seviyeye ulaş', stat: 'level', goal: 10, max: true },
+  { id: 'seviye20', name: 'Destan Kahramanı', desc: '20. seviyeye ulaş', stat: 'level', goal: 20, max: true },
+  { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
+];
+
+/** Günlük sınav havuzu: { id, text(n), stat, n, gold, xp } */
+const DAILY = [
+  { id: 'k_abasi', text: (n) => `${n} Abası yen`, stat: 'kill_abasi', n: 8, gold: 60, xp: 120 },
+  { id: 'k_albasti', text: (n) => `${n} Albastı yen`, stat: 'kill_albasti', n: 6, gold: 70, xp: 140 },
+  { id: 'k_any', text: (n) => `${n} düşman yen`, stat: 'kills', n: 25, gold: 90, xp: 200 },
+  { id: 'perfect', text: (n) => `${n} kusursuz kaçış yap`, stat: 'perfect', n: 5, gold: 80, xp: 160 },
+  { id: 'elite', text: (n) => `${n} seçkin düşman yen`, stat: 'elite', n: 2, gold: 120, xp: 220 },
+  { id: 'wave', text: (n) => `Er Meydanı'nda ${n}. dalgayı geç`, stat: 'wave', n: 4, gold: 100, xp: 200, max: true },
+  { id: 'stun', text: (n) => `Bir bossu ${n} kez sersemlet`, stat: 'stun', n: 2, gold: 110, xp: 220 },
+  { id: 'night', text: (n) => `Gece ${n} düşman yen`, stat: 'night', n: 10, gold: 90, xp: 180 },
+];
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+export class Feats {
+  constructor(game) {
+    this.game = game;
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* bozuk kayıt */ }
+    this.stats = s.stats || {};
+    this.got = new Set(s.got || []);
+    this.daily = s.daily || null;
+    this.rollDaily();
+  }
+
+  persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, got: [...this.got], daily: this.daily })); } catch { /* özel kip */ }
+  }
+
+  /** Tarihe göre (herkeste aynı) 3 günlük sınav seç; gün değişince yenile. */
+  rollDaily() {
+    const d = today();
+    if (this.daily?.date === d) return;
+    let h = 0;
+    for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pool = DAILY.slice(), pick = [];
+    while (pick.length < 3) { h = (h * 1103515245 + 12345) >>> 0; pick.push(pool.splice(h % pool.length, 1)[0].id); }
+    this.daily = { date: d, list: pick.map((id) => ({ id, p: 0, done: false })) };
+    this.persist();
+  }
+
+  dailyDefs() {
+    this.rollDaily();
+    return this.daily.list.map((x) => ({ ...DAILY.find((q) => q.id === x.id), ...x }));
+  }
+
+  bump(stat, v = 1, max = false) {
+    this.stats[stat] = max ? Math.max(this.stats[stat] || 0, v) : (this.stats[stat] || 0) + v;
+    // başarımlar
+    for (const f of FEATS) {
+      if (f.stat !== stat || this.got.has(f.id) || (this.stats[stat] || 0) < f.goal) continue;
+      this.got.add(f.id);
+      this.announce(f);
+    }
+    // günlük sınavlar
+    this.rollDaily();
+    for (const x of this.daily.list) {
+      const q = DAILY.find((d) => d.id === x.id);
+      if (x.done || q.stat !== stat) continue;
+      x.p = q.max ? Math.max(x.p, v) : x.p + v;
+      if (x.p >= q.n) {
+        x.done = true;
+        const g = this.game, P = g.player;
+        P.gold += q.gold; P.gainXp(q.xp);
+        g.ui.toast(`Günlük sınav tamam: ${q.text(q.n)} · +${q.gold} akçe, +${q.xp} EXP`, 'quest', 4);
+        g.sfx.quest();
+      }
+    }
+    this.persist();
+  }
+
+  announce(f) {
+    const g = this.game;
+    g.ui.toast(`<b>Ün kazandın · ${f.name}</b><small>${f.desc}</small>`, 'feat', 4.5, true);
+    g.sfx.loot?.('epic');
+  }
+
+  /** Oyun olayları. */
+  on(ev, data) {
+    if (this.game.testMode && !this.game.featsInTest) return;
+    switch (ev) {
+      case 'kill': {
+        const e = data;
+        if (e.def.boss) this.bump('boss_' + e.type);
+        this.bump('kills');
+        this.bump('kill_' + e.type);
+        if (e.elite) this.bump('elite');
+        if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
+        break;
+      }
+      case 'perfect': case 'stun': case 'side': this.bump(ev); break;
+      case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
+    }
+  }
+
+  get count() { return this.got.size; }
+
+  /** Duraklat ekranı için HTML. */
+  html() {
+    const d = this.dailyDefs();
+    const daily = d.map((q) => `<li class="${q.done ? 'done' : ''}"><span>${q.text(q.n)}</span><em>${q.done ? '✔' : `${Math.min(q.p, q.n)}/${q.n}`}</em></li>`).join('');
+    const feats = FEATS.map((f) => `<li class="${this.got.has(f.id) ? 'got' : ''}" title="${f.desc}"><b>${f.name}</b><small>${f.desc}</small></li>`).join('');
+    return `<div class="fx-col"><div class="sw-title">Günlük Sınavlar</div><ul class="daily">${daily}</ul></div>`
+      + `<div class="fx-col"><div class="sw-title">Ün · ${this.count}/${FEATS.length}</div><ul class="feats">${feats}</ul></div>`;
+  }
+}

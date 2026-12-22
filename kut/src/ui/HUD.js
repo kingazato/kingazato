@@ -102,7 +102,7 @@ export class HUD {
         <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="pause-stats"></div><div class="buttons"><button id="btn-share">Destanını Paylaş</button><button id="btn-music">Müzik: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-share">Destanını Paylaş</button><button id="btn-music">Müzik: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
@@ -232,6 +232,8 @@ export class HUD {
       this.renderDiff();
       const g = this.game, A = g.arena, mb = this.$('#btn-music');
       this.$('.pause-stats').textContent = `Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12`;
+      this.$('.pause-feats').innerHTML = g.feats?.html() || '';
+      this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
       mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`;
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
       mb.onclick = (ev) => { ev.stopPropagation(); g.music.toggle(); mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`; };
@@ -315,11 +317,13 @@ export class HUD {
     setTimeout(() => d.classList.add('out'), 2600);
     setTimeout(() => d.remove(), 3000);
   }
-  toast(text, kind = 'info', dur = 2.5) {
-    if ([...this.el.toasts.children].some((c) => c.textContent === text)) return;
+  /** html: yalnız oyunun kendi sabit metinleri için (başarım kartı). */
+  toast(text, kind = 'info', dur = 2.5, html = false) {
+    if ([...this.el.toasts.children].some((c) => c._src === text)) return;
     const d = document.createElement('div');
     d.className = `toast ${kind}`;
-    d.textContent = text;
+    d._src = text;
+    if (html) d.innerHTML = text; else d.textContent = text;
     this.el.toasts.appendChild(d);
     setTimeout(() => d.classList.add('out'), dur * 1000);
     setTimeout(() => d.remove(), dur * 1000 + 400);

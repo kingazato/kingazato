@@ -17,6 +17,7 @@ import { SideQuests } from '../systems/SideQuests.js';
 import { Arena } from '../systems/Arena.js';
 import { Tips } from '../ui/Tips.js';
 import { Fauna } from '../world/fauna.js';
+import { Feats } from '../systems/Feats.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -110,6 +111,7 @@ export class Game {
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.tips = new Tips(this); // bir kez gösterilen bağlam ipuçları
+    this.feats = new Feats(this); // başarımlar (Ün) ve günlük sınavlar
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
@@ -264,7 +266,7 @@ export class Game {
   async shareStory() {
     const P = this.player, A = this.arena, done = Object.values(this.quests.state).filter((s) => s.status === 'done').length;
     const text = `Kut: Bozkır Efsanesi'nde ${P.level}. seviye ${CLASSES[P.cls]?.name || P.cls} oldum! `
-      + `${done} görev tamamladım${A.best ? `, Er Meydanı'nda ${A.best}. dalgaya dayandım` : ''}${A.tamgas.length ? `, ${A.tamgas.length}/12 tamga buldum` : ''}. Sen ne kadar dayanabilirsin?`;
+      + `${done} görev tamamladım, ${this.feats.count} ün kazandım${A.best ? `, Er Meydanı'nda ${A.best}. dalgaya dayandım` : ''}${A.tamgas.length ? `, ${A.tamgas.length}/12 tamga buldum` : ''}. Sen ne kadar dayanabilirsin?`;
     const url = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
     try {
       if (navigator.share) { await navigator.share({ title: 'Kut: Bozkır Efsanesi', text, url }); return; }
@@ -303,6 +305,7 @@ export class Game {
     this.player.gainXp(e.def.xp * (e.elite ? 3 : 1));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
+    this.feats.on('kill', e);
     if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
     this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);
     if (e.type === 'tepegoz') {
