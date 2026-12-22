@@ -1,0 +1,42 @@
+/**
+ * Bağlama göre bir kez gösterilen ipuçları (yeni oyuncu için öğretici). Gösterilenler localStorage'da
+ * ('kut-tips') tutulur; aynı ipucu bir daha çıkmaz. Koşullar 0,3 sn'de bir yoklanır.
+ */
+const KEY = 'kut-tips';
+
+export class Tips {
+  constructor(game) {
+    this.game = game;
+    this.t = 0;
+    try { this.seen = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { this.seen = new Set(); }
+    this.startLevel = null;
+  }
+
+  show(id, text) {
+    if (this.seen.has(id)) return;
+    this.seen.add(id);
+    try { localStorage.setItem(KEY, JSON.stringify([...this.seen])); } catch { /* özel kip */ }
+    this.game.ui.toast('İpucu: ' + text, 'tip', 7);
+  }
+
+  update(dt) {
+    const g = this.game, P = g.player;
+    if (g.state !== 'play' || g.ui.dialogOpen || g.bossFight.cine) return;
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = 0.3;
+    const touch = !!g.touch;
+    if (this.startLevel === null) this.startLevel = P.level;
+    // Turuncu parlayan düşman: kusursuz kaçış
+    if (g.enemies.some((e) => !e.dead && !e.def.boss && e.state === 'windup' && e.pos.distanceToSquared(P.pos) < 64)) {
+      this.show('dodge', `Turuncu parlayan düşman vurmak üzere! ${touch ? 'Kaçış düğmesine' : 'Boşluk\'a'} tam o anda basarsan zaman yavaşlar ve karşı saldırın ağır iner.`);
+    }
+    const boss = g.bossFight.active;
+    if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %50 fazla hasar alır.');
+    if (boss && boss.phase >= 2) this.show('hazard', 'Yerde beliren halkalar gökten düşecek tehlikeleri gösterir. Halkanın dışına kaç!');
+    if (P.level > this.startLevel) this.show('train', `Yeni seviye! ${touch ? 'Menüdeki Eğitim sekmesinden' : 'K ile Eğitim menüsünden'} puanlarını yeteneklerine ve becerilerine harca.`);
+    if (!P.dead && P.hp < P.maxHp * 0.35 && P.potions > 0) this.show('potion', `Canın azaldı: ${touch ? 'Kımız düğmesiyle' : 'R ile'} kımız iç. Obadaki ateşin başında tulumun dolar.`);
+    if (P.inv?.length) this.show('bag', `Yeni bir eşya buldun! ${touch ? 'Çanta düğmesinden' : 'I ya da B ile'} çantanı açıp kuşanabilirsin.`);
+    if (g.player.riding === false && P.level >= 2 && P.speedNow > 4 && P.pos.lengthSq() > 3600) this.show('mount', `Uzak yollar için bineğine bin: ${touch ? 'Binek düğmesi' : 'F tuşu'}. Obadaki ahırdan atını da seçebilirsin.`);
+  }
+}

@@ -102,7 +102,7 @@ export class HUD {
         <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="pause-stats"></div><div class="buttons"><button id="btn-share">Destanını Paylaş</button><button id="btn-music">Müzik: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
@@ -228,7 +228,14 @@ export class HUD {
     }
   }
   showPause(on, onResume) {
-    if (on) this.renderDiff();
+    if (on) {
+      this.renderDiff();
+      const g = this.game, A = g.arena, mb = this.$('#btn-music');
+      this.$('.pause-stats').textContent = `Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12`;
+      mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`;
+      this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
+      mb.onclick = (ev) => { ev.stopPropagation(); g.music.toggle(); mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`; };
+    }
     this.el.pause.classList.toggle('hidden', !on);
     this.el.pause.onclick = onResume;
   }

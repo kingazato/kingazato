@@ -436,3 +436,6 @@ body.cine #hud, body.cine .touch-ui, body.cine #touch { opacity: 0; transition: 
   color: #ffdf9a; background: rgba(20,10,4,.62); border: 1px solid rgba(227,185,92,.5); border-radius: 3px; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .arena-hud.hidden { display: none; }
 body.cine .arena-hud { display: none; }
+.toast.tip { border-color: #7ac8ff; max-width: min(560px, 86vw); line-height: 1.4; }
+#pause .pause-stats { margin: 10px 0 4px; font-size: 13px; color: #e8d6a8; letter-spacing: .05em; }
+#pause .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }

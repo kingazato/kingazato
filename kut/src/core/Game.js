@@ -15,6 +15,7 @@ import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
 import { Arena } from '../systems/Arena.js';
+import { Tips } from '../ui/Tips.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -107,6 +108,7 @@ export class Game {
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
+    this.tips = new Tips(this); // bir kez gösterilen bağlam ipuçları
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
@@ -256,6 +258,19 @@ export class Game {
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
+  /** Oyuncunun destanını paylaşılabilir kısa metin olarak verir (paylaşım menüsü ya da panoya kopyalama). */
+  async shareStory() {
+    const P = this.player, A = this.arena, done = Object.values(this.quests.state).filter((s) => s.status === 'done').length;
+    const text = `Kut: Bozkır Efsanesi'nde ${P.level}. seviye ${CLASSES[P.cls]?.name || P.cls} oldum! `
+      + `${done} görev tamamladım${A.best ? `, Er Meydanı'nda ${A.best}. dalgaya dayandım` : ''}${A.tamgas.length ? `, ${A.tamgas.length}/12 tamga buldum` : ''}. Sen ne kadar dayanabilirsin?`;
+    const url = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Kut: Bozkır Efsanesi', text, url }); return; }
+    } catch { /* paylaşım iptal ya da engelli: panoya düş */ }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); this.ui.toast('Destanın panoya kopyalandı — istediğin yere yapıştır', 'quest', 3.5); }
+    catch { this.ui.toast(text, 'info', 8); }
+  }
+
   pause(on) {
     if (on) {
       this.state = 'paused';
@@ -380,6 +395,7 @@ export class Game {
       if (!cine) this.bossFight.update(rawDt);
       this.side.update(rawDt);
       this.arena.update(rawDt);
+      this.tips.update(rawDt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
@@ -391,6 +407,10 @@ export class Game {
 
     this.updateCamera(rawDt);
     // Müzik: savaşan boss varsa davullu ezgi, gece seyrek, gündüz sakin bozkır
+    if (this.sfx.ctx && this.state === 'play') {
+      const fd = this.player.pos.distanceTo(this.world.firePos);
+      this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.weather === 'Yağmur' ? 1 : 0, fire: fd < 12 ? 1 - fd / 12 : 0 });
+    }
     if (this.sfx.ctx) this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore');
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;

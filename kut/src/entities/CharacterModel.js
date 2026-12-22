@@ -30,8 +30,10 @@ const cache = new Map();
 // İsteğe bağlı adres eşlemesi: dosyalar başka bir yerde barındırılıyorsa (ör. Claude
 // artifact varlıkları) asset-map.json "models/x.glb" -> gerçek adres verir. Yoksa yol aynen kullanılır.
 // Modeller pakete gömülür (data: adresi): ayrı ikili dosya gerekmez, paylaşım incelemesinden geçer.
+// Yalnız oyunda kullanılan modeller gömülür (manken ve eski tek parça silah dosyaları depoda durur ama pakete girmez:
+// ~1,2 MB daha hızlı açılış).
 const INLINE = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/models/*.glb', { query: '?inline', import: 'default', eager: true }))
+  Object.entries(import.meta.glob(['../assets/models/*.glb', '!../assets/models/{manken,sword,dagger,axe_double,shield_round}.glb'], { query: '?inline', import: 'default', eager: true }))
     .map(([k, v]) => ['models/' + k.split('/').pop(), v]),
 );
 let assetMap = null;

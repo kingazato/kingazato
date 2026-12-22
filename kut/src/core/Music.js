@@ -142,6 +142,55 @@ export class Music {
     src.start(t, Math.random() * 0.5); src.stop(t + 0.1);
   }
 
+  /**
+   * Ortam sesleri (müzik kapalıyken de çalar, efekt ses düzeyinde): esen rüzgâr, gündüz kuş cıvıltısı,
+   * gece cırcır böceği, ateş yakınında çıtırtı. o = { day: 0..1, storm: 0..1, fire: 0..1 (yakınlık) }.
+   */
+  ambience(dt, o) {
+    const c = this.sfx.ctx;
+    if (!c || c.state !== 'running') return;
+    if (!this.wind) {
+      const src = c.createBufferSource(); src.buffer = this.sfx.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.55;
+      this.wind = c.createGain(); this.wind.gain.value = 0;
+      src.connect(f); f.connect(this.wind); this.wind.connect(this.sfx.master);
+      src.start();
+      this.windF = f; this.gust = 0;
+    }
+    // Rüzgâr: birkaç saniyede bir yön ve güç değiştiren hafif uğultu
+    this.gust -= dt;
+    if (this.gust <= 0) {
+      this.gust = 2 + Math.random() * 4;
+      const k = 0.035 + Math.random() * 0.05 + o.storm * 0.22;
+      this.wind.gain.setTargetAtTime(k, c.currentTime, 1.4);
+      this.windF.frequency.setTargetAtTime(300 + Math.random() * 380 + o.storm * 300, c.currentTime, 1.6);
+    }
+    const t = c.currentTime;
+    if (o.storm < 0.4 && o.day > 0.5 && Math.random() < dt * 0.35) { // kuş
+      const f0 = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) this.chirp(t + i * 0.11, f0 * (1 + 0.08 * (i % 2)), 0.07, 0.025);
+    }
+    if (o.day < 0.3 && o.storm < 0.4 && Math.random() < dt * 0.9) { // cırcır böceği
+      for (let i = 0; i < 3; i++) this.chirp(t + i * 0.045, 4600, 0.03, 0.012);
+    }
+    if (o.fire > 0 && Math.random() < dt * 9 * o.fire) { // ateş çıtırtısı
+      const src = c.createBufferSource(); src.buffer = this.sfx.noiseBuf;
+      const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800 + Math.random() * 2500;
+      const g = c.createGain(); g.gain.setValueAtTime(0.05 * o.fire, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 + Math.random() * 0.04);
+      src.connect(f); f.connect(g); g.connect(this.sfx.master);
+      src.start(t, Math.random() * 0.9); src.stop(t + 0.08);
+    }
+  }
+
+  chirp(t, f, dur, gain) {
+    const c = this.sfx.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.sfx.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
   /** Boss yenilince kısa zafer nağmesi. */
   victory() {
     if (!this.ensure() || !this.on) return;
