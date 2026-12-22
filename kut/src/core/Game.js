@@ -298,7 +298,8 @@ export class Game {
   }
 
   onEnemyKilled(e) {
-    this.player.gainXp(e.def.xp);
+    this.player.gainXp(e.def.xp * (e.elite ? 3 : 1));
+    if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
     if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
     this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);

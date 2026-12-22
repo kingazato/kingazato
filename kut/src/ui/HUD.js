@@ -579,10 +579,12 @@ export class HUD {
       if (!b) {
         b = document.createElement('div');
         b.className = 'ebar';
-        b.innerHTML = `<span>${e.def.name}</span><div><i></i></div>`;
+        b.innerHTML = `<span></span><div><i></i></div>`;
         this.el.floaters.appendChild(b);
         this.bars.set(e, b);
       }
+      const title = e.title || e.def.name;
+      if (b._title !== title) { b._title = title; b.querySelector('span').textContent = title; b.classList.toggle('elite', !!e.elite); }
       if (b._shown !== true) { b._shown = true; b.style.display = ''; }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
       b.style.transform = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px) translate(-50%,-100%)`;

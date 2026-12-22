@@ -70,6 +70,20 @@ export const ENEMY_TYPES = {
 const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
 const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
 const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
+/**
+ * Seçkin düşmanlar: sıradan düşmanlar zorluğa göre %6-15 olasılıkla tek bir özellikle doğar.
+ * Hepsi 2 kat can taşır, %18 iridir, ayağının altında özelliğinin renginde halka yanar;
+ * 3 kat tecrübe ve garanti nadir eşya bırakır.
+ */
+export const ELITE = {
+  hizli: { name: 'Hızlı', color: '#5fd0ff', spd: 1.4, tempo: 0.78 },
+  demir: { name: 'Demir Derili', color: '#c8ccd2', armor: 0.6 },
+  ofkeli: { name: 'Öfkeli', color: '#ff4a2a', dmg: 1.45 },
+  yenilen: { name: 'Yenilenen', color: '#7dff8a', regen: 0.05 },
+};
+const ELITE_GEO = new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2).translate(0, 0.06, 0);
+const ELITE_MAT = {};
+for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
 const VENOM_MAT = new THREE.MeshBasicMaterial({ color: 0x79ff43 });
 
 export class Enemy {
@@ -128,10 +142,34 @@ export class Enemy {
     this.hp = Math.max(1, Math.round(this.maxHp * frac));
     this.dmg = this.def.dmg * D.dmg * (1 + D.lvlDmg * L);
     this.tempo = D.tempo * (this.enraged ? 0.72 : 1);
+    const el = this.elite && ELITE[this.elite];
+    if (el) {
+      this.maxHp *= 2; this.hp = Math.max(1, Math.round(this.maxHp * frac));
+      this.dmg *= el.dmg || 1; this.tempo *= el.tempo || 1;
+    }
+  }
+
+  /** Doğarken seçkin olup olmayacağını belirler (boss ve çağrılanlar hariç). */
+  rollElite() {
+    const d = this.def, ch = this.game.testMode ? 0 : this.game.diff?.elite ?? 0.1;
+    const keys = Object.keys(ELITE);
+    this.setElite(!d.boss && !this.summoned && Math.random() < ch ? keys[Math.floor(Math.random() * keys.length)] : null);
+  }
+
+  setElite(k) {
+    this.elite = k;
+    this.scale = this.def.scale * (k ? 1.18 : 1);
+    this.radius = this.def.radius * (k ? 1.18 : 1);
+    this.mesh.scale.setScalar(this.scale);
+    this.title = k ? `★ ${ELITE[k].name} ${this.def.name}` : this.def.name;
+    if (k && !this.eliteRing) { this.eliteRing = new THREE.Mesh(ELITE_GEO, ELITE_MAT[k]); this.mesh.add(this.eliteRing); }
+    if (this.eliteRing) { this.eliteRing.visible = !!k; if (k) this.eliteRing.material = ELITE_MAT[k]; }
+    this.maxHp = 0; // rescale canı yeniden doldursun
   }
 
   reset() {
     this.enraged = false;
+    this.rollElite();
     this.rescale();
     if (this.mats) setFlash(this.mats, 0);
     this.pos.copy(this.home);
@@ -305,6 +343,12 @@ export class Enemy {
     }
 
     if (speed > 0) g.world.move(this.pos, Math.sin(this.facing) * speed * dt, Math.cos(this.facing) * speed * dt, this.radius);
+    if (this.elite) {
+      const el = ELITE[this.elite];
+      if (el.spd) speed *= el.spd;
+      // Yenilenen: 3 sn vurulmazsa canı hızla dolar
+      if (el.regen && this.hp < this.maxHp && g.time - (this.lastHitT || 0) > 3) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * el.regen * dt);
+    }
     this.speedNow = damp(this.speedNow, speed, 10, dt);
     this.animate(dt);
     if (d.boss) this.body.rotation.x = damp(this.body.rotation.x, this.state === 'stun' ? 0.24 : 0, 6, dt); // sersemleyince öne eğilir
@@ -480,6 +524,8 @@ export class Enemy {
     if (this.dead) return;
     const g = this.game;
     if (this.def.boss && g.bossFight) amount = Math.round(amount * g.bossFight.onHit(this, amount));
+    if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
+    this.lastHitT = g.time;
     this.hp -= amount;
     this.flash = 0.12;
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.4 * this.scale), amount, crit ? 'crit' : 'hit', color);

@@ -160,6 +160,7 @@ export class BossFight {
       const a = e.facing + (i ? 1.2 : -1.2), x = e.pos.x + Math.sin(a) * 4, z = e.pos.z + Math.cos(a) * 4;
       const m = new Enemy(g, type, x, z);
       m.summoned = true;
+      if (m.elite) { m.setElite(null); m.rescale(); }
       m.respawnT = Infinity;
       m.pos.set(x, heightAt(x, z), z);
       m.mesh.position.copy(m.pos);
