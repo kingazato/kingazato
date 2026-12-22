@@ -269,7 +269,7 @@ export class Descent {
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.35);
     if (n === 3 || n === 5) g.loot.grant(n === 5 ? 'epic' : 'rare');
     this.best = Math.max(this.best, n);
-    g.feats?.on('floor', n);
+    g.feats?.on('floor', n); g.quests.reach('kat', n);
     g.sfx.levelUp();
     g.particles.shockwave(P.pos.clone(), 7, '#ffd97a');
     g.slowMo(0.7, 0.3);
@@ -345,7 +345,7 @@ export class Descent {
     P.gainXp(Math.round(300 * (1 + 0.12 * P.level)));
     for (const e of r.alive) if (!e.dead) e.takeDamage(e.hp + 1, 0, 0);
     g.loot.grant(first || r.rnd() < 0.3 + 0.12 * r.heat ? 'legend' : 'epic');
-    g.feats?.on('floor', 7); g.feats?.on('descent');
+    g.feats?.on('floor', 7); g.feats?.on('descent'); g.quests.reach('kat', 7); g.quests.reach('erlikhan', 1);
     g.save();
     P.later(5, () => {
       if (this.run !== r) return;

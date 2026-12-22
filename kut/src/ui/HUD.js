@@ -581,15 +581,16 @@ export class HUD {
     // Görev takibi
     const q = g.quests.current();
     let html = '';
-    if (q) {
+    if (g.prologue?.on) html = `<div class="qt">BASKIN</div><div class="qn">Obayı koru</div><div class="qh">Abasıları ocaktan uzak tut</div>`;
+    else if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
         ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : 'Obaya dön, Kam Bögü ile konuş'}</div>`
-        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${q.target === 'seal' ? 'Damga' : q.target === 'kor' ? 'Muhafız' : g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
+        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">${g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">BÖLÜM II</div><div class="qn">Bölüm tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">BİRİNCİ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     for (const sq of g.side?.active() || []) { // yan görevler: kısa satır
       const st = g.side.state[sq.id];

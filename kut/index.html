@@ -24,7 +24,7 @@
   </div>
   <script>
     // Yavaş bağlantıda ve yüklenme hatasında boş ekran kalmasın
-    window.__bootT = setTimeout(function () { var m = document.getElementById('boot-msg'); if (m) m.textContent = 'Oyun 22 MB, ilk açılış biraz sürebilir. Bir dahaki sefere hızlı açılır.'; }, 8000);
+    window.__bootT = setTimeout(function () { var m = document.getElementById('boot-msg'); if (m) m.textContent = 'İlk açılış biraz sürebilir. Bir dahaki sefere hızlı açılır.'; }, 8000);
     addEventListener('error', function (e) { var m = document.getElementById('boot-msg'); if (m) m.textContent = 'Oyun yüklenemedi. Bağlantını denetleyip sayfayı yenile.' + (e.message ? ' (' + e.message + ')' : ''); }, true);
   </script>
   <div id="app"></div>

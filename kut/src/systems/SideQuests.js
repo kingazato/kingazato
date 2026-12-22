@@ -84,7 +84,8 @@ export const TALES = {
     'Ozan der ki:',
     'Şahmeran\'ın zinciri kırıldı, kuyular yine berrak aktı.',
     'Obada kımızlar içildi, kopuzlar çalındı; Alp\'in adı boylara katıldı.',
-    'Dede Korkut geldi, boy boyladı, soy soyladı: "Bu destan da senin olsun."',
+    'Ama taş kemerin altından soğuk bir yel esti. Yedinci katta biri gülüyordu...',
+    'Bölüm III · Yedi Katın Sahibi',
   ],
 };
 
@@ -262,7 +263,7 @@ export class SideQuests {
     // Bölüm geçişlerinde ozan anlatısı
     const q = g.quests.state;
     if (q.q4 && ['active', 'ready', 'done'].includes(q.q4.status) && !this.told.ch2) this.tell('ch2');
-    if (g.quests.allDone() && !this.told.end) this.tell('end');
+    if (q.q9?.status === 'done' && !this.told.end) this.tell('end');
   }
 
   /** Ozan anlatısı: satırlar sırayla belirir; dokunarak geçilir. */
@@ -271,11 +272,12 @@ export class SideQuests {
     this.told[key] = true;
     if (g.testMode) return;
     const lines = TALES[key];
+    this.telling = true;
     const el = this.narration;
     el.innerHTML = lines.map((l, i) => `<p style="animation-delay:${0.3 + i * 1.6}s">${l}</p>`).join('') + '<div class="tale-skip">dokun / tıkla: geç</div>';
     el.classList.remove('hidden', 'out');
     const end = () => {
-      clearTimeout(this.taleT);
+      clearTimeout(this.taleT); this.telling = false;
       removeEventListener('pointerdown', skip);
       removeEventListener('keydown', skip);
       el.classList.add('out');

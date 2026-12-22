@@ -171,6 +171,48 @@ export const QUESTS = [
       [KAM, `Kuyu yine berrak. Bu gece ocağımızda yalnızca kendi sesimiz yankılanacak. — BÖLÜM II SONU —`],
     ],
   },
+  {
+    id: `q10`, title: `Kemer Taşının Ardı`, giver: `kam`, target: `kat`, count: 3, xp: 900, area: PLACES.camp,
+    hint: `Kapıcı Toyun’la konuş, üçüncü katı aş`,
+    offer: [
+      [KAM, `Şahmeran’ın sözü rüyamda yankılandı: “Kökü yedinci katta.” Damgalar da, zehir de, gölgeler de aynı elden çıkmış.`],
+      [KAM, `Obanın kıyısındaki taş kemer Erlik’in kapısıdır. Bekçisi Toyun yaşlıdır ama yalan söylemez.`],
+      [KAM, `Önce yolu öğren Alp. Üçüncü kata kadar in, ne gördüğünü bana anlat.`],
+    ],
+    progress: [[KAM, `Taş kemerin başında Kapıcı Toyun bekler. Üçüncü katı aşmadan Erlik’in yüzünü göremezsin.`]],
+    done: [
+      [KAM, `Od Irmağı’nı geçtin demek. Kokusu hâlâ üstünde.`],
+      [KAM, `Ama Erlik Han’a kılıç tek başına işlemez. Onu dize getirecek olan kutlanmış kılıçtır.`],
+    ],
+  },
+  {
+    id: `q11`, title: `Üç Dua`, giver: `kam`, target: `dua`, count: 3, xp: 1500, area: PLACES.balbal,
+    hint: `Işık sütununda Gök Duası et, gelenleri sav`,
+    offer: [
+      [KAM, `Bozkırda üç yer vardır, göğe ötekilerden yakındır: Balbal Ovası, Ak Göl ve Gök Tapınağı.`],
+      [KAM, `Her birinde ellerini açıp Gök Duası et. Işık sütunu sana yeri gösterir.`],
+      [KAM, `Dua yükselince Erlik de duyar. Kılıcın elinde olsun.`],
+    ],
+    progress: [[KAM, `Kuzgunu izle, ışığın içine gir, Gök Duası et. Sonra gelenleri karşıla.`]],
+    done: [
+      [KAM, `Göğün sesi kılıcında çınlıyor. Artık hazırsın.`],
+      [KAM, `Basat, Ayşe Ana, Temür... Bütün oba bu gece ateşin başında seni bekleyecek.`],
+    ],
+  },
+  {
+    id: `q12`, title: `Yedi Katın Sahibi`, giver: `kam`, target: `erlikhan`, count: 1, xp: 3e3, area: PLACES.camp,
+    hint: `Yeraltına in, yedinci katta Erlik Han’ı devir`,
+    offer: [
+      [KAM, `Davulum sustu Alp. Üç gecedir ilk kez. O da seni bekliyor demektir.`],
+      [KAM, `Yedi katı in, Erlik Han’ın karşısına dik dur. Kılıcını indirdiği anı kolla, karşıla, dengesini kır.`],
+      [KAM, `Dönersen destanın olur. Dönmezsen... yok, döneceksin. Kutun yüce olsun!`],
+    ],
+    progress: [[KAM, `Kapıcı Toyun kapıyı açık tutuyor. Yedinci katta Erlik Han oturur.`]],
+    done: [
+      [KAM, `Duyuyor musun? Kuşlar... Bu saatte ötmezlerdi.`],
+      [KAM, `Gel Alp, ateşin başına. Bu gece davulu senin için çalacağım.`],
+    ],
+  },
 ];
 export class Quests {
   constructor(e) {
@@ -184,9 +226,22 @@ export class Quests {
   load(e) {
     if (e) {
       for (let t of QUESTS) e[t.id] && (this.state[t.id] = { ...e[t.id] });
-      (this.state.q5.status === `done` && this.state.q6.status === `locked` && (this.state.q6.status = `available`),
+      (this.state.q9.status === `done` && this.state.q10.status === `locked` && (this.state.q10.status = `available`),
+        this.state.q5.status === `done` && this.state.q6.status === `locked` && (this.state.q6.status = `available`),
         this.state.q3.status === `done` && this.state.q4.status === `locked` && (this.state.q4.status = `available`));
     }
+  }
+  /** Destan+: hikâyeyi baştan başlatır. */
+  restart() {
+    for (const q of QUESTS) this.state[q.id] = { status: `locked`, progress: 0 };
+    this.state.q1.status = `available`;
+  }
+  /** Sayaç yerine ulaşılan en yüksek değerle ilerleyen hedefler (kat, Erlik Han). */
+  reach(target, n) {
+    const q = this.current(), s = q && this.state[q.id];
+    if (!q || q.target !== target || s.status !== `active` || n <= s.progress) return;
+    s.progress = Math.min(q.count, n) - 1;
+    this.onKill(target);
   }
   current() {
     return QUESTS.find((e) => [`active`, `ready`].includes(this.state[e.id].status)) || null;
@@ -210,8 +265,13 @@ export class Quests {
     let t = this.game,
       n = QUESTS.find((t) => t.giver === e && [`available`, `active`, `ready`].includes(this.state[t.id].status));
     if (!n) {
-      let e = this.allDone() ? [[KAM, `Bozkır yeniden sessiz, Alp.`]] : [[KAM, `Tengri yar ve yardımcın olsun.`]];
-      t.ui.openDialog(e);
+      if (this.allDone())
+        return t.ui.choose(KAM, `Bozkır yeniden sessiz, Alp. Ama davulum bazı geceler hâlâ kendi kendine çalıyor...`, [
+          { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir, EXP artar` },
+          { label: `Final sahnesini yeniden izle` },
+          { label: `Şimdi değil` },
+        ], (i) => (i === 0 ? t.finale.plus() : i === 1 && t.finale.play()));
+      t.ui.openDialog([[KAM, `Tengri yar ve yardımcın olsun.`]]);
       return;
     }
     let r = this.state[n.id];
@@ -240,7 +300,8 @@ export class Quests {
                   this.state.q3.slain &&
                   ((this.state.q3.status = `ready`), (this.state.q3.progress = 1), t.raven.guide(t.passage.goal)),
                 t.chapter.sync(),
-                t.save());
+                t.save(),
+                n.id === `q12` && (t.feats?.on(`final`), t.finale.play()));
             });
   }
   onKill(e) {
@@ -251,7 +312,7 @@ export class Quests {
     if (
       r.status === `active` &&
       ((r.progress = Math.min(n.count, r.progress + 1)),
-      n.id >= `q5` && r.progress < n.count && t.save(),
+      this.state.q4.status === `done` && r.progress < n.count && t.save(),
       t.ui.toast(`${n.title}: ${r.progress}/${n.count}`, `quest`, 2),
       r.progress >= n.count)
     ) {

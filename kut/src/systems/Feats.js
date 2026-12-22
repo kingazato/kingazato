@@ -37,6 +37,8 @@ export const FEATS = [
   { id: 'seviye10', name: 'Yiğitlik Yolu', desc: '10. seviyeye ulaş', stat: 'level', goal: 10, max: true },
   { id: 'seviye20', name: 'Destan Kahramanı', desc: '20. seviyeye ulaş', stat: 'level', goal: 20, max: true },
   { id: 'infaz', name: 'Cellat', desc: '25 düşmanı infaz et (sendeleyene ağır vuruş)', stat: 'exec', goal: 25 },
+  { id: 'raid', name: 'Oba Bekçisi', desc: 'İlk gecede baskını püskürt', stat: 'raid', goal: 1 },
+  { id: 'final', name: 'Göğün Kılıcı', desc: 'Birinci Destan\'ı bitir', stat: 'final', goal: 1 },
   { id: 'firtina', name: 'Bozkır Fırtınası', desc: '4 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 4, max: true },
   { id: 'foto', name: 'Bozkır Ressamı', desc: 'Fotoğraf modunda bir kare çek', stat: 'photo', goal: 1 },
   { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '5 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 5, max: true },
@@ -174,7 +176,7 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': case 'gesture': this.bump(ev); break;
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': case 'gesture': case 'raid': case 'final': this.bump(ev); break;
       case 'multi': case 'event': case 'floor': case 'forge': case 'places': case 'bond':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }

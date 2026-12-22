@@ -28,37 +28,54 @@ loader.register((parser) => {
 });
 const cache = new Map();
 
-// İsteğe bağlı adres eşlemesi: dosyalar başka bir yerde barındırılıyorsa (ör. Claude
-// artifact varlıkları) asset-map.json "models/x.glb" -> gerçek adres verir. Yoksa yol aynen kullanılır.
-// Modeller pakete gömülür (data: adresi): ayrı ikili dosya gerekmez, paylaşım incelemesinden geçer.
-// Yalnız oyunda kullanılan modeller gömülür (manken ve eski tek parça silah dosyaları depoda durur ama pakete girmez:
-// ~1,2 MB daha hızlı açılış).
-const INLINE = Object.fromEntries(
-  Object.entries(import.meta.glob(['../assets/models/*.glb', '!../assets/models/{manken,sword,dagger,axe_double,shield_round}.glb'], { query: '?inline', import: 'default', eager: true }))
+// Modeller betik parçası olarak gelir (bkz. vite.config.js): "data:" adresi ya da tek dosya derlemesinde "gz:" ile
+// başlayan sıkıştırılmış veri. Olağan derlemede her model ayrı parçadır; yalnız gereken indirilir.
+// manken ve eski tek parça silah dosyaları depoda durur ama pakete girmez.
+const PARTS = Object.fromEntries(
+  Object.entries(import.meta.glob(['../assets/models/*.glb', '!../assets/models/{manken,sword,dagger,axe_double,shield_round}.glb'], { query: '?kut', import: 'default' }))
     .map(([k, v]) => ['models/' + k.split('/').pop(), v]),
 );
-let assetMap = null;
-function resolveUrl(url) {
-  if (INLINE[url]) return Promise.resolve(INLINE[url]);
-  assetMap ||= fetch('./asset-map.json')
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}));
-  return assetMap.then((m) => (m && typeof m[url] === 'string' ? m[url] : url));
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+/** Betik parçasındaki modeli ağ isteği yapmadan belleğe çözer (Claude sayfası fetch'i engeller). */
+async function decode(u) {
+  const gz = u.startsWith('gz:'), bin = atob(gz ? u.slice(3) : u.slice(u.indexOf(',') + 1)), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  if (!gz) return buf.buffer;
+  if (typeof DecompressionStream === 'function') {
+    try { return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch { /* aşağıdaki yol */ }
+  }
+  const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js'); // eski tarayıcılar
+  return gunzipSync(buf).buffer;
 }
 
-/** Gömülü (base64 data:) modeli ağ isteği yapmadan belleğe çözer. */
-function decodeDataUrl(u) {
-  const bin = atob(u.slice(u.indexOf(',') + 1));
-  const buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  return buf.buffer;
+/** İlk kahramanın modeli önce iner; düşman ve binekler hattı onunla paylaşmaz (en çok 6 sn bekler). */
+let openGate;
+const gate = Promise.race([new Promise((r) => { openGate = r; }), pause(6000)]);
+const HERO = /\/(yigit|barbar|suikast|saman)\.glb$/;
+
+/** Bağlantı koparsa iki kez daha dener. */
+async function fetchPart(url) {
+  if (!PARTS[url]) throw new Error('Model yok: ' + url);
+  if (!HERO.test(url)) await gate;
+  for (let n = 0; ; n++) {
+    try { const m = await PARTS[url](); openGate(); return m; } catch (err) { if (n >= 2) throw err; await pause(1200 * (n + 1)); }
+  }
 }
 
 export function loadGltf(url) {
-  // Claude sayfası fetch/XHR isteklerini (data: adresleri dahil) güvenlik kuralıyla engelliyor;
-  // bu yüzden gömülü modeller indirilmeden doğrudan çözülür.
-  if (!cache.has(url)) cache.set(url, resolveUrl(url).then((u) => (u.startsWith('data:') ? loader.parseAsync(decodeDataUrl(u), '') : loader.loadAsync(u))));
+  if (!cache.has(url)) {
+    const p = fetchPart(url).then(decode).then((b) => loader.parseAsync(b, ''));
+    p.catch(() => cache.delete(url)); // sonra yeniden denenebilsin
+    cache.set(url, p);
+  }
   return cache.get(url);
+}
+
+/** Oyun akarken kalan modelleri sırayla önbelleğe alır: sınıf, binek ya da boss ilk kez görününce beklenmez. */
+export async function prefetchParts(order = []) {
+  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u));
+  for (const u of all) { try { await PARTS[u](); } catch { return; } await pause(250); }
 }
 
 // Rol -> animasyon adında aranacak kalıplar (sırayla denenir). Meshy, Mixamo, Quaternius

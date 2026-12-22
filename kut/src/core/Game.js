@@ -15,6 +15,9 @@ import { Atlas } from '../systems/Atlas.js';
 import { drawMap, drawCodex, titleOf } from '../ui/MapView.js';
 import { Controls, GestureBar } from '../ui/Controls.js';
 import { Descent } from '../systems/Descent.js';
+import { Prologue } from '../systems/Prologue.js';
+import { Finale } from '../systems/Finale.js';
+import { prefetchParts } from '../entities/CharacterModel.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
@@ -65,6 +68,7 @@ export class Game {
   constructor(container) {
     const params = new URLSearchParams(location.search);
     this.testMode = params.has('test');
+    this.raidInTest = params.has('giris');
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
@@ -126,6 +130,8 @@ export class Game {
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.smith = new Smith(this); // Demirci Temür
     this.descent = new Descent(this); // Erlik'in yedi katı
+    this.prologue = new Prologue(this); // baskınlı başlangıç
+    this.finale = new Finale(this); // Bölüm III, bitiş, Destan+
     this.atlas = new Atlas(this); // keşif, harita, yolculuk
     this.controls = new Controls(this);
     this.gestures = new GestureBar(this);
@@ -136,6 +142,8 @@ export class Game {
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
+    // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
+    if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozkir', 'tengrik']), 6000);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false), () => openTransfer(this, true));
     if (this.testMode) {
       const cls = params.get('cls');
@@ -274,7 +282,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.side.reset();
-      this.arena.reset(); this.descent.reset(); this.smith.reset();
+      this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -285,7 +293,7 @@ export class Game {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
         this.side.load(s.side);
-        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith); this.atlas.load(s.atlas);
+        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith); this.atlas.load(s.atlas); this.finale.load(s.finale);
         this.cam.yaw = this.player.facing;
       }
     }
@@ -296,10 +304,12 @@ export class Game {
     this.ui.setName(this.player.name); this.ui.setTitle(titleOf(this));
     this.cam.yaw = this.player.facing;
     this.state = 'play'; this.detailView = false;
-    if (!this.testMode || this.featsInTest) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
+    const raid = fresh && (!this.testMode || this.raidInTest);
+    if (raid) this.prologue.start();
+    if ((!this.testMode || this.featsInTest) && !raid) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) this.side.tell('intro');
-    if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
+    if (fresh && !raid) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
   /** Destan kartı: o anki görüntü üstüne karakter, ün ve rekorlar yazılı PNG; paylaş, indir ya da metni kopyala. */
@@ -345,7 +355,7 @@ export class Game {
   }
 
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize(), atlas: this.atlas.serialize() });
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize(), atlas: this.atlas.serialize(), finale: this.finale.serialize() });
   }
 
   /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
@@ -496,6 +506,8 @@ export class Game {
         this.safe('olaylar', () => this.events.update(rawDt));
       }
       this.safe('ipuçları', () => this.tips.update(rawDt));
+      this.safe('baskın', () => this.prologue.update(rawDt));
+      this.finale.update(rawDt);
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
       this.gestures.update(rawDt);
       if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
@@ -641,8 +653,9 @@ export class Game {
     if (this.state === 'title') {
       c.yaw += dt * 0.06;
       c.target.set(0, heightAt(0, 0) + 3, 0);
-      const d = 34;
-      this.camera.position.set(Math.sin(c.yaw) * -d, c.target.y + 9, Math.cos(c.yaw) * -d);
+      const d = this.orbitR || 34; // bitiş sahnesinde ateşin çevresinde yakın dönüş
+      if (this.orbitR) c.target.y -= 1.4;
+      this.camera.position.set(Math.sin(c.yaw) * -d, c.target.y + (this.orbitR ? 3 : 9), Math.cos(c.yaw) * -d);
       this.camera.lookAt(c.target);
       return;
     }

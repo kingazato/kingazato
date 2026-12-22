@@ -307,9 +307,10 @@ export class Chapter {
     ((this.veil = u), l.add(u), e.scene.add(l));
   }
   goal(e) {
-    return e.target === `seal` ? this.stones[this.g.quests.state.q4.progress] : null;
+    return e.target === `seal` ? this.stones[this.g.quests.state.q4.progress] : this.g.finale?.goal(e) || null;
   }
   sync() {
+    this.g.finale?.sync();
     let e = this.g,
       t = e.quests.state;
     if (t.q3.status === `done`) {

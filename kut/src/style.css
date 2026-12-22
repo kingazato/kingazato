@@ -645,3 +645,31 @@ body.touch .mp { height: calc(96vh - 82px); }
 .cx-b div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .cx-b b { font-size: 16px; color: #ffe9bd; } .cx-b em { font-style: normal; font-size: 12px; color: #ffd76a; } .cx-b p { margin: 4px 0; font-size: 13px; line-height: 1.4; color: #dccaa2; } .cx-b .w { color: #a9d98c; } .cx-b small { font-size: 12px; color: #a8987a; }
 .cx-t { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; } .cx-t button { min-height: 46px; padding: 6px 12px; text-align: left; letter-spacing: 0; } .cx-t b { display: block; font-size: 14px; } .cx-t small { font-size: 12px; color: #cdb98d; }
 .tr-row small u { text-decoration: none; color: #9fe07a; }
+
+/* Baskınlı başlangıç: öğretici kart */
+.learn { position: fixed; top: calc(96px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 14; display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 18px; max-width: 94vw; color: #f6e8c8;
+  background: linear-gradient(180deg, rgba(48,24,8,.92), rgba(20,10,4,.92)); border: 1px solid #d9a441; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.learn b { font-size: 17px; color: #ffe39a; white-space: nowrap; }
+.learn span { font-size: 14px; }
+.learn i { font-style: normal; font-weight: bold; color: #9dffb0; }
+.learn button { font: inherit; font-size: 13px; color: #d8c79c; background: rgba(0,0,0,.3); border: 1px solid rgba(227,185,92,.35); border-radius: 4px; padding: 7px 12px; cursor: pointer; pointer-events: auto; }
+.learn.hidden, body.cine .learn, body.photo .learn { display: none; }
+.learn.dim { opacity: 0; pointer-events: none; }
+body.touch .learn { top: calc(52px + env(safe-area-inset-top)); }
+@keyframes learnPulse { 50% { box-shadow: 0 0 0 7px rgba(255,211,106,.25), 0 0 26px rgba(255,196,84,.9); border-color: #fff0c0; } }
+.tb.learnhint { animation: learnPulse 1s ease-in-out infinite; border-color: #ffd36a; }
+
+/* Bitiş sahnesi */
+.finale { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 14px; text-align: center; color: #f6e8c8; background: linear-gradient(180deg, rgba(8,4,2,.55), rgba(8,4,2,.15) 45%, rgba(8,4,2,.8)); }
+.fn-text { grid-area: 1/1; max-width: 760px; transition: opacity .8s; cursor: pointer; }
+.fn-text p { margin: .5em 0; font-size: clamp(15px, 2.5vw, 23px); line-height: 1.45; font-style: italic; text-shadow: 0 2px 8px #000; opacity: 0; animation: kutRise 1.4s ease-out forwards; }
+.fn-text p:first-child { font-style: normal; color: #e3b95c; }
+.fn-card { grid-area: 1/1; max-width: 640px; padding: 18px 26px; background: rgba(20,10,4,.82); border: 1px solid #d9a441; border-radius: 8px; opacity: 0; pointer-events: none; transform: translateY(14px); transition: opacity .8s .3s, transform .8s .3s; max-height: 94vh; overflow: auto; }
+.finale.done .fn-text { opacity: 0; pointer-events: none; }
+.finale.done .fn-card { opacity: 1; pointer-events: auto; transform: none; }
+.fn-card em { font-style: normal; letter-spacing: .16em; font-size: 13px; color: #e3b95c; }
+.fn-card h2 { margin: 4px 0 12px; font-size: clamp(28px, 5vw, 46px); color: #ffe39a; }
+.fn-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-bottom: 14px; }
+.fn-stats div { display: grid; } .fn-stats b { font-size: 21px; } .fn-stats span { font-size: 13px; color: #cdb98e; }
+.fn-card .buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.fn-card p { margin: 12px 0 0; font-size: 13px; color: #cdb98e; }

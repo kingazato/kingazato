@@ -162,6 +162,8 @@ export class Enemy {
       if (this.phase >= 3) this.tempo *= 0.9;
       this.hp = Math.max(1, Math.round(this.maxHp * frac));
     }
+    const F = this.game.finale; // Destan+
+    if (F?.ngp) { this.maxHp = Math.round(this.maxHp * F.hpK); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= F.dmgK; }
     if (this.waveK) { this.maxHp = Math.round(this.maxHp * this.waveK[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg = Math.round(this.dmg * this.waveK[1]); }
     const el = this.elite && ELITE[this.elite];
     if (el) {

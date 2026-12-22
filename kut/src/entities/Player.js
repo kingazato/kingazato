@@ -249,7 +249,7 @@ export class Player {
     // Oba halkı karşılık verir
     for (const n of g.npcs) if (n.pos.distanceToSquared(this.pos) < 30) { if (id === 'selam') this.later(0.9, () => g.ui.damageNumber(n.pos.clone().setY(n.pos.y + 2.4), 'Esen kal, Alp', 'emove', '#cfe8a8')); }
     if (id === 'gokdua' && g.time - (this.prayT ?? -999) > 120) { this.prayT = g.time; this.kut = this.maxKut; g.particles.burst(this.pos.clone().setY(this.pos.y + 1.2), { count: 26, color: '#9fd8ff', speed: 1.6, up: 3, gravity: -1, size: 0.1, life: 1.4, spread: 1.4 }); g.ui.toast('Tengri duanı duydu, kutun doldu', 'quest', 2); }
-    g.feats?.on('gesture', id);
+    g.feats?.on('gesture', id); g.finale?.onGesture(id);
     return true;
   }
   trainMount() {
@@ -1029,6 +1029,7 @@ export class Player {
 
   gainXp(n) {
     const g = this.game;
+    if (g.finale?.ngp) n = Math.round(n * g.finale.xpK);
     this.xp += n;
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6), `+${n} EXP`, 'xp');
     while (this.xp >= this.xpToNext()) {
