@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Enemy } from '../entities/Enemy.js';
+import { Enemy, STUN_T } from '../entities/Enemy.js';
 import { heightAt } from '../world/Terrain.js';
 
 /**
@@ -7,7 +7,10 @@ import { heightAt } from '../world/Terrain.js';
  *  - Giriş sahnesi: boss ilk kez saldırıya geçince oyun durur, kamera bossun yüzüne yaklaşır, adı ve unvanı yazılır.
  *  - Aşamalar: %50'de öfke (Enemy'de), %25'te "Son Direniş": yardımcı çağırır ve tehlike yağmuru sıklaşır.
  *  - Arena tehlikeleri: 2. aşamadan itibaren oyuncunun çevresine uyarı halkalı kaya / zehir / gölge düşer.
- *  - Denge (poise): bossa vurdukça dolar; dolunca boss 3 sn sersemler ve %50 fazla hasar alır.
+ *  - Denge (poise): bossa vurdukça dolar; dolunca boss 2,6 sn sersemler ve %35 fazla hasar alır; her
+ *    sersemlemeden sonra dengesi biraz daha zor kırılır.
+ *  - Direnç: tek vuruş bossun canının küçük bir payından fazlasını tam işlemez; aşama geçişinde boss 2,5 sn
+ *    kabuğuna çekilir (hasarın %30'u işler), böylece hiçbir aşama atlanmaz.
  *  - Müzik: yakında savaşan boss varsa davullu boss ezgisi.
  *  - Zafer: boss ölünce kısa ağır çekim, altın ışık ve zafer nağmesi.
  */
@@ -21,6 +24,7 @@ export const BOSS_LORE = {
  * İmza dalgası: bossun çevresinden genişleyen, üzerinde boşluklar olan enerji halkası. Yere oturan
  * (yükseklikleri bir kez hesaplanmış) ızgara düzlem + halka/boşluk çizen gölgelendirici; tek çizim.
  */
+const STUN_BONUS = 1.35, POISE = 0.2, GUARD_T = 2.5, GUARD = 0.3;
 const WAVE_VS = `varying vec2 vXZ; void main() { vXZ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const WAVE_FS = `uniform float uR, uW, uGapW, uOp; uniform vec3 uCol; uniform vec4 uGaps; varying vec2 vXZ;
   float gap(float a, float g) { return abs(mod(a - g + 3.14159, 6.28318) - 3.14159); }
@@ -58,8 +62,10 @@ export class BossFight {
 
   prepare(e) {
     if (e.poiseMax) return;
-    e.poiseMax = e.maxHp * 0.2;
+    e.rescale(); // oyuncunun şu anki gücüne göre (dövüş boyunca sabit)
+    e.poiseMax = e.maxHp * POISE;
     e.poise = 0;
+    e.guardT = 0;
     e.poiseIdle = 0;
     e.phase = 1;
     e.hazardT = 6;
@@ -96,6 +102,7 @@ export class BossFight {
     const g = this.game, P = g.player;
     // Denge: bir süre vurulmazsa yavaşça boşalır
     e.poiseIdle += dt;
+    if (e.guardT > 0) e.guardT -= dt;
     if (e.state !== 'stun' && e.poiseIdle > 2.5) e.poise = Math.max(0, e.poise - e.poiseMax * 0.06 * dt);
     // Aşama halesi: 2. aşamada seyrek, 3. aşamada yoğun renkli kıvılcımlar
     const lore = BOSS_LORE[e.type];
@@ -196,19 +203,25 @@ export class BossFight {
     g.particles.burst(new THREE.Vector3(x, y + 0.3, z), { count: 6, color: kind === 'venom' ? '#8cff34' : kind === 'shade' ? '#9a6bff' : '#ffb070', speed: 1, up: 1, gravity: 0, size: 0.14, life: 0.6, spread: 1.5 });
   }
 
-  /** Enemy.takeDamage'den: denge ve aşama geçişleri. Döner: uygulanacak hasar çarpanı. */
+  /** Enemy.takeDamage'den: denge ve aşama geçişleri. Döner: gerçekten işleyen hasar. */
   onHit(e, amount) {
     this.prepare(e);
     const g = this.game;
     e.poiseIdle = 0;
+    // Yumuşak tavan: payı aşan kısmın üçte biri işler (tek yetenekle bossu silmek mümkün olmasın)
+    const cap = e.maxHp * (g.diff?.boss?.cap ?? 1);
+    if (e.state === 'stun') amount *= STUN_BONUS;
+    if (amount > cap) amount = cap + (amount - cap) * 0.33;
+    if (e.guardT > 0) amount *= GUARD;
+    amount = Math.max(1, Math.round(amount));
     if (e.state !== 'stun') {
       e.poise += amount;
       if (e.poise >= e.poiseMax && !e.dead && e.hp - amount > 0) this.stun(e);
     }
     const frac = (e.hp - amount) / e.maxHp;
-    if (e.phase < 2 && frac < 0.5) e.phase = 2;
+    if (e.phase < 2 && frac < 0.5) { e.phase = 2; this.guard(e); }
     if (e.phase < 3 && frac < 0.25 && frac > 0) {
-      e.phase = 3;
+      e.phase = 3; e.rescale(); this.guard(e);
       const lore = BOSS_LORE[e.type];
       g.ui.banner(`${e.def.name}: Son Direniş`, lore?.summon ? 'Yardımcılarını çağırdı — önce onları sav!' : 'Gökten kayalar yağıyor — halkalardan kaç!');
       g.sfx.phase?.();
@@ -218,7 +231,16 @@ export class BossFight {
       e.hazardT = 2;
       if (lore?.summon) this.summon(e, lore.summon, 2);
     }
-    return e.state === 'stun' ? 1.5 : 1;
+    return amount;
+  }
+
+  /** Aşama geçişi: boss kısa süre kabuğuna çekilir (sersemken çekilmez: kazanılmış fırsat bozulmaz). */
+  guard(e) {
+    const g = this.game;
+    if (e.state === 'stun') return;
+    e.guardT = GUARD_T;
+    g.particles.shockwave(e.pos.clone(), 5, BOSS_LORE[e.type]?.wave || '#ffffff');
+    g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3.2 * e.scale), 'KABUĞUNA ÇEKİLDİ', 'emove', '#cfe6ff');
   }
 
   stun(e) {
@@ -232,7 +254,7 @@ export class BossFight {
     g.feats?.on('stun');
     g.buzz?.(90);
     g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'SERSEMLEDİ!', 'emove', '#ffd34a');
-    g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%50 hasar)`, 'quest', 2.4);
+    g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%35 hasar)`, 'quest', 2.4);
     g.particles.shockwave(e.pos.clone(), 4, '#ffd34a');
     g.hitStop = Math.max(g.hitStop, 0.12);
   }
@@ -240,12 +262,12 @@ export class BossFight {
   /** Enemy.update 'stun' durumunda çağrılır. */
   stunTick(e, dt) {
     const g = this.game;
-    e.poise = e.poiseMax * Math.max(0, 1 - e.stateT / 3.2);
+    e.poise = e.poiseMax * Math.max(0, 1 - e.stateT / STUN_T);
     if (Math.random() < dt * 8) {
       const a = g.time * 5;
       g.particles.burst(e.pos.clone().add(new THREE.Vector3(Math.cos(a) * 0.8 * e.scale, 2.7 * e.scale, Math.sin(a) * 0.8 * e.scale)), { count: 1, color: '#ffe36a', speed: 0.2, up: 0.4, gravity: 0, size: 0.2, life: 0.5, spread: 0.1 });
     }
-    if (e.stateT >= 3.2) { e.poise = 0; e.setState('recover'); e.recoverDur = 0.4; }
+    if (e.stateT >= STUN_T) { e.poise = 0; e.poiseMax *= 1.3; e.setState('recover'); e.recoverDur = 0.4; }
   }
 
   summon(e, type, n) {

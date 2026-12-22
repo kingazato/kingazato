@@ -68,6 +68,8 @@ export const ENEMY_TYPES = {
   },
 };
 
+/** Bossun sersem kalma süresi (sn). */
+export const STUN_T = 2.6;
 const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
 const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
 const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
@@ -145,6 +147,17 @@ export class Enemy {
     this.hp = Math.max(1, Math.round(this.maxHp * frac));
     this.dmg = this.def.dmg * D.dmg * (1 + D.lvlDmg * L);
     this.tempo = D.tempo * (this.enraged ? 0.72 : 1);
+    if (this.def.boss && D.boss) {
+      // Yalnız bosslar: seviye yanında oyuncunun eşya/eğitimle kazandığı gerçek güce de ayak uydurur
+      const B = D.boss, P = this.game.player;
+      const hp = this.maxHp * B.hp, dmg = this.dmg * B.dmg;
+      const tough = (P?.maxHp || 100) / (1 - Math.min(0.75, P?.armor || 0));
+      this.maxHp = Math.round(Math.max(hp, Math.sqrt(hp * (P?.dmg || 0) * B.gear)));
+      this.dmg = Math.max(dmg, Math.sqrt(dmg * tough * B.bite));
+      if (this.phase >= 3) this.tempo *= 0.9;
+      this.hp = Math.max(1, Math.round(this.maxHp * frac));
+    }
+    if (this.waveK) { this.maxHp = Math.round(this.maxHp * this.waveK[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg = Math.round(this.dmg * this.waveK[1]); }
     const el = this.elite && ELITE[this.elite];
     if (el) {
       this.maxHp *= 2; this.hp = Math.max(1, Math.round(this.maxHp * frac));
@@ -545,7 +558,7 @@ export class Enemy {
   takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
-    if (this.def.boss && g.bossFight) amount = Math.round(amount * g.bossFight.onHit(this, amount));
+    if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
     this.lastHitT = g.time;
     this.hp -= amount;
@@ -627,7 +640,7 @@ export class Enemy {
         else cm.once(cm.has(role) ? role : 'attack', this.windupDur / (m?.hitAt ?? 0.5), 0.12);
       } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
       else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
-      else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', 3.2, 0.1);
+      else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', STUN_T, 0.1);
       else if (this.state === 'intro') cm.once(cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
     }
     const sp = this.speedNow, sc = this.scale;

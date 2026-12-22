@@ -572,7 +572,7 @@ export class HUD {
       if (gw !== this.ghostW) { this.ghostW = gw; (el.bossGhost ||= el.boss.querySelector('.ghost')).style.width = gw / 10 + '%'; }
       bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
       tog(el.boss, 'stunned', boss.state === 'stun');
-      const ph = boss.state === 'stun' ? 'SERSEM · +%50 HASAR' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
+      const ph = boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
       if (this.lastPhase !== ph) { el.bphase.textContent = ph; this.lastPhase = ph; }
     }
 

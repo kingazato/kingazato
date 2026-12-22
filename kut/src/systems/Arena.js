@@ -115,10 +115,10 @@ export class Arena {
       const e = new Enemy(g, t, x, z);
       e.summoned = true; e.arena = true; e.respawnT = Infinity;
       // 4. dalgadan sonra bazı düşmanlar seçkin gelir
-      e.setElite(r.wave >= 4 && !e.def.boss && Math.random() < 0.12 + r.wave * 0.01 ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(Math.random() * 4)] : null); e.rescale();
-      // Dalga ilerledikçe güçlenir
       const k = 1 + 0.07 * (r.wave - 1);
-      e.maxHp = Math.round(e.maxHp * k); e.hp = e.maxHp; e.dmg = Math.round(e.dmg * (1 + 0.04 * (r.wave - 1)));
+      e.waveK = [k, 1 + 0.04 * (r.wave - 1)]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
+      e.setElite(r.wave >= 4 && !e.def.boss && Math.random() < 0.12 + r.wave * 0.01 ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(Math.random() * 4)] : null); e.rescale();
+      e.hp = e.maxHp;
       e.home.set(c.x, heightAt(c.x, c.z), c.z);
       e.pos.set(x, heightAt(x, z), z);
       e.mesh.position.copy(e.pos);
