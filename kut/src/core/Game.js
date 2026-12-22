@@ -435,7 +435,16 @@ export class Game {
       const fd = this.player.pos.distanceTo(this.world.firePos);
       this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.weather === 'Yağmur' ? 1 : 0, fire: fd < 12 ? 1 - fd / 12 : 0 });
     }
-    if (this.sfx.ctx) this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore');
+    if (this.sfx.ctx) {
+      // Çarpışma: yakında saldırıya geçmiş sıradan düşman varsa (birkaç sn sonra sakinleşir)
+      this.fightT = Math.max(0, (this.fightT || 0) - rawDt);
+      if (this.state === 'play' && (this.fightScanT = (this.fightScanT || 0) - rawDt) <= 0) {
+        this.fightScanT = 0.5;
+        const P = this.player;
+        if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
+      }
+      this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore');
+    }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
     if (pcm?.trimMesh) {

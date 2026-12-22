@@ -9,6 +9,14 @@ export class Sfx {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.35;
     this.master.connect(this.ctx.destination);
+    // Hafif bozkır yankısı: üretilmiş, sönümlü gürültü darbesiyle evrişim (tek düğüm, dosya yok)
+    try {
+      const sr = this.ctx.sampleRate, n = Math.floor(sr * 1.4), ir = this.ctx.createBuffer(2, n, sr);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+      this.verb = this.ctx.createConvolver(); this.verb.buffer = ir;
+      this.wet = this.ctx.createGain(); this.wet.gain.value = 0.16;
+      this.master.connect(this.verb); this.verb.connect(this.wet); this.wet.connect(this.ctx.destination);
+    } catch { /* eski tarayıcı: yankısız */ }
     const len = this.ctx.sampleRate;
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
@@ -44,8 +52,26 @@ export class Sfx {
     o.connect(g); g.connect(this.master);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  swing() { const f = this.noise(0.2, 900, 'bandpass', 0.3, 0.8); f?.frequency.exponentialRampToValueAtTime(3200, this.ctx.currentTime + 0.16); }
-  hit() { this.tone(150, 0.14, 'square', 0.18, 60); this.noise(0.09, 2400, 'highpass', 0.3); }
+  /** Savurma; ağırlığa göre: ağır (balta/gürz) alçak ve uzun, hafif (hançer) tiz ve kısa. */
+  swing(weight = 1) {
+    const w = weight ?? 1, dur = 0.12 + 0.1 * w, f0 = 1300 - 450 * w, f1 = 3800 - 1300 * w;
+    const f = this.noise(dur, Math.max(350, f0), 'bandpass', 0.22 + 0.1 * w, 0.8);
+    f?.frequency.exponentialRampToValueAtTime(Math.max(900, f1), this.ctx.currentTime + dur * 0.8);
+  }
+  /** Vuruş; metal: zırhlı/demir derili hedefte çınlama. */
+  hit(metal = false) {
+    this.tone(150, 0.14, 'square', 0.18, 60); this.noise(0.09, 2400, 'highpass', 0.3);
+    if (metal) { this.tone(1860, 0.35, 'triangle', 0.09, 1720); this.tone(2790, 0.25, 'sine', 0.05); this.noise(0.06, 6000, 'highpass', 0.25); }
+  }
+  /** Ayak sesi: çimde yumuşak hışırtı, suda şıpırtı. */
+  step(surface = 'grass') {
+    if (surface === 'water') { this.noise(0.16, 900, 'bandpass', 0.12, 1.5); this.tone(520, 0.08, 'sine', 0.03, 260); return; }
+    this.noise(0.07, 380 + Math.random() * 160, 'lowpass', 0.11, 0.7); this.noise(0.05, 2400 + Math.random() * 900, 'bandpass', 0.035, 2);
+  }
+  /** Nal sesi: dörtnalda üç vuruşluk tıkırtı. */
+  hoof() { [0, 0.07, 0.15].forEach((d, i) => { this.tone(120 - i * 12, 0.07, 'sine', 0.12, 60, d); if (this.ctx) setTimeout(() => this.noise(0.05, 700, 'lowpass', 0.12, 1), d * 1000); }); }
+  /** Kalp atışı (düşük can): çift, boğuk vuruş. */
+  heart() { this.tone(62, 0.16, 'sine', 0.32, 40); this.tone(58, 0.16, 'sine', 0.22, 38, 0.2); }
   hurt() { this.tone(240, 0.25, 'sawtooth', 0.15, 90); this.noise(0.15, 500, 'lowpass', 0.3); }
   dodge() { this.noise(0.28, 500, 'lowpass', 0.35); }
   thunder() { this.noise(1.4, 260, 'lowpass', 0.9); this.noise(0.18, 4200, 'highpass', 0.5); this.tone(60, 0.8, 'sine', 0.4, 30); }

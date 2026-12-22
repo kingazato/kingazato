@@ -437,12 +437,12 @@ export class Player {
           // Çoklu darbe: pencere eşit parçalara bölünür, her parçada aynı düşmana yeniden vurulabilir
           if (d.hits > 1 && a.t >= d.hitStart && a.t <= d.hitEnd) {
             const seg = Math.min(d.hits - 1, Math.floor((a.t - d.hitStart) / ((d.hitEnd - d.hitStart) / d.hits)));
-            if (a.seg !== undefined && seg !== a.seg) { a.hit.clear(); g.sfx.swing(); this.slashFx(a, seg); }
+            if (a.seg !== undefined && seg !== a.seg) { a.hit.clear(); g.sfx.swing(this.swingWeight); this.slashFx(a, seg); }
             a.seg = seg;
           }
           if (a.t >= d.hitStart && a.t <= d.hitEnd) this.applyHits(a);
           if (a.t >= d.hitStart && !a.swung) {
-            a.swung = true; g.sfx.swing(); this.slashFx(a, 0);
+            a.swung = true; g.sfx.swing(this.swingWeight); this.slashFx(a, 0);
             if (d.wave) {
               const c = this.pos.clone(), col = d.finisher ? this.fxColor() : this.def.ranged?.color || '#ffcf7a';
               g.particles.shockwave(c, d.wave, col);
@@ -458,7 +458,7 @@ export class Player {
         if (sk.type === 'dash') {
           const end = sk.fireAt + 0.3;
           if (a.t >= sk.fireAt && a.t <= end) {
-            if (!a.fired) { a.fired = true; g.sfx.dodge(); g.sfx.swing(); this.iframes = Math.max(this.iframes, 0.4); }
+            if (!a.fired) { a.fired = true; g.sfx.dodge(); g.sfx.swing(this.swingWeight); this.iframes = Math.max(this.iframes, 0.4); }
             const sp = sk.range / 0.3;
             g.world.move(this.pos, Math.sin(this.facing) * sp * dt, Math.cos(this.facing) * sp * dt, this.radius);
             this.dashHits(a);
@@ -470,7 +470,7 @@ export class Player {
             const step = (a.dur - sk.fireAt) / sk.ticks, tick = Math.floor((a.t - sk.fireAt) / step);
             if (tick !== a.tick && tick < sk.ticks) {
               a.tick = tick; a.hit.clear();
-              g.sfx.swing();
+              g.sfx.swing(this.swingWeight);
               g.particles.slash(this.pos.clone().setY(this.pos.y + 1.05), this.facing + tick * 2, { a0: 0, a1: Math.PI * 2, r: sk.radius * 0.8, w: 0.8, color: sk.color, glow: 2.4, dur: 0.3, reveal: 0.12 });
               this.dashHits(a);
             }
@@ -516,6 +516,20 @@ export class Player {
       if (this.riding && speed > 10 && Math.random() < dt * 12) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.1), { count: 1, color: '#b8a47a', speed: 1, up: 0.8, gravity: -1, size: 0.22, life: 0.6, spread: 0.6 });
     }
     this.speedNow = damp(this.speedNow, a && a.type !== 'dodge' ? 0 : speed, 12, dt);
+    // Ayak ve nal sesleri: kat edilen yola göre (yürüyüşte seyrek, koşuda sık)
+    if (this.speedNow > 0.8 && !this.dead) {
+      this.stepD = (this.stepD || 0) + this.speedNow * dt;
+      const stride = this.riding ? 3.2 : this.speedNow > 7 ? 1.9 : 1.45;
+      if (this.stepD > stride) {
+        this.stepD = 0;
+        if (this.riding) g.sfx.hoof?.(); else g.sfx.step?.(this.pos.y < WORLD.water + 0.35 ? 'water' : 'grass');
+      }
+    }
+    // Düşük can: kalp atışı (can azaldıkça hızlanır)
+    if (!this.dead && this.hp < this.maxHp * 0.3) {
+      this.heartT = (this.heartT || 0) - dt;
+      if (this.heartT <= 0) { this.heartT = 0.65 + 0.9 * (this.hp / (this.maxHp * 0.3)); g.sfx.heart?.(); }
+    }
     // Dörtnala giden binek ve koşan ayak arkada toz bırakır (yolda ve kuru toprakta daha çok)
     if (this.speedNow > (this.riding ? 7 : 9) && this.pos.y > WORLD.water + 0.2) {
       this.dustT = (this.dustT || 0) - dt;
@@ -626,7 +640,7 @@ export class Player {
       }
       const dmg = Math.round(this.power * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
       e.takeDamage(dmg, Math.atan2(dx, dz), d.kb * (a.breaker ? 1.4 : 1), crit || big, big ? this.fxColor() : undefined);
-      if (crit) g.sfx.crit?.(); else g.sfx.hit();
+      if (crit) g.sfx.crit?.(); else g.sfx.hit(e.elite === 'demir' || !!(e.move?.armor && (e.state === 'windup' || e.state === 'strike')));
       this.onHitLanded(dmg);
       g.hitStop = big ? 0.11 : a.type === 'heavy' ? 0.09 : 0.05;
       g.cam.shake = Math.max(g.cam.shake, big ? 0.45 : a.type === 'heavy' ? 0.35 : 0.15);
@@ -657,6 +671,9 @@ export class Player {
     g.buzz?.([20, 30, 60]);
     g.feats?.on('exec');
   }
+
+  /** Silah ağırlığı (ses için): barbar ağır, suikastçı hafif. */
+  get swingWeight() { return { barbar: 1.5, yigit: 1, suikast: 0.35, saman: 0.7, ayca: 0.6 }[this.cls] ?? 1; }
 
   /** Vuruş zinciri hasar çarpanı: her isabet %2, en çok %30. */
   chainMult() { return 1 + Math.min(this.chain, 15) * 0.02; }
@@ -727,7 +744,7 @@ export class Player {
         g.projectiles.fire({ from, dir: new THREE.Vector3(Math.sin(a), -0.02, Math.cos(a)), color: sk.color, dmg, crit, kb: 1.5, range: sk.range,
           speed: sk.speed, size: 0.09, noLight: true, dot: { dps: this.power * sk.dot.k, t: sk.dot.t } });
       }
-      g.sfx.swing();
+      g.sfx.swing(this.swingWeight);
       return;
     } else if (sk.type === 'storm') {
       const near = g.enemies.filter((e) => !e.dead && e.pos.distanceTo(this.pos) < sk.radius).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos)).slice(0, sk.max);

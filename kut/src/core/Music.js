@@ -61,13 +61,13 @@ export class Music {
     const c = this.sfx.ctx;
     if (this.want !== this.mood) {
       this.mood = this.want;
-      const dg = { explore: 0.75, boss: 1, night: 0.55, none: 0 }[this.mood] ?? 0;
+      const dg = { explore: 0.75, fight: 0.9, boss: 1, night: 0.55, none: 0 }[this.mood] ?? 0;
       this.drone.gain.setTargetAtTime(dg, c.currentTime, 1.2);
       this.step = 0; this.phrase = [];
       if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
     }
     if (this.mood === 'none') return;
-    const beat = this.mood === 'boss' ? 60 / 138 / 2 : this.mood === 'night' ? 60 / 64 / 2 : 60 / 84 / 2; // sekizlik
+    const beat = this.mood === 'boss' ? 60 / 138 / 2 : this.mood === 'fight' ? 60 / 112 / 2 : this.mood === 'night' ? 60 / 64 / 2 : 60 / 84 / 2; // sekizlik
     // Sekme açıkken geride kaldıysak toparlan (arka plandan dönüş)
     if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05;
     while (this.next < c.currentTime + 0.12) { this.tick(this.next, beat); this.next += beat; this.step++; }
@@ -81,6 +81,13 @@ export class Music {
       if ([4, 12].includes(bar)) this.drum(t, 0.55, 190);
       if ([3, 7, 9, 14, 15].includes(bar)) this.tek(t, bar === 15 ? 0.5 : 0.3);
       if (bar % 2 === 0) this.melody(t, beat, 0.15, true);
+    } else if (this.mood === 'fight') {
+      // Çarpışma: hızlı ama boss kadar ağır olmayan davul, ezgi sık
+      if ([0, 8].includes(bar)) this.drum(t, 0.6);
+      if ([5, 13].includes(bar)) this.drum(t, 0.35, 170);
+      if ([4, 12].includes(bar)) this.tek(t, 0.25);
+      if ([2, 6, 10, 14].includes(bar)) this.tek(t, 0.1);
+      if (bar % 2 === 0 && Math.random() < 0.75) this.melody(t, beat * 2, 0.12, false);
     } else {
       if (this.mood === 'explore' && bar === 0 && (s >> 4) % 2 === 0) this.drum(t, 0.25, 70);
       if (bar % 2 === 0 && Math.random() < (this.mood === 'night' ? 0.35 : 0.62)) this.melody(t, beat * 2, this.mood === 'night' ? 0.09 : 0.12, false);
