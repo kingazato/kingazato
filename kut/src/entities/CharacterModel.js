@@ -1,4 +1,5 @@
 import { forgedMaterial } from '../world/forge.js';
+import { applyGesture } from './gestures.js';
 import { attachPerson } from './person.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -600,8 +601,9 @@ export class CharacterModel {
       }
     }
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
+    if (this.gesture && !this.pose) applyGesture(this, dt);
     // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
-    if (this.grip && !this.pose && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
+    if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
   }

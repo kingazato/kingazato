@@ -11,6 +11,9 @@ import { heightAt, PLACES } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
+import { Atlas } from '../systems/Atlas.js';
+import { drawMap, drawCodex, titleOf } from '../ui/MapView.js';
+import { Controls, GestureBar } from '../ui/Controls.js';
 import { Descent } from '../systems/Descent.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
@@ -123,6 +126,11 @@ export class Game {
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.smith = new Smith(this); // Demirci Temür
     this.descent = new Descent(this); // Erlik'in yedi katı
+    this.atlas = new Atlas(this); // keşif, harita, yolculuk
+    this.controls = new Controls(this);
+    this.gestures = new GestureBar(this);
+    this.menu.register('map', 'Harita', () => drawMap(this.menu));
+    this.menu.register('codex', 'Defter', () => drawCodex(this.menu));
     this.tips = new Tips(this); // bir kez gösterilen bağlam ipuçları
     this.feats = new Feats(this); // başarımlar (Ün) ve günlük sınavlar
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
@@ -267,7 +275,8 @@ export class Game {
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.side.reset();
       this.arena.reset(); this.descent.reset(); this.smith.reset();
-      this.player.ore = { demir: 0, kor: 0 };
+      this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
+      this.atlas.reset();
       this.player.respawn();
     } else {
       const s = loadSave();
@@ -276,7 +285,7 @@ export class Game {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
         this.side.load(s.side);
-        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith);
+        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith); this.atlas.load(s.atlas);
         this.cam.yaw = this.player.facing;
       }
     }
@@ -284,7 +293,7 @@ export class Game {
     this.passage.sync();
     this.ui.hideSelect();
     this.ui.hideTitle();
-    this.ui.setName(this.player.name);
+    this.ui.setName(this.player.name); this.ui.setTitle(titleOf(this));
     this.cam.yaw = this.player.facing;
     this.state = 'play'; this.detailView = false;
     if (!this.testMode || this.featsInTest) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
@@ -336,7 +345,7 @@ export class Game {
   }
 
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize() });
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize(), atlas: this.atlas.serialize() });
   }
 
   /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
@@ -404,6 +413,15 @@ export class Game {
   }
 
   // ------------------------------------------------------------ döngü
+  /** Açılışta, kahraman modeli ya da kalite değişince bütün malzemeleri arka planda derletir (ilk bakış takılması olmaz). */
+  warmUp(dt) {
+    const key = `${this.quality}|${this.player.cm?.root.uuid || ''}|${this.enemies.filter((e) => e.cm).length > 3}`;
+    if (key !== this.warmKey) { this.warmKey = key; this.warmT = 0.7; }
+    if (!(this.warmT > 0) || (this.warmT -= dt) > 0) return;
+    this.descent.realm.build(true);
+    const t = performance.now(); this.renderer.warm(); this.warmMs = performance.now() - t; this.warmN = (this.warmN || 0) + 1;
+  }
+
   frame() {
     // Bazı uygulama içi tarayıcılar pencere büyüyünce 'resize' göndermiyor (ör. Claude uygulaması):
     // boyutu her karede kontrol et, sıfır boyuttayken çizme.
@@ -417,12 +435,15 @@ export class Game {
     const rawDt = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
     this.time += rawDt;
+    this.warmUp(rawDt);
     const inp = this.input;
     this.touchUI?.beforeFrame();
 
     if ((this.state === 'play' || this.state === 'menu') && !this.ui.dialogOpen) {
       if (inp.pressed('KeyI') || inp.pressed('KeyB')) this.menu.toggle('bag');
       else if (inp.pressed('KeyK')) this.menu.toggle('train');
+      else if (inp.pressed('KeyM')) this.menu.toggle('map');
+      else if (inp.pressed('KeyJ')) this.menu.toggle('codex');
       else if (this.state === 'menu' && inp.pressed('Escape')) this.menu.close();
     }
     if (this.state === 'play') {
@@ -430,7 +451,7 @@ export class Game {
       if (inp.pressed('KeyG')) this.cycleQuality();
       if (inp.pressed('KeyT')) this.toggleLock();
       if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
-      if (inp.pressed('KeyM')) this.ui.toast(this.music.toggle() ? 'Müzik açık' : 'Müzik kapalı', 'info', 1.6);
+      if (inp.pressed('KeyV') && !this.ui.dialogOpen) this.gestures.toggle();
       if (this.ui.dialog?.options) for (let i = 0; i < 4; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
@@ -475,6 +496,8 @@ export class Game {
         this.safe('olaylar', () => this.events.update(rawDt));
       }
       this.safe('ipuçları', () => this.tips.update(rawDt));
+      if (top) this.safe('harita', () => this.atlas.update(rawDt));
+      this.gestures.update(rawDt);
       if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
@@ -502,7 +525,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run || this.descent.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
@@ -646,7 +669,7 @@ export class Game {
     if (this.photo.camera(this.camera)) return;
     if (this.bossFight.camera(this.camera, dt)) return;
     if (this.state === 'play') {
-      c.yaw -= inp.dx * 0.0026;
+      c.yaw -= inp.dx * 0.0026 * this.controls.look;
       c.pitch = clamp(c.pitch + inp.dy * 0.002, -0.25, 1.2);
       if (inp.down('ArrowLeft')) c.yaw += 2.2 * dt;
       if (inp.down('ArrowRight')) c.yaw -= 2.2 * dt;

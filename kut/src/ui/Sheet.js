@@ -1,7 +1,7 @@
 import { exportCode, readCode, applyCode, previousHero, restorePrevious } from '../systems/Save.js';
 import { makeDuel, readDuel } from '../systems/duel.js';
 
-const URL_TXT = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
+export const URL_TXT = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
 
 /** Ortada açılan küçük pencere; açıkken oyun durur, yazılanlar oyuna tuş olarak gitmez. */
 export function openSheet(g, title, html, onClose) {
@@ -28,7 +28,7 @@ export function openSheet(g, title, html, onClose) {
 async function copy(text, area) {
   try { await navigator.clipboard.writeText(text); return true; } catch { area?.focus(); area?.select(); try { return document.execCommand('copy'); } catch { return false; } }
 }
-async function share(text, S, area) {
+export async function share(text, S, area) {
   try { if (navigator.share) { await navigator.share({ title: 'Kut: Bozkır Efsanesi', text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
   S.say(await copy(text, area) ? 'Kopyalandı. Arkadaşına yapıştırıp gönder.' : 'Metni elle seçip kopyala.');
 }

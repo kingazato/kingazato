@@ -3,6 +3,7 @@ import { RARITY } from '../data/items.js';
 import { DIFFICULTY, DIFF_IDS } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
+import { QUALITY } from '../core/Renderer.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
@@ -30,7 +31,7 @@ export class HUD {
       <div id="hud" class="hidden">
         <div id="stats">
           <div id="lvl"><small>SEVİYE</small><span>1</span></div>
-          <div id="pname"></div>
+          <div id="pname"></div><div id="ptitle"></div>
           <div class="bars">
             <div class="bar hp"><i></i><b></b></div>
             <div class="bar sta"><i></i></div>
@@ -68,7 +69,7 @@ export class HUD {
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
-          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Müzik aç/kapa</li>
+          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Harita</li><li><kbd>J</kbd> Destan Defteri</li><li><kbd>V</kbd> El hareketleri</li>
         </ul>
       </div>
       <div id="title" class="screen">
@@ -104,7 +105,7 @@ export class HUD {
         <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-ctrl">Kontroller</button><button id="btn-q" class="touch-only"></button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
       <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
@@ -206,6 +207,7 @@ export class HUD {
   }
   hideSelect() { this.el.select.classList.add('hidden'); }
   setName(n) { this.el.pname.textContent = n || ''; }
+  setTitle(t) { this.$('#ptitle').textContent = t || ''; }
   setClassInfo(def) {
     for (const e of this.root.querySelectorAll('.sname')) e.textContent = def.skill.name;
     (def.extra || []).forEach((sk, i) => { for (const e of this.root.querySelectorAll('.sname' + (i + 2))) e.textContent = sk.name; });
@@ -242,6 +244,9 @@ export class HUD {
       mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`;
       const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run);
       up.onclick = (ev) => { ev.stopPropagation(); onResume(); g.descent.leave('cik'); };
+      this.$('#btn-ctrl').onclick = (ev) => { ev.stopPropagation(); g.controls.open(); };
+      const bq = this.$('#btn-q'), ql = () => { bq.textContent = `Grafik: ${QUALITY[g.quality].name}`; }; ql();
+      bq.onclick = (ev) => { ev.stopPropagation(); g.cycleQuality(); ql(); };
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
       this.$('#btn-code').onclick = (ev) => { ev.stopPropagation(); openTransfer(g, false); };
       this.$('#btn-photo').onclick = (ev) => { ev.stopPropagation(); g.photo.enter(); };
@@ -494,7 +499,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    for (const ev of [g.events?.mapMark(), g.side?.saga.mapMark()]) if (ev) {
+    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark()]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -526,7 +531,7 @@ export class HUD {
       ctx.fillStyle = '#ffd75a';
       ctx.font = 'bold 13px Georgia';
       ctx.textAlign = 'center';
-      ctx.fillText((g.side?.owns(n.id) ? g.side.markerFor(n.id) : g.quests.markerFor(n.id)) || '•', nx, nz + 4);
+      ctx.fillText(g.ownerOf(n.id).markerFor(n.id) || '•', nx, nz + 4);
     }
     // Oyuncu oku
     ctx.translate(half, half);

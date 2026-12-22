@@ -1,3 +1,4 @@
+import { RANK_DMG, rankOf } from '../data/bestiary.js';
 import * as THREE from 'three';
 import { makeAbasi, makeAlbasti, makeTepegoz, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt } from '../world/Terrain.js';
@@ -684,6 +685,8 @@ export class Enemy {
   takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
+    const lore = RANK_DMG[rankOf(this.type, g.feats?.stats['kill_' + this.type] || 0)]; // Destan Defteri bilgisi
+    if (lore && !g.testMode) amount = Math.round(amount * (1 + lore / 100));
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
     if (this.guardUp && !tick) {

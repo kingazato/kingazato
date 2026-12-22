@@ -70,13 +70,13 @@ export class Music {
     const c = this.sfx.ctx;
     if (this.want !== this.mood) {
       this.mood = this.want;
-      const dg = { explore: 0.75, fight: 0.9, boss: 1, night: 0.55, none: 0 }[this.mood] ?? 0;
+      const dg = { explore: 0.75, camp: 0.45, fight: 0.9, boss: 1, night: 0.55, under: 1.25, none: 0 }[this.mood] ?? 0;
       this.drone.gain.setTargetAtTime(dg, c.currentTime, 1.2);
       this.step = 0; this.phrase = [];
       if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
     }
     if (this.mood === 'none') return;
-    const beat = this.mood === 'boss' ? 60 / 138 / 2 : this.mood === 'fight' ? 60 / 112 / 2 : this.mood === 'night' ? 60 / 64 / 2 : 60 / 84 / 2; // sekizlik
+    const beat = this.mood === 'boss' ? 60 / 138 / 2 : this.mood === 'fight' ? 60 / 112 / 2 : this.mood === 'night' ? 60 / 64 / 2 : this.mood === 'under' ? 60 / 96 / 2 : this.mood === 'camp' ? 60 / 92 / 2 : 60 / 84 / 2; // sekizlik
     // Sekme açıkken geride kaldıysak toparlan (arka plandan dönüş)
     if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05;
     while (this.next < c.currentTime + 0.12) { this.tick(this.next, beat); this.next += beat; this.step++; }
@@ -97,7 +97,22 @@ export class Music {
       if ([4, 12].includes(bar)) this.tek(t, 0.25);
       if ([2, 6, 10, 14].includes(bar)) this.tek(t, 0.1);
       if (bar % 2 === 0 && Math.random() < 0.75) this.melody(t, beat * 2, 0.12, false);
+    } else if (this.mood === 'under') {
+      // Yeraltı: ağır kam davulu, gırtlak (hömey) sesi, seyrek ve pes tel
+      if ([0, 3, 8].includes(bar)) this.drum(t, bar ? 0.55 : 0.95, 62);
+      if ([6, 14].includes(bar)) this.drum(t, 0.3, 130);
+      if ([5, 11, 13].includes(bar)) this.tek(t, 0.12);
+      if (s % 32 === 0) this.throat(t, beat * 22, 0.085);
+      if (bar % 4 === 2 && Math.random() < 0.55) this.pluck(t, hz(Math.floor(Math.random() * 5), -1), beat * 6, 0.13);
+    } else if (this.mood === 'camp') {
+      // Oba: 9/8 oyun havası tadında hafif kopuz, dizde tempo
+      const n = s % 9;
+      if (n === 0) this.drum(t, 0.22, 110);
+      if ([2, 4, 6, 7].includes(n)) this.tek(t, 0.06);
+      if ([0, 2, 4, 6, 7].includes(n) && Math.random() < 0.8) this.melody(t, beat * 2, 0.1, false);
+      if (s % 72 === 0) this.throat(t, beat * 12, 0.03);
     } else {
+      if (this.mood === 'explore' && s % 64 === 32) this.flute(t, beat);
       if (this.mood === 'explore' && bar === 0 && (s >> 4) % 2 === 0) this.drum(t, 0.25, 70);
       if (bar % 2 === 0 && Math.random() < (this.mood === 'night' ? 0.35 : 0.62)) this.melody(t, beat * 2, this.mood === 'night' ? 0.09 : 0.12, false);
     }
@@ -136,6 +151,49 @@ export class Music {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(this.bus); g.connect(this.send);
     o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+
+  /** Hömey: pes testere dem üstünde gezinen üst ses (dar bant süzgeç). */
+  throat(t, dur, gain) {
+    const c = this.sfx.ctx, o = c.createOscillator(), o2 = c.createOscillator(), low = c.createBiquadFilter(), hi = c.createBiquadFilter(), g = c.createGain(), gh = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = o2.type = 'sawtooth'; o.frequency.value = ROOT / 2; o2.frequency.value = ROOT / 2 * 1.006;
+    lfo.frequency.value = 5.2; lg.gain.value = 1.1; lfo.connect(lg); lg.connect(o.frequency);
+    low.type = 'lowpass'; low.frequency.value = 520; hi.type = 'bandpass'; hi.Q.value = 26;
+    const st = [8, 9, 10, 12, 10, 9, 8, 6], n = st.length;
+    st.forEach((h, i) => hi.frequency.setTargetAtTime((ROOT / 2) * h, t + (dur * i) / n, 0.06));
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + dur * 0.15); g.gain.setValueAtTime(gain, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    gh.gain.value = 2.6;
+    for (const x of [o, o2]) { x.connect(low); x.connect(hi); }
+    low.connect(g); hi.connect(gh); gh.connect(g); g.connect(this.bus); g.connect(this.send);
+    for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + dur + 0.1); }
+  }
+
+  /** Sıbızgı: bozkırda ara ara duyulan uzun soluklu kamış kaval ezgisi. */
+  flute(t, beat) {
+    const c = this.sfx.ctx, P = [[4, 3], [5, 1], [4, 2], [2, 2], [3, 1], [2, 1], [0, 5]];
+    let u = t;
+    for (const [p, len] of P) {
+      const d = len * beat * 1.6, o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(), g = c.createGain(), air = c.createBufferSource(), af = c.createBiquadFilter(), ag = c.createGain(), f = hz(p, 1);
+      o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.97, u); o.frequency.linearRampToValueAtTime(f, u + 0.07);
+      v.frequency.value = 5; vg.gain.setValueAtTime(0, u); vg.gain.linearRampToValueAtTime(f * 0.012, u + d * 0.6); v.connect(vg); vg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, u); g.gain.linearRampToValueAtTime(0.05, u + 0.09); g.gain.setValueAtTime(0.05, u + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, u + d);
+      air.buffer = this.sfx.noiseBuf; air.loop = true; af.type = 'bandpass'; af.frequency.value = f * 2; af.Q.value = 3; ag.gain.value = 0.16; air.connect(af); af.connect(ag); ag.connect(g);
+      o.connect(g); g.connect(this.bus); g.connect(this.send);
+      for (const x of [o, v]) { x.start(u); x.stop(u + d + 0.05); } air.start(u, Math.random() * 0.4); air.stop(u + d + 0.05);
+      u += d * 0.94;
+    }
+  }
+
+  /** Kartal Oyunu: dur saniye süren davullu kısa oyun havası. */
+  dance(dur) {
+    if (!this.ensure() || !this.on) return;
+    const t0 = this.sfx.ctx.currentTime + 0.05, b = 0.178, tune = [4, 5, 4, 2, 3, 2, 0, 2, 4, 5, 7, 5, 4, 3, 2, 0];
+    for (let i = 0; i * b < dur - 0.4; i++) {
+      const n = i % 8;
+      if (n === 0 || n === 3 || n === 6) this.drum(t0 + i * b, n ? 0.45 : 0.8, 105);
+      if (n % 2) this.tek(t0 + i * b, 0.16);
+      if (i % 2 === 0) this.pluck(t0 + i * b, hz(tune[(i >> 1) % 16], 1), b * 2.6, 0.13);
+    }
   }
 
   drum(t, gain, f = 95) {

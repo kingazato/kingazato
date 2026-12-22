@@ -9,6 +9,7 @@ import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
 import { sumStats, upCost, meltYield, ensurePower, UP_MAX } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL } from '../data/training.js';
+import { GESTURES } from './gestures.js';
 import { PowerRunner } from '../systems/Powers.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 import { Riding } from './riding.js';
@@ -237,6 +238,20 @@ export class Player {
     this.game.sfx.forge?.();
     return y;
   }
+  /** El hareketi başlatır; aynısı yeniden seçilirse biter. */
+  gesture(id) {
+    const g = this.game, cm = this.cm, H = GESTURES[id];
+    if (!H || !cm || this.dead || this.riding || this.action || g.descent?.run) return false;
+    if (cm.gesture?.id === id && !cm.gesture.off) { cm.gesture.off = true; return false; }
+    cm.gesture = { id, t: 0, k: 0 };
+    if (H.line) g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.5), H.line, 'emove', '#ffe39a');
+    if (id === 'oyun') g.music.dance?.(H.dur); else if (id === 'zafer') g.sfx.quest();
+    // Oba halkı karşılık verir
+    for (const n of g.npcs) if (n.pos.distanceToSquared(this.pos) < 30) { if (id === 'selam') this.later(0.9, () => g.ui.damageNumber(n.pos.clone().setY(n.pos.y + 2.4), 'Esen kal, Alp', 'emove', '#cfe8a8')); }
+    if (id === 'gokdua' && g.time - (this.prayT ?? -999) > 120) { this.prayT = g.time; this.kut = this.maxKut; g.particles.burst(this.pos.clone().setY(this.pos.y + 1.2), { count: 26, color: '#9fd8ff', speed: 1.6, up: 3, gravity: -1, size: 0.1, life: 1.4, spread: 1.4 }); g.ui.toast('Tengri duanı duydu, kutun doldu', 'quest', 2); }
+    g.feats?.on('gesture', id);
+    return true;
+  }
   trainMount() {
     const r = this.train.mount || 0;
     if (r >= MOUNT_MAX || !this.pay(mountCost(r))) return;
@@ -342,6 +357,7 @@ export class Player {
   }
   /** Bineğin sırtına çıkar. */
   mountUp() {
+    this.ride.bondLv = this.ride.bondInfo().lv;
     const g = this.game;
     this.ride.prepare();
     this.ride.clearAway();
@@ -389,7 +405,7 @@ export class Player {
 
   serialize() {
     return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: (this.game.descent?.run?.back || this.pos).x, z: (this.game.descent?.run?.back || this.pos).z,
-      inv: this.inv, eq: this.eq, ore: this.ore, gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
+      inv: this.inv, eq: this.eq, ore: this.ore, bond: this.bond || {}, title: this.title || '', gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
   }
   load(d) {
     this.level = d.level || 1;
@@ -398,6 +414,7 @@ export class Player {
     this.inv = Array.isArray(d.inv) ? d.inv : [];
     this.eq = d.eq && typeof d.eq === 'object' ? d.eq : {};
     [...this.inv, ...Object.values(this.eq)].forEach(ensurePower);
+    this.bond = { ...(d.bond || {}) }; this.title = d.title || '';
     this.ore = { demir: Math.max(0, +d.ore?.demir || 0), kor: Math.max(0, +d.ore?.kor || 0) };
     this.gold = d.gold || 0;
     this.steed = Object.hasOwn(STEEDS, d.steed) ? d.steed : '';
@@ -580,8 +597,8 @@ export class Player {
       const canSprint = sprint && this.sta > 1;
       if (this.riding) {
         const M = this.mount.def;
-        speed = (canSprint ? M.sprint : M.speed) * this.speedMul * (this.mountMul ?? 1) * (1 + 0.14 * this.ride.rush) * (this.ride.act?.type === 'rear' ? 0.15 : 1);
-        if (canSprint) { this.sta -= 9 * dt; this.staDelay = 0.6; }
+        speed = (canSprint ? M.sprint : M.speed) * this.speedMul * (this.mountMul ?? 1) * (this.ride.bondLv >= 8 ? 1.08 : 1) * (1 + 0.14 * this.ride.rush) * (this.ride.act?.type === 'rear' ? 0.15 : 1);
+        if (canSprint) { this.sta -= (this.ride.bondLv >= 2 ? 4.5 : 9) * dt; this.staDelay = 0.6; }
       } else {
         speed = canSprint ? this.sprintV : this.runV * (0.28 + 0.72 * tilt * tilt);
         // Depar yalnız savaşırken yorar; gezerken bedava
@@ -1145,7 +1162,7 @@ export class Player {
 
   /** Gerçek modelin animasyonlarını oyun durumuna göre sürer. */
   animateModel(dt) {
-    const cm = this.cm, a = this.action;
+    const cm = this.cm, a = this.action, v0 = this.speedNow;
     if (this.riding) return this.animateRiding(dt);
     this.gazeT = (this.gazeT || 0) - dt;
     if (this.gazeT <= 0) { this.gazeT = 0.15; cm.gaze = this.gazeAt(); }
@@ -1190,6 +1207,11 @@ export class Player {
     if (sk?.type === 'whirl' && a.t > sk.fireAt) cm.root.rotation.y = (a.t - sk.fireAt) * 13;
     else if (Y || cm.root.rotation.y) cm.root.rotation.y = Y ? yaw : damp(cm.root.rotation.y % (Math.PI * 2), 0, 20, dt);
     // Vururken ya da ateş ederken yürüyorsa bacaklar adım atar (gövde vuruş klibinde kalır)
+    const Gs = cm.gesture;
+    if (Gs) { // el hareketi: yürüyünce, vurunca ya da darbe alınca biter
+      if (a || v0 > 0.6 || this.dead || this.combatT < 0.4) Gs.off = true;
+      cm.root.position.y -= Gs.drop || 0; if (Gs.spin) cm.root.rotation.y = (Gs.sp = (Gs.sp || 0) + dt * 3.6 * Gs.spin); 
+    }
     cm.legs = a && a.type !== 'dodge' && !J && !(sk && ['whirl', 'dash', 'leap'].includes(sk.type)) && !(a.type === 'attack' && a.def.anim === 'dodge') ? { v: this.actV || 0, yaw: angleDiff(this.facing, this.actDir || 0) } : null;
     if (sk?.type === 'leap') cm.root.position.y = 1.8 * Math.sin(Math.PI * clamp(a.t / sk.fireAt, 0, 1));
     cm.update(dt);

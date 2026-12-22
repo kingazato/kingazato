@@ -1,9 +1,12 @@
 import { SLOTS, SLOT_IDS, RARITY, STATS, itemPower, statOf, upCost, meltYield, UP_MAX } from '../data/items.js';
 import { POWERS } from '../systems/Powers.js';
 import { INV_MAX, MOUNT_LEVEL } from '../entities/Player.js';
+import { BONDS } from '../entities/riding.js';
 import { SPECS, SPEC_RANK } from '../data/specs.js';
 import { ATTRS, ATTR_IDS, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL, skillCost, attrCost, mountCost, rankSkill } from '../data/training.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
+
+const bondText = (P) => { const B = P.ride.bondInfo(); return `Dostluk ${B.lv}/10${B.next ? ` · sonraki: ${B.next} adım` : ''} · ${BONDS.map(([l, t]) => (B.lv >= l ? `<u>${t}</u>` : `${l}: ${t}`)).join(' · ')}`; };
 
 /**
  * Karakter penceresi: sekmeler (Çanta, Eğitim...). Açıkken oyun durur.
@@ -37,6 +40,7 @@ export class CharMenu {
   get isOpen() { return !this.el.classList.contains('hidden'); }
 
   open(tab = this.cur || 'bag') {
+    this.game.sfx.ui?.(1);
     const g = this.game;
     if (g.state !== 'play' || g.player.dead) return;
     g.state = 'menu';
@@ -56,6 +60,7 @@ export class CharMenu {
   toggle(tab) { if (this.isOpen && (!tab || tab === this.cur)) this.close(); else this.open(tab); }
 
   show(id) {
+    if (this.isOpen && id !== this.cur) this.game.sfx.ui?.();
     this.cur = id;
     this.el.querySelector('.cm-tabs').innerHTML = this.tabs.map((t) => `<button data-t="${t.id}" class="${t.id === id ? 'on' : ''}">${t.name}</button>`).join('');
     this.refresh();
@@ -196,7 +201,7 @@ export class CharMenu {
     // V23: sınıfın kendi bineği ya da obadaki üç attan biri
     const stable = `<div class="stable-row">${Object.entries({ '': M.name, ...STEEDS })
       .map(([id, n]) => `<button data-steed="${id}" aria-pressed="${id === (P.steed || '')}">${n}</button>`).join('')}</div>`;
-    const mountRow = `<div class="tr-row"><div class="t"><b>${STEEDS[P.steed] || M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small></div>
+    const mountRow = `<div class="tr-row"><div class="t"><b>${STEEDS[P.steed] || M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small><small>${bondText(P)}</small></div>
       ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
     b.innerHTML = `<div class="tr-head"><span>Eğitim puanı: <b>${P.tp}</b></span><small>Her seviyede 2 puan kazanırsın</small></div>
       <div class="tr-sec">YETENEKLER</div><div class="tr-skills">${cards}</div>

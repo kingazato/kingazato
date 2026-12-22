@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
+import { Enemy } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
 import { makeKapici } from '../entities/person.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
-import { rng } from './duel.js';
+import { rng, daySeed, dayKey } from './duel.js';
 import { POWERS, POWER_IDS } from './Powers.js';
-import { openSheet } from '../ui/Sheet.js';
+import { openSheet, share, URL_TXT } from '../ui/Sheet.js';
 import { UnderRealm } from '../world/underrealm.js';
 
 /**
@@ -50,6 +50,7 @@ const BOONS = {
 };
 const boonOf = (id) => (POWERS[id] ? { ...POWERS[id], power: true } : BOONS[id]);
 const R = 17; // kat yarıçapı
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export class Descent {
   constructor(game) {
@@ -88,8 +89,8 @@ export class Descent {
     return best;
   }
 
-  serialize() { return { best: this.best, clears: this.clears, heat: this.heat, met: this.met }; }
-  load(d) { this.best = d?.best || 0; this.clears = d?.clears || 0; this.heat = d?.heat || 0; this.met = !!d?.met; }
+  serialize() { return { best: this.best, clears: this.clears, heat: this.heat, met: this.met, day: this.day || null }; }
+  load(d) { this.best = d?.best || 0; this.clears = d?.clears || 0; this.heat = d?.heat || 0; this.met = !!d?.met; this.day = d?.day || null; }
   reset() { this.load(null); }
   owns(id) { return id === 'kapici'; }
   markerFor() { return this.run || this.best || this.game.player.level < 5 ? null : '!'; }
@@ -99,11 +100,14 @@ export class Descent {
     if (P.level < 5) { g.ui.openDialog([[K, 'Bu kapının ardında yedi kat var, yedincide Erlik Han oturur. Sen daha çok tazesin; beşinci seviyeye eriş, sonra gel.']]); return; }
     const menu = () => {
       const max = Math.min(5, this.clears), rows = [{ label: 'Yeraltına in', note: this.best ? `En derin: ${this.best}. kat · Zafer: ${this.clears}${max ? ` · Ateş derecesi ${this.heat}` : ''}` : 'Yedi kat, yedi kut. Ölen yitirmez' }];
+      const D = this.day?.date === dayKey() ? this.day : null;
+      rows.push({ label: 'Günün İnişi', note: D ? `Bugünkü derecen: ${D.floor}. kat, ${clock(D.time)}` : 'Bugün herkese aynı katlar, aynı kutlar. Derecen süreyle ölçülür' });
       if (max) rows.push({ label: `Ateş derecesi: ${this.heat} / ${max}`, note: 'Her derece düşmanı %25 güçlendirir, ganimeti artırır' });
       rows.push({ label: 'Şimdi değil' });
       g.ui.choose(K, 'Kapı aralık. Ne dersin Alp?', rows, (i) => {
         if (i === 0) this.start();
-        else if (max && i === 1) { this.heat = (this.heat + 1) % (max + 1); g.save(); menu(); }
+        else if (i === 1) this.start({ daily: true });
+        else if (max && i === 2) { this.heat = (this.heat + 1) % (max + 1); g.save(); menu(); }
       });
     };
     if (this.met) return menu();
@@ -121,8 +125,8 @@ export class Descent {
     const g = this.game, P = g.player;
     if (this.run) return;
     if (P.riding) P.dismount();
-    const seed = o.seed ?? (Math.random() * 4294967296) >>> 0;
-    this.run = { floor: 0, powers: [], boons: [], alive: [], kills: 0, gold: 0, demir: 0, kor: 0, rnd: rng(seed), t: 0, state: 'fall', wait: 0.01, heat: this.heat, back: P.pos.clone(), foes: g.enemies };
+    const seed = o.daily ? daySeed() ^ 0x5eed : o.seed ?? (Math.random() * 4294967296) >>> 0;
+    this.run = { floor: 0, powers: [], boons: [], alive: [], kills: 0, gold: 0, demir: 0, kor: 0, rnd: rng(seed), seed, t: 0, state: 'fall', wait: 0.01, heat: o.daily ? 0 : this.heat, daily: !!o.daily, time: 0, back: P.pos.clone(), foes: g.enemies };
     g.lockTarget = null;
     g.enemies = [];
     P.hp = P.maxHp; P.kut = P.maxKut; P.sta = P.maxSta; P.potions = P.maxPotions;
@@ -229,7 +233,7 @@ export class Descent {
     if (P.dead) { r.dead = (r.dead || 0) + dt; if (r.dead > 1.6) this.leave('dus'); return; }
     this.realm.keepIn(P.pos, 0.6); for (const e of g.enemies) if (!e.dead) this.realm.keepIn(e.pos, 0.4);
     if (r.state !== 'play') return;
-    r.t += dt;
+    r.t += dt; r.time += dt;
     const F = FLOORS[r.floor - 1], left = r.alive.filter((e) => !e.dead).length;
     r.spawnT -= dt;
     if (r.goal === 'kill') { if (r.done < r.waves && (r.spawnT <= 0 && (r.done === 0 || left <= 1))) { this.wave(); r.spawnT = 2; } else if (r.done >= r.waves && !left) return this.floorDone(); }
@@ -241,7 +245,7 @@ export class Descent {
     }
     if (F.hazard) { r.hazT -= dt; if (r.hazT <= 0) { r.hazT = Math.max(2.2, 5.4 - r.floor * 0.4); this.realm.erupt(P.pos, 2 + Math.floor(r.floor / 3), r.rnd, () => this.burn()); } }
     const goal = { kill: `kalan ${left}${r.done < r.waves ? '+' : ''}`, fire: `ateş ${this.realm.lit}/3`, hold: `${Math.ceil(r.left)} nefes`, duel: 'bekçi', boss: '' }[r.goal];
-    const txt = `${r.floor}/7 · ${GOALS[r.goal]}${goal ? ` · ${goal}` : ''}`;
+    const txt = `${r.daily ? 'Günün İnişi ' : ''}${r.floor}/7 · ${GOALS[r.goal]}${goal ? ` · ${goal}` : ''}`;
     if (this.hud._t !== txt) { this.hud._t = txt; this.hud.textContent = txt; }
     this.hud.classList.toggle('hidden', g.state !== 'play' && g.state !== 'paused');
   }
@@ -276,10 +280,11 @@ export class Descent {
 
   /** Üç kut: en az biri kudret; aynı düz kut en çok iki kez, aynı kudret en çok iki kez gelir. */
   deal() {
-    const r = this.run, count = (id) => [...r.powers, ...r.boons].filter((x) => x === id).length;
+    const r = this.run, rnd = rng((r.seed + r.floor * 7919) >>> 0), // kutlar yalnız tohuma ve kata bağlı: Günün İnişi'nde herkese aynı
+      count = (id) => [...r.powers, ...r.boons].filter((x) => x === id).length;
     const P1 = POWER_IDS.filter((id) => count(id) < 2), B1 = Object.keys(BOONS).filter((id) => count(id) < 2 && (id !== 'pazar' || r.floor >= 2));
-    const take = (a) => a.splice(Math.floor(r.rnd() * a.length), 1)[0];
-    const out = [take(P1), take(B1), r.rnd() < 0.55 ? take(P1) : take(B1)];
+    const take = (a) => a.splice(Math.floor(rnd() * a.length), 1)[0];
+    const out = [take(P1), take(B1), rnd() < 0.55 ? take(P1) : take(B1)];
     return out.filter(Boolean);
   }
 
@@ -362,6 +367,10 @@ export class Descent {
     g.loot.drops.forEach((d) => { if (d.what.item) { if (!P.addItem(d.what.item)) P.gold += d.what.item.value; d.grp.removeFromParent(); } else { if (d.what.gold) P.gold += d.what.gold; d.grp.removeFromParent(); } });
     g.loot.drops.length = 0;
     this.run = null;
+    if (r.daily) { // önce kat, sonra süre
+      const f = why === 'zafer' ? 7 : r.floor - 1, D = this.day?.date === dayKey() ? this.day : null;
+      if (f > 0 && (!D || f > D.floor || (f === D.floor && r.time < D.time))) { this.day = { date: dayKey(), floor: f, time: +r.time.toFixed(1) }; r.record = true; }
+    }
     g.enemies = r.foes;
     g.lockTarget = null;
     g.world.free = null;
@@ -380,14 +389,15 @@ export class Descent {
     const g = this.game, own = [...r.powers, ...r.boons], reached = why === 'zafer' ? 7 : r.floor;
     const S = openSheet(g, why === 'zafer' ? 'Yedi Kat Aşıldı!' : why === 'cik' ? 'Yukarı Döndün' : 'Kapı Seni Geri Tükürdü', `
       <div class="sh-score"><b></b><span></span></div><p class="sh-foe"></p><p class="sh-own"></p>
-      <div class="buttons"><button data-x="again">Yeniden İn</button><button data-x="close">Kapat</button></div>`);
+      <div class="buttons"><button data-x="share">Paylaş</button><button data-x="again">Yeniden İn</button><button data-x="close">Kapat</button></div>`);
     S.$('.sh-score b').textContent = why === 'zafer' ? 'Zafer' : `${reached}. kat`;
-    S.$('.sh-score span').textContent = `${FLOORS[reached - 1].name} · ${r.kills} düşman`;
+    S.$('.sh-score span').textContent = `${FLOORS[reached - 1].name} · ${r.kills} düşman · ${clock(r.time)}${r.record ? ' · günün derecesi!' : ''}`;
     S.$('.sh-foe').textContent = `Yanında getirdiğin: ${r.gold} akçe, ${r.demir} demir${r.kor ? `, ${r.kor} Erlik koru` : ''}. Demirci Temür bunlarla eşyanı güçlendirir.`;
     S.$('.sh-own').textContent = own.length ? `Bu inişteki kutların: ${own.map((id) => boonOf(id).name).join(', ')}` : '';
+    S.$('[data-x="share"]').onclick = () => share(`Kut: Bozkır Efsanesi'nde ${r.daily ? 'Günün İnişi\'nde ' : ''}Erlik'in ${why === 'zafer' ? 'yedi katını aştım' : `${reached}. katına indim`} (${clock(r.time)}, ${r.kills} düşman). ${r.daily ? 'Bugün herkese aynı katlar, sen kaçıncıya inersin?' : 'Sen kaçıncı kata inersin?'}\n${URL_TXT}`, S);
     const b = S.$('[data-x="again"]');
-    b.onclick = () => { S.close(); if (g.player.dead) { g.ui.showDeath(false); g.player.respawn(); } this.start(); };
+    b.onclick = () => { S.close(); if (g.player.dead) { g.ui.showDeath(false); g.player.respawn(); } this.start({ daily: r.daily }); };
     return S;
   }
 }
-void ENEMY_TYPES;
+

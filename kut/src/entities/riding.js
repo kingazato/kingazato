@@ -12,6 +12,9 @@ import { buildMount } from '../world/mounts.js';
  *  - Çiğneme: depar hızında önüne çıkanı devirir.
  *  - Koşu: depar sürdükçe hızlanır, dönüşte yana yatar, yokuşta eğilir.
  */
+/** Dostluk: birlikte yol aldıkça (ve atlı vurdukça) artar, her binekte ayrı tutulur. */
+export const BONDS = [[2, 'depar yarı yorar'], [4, 'atlı vuruş +%20'], [6, 'şahlanma +%30, iki kat sık'], [8, 'hız +%8'], [10, 'yanındayken canın yenilenir']];
+const BOND_XP = (lv) => 260 * lv * (lv + 1) / 2; // adım
 export const JUMP = { dur: 0.78, h: 1.55, sta: 14 };
 const REAR = { dur: 1.0, at: 0.62, radius: 4.2, mult: 1.9, sta: 24, cd: 3.5 };
 const SLASH = { dur: 0.52, hit0: 0.16, hit1: 0.32, mult: 1.15, range: 3.7, arc: 3.3, sta: 7 };
@@ -25,6 +28,23 @@ export class Riding {
     this.rush = 0; this.roll = 0; this.pitch = 0; this.rearCd = 0; this.side = 1;
     this.trampled = new Map();
     this.away = null; // koşarak gelen ya da uzaklaşan binek
+  }
+
+  get bondKey() { return this.P.steed || this.P.cls; }
+  bondInfo() {
+    const xp = Math.floor((this.P.bond ||= {})[this.bondKey] || 0);
+    let lv = 0; while (lv < 10 && xp >= BOND_XP(lv + 1)) lv++;
+    return { lv, xp, next: lv < 10 ? BOND_XP(lv + 1) - xp : 0 };
+  }
+  addBond(n) {
+    const P = this.P, a = this.bondInfo().lv;
+    P.bond[this.bondKey] = (P.bond[this.bondKey] || 0) + n;
+    this.bondLv = this.bondInfo().lv;
+    if (this.bondLv > a) {
+      const g = this.game, perk = BONDS.find(([l]) => l === this.bondLv);
+      g.ui.toast(`${P.mount?.def.name || 'Bineğin'} ile dostluğun ${this.bondLv}. dereceye çıktı${perk ? `: ${perk[1]}` : ''}`, 'quest', 4);
+      g.sfx.neigh?.(P.mount?.def.kind); g.feats?.on('bond', this.bondLv);
+    }
   }
 
   reset() {
@@ -146,7 +166,7 @@ export class Riding {
     const crit = Math.random() < P.critChance;
     const dmg = Math.round(P.power * mult * (0.9 + Math.random() * 0.2) * (crit ? P.critMul : 1));
     e.takeDamage(dmg, Math.atan2(dx, dz), kb, crit, color);
-    P.onHitLanded(dmg, e);
+    P.onHitLanded(dmg, e); this.addBond(25);
     if (label) g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), label, 'emove', '#ffe39a');
     if (crit) g.sfx.crit?.(); else g.sfx.hit(!!e.def.guard || e.elite === 'demir');
     g.particles.burst(e.pos.clone().setY(e.pos.y + 1.2 * e.scale), { count: 12, color: e.def.blood, speed: 6, size: 0.11, life: 0.5 });
@@ -154,7 +174,9 @@ export class Riding {
 
   update(dt, turn) {
     const P = this.P, g = this.game, v = P.speedNow, M = P.mount.def;
-    this.rearCd = Math.max(0, this.rearCd - dt);
+    this.rearCd = Math.max(0, this.rearCd - dt * (this.bondLv >= 6 ? 2 : 1));
+    this.bondD = (this.bondD || 0) + v * dt; if (this.bondD > 10) { this.addBond(this.bondD); this.bondD = 0; }
+    if (this.bondLv >= 10 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.012 * dt);
     // Depar sürdükçe hız birikir (en çok %14), yavaşlayınca söner
     this.rush = damp(this.rush, v > M.speed * 1.12 ? 1 : 0, v > M.speed * 1.12 ? 0.7 : 3, dt);
     // Sıçrama yayı
@@ -185,7 +207,7 @@ export class Riding {
           if (d > SLASH.range + e.radius || Math.abs(angleDiff(P.facing, Math.atan2(dx, dz))) > SLASH.arc / 2) continue;
           a.hit.add(e);
           const k = clamp((v - 5) / 13, 0, 1);
-          this.strike(e, SLASH.mult * (1 + k), 5 + 6 * k, k > 0.7 && a.hit.size === 1 ? 'ATLI HÜCUM' : null, k > 0.7 ? '#ffd36a' : undefined);
+          this.strike(e, SLASH.mult * (1 + k) * (this.bondLv >= 4 ? 1.2 : 1), 5 + 6 * k, k > 0.7 && a.hit.size === 1 ? 'ATLI HÜCUM' : null, k > 0.7 ? '#ffd36a' : undefined);
           g.hitStop = 0.05 + 0.04 * k; g.cam.shake = Math.max(g.cam.shake, 0.2 + 0.2 * k);
         }
         if (a.t >= SLASH.dur) { this.act = null; P.cm?.release('idle'); if (this.next) { this.next = null; this.slash(); } }
@@ -196,7 +218,7 @@ export class Riding {
           g.particles.shockwave(c, REAR.radius, '#ffcf7a');
           g.particles.burst(c.clone().setY(c.y + 0.3), { count: 30, color: '#b59a6a', speed: 7, up: 3, gravity: -9, size: 0.16, life: 0.8, spread: 2 });
           g.sfx.slam(); g.cam.shake = 0.6; g.buzz?.(40);
-          for (const e of g.enemies) if (!e.dead && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < REAR.radius + e.radius) this.strike(e, REAR.mult, 9, null, '#ffcf7a');
+          for (const e of g.enemies) if (!e.dead && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < REAR.radius + e.radius) this.strike(e, REAR.mult * (this.bondLv >= 6 ? 1.3 : 1), 9, null, '#ffcf7a');
         }
         if (a.t >= REAR.dur) this.act = null;
       }

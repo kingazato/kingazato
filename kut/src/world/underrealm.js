@@ -62,6 +62,7 @@ export class UnderRealm {
 
   // ---------------------------------------------------------------- yeraltı
   build() {
+    if (this.group) return;
     const g = this.game, S = this.group = new THREE.Group(), { x, z, R } = this, rnd = mulberry32(4242);
     this.u = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uVein: { value: new THREE.Color() }, uT: { value: 0 }, uEye: { value: 0 }, uBase: { value: new THREE.Color('#4a464c') }, uK: { value: new THREE.Vector2(0.42, 1) } };
     const sky = new THREE.Mesh(new THREE.SphereGeometry(58, 40, 24), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false }));

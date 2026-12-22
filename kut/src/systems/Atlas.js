@@ -1,0 +1,94 @@
+import { heightAt, PLACES } from '../world/Terrain.js';
+import { QUESTS } from './Quests.js';
+import { SIDE } from './SideQuests.js';
+
+/** Harita bilgisi: keşfedilen bölgeler, haritadaki işaretler ve bölgeler arası hızlı yolculuk. */
+export class Atlas {
+  constructor(game) { this.game = game; this.reset(); this.t = 0; }
+  reset() { this.seen = new Set(['camp']); this.pin = null; }
+  serialize() { return { seen: [...this.seen], pin: this.pin }; }
+  load(d) { this.reset(); for (const id of d?.seen || []) if (PLACES[id]) this.seen.add(id); this.pin = d?.pin && isFinite(d.pin.x) && isFinite(d.pin.z) ? { x: d.pin.x, z: d.pin.z } : null; }
+
+  update(dt) {
+    if ((this.t -= dt) > 0) return;
+    this.t = 0.5;
+    const g = this.game, P = g.player.pos;
+    if (this.pin && Math.hypot(P.x - this.pin.x, P.z - this.pin.z) < 5) { this.pin = null; g.ui.toast('İşaretlediğin yere vardın', 'info', 2); }
+    for (const [id, p] of Object.entries(PLACES)) {
+      if (this.seen.has(id) || Math.hypot(P.x - p.x, P.z - p.z) > p.r + 5) continue;
+      this.seen.add(id);
+      const xp = 40 + 10 * g.player.level;
+      g.player.gainXp(xp); g.sfx.quest();
+      g.ui.toast(`Yeni yer keşfettin: ${p.name} · +${xp} EXP. Artık haritadan yolculuk edebilirsin`, 'quest', 4.5);
+      g.feats?.on('places', this.seen.size);
+      g.save();
+    }
+  }
+
+  /** Şimdiki ana hedefin yeri. */
+  goal() {
+    const g = this.game, q = g.quests.current(), camp = { ...PLACES.camp, r: 8 };
+    if (!q) return g.quests.nextAvailable() ? camp : null;
+    if (g.quests.state[q.id].status !== 'ready') return g.chapter?.goal(q) || q.area;
+    return q.id === 'q3' ? g.passage.goal : camp;
+  }
+
+  /** Haritada gösterilecek işaretler. */
+  marks() {
+    const g = this.game, out = [], G = this.goal();
+    if (G) out.push({ x: G.x, z: G.z, r: G.r, kind: 'goal', color: '#ffd75a' });
+    for (const m of [g.events?.mapMark(), g.side?.saga.mapMark()]) if (m) out.push({ ...m, kind: 'event' });
+    for (const n of g.npcs) { const m = g.ownerOf(n.id).markerFor(n.id); if (m) out.push({ x: n.pos.x, z: n.pos.z, kind: 'npc', text: m, color: '#ffe36a' }); }
+    if (this.pin) out.push({ ...this.pin, kind: 'pin', color: '#7fe5ff' });
+    return out;
+  }
+
+  /** Görev listesi: ana, yan ve günün sınavları. */
+  quests() {
+    const g = this.game, out = [];
+    const q = g.quests.current(), n = g.quests.nextAvailable();
+    if (q) { const s = g.quests.state[q.id]; out.push({ title: q.title, line: s.status === 'ready' ? (q.id === 'q3' ? 'İnin arkasındaki mağaradan geç' : 'Kam Bögü\'ye dön') : q.hint, p: s.progress, n: q.count, main: true }); }
+    else if (n) out.push({ title: n.title, line: 'Obadaki Kam Bögü ile konuş', main: true });
+    for (const s of SIDE) {
+      const st = g.side.state[s.id];
+      if (st?.status === 'active') out.push({ title: s.title, line: s.line ? s.line(st) : s.hint, p: st.progress, n: s.count });
+      else if (st?.status === 'ready') out.push({ title: s.title, line: `${s.giver === 'basat' ? 'Basat' : 'Ayşe Ana'}'${s.giver === 'basat' ? 'a' : 'ya'} dön` });
+      else if (st?.status === 'available') out.push({ title: s.title, line: `${s.giver === 'basat' ? 'Basat' : 'Ayşe Ana'} ile konuş`, idle: true });
+    }
+    return out;
+  }
+  mainDone() { return QUESTS.filter((q) => this.game.quests.state[q.id].status === 'done').length; }
+
+  /** Neden yolculuk edilemiyor? Edilebiliyorsa null. */
+  blocked() {
+    const g = this.game, P = g.player;
+    if (g.descent.run) return 'Yeraltından yolculuk edilemez';
+    if (g.arena.run) return 'Er Meydanı bitmeden ayrılamazsın';
+    if (g.bossFight.active || P.combatT < 5) return 'Dövüşürken yolculuk edilemez';
+    if (g.side.saga.run) return 'Önce koşuyu bitir';
+    return null;
+  }
+
+  travel(id) {
+    const g = this.game, P = g.player, p = PLACES[id];
+    if (!p || !this.seen.has(id) || this.blocked()) return false;
+    // Bölgenin kıyısında, düşmandan uzak ve oturaklı bir yer
+    let best = null, score = -1e9;
+    for (let i = 0; i < 96; i++) {
+      const a = i * 0.785 + (i >> 3) * 0.2, r = (id === 'camp' ? 7 : p.r * 0.75) + (i >> 3) * 1.3, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+      if (!g.world.canWalk(x, z) || !g.world.isClear(x, z, 1.6)) continue;
+      let foe = 60; for (const e of g.enemies) if (!e.dead) foe = Math.min(foe, Math.hypot(e.pos.x - x, e.pos.z - z));
+      const s = Math.min(foe, 26) - (i >> 3) * 0.6 - (Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) * 2);
+      if (s > score) { score = s; best = [x, z]; }
+    }
+    if (!best) return false;
+    if (P.riding) P.dismount();
+    P.ride.clearAway?.();
+    P.pos.set(best[0], heightAt(...best), best[1]);
+    P.facing = Math.atan2(p.x - best[0], p.z - best[1]); P.action = null; P.speedNow = 0; P.iframes = 1;
+    g.lockTarget = null; g.cam.yaw = P.facing; g.cam.vyaw = undefined; g.cam.collDist = undefined;
+    g.ui.flash(); g.sfx.whistle?.(); g.ui.banner(p.name, 'Yolculuk tamam');
+    g.save();
+    return true;
+  }
+}

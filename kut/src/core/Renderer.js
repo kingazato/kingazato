@@ -198,6 +198,19 @@ export class Renderer {
     this.resize();
   }
 
+  /**
+   * Sahnedeki bütün malzemeleri (ekrana henüz girmemiş olanları da) arka planda derler; oyun sırasında ilk
+   * bakışta takılma olmaz. Program anahtarı çizim hedefine bağlı olduğundan gerçek hedef takılıyken derlenir.
+   */
+  warm() {
+    const was = this.r.getRenderTarget();
+    if (this.composer) this.r.setRenderTarget(this.composer.renderTarget1);
+    let p = null;
+    try { p = this.r.compileAsync(this.scene, this.camera); } catch (e) { console.warn('Ön derleme atlandı', e); }
+    this.r.setRenderTarget(was);
+    return p?.catch?.(() => {});
+  }
+
   render() {
     if (this.shadowEvery > 1 && ++this.frameN % this.shadowEvery === 0) this.r.shadowMap.needsUpdate = true;
     if (this.composer) {

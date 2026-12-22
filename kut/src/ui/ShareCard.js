@@ -1,3 +1,4 @@
+import { titleOf } from './MapView.js';
 import { CLASSES } from '../data/classes.js';
 import { FEATS } from '../systems/Feats.js';
 
@@ -62,7 +63,7 @@ export function drawCard(g) {
   x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 10;
   x.fillText(P.name || CLASSES[P.cls]?.name || 'Alp', W / 2, 800);
   x.font = `34px ${serif}`; x.fillStyle = '#e3b95c';
-  x.fillText(`${CLASSES[P.cls]?.name || ''} · ${P.level}. seviye`, W / 2, 852);
+  x.fillText(`${titleOf(g) ? titleOf(g) + ' · ' : ''}${CLASSES[P.cls]?.name || ''} · ${P.level}. seviye`, W / 2, 852);
   x.shadowBlur = 0;
   // 5) değerler kutuları
   const stats = [['Ün', `${F.count}/${FEATS.length}`], ['Er Meydanı', A.best ? `${A.best}. dalga` : '—'], ['Tamga', `${A.tamgas.length}/12`],

@@ -23,6 +23,10 @@ export const FEATS = [
   { id: 'inis5', name: 'Yeraltının Korkusu', desc: 'Yedi katı 5 kez aş', stat: 'descent', goal: 5 },
   { id: 'demir5', name: 'Demire Can Veren', desc: 'Bir eşyayı +5\'e çıkar', stat: 'forge', goal: 5, max: true },
   { id: 'demir10', name: 'Ergenekon Ustası', desc: 'Bir eşyayı +10\'a çıkar', stat: 'forge', goal: 10, max: true },
+  { id: 'gezgin', name: 'Yedi İklim Gezgini', desc: 'Haritadaki bütün bölgeleri keşfet', stat: 'places', goal: 12, max: true },
+  { id: 'dost5', name: 'At Dostu', desc: 'Bir binekle dostluğunu 5. dereceye çıkar', stat: 'bond', goal: 5, max: true },
+  { id: 'dost10', name: 'Tulpar Yoldaşı', desc: 'Bir binekle dostluğunu 10. dereceye çıkar', stat: 'bond', goal: 10, max: true },
+  { id: 'oyun', name: 'Toyun Neşesi', desc: '10 el hareketi yap', stat: 'gesture', goal: 10 },
   { id: 'sersem', name: 'Dev Devirici', desc: 'Bir bossu 5 kez sersemlet', stat: 'stun', goal: 5 },
   { id: 'secki', name: 'Seçkin Avı', desc: '10 seçkin düşman yen', stat: 'elite', goal: 10 },
   { id: 'meydan5', name: 'Meydan Eri', desc: 'Er Meydanı\'nda 5. dalgayı geç', stat: 'wave', goal: 5, max: true },
@@ -170,8 +174,8 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': this.bump(ev); break;
-      case 'multi': case 'event': case 'floor': case 'forge':
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': case 'gesture': this.bump(ev); break;
+      case 'multi': case 'event': case 'floor': case 'forge': case 'places': case 'bond':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }
   }
