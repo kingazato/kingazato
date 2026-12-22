@@ -37,6 +37,8 @@ for i_,p_ in enumerate(par):
     if p_>=0: G_[i_,p_]=G_[p_,i_]=1
 for k_ in range(nn): G_=np.minimum(G_,G_[:,k_:k_+1]+G_[k_:k_+1])
 S*=G_[D_.argmin(1)]<=2; z_=S.sum(1)<1e-4; S[z_,D_.argmin(1)[z_]]=1; S/=S.sum(1,keepdims=True)
+for r in cfg.get('govde',[]): # [y0,y1,x sınırı] bu kutuda kol kemikleri etkisiz (cep, etek, ceket ucu kolla esnemesin)
+    k=(V[:,1]>=r[0]*h)&(V[:,1]<=r[1]*h)&(np.abs(V[:,0])<r[2]*h); ar=[i for i,n_ in enumerate(names) if n_.split('.')[0] in ('UpperArm','Forearm','Hand')]; Q=S[k]; Q[:,ar]=0; e=Q.sum(1)<1e-3; Dk=D_[k].copy(); Dk[:,ar]=9; Q[e,Dk[e].argmin(1)]=1; S[k]=Q/Q.sum(1,keepdims=True)
 for r in cfg.get('rigid',[]): # [kemik, x0,x1,y0,y1,(z0,z1)] normalize kutu: parça tek kemiğe (boynuz, omuzluk)
     b=np.array(r[1:],float)*h; k=(V[:,0]>=b[0])&(V[:,0]<=b[1])&(V[:,1]>=b[2])&(V[:,1]<=b[3]); 
     if len(b)>4: k&=(V[:,2]>=b[4])&(V[:,2]<=b[5])

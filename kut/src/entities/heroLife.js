@@ -13,10 +13,14 @@ export const LIFE_PROFILE = {
   yigit: [1.48, 0.018, 0.039],
   suikast: [1.96, 0.013, 0.074],
   saman: [1.23, 0.022, 0.058],
+  ayca: [1.82, 0.015, 0.066],
+  demir: [1.4, 0.024, 0.042],
 };
 /** Yüz ifadesinin (kaş/yanak) ölçüldüğü baş yüksekliği (model biriminde) */
 const FACE_Y = { barbar: 1.6995, yigit: 1.6872, saman: 1.7049 };
-const STRIDE = { barbar: 1.13, saman: 0.68, suikast: 1.04, yigit: 0.91 };
+/** Hareketleri başka kahramandan aktarılanlar vuruş salınımını da ondan alır */
+const MOVES_LIKE = { ayca: 'suikast', demir: 'barbar' };
+const STRIDE = { barbar: 1.13, saman: 0.68, suikast: 1.04, yigit: 0.91, ayca: 0.98, demir: 1.08 };
 
 /**
  * İki elle tutulan silah (Barbar baltası, Şaman asası): silah kemiğini sağ ele kaydırır,
@@ -296,12 +300,12 @@ export function updateLife(cm, dt) {
   }
   // Yürüyüş/koşu: gövde öne eğilir, adımla döner ve yana yatar
   let lean = 0, turn = 0, roll = 0;
-  const kind = cm.heroKind, walking = cur && cur === A.walk;
+  const kind = MOVES_LIKE[cm.heroKind] || cm.heroKind, walking = cur && cur === A.walk;
   const moving = cur && !shot && (walking || cur === A.run || cur === A.sprint);
   cm.strideWeight = THREE.MathUtils.damp(cm.strideWeight || 0, moving ? (walking ? 0.46 : 1) : 0, 14, dt);
   if (moving) {
     const p = (cur.time / cur.getClip().duration) * Math.PI * 2;
-    const k = cm.strideWeight * (STRIDE[kind] || 1);
+    const k = cm.strideWeight * (STRIDE[cm.heroKind] || 1);
     turn = 0.065 * Math.sin(p + 0.35) * k;
     roll = 0.037 * Math.cos(p) * k;
     lean = (0.025 - 0.018 * Math.cos(p * 2 - 0.3)) * k;

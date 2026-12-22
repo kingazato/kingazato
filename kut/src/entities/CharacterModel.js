@@ -1,6 +1,5 @@
 import { forgedMaterial } from '../world/forge.js';
 import { applyGesture } from './gestures.js';
-import { attachPerson } from './person.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -52,7 +51,7 @@ async function decode(u) {
 /** İlk kahramanın modeli önce iner; düşman ve binekler hattı onunla paylaşmaz (en çok 6 sn bekler). */
 let openGate;
 const gate = Promise.race([new Promise((r) => { openGate = r; }), pause(6000)]);
-const HERO = /\/(yigit|barbar|suikast|saman)\.glb$/;
+const HERO = /\/(yigit|barbar|suikast|saman|ayca|demir)\.glb$/;
 
 /** Bağlantı koparsa iki kez daha dener. */
 async function fetchPart(url) {
@@ -130,16 +129,18 @@ function findBone(root, side) {
  * cm.bossGlow: kendi ışığının gücü (aşamaya göre bossLooks.js değiştirir), cm.bossRim: kenar ışığı rengi.
  */
 function bossMaterial(m, cm) {
-  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: new THREE.Color(0.05, 0.06, 0.08) });
+  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.kutFlash = flash; sh.uniforms.kutGlow = glow; sh.uniforms.kutRim = rim;
-    sh.fragmentShader = 'uniform vec3 kutFlash; uniform float kutGlow; uniform vec3 kutRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.uniforms.kutFlash = flash; sh.uniforms.kutGlow = glow; sh.uniforms.kutRim = rim; sh.uniforms.kutTrim = trim;
+    sh.fragmentShader = 'uniform vec3 kutFlash; uniform float kutGlow; uniform vec3 kutRim; uniform vec4 kutTrim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance*=kutGlow;
+ // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
+ diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.35+.65*kf); }`);
   };
   m.customProgramCacheKey = () => 'kutboss';
-  return { emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
+  return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
 /** Başa bağlı köşeleri baş kemiğine doğru küçültür (paylaşılan geometride bir kez). */
@@ -217,8 +218,9 @@ export class CharacterModel {
     // Süs ('brass') malzemeleri kademeye göre: bronz → gümüş → altın
     const trim = def.model.trim?.[tier - 1];
     if (trim) for (const m of cm.mats) if (m.name === 'brass') m.color.set(trim);
+    if (trim && cm.metalTrim) { const c = new THREE.Color(trim); cm.metalTrim.value.set(c.r, c.g, c.b, tier === 3 ? 0.62 : 0.5); }
     await cm.attachWeapons(def.weapons || []);
-    if (def.model.person) attachPerson(cm, def.model.person, tier); // V23: Ayça / Demir yüzü
+    def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     cm.enableCulling();
     return cm;
   }
@@ -665,6 +667,7 @@ export class CharacterModel {
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
+    this.cape?.update(dt);
   }
 
   /**
@@ -703,6 +706,7 @@ export class CharacterModel {
     this.mountLOD?.forEach((g) => g.dispose());
     this.mixer.stopAllAction();
     this.root.removeFromParent();
+    this.cape?.mesh.geometry.dispose();
     for (const m of this.mats) m.dispose();
   }
 }

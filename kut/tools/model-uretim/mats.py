@@ -9,6 +9,8 @@ def paint(name,cfg,O,T,mk,P,N,C,A,nt,pad):
     y=P[:,1]/cfg['height']; metal=np.clip((0.34-sat)/0.2,0,1)*np.clip((lum-0.10)/0.18,0,1)*f('metal',0.6)
     for r in m.get('skin',[]): # [y0,y1,yarıçap]: metal olmayan bölge
         k=(y>r[0])&(y<r[1])&(np.abs(P[:,0])<r[2]*cfg['height']); metal[k]*=r[3] if len(r)>3 else 0.0
+    for r in m.get('kurk',[]): # [y0,y1,x0,x1] kürk/kumaş kutusu: metal yok
+        k=(y>r[0])&(y<r[1])&(np.abs(P[:,0]/cfg['height'])>r[2])&(np.abs(P[:,0]/cfg['height'])<r[3]); metal[k]=0
     rough=np.clip(f('rough',0.9)-0.30*metal/max(f('metal',.6),.01)-0.45*(lum-0.3),0.34,0.98)
     em=np.zeros(len(P)); e=f('glow',None)
     if e: # [eşik parlaklık, eşik doygunluk, 'warm'|'cool'|'any', kazanç]

@@ -21,7 +21,7 @@ if 'J' in c:
     j={q:T_(p) for q,p in c['J'].items()}; j.get('toeL',[0,0,0])[2]=.08
     if 'toeR' in j: j['toeR'][2]=.08
     json.dump(j,open(f'out/eklem-{name}.json','w'))
-H=c.get('grid',400); k=H/(y1-y0); n=int((x1-x0)*k)+12; m=np.zeros((H+12,n),np.float32); im=cv2.resize(rgb[y0:y1,x0:x1],(n-12,H),interpolation=cv2.INTER_AREA).astype(np.float32); m[6:-6,6:-6]=cv2.resize(a[y0:y1,x0:x1].astype(np.float32),(n-12,H),interpolation=cv2.INTER_AREA); M=m>.5; L=np.zeros(M.shape,np.float32); L[6:-6,6:-6]=im@[.3,.59,.11]
+H=c.get('grid',400); k=H/(y1-y0); n=int((x1-x0)*k)+12; m=np.zeros((H+12,n),np.float32); im=cv2.resize(rgb[y0:y1,x0:x1],(n-12,H),interpolation=cv2.INTER_AREA).astype(np.float32); m[6:-6,6:-6]=cv2.resize(a[y0:y1,x0:x1].astype(np.float32),(n-12,H),interpolation=cv2.INTER_AREA); M=(cv2.GaussianBlur(m,(0,0),c['siluet']) if c.get('siluet') else m)>.5; L=np.zeros(M.shape,np.float32); L[6:-6,6:-6]=im@[.3,.59,.11]
 hh,ww=M.shape; Y=1-(np.arange(hh)-6)/H; cx=c.get('mid',.5)*(n-12)+6; Xn=(np.arange(ww)-cx)/H; XX,YY=np.meshgrid(Xn,Y)
 d=ndi.distance_transform_edt(M); sk=morphology.medial_axis(M)&(d>1.5); q=ndi.distance_transform_edt(~sk,return_distances=False,return_indices=True); R=d[q[0],q[1]]; w=M.astype(np.float32); bl=lambda z,s:cv2.GaussianBlur((z*w).astype(np.float32),(0,0),s)/np.maximum(cv2.GaussianBlur(w,(0,0),s),1e-3); R=np.maximum(bl(R,5),d); Rn=R/H
 t=np.sqrt(np.maximum(0,R*R-(R-d)**2))*np.interp(Rn,[0,.03,.08,.16],[1.05,1.0,.86,.66]); zc=np.zeros_like(t)
@@ -30,9 +30,23 @@ for b in c.get('form',[]): # [x,y,rx,ry, kalınlık çarpanı, öne kayma, ek ka
 t=bl(t,1.6)*M; zc=bl(zc,4)
 # ayrıntı: ışığın bant geçiren kısmı yüksekliktir (parlak = öne çıkık)
 Ls=bl(L,1.0)-bl(L,7); Lm=bl(L,4)-bl(L,18); rel=np.clip(Ls/38,-1,1)*c.get('ince',.0085)*H+np.clip(Lm/45,-1,1)*c.get('orta',.010)*H; rel*=np.clip(d/6,0,1)
-D=int(np.max(np.abs(zc)+t+np.abs(rel)))+6; z=np.arange(-D,D+1,dtype=np.float32); F=np.empty((hh,ww,len(z)),np.float32); fr,bk=zc+t+rel,zc-t+rel*.25
+D=int(max(np.max(np.abs(zc)+t+np.abs(rel)),.085*H if 'yuzf' in c else 0))+6; z=np.arange(-D,D+1,dtype=np.float32); F=np.empty((hh,ww,len(z)),np.float32); fr,bk=zc+t+rel,zc-t+rel*c.get('arka',.25)
+if 'yuzf' in c: # yüz: ölçülen noktalardan gerçek baş biçimi (alın, göz çukuru, burun, elmacık, dudak, çene). Izgara yüzdesi verilir
+    q_=c['yuzf']; hh_=y1-y0; cxx_=(x0+x1)/2; gx=lambda p:((_x+p/100*_h)-cxx_)/hh_; gy=lambda p:(y1-(_y-p/100*_h))/hh_; X0=gx(q_['x']); ey,no,mo,ch,hl=[gy(q_[k_]) for k_ in ('goz','burun','agiz','cene','sac')]; w_=q_['w']/100; es=q_['ara']/200; dp=q_.get('derin',.052); u_=(XX-X0)/w_; ga=lambda x,y,rx,ry:np.exp(-(((XX-X0-x)/rx)**2+((YY-y)/ry)**2)); s_=w_/.036
+    Zf=dp*np.sqrt(np.clip(1-(.88*u_)**2,.05,1))*np.where(YY>ey,np.sqrt(np.clip(1-((YY-ey)/(hl-ey+.028*s_))**2*.75,.05,1)),1-.10*np.clip((ey-YY)/(ey-ch),0,1.3)**2)
+    tn=np.clip((ey+.003*s_-YY)/(ey+.003*s_-no),0,1); und=np.where(YY<no,np.exp(-((no-YY)/(.0032*s_))**2),1); Zf+=s_*(.0025+.0105*tn**1.2)*np.exp(-((XX-X0)/((.0042+.0022*tn)*s_))**2)*np.clip((ey+.012*s_-YY)/(.01*s_),0,1)*und+.0035*s_*(ga(.0065*s_,no+.001,.004*s_,.0038*s_)+ga(-.0065*s_,no+.001,.004*s_,.0038*s_))
+    for sg_ in (-1,1): Zf+=s_*(-.0062*ga(sg_*es,ey,.0095*s_,.0062*s_)+.0030*ga(sg_*es,ey-.0004,.0055*s_,.0034*s_)+.0024*ga(sg_*es*1.05,ey+.0095*s_,.011*s_,.0032*s_)+.0036*ga(sg_*w_*.62,no+.003*s_,.010*s_,.008*s_)-.0022*ga(sg_*w_*.6,mo,.009*s_,.010*s_))
+    Zf+=s_*(.0036*ga(0,mo+.0022*s_,.0095*s_,.0024*s_)+.0040*ga(0,mo-.0028*s_,.0080*s_,.0026*s_)-.0022*ga(0,mo-.0002,.0115*s_,.0010*s_)+.0042*ga(0,ch+.006*s_,.0095*s_,.0065*s_))
+    yb=np.where(YY>ey,(YY-ey)/(hl-ey),(YY-ey)/(ey-ch)); mf=np.clip((1.06-np.sqrt(u_**2+(yb*np.where(YY>ey,1,.93))**2.0*np.where(YY>ey,1,1)))/.16,0,1); mf=mf*mf*(3-2*mf); mf=np.maximum(mf,0); fr=fr*(1-mf)+(Zf*H+zc+q_.get('one',0)*H+rel*q_.get('ince',.12))*mf
+    hd=np.clip((YY-ch)/(.02*s_),0,1)*np.clip((1.9-np.abs(u_))/.4,0,1); bk=bk*(1-hd)+(zc-q_.get('ard',.056)*H*np.sqrt(np.clip(1-(1-np.clip(d/(q_.get('yari',.047)*H),0,1))**2,0,1)))*hd
 edge=np.where(M,d,-ndi.distance_transform_edt(~M))
 for i,zz in enumerate(z): F[...,i]=np.minimum(np.minimum(fr-zz,zz-bk),edge*1.4)
 F=ndi.gaussian_filter(F,.75); v,f,_,_=measure.marching_cubes(F,0.0); P=np.stack([(v[:,1]-cx)/H,1-(v[:,0]-6)/H,(v[:,2]-D)/H],1); T=trimesh.Trimesh(P,f,process=False)
 if T.volume<0: T.invert()
-cs=sorted(T.split(only_watertight=False),key=lambda q:-len(q.faces)); T=trimesh.util.concatenate([q for q in cs if len(q.faces)>400]); trimesh.smoothing.filter_taubin(T,iterations=6); T.export(f'hi/{name}.ply'); print(name,len(T.faces),T.bounds.round(2).tolist(),round(time.time()-t0,1),'sn')
+cs=sorted(T.split(only_watertight=False),key=lambda q:-len(q.faces)); T=trimesh.util.concatenate([q for q in cs if len(q.faces)>400]); trimesh.smoothing.filter_taubin(T,iterations=6); 
+if 'ayak' in c: # bir ayak görselde yukarıda kalmışsa bacağı yere uzatır: [yan, miktar, kalça yüksekliği]
+    sd,am,hp=c['ayak']; ln=lambda x,y:am*np.clip(1-y/hp,0,1)*(np.sign(x)==sd); Vv=np.asarray(T.vertices).copy(); Vv[:,1]-=ln(Vv[:,0],Vv[:,1]); T.vertices=Vv
+    for q in j:
+        if q.endswith('L' if sd>0 else 'R') and q[:3] in ('kne','ank','toe'): j[q][1]=float(j[q][1]-am*max(0,1-j[q][1]/hp))
+    json.dump(j,open(f'out/eklem-{name}.json','w'))
+T.export(f'hi/{name}.ply'); print(name,len(T.faces),T.bounds.round(2).tolist(),round(time.time()-t0,1),'sn')

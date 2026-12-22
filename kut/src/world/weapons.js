@@ -241,4 +241,61 @@ function kulBalta() {
   return g;
 }
 
-export const WEAPON_BUILDERS = { staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };
+/** Adım 31 · Ayça'nın hilal hançeri: gümüş ay kabza, kıvrık çelik ağız, kabza taşı (tek ağ). */
+function ayHancer() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
+  f.m = 0.1; f.tube(0x2a1522, [[0, 0, 0], [0.004, 0.06, 0], [0, 0.125, 0]], (t) => 0.0145 + 0.002 * sin(t * 40), 10, 16);
+  f.m = 0.85; for (const y of [0.004, 0.062, 0.122]) f.ring(0xd9dde6, y, 0.017, 0.017, 0, 0.0035, 0, 12);
+  f.tube(0xdfe3ec, [[-0.062, 0.185, 0], [-0.058, 0.148, 0], [0, 0.128, 0], [0.058, 0.148, 0], [0.062, 0.185, 0]], (t) => 0.004 + 0.008 * sin(PI * t), 9, 20); // hilal siper
+  f.egg(0xdfe3ec, 0, -0.012, 0, 0.018, 0.018, 0.018, 0, 10, 7);
+  f.patch(0xc9d2e0, 14, 26, (u, v) => { const a = u * 2 * PI, c = cos(a), w = 0.024 * (v > 0.55 ? 1 - ((v - 0.55) / 0.45) ** 1.7 * 0.985 : 1) * (1 + 0.15 * sin(v * PI)); return [w * c + 0.06 * v * v - 0.012 * sin(PI * v), 0.135 + 0.3 * v, 0.0055 * sin(a) * (1 - 0.5 * v), 0.62 + 0.4 * abs(c), abs(c) > 0.8 ? 0xf4f7ff : 0x9aa6bb]; });
+  f.m = 1; f.gem(0xff86c0, 0, 0.142, 0.012, 0.009, 0.013, 0.006); f.gem(0xff86c0, 0, 0.142, -0.012, 0.009, 0.013, 0.006);
+  f.mesh(g); return g;
+}
+
+/** Adım 31 · Demir'in dağ çekici: örs biçimli iki yüzlü baş, bakır çerçeve, turkuaz tamga, deri sarımlı sap (tek ağ). */
+function dagCekic() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, max, PI } = Math;
+  f.m = 0.05; f.tube(0x3a2417, [[0, 0, 0], [0, 0.5, 0], [0, 1.0, 0]], (t) => 0.026 + 0.0025 * sin(t * 90) * (t < 0.55), 12, 60);
+  f.m = 0.75; f.egg(0x9c6a3a, 0, -0.02, 0, 0.042, 0.045, 0.042, 0, 12, 8); for (const y of [0.05, 0.55, 0.72]) f.ring(0xb87b42, y, 0.033, 0.033, 0, 0.008, 0, 14);
+  // Baş: x ekseni boyunca kare kesit, ortası ince, yüzleri geniş
+  const S = [[-0.23, 0.08], [-0.222, 0.096], [-0.17, 0.1], [-0.12, 0.082], [0, 0.074], [0.12, 0.082], [0.17, 0.1], [0.222, 0.096], [0.23, 0.08]];
+  const sq = (x) => Math.sign(x) * abs(x) ** 0.42;
+  f.patch(0x4a5560, 28, S.length - 1, (u, v, i) => { const a = u * 2 * PI, [x, r] = S[i] || S[S.length - 1]; return [x, 0.96 + r * sq(sin(a)), r * sq(cos(a)), 0.7 + 0.3 * abs(sin(2 * a)), abs(x) > 0.21 ? 0x6d7884 : 0x323b45]; });
+  for (const s of [-1, 1]) { f.patch(0x59636e, 28, 3, (u, v) => { const a = u * 2 * PI, r = 0.08 * v; return [s * (0.23 + 0.006 * (1 - v)), 0.96 + r * sq(sin(a)), r * sq(cos(a)), 0.75 + 0.2 * v]; });
+    f.tube(0xb87b42, Array.from({ length: 17 }, (_, k) => { const a = (k / 16) * 2 * PI; return [s * 0.148, 0.96 + 0.095 * sq(sin(a)), 0.095 * sq(cos(a))]; }), 0.011, 7, 48); }
+  f.tube(0xb87b42, [[0, 0.8, 0], [0, 0.87, 0]], 0.05, 12, 3); f.form(0xb87b42, [[1.02, 0.045, 0.045], [1.05, 0.035, 0.035], [1.09, 0.015, 0.015], [1.12, 0.002, 0.002]], 10);
+  f.m = 1; for (const z of [-1, 1]) for (const s of [-1, 1]) f.tube(0x59f0d8, [[s * 0.012, 0.9, z * 0.079], [s * 0.045, 0.96, z * 0.081], [s * 0.012, 1.015, z * 0.079]], 0.0065, 5, 10);
+  f.m = 0.03; for (let i = 0; i < 9; i++) f.tube(i % 2 ? 0x6b4a30 : 0x8b6847, [[0.028 * cos(i * 0.7), 0.74, 0.028 * sin(i * 0.7)], [0.05 * cos(i * 0.7), 0.67, 0.05 * sin(i * 0.7)], [0.045 * cos(i * 0.7), 0.6, 0.045 * sin(i * 0.7)]], (t) => 0.009 * (1 - t) + 0.002, 5, 5);
+  f.mesh(g); void max; return g;
+}
+
+/** Adım 31 · Demir Nöbetçi'nin kor kılıcı: kalın dövme ağız, ortasında yanan damar (tek ağ). */
+function korKilic() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
+  f.m = 0.1; f.tube(0x241a18, [[0, 0, 0], [0, 0.12, 0], [0, 0.25, 0]], 0.021, 9, 8);
+  f.m = 0.8; for (let i = 0; i < 5; i++) f.ring(0x8a5a2c, 0.03 + i * 0.045, 0.024, 0.024, 0, 0.005, 0, 10);
+  f.egg(0x54483f, 0, -0.025, 0, 0.038, 0.042, 0.034, 0, 10, 7);
+  f.tube(0x54483f, [[-0.17, 0.31, 0], [-0.1, 0.265, 0], [0, 0.262, 0], [0.1, 0.265, 0], [0.17, 0.31, 0]], (t) => 0.014 + 0.016 * sin(PI * t), 8, 16);
+  const W = (v) => (0.056 + 0.012 * v + 0.006 * abs(sin(v * 13))) * (v > 0.78 ? 1 - ((v - 0.78) / 0.22) ** 1.4 * 0.985 : 1);
+  f.patch(0x4b4a4d, 16, 24, (u, v) => { const a = u * 2 * PI, c = cos(a); return [W(v) * c, 0.27 + 0.98 * v, 0.017 * sin(a) * (1 - 0.55 * v), 0.6 + 0.4 * abs(c), abs(c) > 0.82 ? 0xa9a39c : 0x3a393d]; });
+  f.m = 1; for (const z of [-1, 1]) f.tube(0xff7a26, [[0, 0.32, z * 0.0155], [0.012, 0.5, z * 0.0145], [-0.012, 0.68, z * 0.0125], [0.008, 0.86, z * 0.0105], [0, 1.02, z * 0.008]], (t) => 0.0085 * (1 - 0.7 * t), 5, 18);
+  f.mesh(g); return g;
+}
+
+/** Adım 31 · Demir Nöbetçi'nin kalkanı: üst üste demir plakalar, bronz çember, kor göbek (tek ağ, yüzü +z). */
+function korKalkan() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math, R = 0.42;
+  f.m = 0.65;
+  f.patch(0x4c4b50, 32, 7, (u, v) => { const a = u * 2 * PI, r = R * v, rib = abs(((u * 8) % 1) - 0.5); return [r * cos(a), r * sin(a), 0.1 * (1 - v * v) + 0.012 * (rib > 0.42 ? 1 : 0) * v, 0.55 + 0.35 * v + 0.12 * cos(v * 20), rib > 0.42 ? 0x7d5a34 : 0x444349]; });
+  f.patch(0x2b2422, 32, 2, (u, v) => { const a = -u * 2 * PI, r = R * v; return [r * cos(a), r * sin(a), 0.085 * (1 - v * v) - 0.012, 0.7]; });
+  const circ = (r, z, w, c) => f.tube(c, Array.from({ length: 25 }, (_, k) => { const a = (k / 24) * 2 * PI; return [r * cos(a), r * sin(a), z]; }), w, 7, 48);
+  f.m = 0.8; circ(R, 0, 0.018, 0x9a6632); circ(R * 0.52, 0.078, 0.01, 0x9a6632);
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * 2 * PI + 0.2; f.egg(0xb98a4c, R * 0.86 * cos(a), R * 0.86 * sin(a), 0.034, 0.016, 0.016, 0.014, 0, 7, 5); }
+  f.egg(0x5a5654, 0, 0, 0.1, 0.085, 0.085, 0.05, 0, 16, 8);
+  f.m = 1; for (let i = 0; i < 4; i++) { const a = (i / 4) * 2 * PI + PI / 4; f.tube(0xff7a26, [[0.095 * cos(a), 0.095 * sin(a), 0.103], [0.14 * cos(a + 0.12), 0.14 * sin(a + 0.12), 0.098], [0.2 * cos(a), 0.2 * sin(a), 0.088]], (t) => 0.009 * (1 - 0.7 * t), 5, 8); }
+  f.gem(0xff8a30, 0, 0, 0.148, 0.03, 0.03, 0.014);
+  f.mesh(g); return g;
+}
+
+export const WEAPON_BUILDERS = { korKilic, korKalkan, ayHancer, dagCekic, staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };

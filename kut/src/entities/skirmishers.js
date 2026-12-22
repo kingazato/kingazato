@@ -1,5 +1,7 @@
 import { TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
+import { equipBow } from './bow.js';
+import { MODELS } from '../data/classes.js';
 import { rigged, loft, tuft, hash } from './steppeFoes.js';
 
 /**
@@ -217,12 +219,12 @@ function makeBird() {
 // ------------------------------------------------------------------ tanımlar
 Object.assign(ENEMY_TYPES, {
   okcu: {
-    name: 'Kara Okçu', make: makeArcher, model: null, hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
+    name: 'Kara Okçu', make: makeArcher, model: MODELS.okcu, equip: (cm) => equipBow(cm), hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
     windup: 1, strike: 0.2, recover: 0.8, xp: 60, radius: 0.55, scale: 1.06, blood: '#7a1f1a', respawn: 50, fx: '#ffcf8a', voice: 'grunt',
     moves: {
-      shot: { windup: 1.05, strike: 0.2, recover: 0.55, mult: 1, bolt: { n: 1, speed: 25, size: 0.12, homing: 0, arrow: true } },
-      quick: { windup: 0.6, strike: 0.16, recover: 0.8, mult: 0.7, bolt: { n: 1, speed: 23, size: 0.12, homing: 0, arrow: true } },
-      rain: { windup: 1.25, strike: 0.2, recover: 1.2, mult: 0.65, bolt: { n: 3, spread: 0.16, speed: 22, size: 0.12, homing: 0, arrow: true } },
+      shot: { anim: 'attack', windup: 1.05, strike: 0.2, recover: 0.55, mult: 1, bolt: { n: 1, speed: 25, size: 0.12, homing: 0, arrow: true } },
+      quick: { anim: 'attack', windup: 0.6, strike: 0.16, recover: 0.8, mult: 0.7, bolt: { n: 1, speed: 23, size: 0.12, homing: 0, arrow: true } },
+      rain: { anim: 'attack', windup: 1.25, strike: 0.2, recover: 1.2, mult: 0.65, bolt: { n: 3, spread: 0.16, speed: 22, size: 0.12, homing: 0, arrow: true } },
     },
     patterns: [
       { moves: ['shot'], w: 3 },

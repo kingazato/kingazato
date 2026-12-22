@@ -1,9 +1,12 @@
-# Lisans listesi (Adım 30)
+# Lisans listesi (Adım 31)
 
 | Varlık | Kaynak | Lisans | Yayın notu |
 |---|---|---|---|
-| erlik, basbug, gulyabani, sahmeran, kor, kirici, abasi2, albasti2 (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
+| erlik, basbug, gulyabani, sahmeran, kor, kirici, abasi2, albasti2, **ayca, demir, okcu, nobetci** (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
 | yigit, saman, barbar, suikast, abasi, albasti, tepegoz, tengrik, bozat, akgeyik, bozayi | Oyun sahibinin verdiği dosyalar | Belge elimde yok | **Doğrulanmadı.** Bu modellerin hangi araçla üretildiğine ve ticari hakkına dair belgeyi sizin saklamanız gerekir |
+| ayca ve demir modellerinin hareketleri | Oyun sahibinin suikast.glb ve barbar.glb dosyalarından uyarlandı | Belge elimde yok | **Doğrulanmadı.** Hareketlerin hakkı o iki dosyanınkine bağlı |
+| okcu ve nobetci modellerinin yürüme, koşma, düşme hareketleri | Oyun sahibinin abasi.glb dosyasından uyarlandı | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
+| Zümrüt Engerek, pelerinler, yay, ok, sadak, kahraman takıları, ay hançerleri, dağ çekici, kor kılıç ve kalkan | Kodla üretiliyor (Adım 31) | Projeye ait | Serbest |
 | karayele, akyel, bozkir | Oyun sahibinin verdiği dosyalardan / önceki adımlardan | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
 | manken.glb | Quaternius, Universal Animation Library | CC0 1.0 | Serbest |
 | sword, axe_double, dagger, shield_round | Quaternius, Medieval Weapons Pack | CC0 1.0 | Serbest |

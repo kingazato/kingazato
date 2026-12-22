@@ -685,7 +685,7 @@ export class Game {
       const portrait = innerHeight > innerWidth;
       if (this.detailView) {
         // Yakından İncele: göz hizasında yüz portresi
-        const head = { barbar: 1.73, saman: 1.62, yigit: 1.635, suikast: 1.64 }[P.cls] || 1.63;
+        const head = { barbar: 1.73, saman: 1.62, yigit: 1.635, suikast: 1.64, ayca: 1.665, demir: 1.91 }[P.cls] || 1.63;
         c.target.set(P.pos.x, P.pos.y + head, P.pos.z);
         const dd = portrait ? 0.84 : 0.73;
         this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.046, P.pos.z - dd), 1 - Math.exp(-10 * dt));

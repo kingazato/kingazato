@@ -21,3 +21,9 @@ erlik.glb, basbug.glb, gulyabani.glb, sahmeran.glb, kor.glb, kirici.glb, abasi2.
               Boss saldırı hareketleri elle yazıldı (tools/model-uretim/poz.mjs).
             - Şahmeran'ın yılan gövdesi ve pul dokusu: bütünüyle kodla üretildi (yilan.py).
 abasi.glb, albasti.glb silinmedi; oyunda artık abasi2 ve albasti2 kullanılıyor.
+
+ADIM 31 (bu proje için üretildi, hazır model kullanılmadı):
+ayca.glb, demir.glb, okcu.glb, nobetci.glb
+            - Kavram görseli, hacim, doku, iskelet: Adım 30 ile aynı yöntem ve lisanslar (SDXL 1.0 + SDXL-Lightning, kendi betiklerimiz).
+            - Hareketler: ayca <- suikast.glb, demir <- barbar.glb, okcu ve nobetci <- abasi.glb iskeletinden uyarlandı (oyun sahibinin modelleri).
+              Yay germe ve nöbetçi vuruşları elle yazıldı (tools/model-uretim/poz.mjs).

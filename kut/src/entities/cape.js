@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+
+/**
+ * Adım 31: kahraman pelerini. Küçük bir kumaş benzetimi (9×12 nokta, Verlet): omuza iğnelenir, koşunca savrulur,
+ * dönünce açılır, gövdeye ve bacaklara çarpar, binekte sağrıya serilir. Tek çizim; kare başına birkaç yüz işlem.
+ */
+const C = 9, R = 12, N = C * R, STEP = 1 / 60;
+const { sin, cos, abs, min, max, hypot, PI } = Math;
+const _i = new THREE.Matrix4(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const texCache = new Map();
+
+/** Kumaş yüzü: dokuma, kat gölgesi, kenar şeridi ve tamga (hilal / dağ). */
+function cloth(o, tier) {
+  const key = o.id + tier; if (texCache.has(key)) return texCache.get(key);
+  const c = document.createElement('canvas'), W = (c.width = 256), H = (c.height = 384), g = c.getContext('2d'), trim = o.trim[tier - 1];
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, o.top); gr.addColorStop(1, o.bottom); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) { const x = (i * 97) % W, w = 5 + ((i * 31) % 17); g.fillStyle = i % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.035)'; g.fillRect(x, 0, w, H); }
+  g.globalAlpha = 0.07; for (let y = 0; y < H; y += 3) { g.fillStyle = y % 2 ? '#000' : '#fff'; g.fillRect(0, y, W, 1); } g.globalAlpha = 1;
+  const edge = (d, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(d, 0); g.lineTo(d, H - d); g.lineTo(W - d, H - d); g.lineTo(W - d, 0); g.stroke(); };
+  edge(5, 11, trim); edge(17, 2.5, trim); if (tier > 1) edge(23, 1.5, trim);
+  g.fillStyle = trim; for (let i = 0; i < 9; i++) { const x = 34 + i * ((W - 68) / 8), y = H - 34; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 7, y); g.lineTo(x, y + 9); g.lineTo(x - 7, y); g.fill(); }
+  g.save(); g.translate(W / 2, H * 0.47); g.strokeStyle = g.fillStyle = trim; g.lineWidth = 6; g.lineJoin = 'round';
+  if (o.id === 'ayca') { g.beginPath(); g.arc(0, 0, 42, PI * 0.02, PI * 0.98); g.bezierCurveTo(-26, 27, 26, 27, 42 * cos(PI * 0.02), 42 * sin(PI * 0.02)); g.fill(); g.beginPath(); for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * PI - PI / 2, q = k % 2 ? 4 : k % 4 ? 9 : 16; g.lineTo(q * cos(a), -12 + q * sin(a)); } g.fill(); }
+  else { g.beginPath(); g.moveTo(-54, 32); g.lineTo(-20, -20); g.lineTo(-6, 0); g.lineTo(14, -40); g.lineTo(54, 32); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(-26, 46); g.lineTo(26, 46); g.stroke(); }
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(key, t); return t;
+}
+
+/** o: { id, y, z, top, len, w0, w1, cut, trim:[k1,k2,k3], top, bottom } (metre, dinlenme duruşu) */
+export function addCape(cm, tier, o) {
+  let chest = null, hips = null; const solids = [];
+  cm.model.traverse((b) => { if (!b.isBone) return; if (b.name === 'Chest') chest = b; if (b.name === 'Hips') hips = b; const r = { Hips: o.r * 1.02, Chest: o.r * 1.05, ShinL: 0.1, ShinR: 0.1, FootL: 0.11, FootR: 0.11, ThighL: 0.13, ThighR: 0.13 }[b.name]; if (r) solids.push([b, r, new THREE.Vector3()]); });
+  if (!chest || !hips) return;
+  solids.sort((a, b) => (b[0] === hips) - (a[0] === hips));
+  cm.root.updateMatrixWorld(true); const toChest = chest.matrixWorld.clone().invert();
+  const pins = [], len = new Float32Array(C), wid = new Float32Array(R), uv = new Float32Array(N * 2), idx = [];
+  for (let c = 0; c < C; c++) { const u = c / (C - 1) * 2 - 1; pins.push(new THREE.Vector3(u * o.w0, o.y - 0.035 * u * u, o.z + 0.07 * u * u).applyMatrix4(toChest)); len[c] = (o.len * (1 - o.cut * cos(u * PI * 0.5) ** 2)) / (R - 1); }
+  for (let r = 0; r < R; r++) wid[r] = (2 * (o.w0 + (o.w1 - o.w0) * (r / (R - 1)) ** 0.8)) / (C - 1);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const i = r * C + c; uv[i * 2] = c / (C - 1); uv[i * 2 + 1] = 1 - r / (R - 1); if (r < R - 1 && c < C - 1) idx.push(i, i + C, i + 1, i + 1, i + C, i + C + 1); }
+  const geo = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(N * 3), 3); P.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', P); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(idx);
+  const m = new THREE.MeshStandardMaterial({ map: cloth(o, tier), side: THREE.DoubleSide, roughness: 0.82, metalness: 0 }); m.name = 'KutPelerin';
+  const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'Pelerin'; cm.mats.push(m); cm.root.add(mesh);
+  const X = new Float64Array(N * 3), O = new Float64Array(N * 3); let live = false, acc = 0, T = 0; const Q = new Float64Array(solids.length * 4);
+  const pinTo = (c) => _v.copy(pins[c]).applyMatrix4(chest.matrixWorld);
+  const settle = () => { for (let c = 0; c < C; c++) { pinTo(c); _a.set((c / (C - 1) * 2 - 1), 0, -0.12).transformDirection(cm.root.matrixWorld); for (let r = 0; r < R; r++) { const i = (r * C + c) * 3, s = r * 0.02; X[i] = O[i] = _v.x + _a.x * s; X[i + 1] = O[i + 1] = _v.y - r * len[c]; X[i + 2] = O[i + 2] = _v.z + _a.z * s; } } live = true; };
+  const link = (i, j, L, k) => { i *= 3; j *= 3; const x = X[j] - X[i], y = X[j + 1] - X[i + 1], z = X[j + 2] - X[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, f = ((d - L) / d) * k, a = i < C * 3 ? 0 : j < C * 3 ? 1 : 0.5, b = i < C * 3 ? 1 : 1 - a; X[i] += x * f * a; X[i + 1] += y * f * a; X[i + 2] += z * f * a; X[j] -= x * f * b; X[j + 1] -= y * f * b; X[j + 2] -= z * f * b; };
+  const step = (k, sc, ride) => {
+    T += STEP; const wind = 0.5 + 0.5 * sin(T * 0.7);
+    for (let i = C; i < N; i++) { const j = i * 3, r = (i / C) | 0; for (let a = 0; a < 3; a++) { const v = (X[j + a] - O[j + a]) * 0.965; O[j + a] = X[j + a]; X[j + a] += max(-0.25, min(0.25, v)); } X[j + 1] -= 9.8 * STEP * STEP; const sx = X[j] - O[j], sz = X[j + 2] - O[j + 2], sp = min(0.12, Math.sqrt(sx * sx + sz * sz)), g = 0.00022 * r * wind, w = sp * 0.011 * r * sin(T * 13 - r * 0.95 + (i % C) * 0.45); X[j] += g * sin(T * 2.1 + i * 0.5); X[j + 1] += w; X[j + 2] += g * cos(T * 1.7 + r * 0.6); }
+    for (let c = 0; c < C; c++) { const j = c * 3; pinTo(c); O[j] = X[j]; O[j + 1] = X[j + 1]; O[j + 2] = X[j + 2]; const q = k; X[j] += (_v.x - X[j]) * q; X[j + 1] += (_v.y - X[j + 1]) * q; X[j + 2] += (_v.z - X[j + 2]) * q; }
+    const e = cm.root.matrixWorld.elements, S = solids.length, hx = Q[0], hy = Q[1], hz = Q[2], i2 = 1 / (sc * sc);
+    for (let n = 0; n < 4; n++) {
+      for (let r = 0; r < R; r++) { const w = wid[r] * sc; for (let c = 0; c < C; c++) { const i = r * C + c; if (r) link(i - C, i, len[c] * sc, 1); if (c && r) link(i - 1, i, w, 0.55); if (r > 1 && n === 0) link(i - 2 * C, i, len[c] * 2 * sc, 0.4); } }
+      if (n % 2 === 0) continue; // çarpışma iki turda bir yeter
+      // Çarpışma: karakter uzayında gövdenin arkasında kal, bacak kürelerinin dışına çık
+      for (let j = C * 3; j < N * 3; j += 3) {
+        for (let q = 0; q < S * 4; q += 4) { const x = X[j] - Q[q], y = X[j + 1] - Q[q + 1], z = X[j + 2] - Q[q + 2], d2 = x * x + y * y + z * z, w = Q[q + 3]; if (d2 < w * w) { const f = w / (Math.sqrt(d2) || 1e-6); X[j] = Q[q] + x * f; X[j + 1] = Q[q + 1] + y * f; X[j + 2] = Q[q + 2] + z * f; } }
+        const dx = X[j] - hx, dz = X[j + 2] - hz, s = (dx * e[8] + dz * e[10]) * i2 + o.back; // öne geçme
+        if (s > 0) { X[j] -= e[8] * s; X[j + 2] -= e[10] * s; }
+        const floor = ride ? hy + 0.02 - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor;
+      }
+    }
+  };
+  cm.cape = { mesh, update(dt) {
+    mesh.visible = !cm.hideCape; if (!mesh.visible) return;
+    cm.root.updateWorldMatrix(true, true); const sc = _a.setFromMatrixScale(cm.root.matrixWorld).x || 1; pinTo(4);
+    if (!live || dt > 0.25 || hypot(_v.x - X[12], _v.y - X[13], _v.z - X[14]) > 2.5) settle();
+    for (const s of solids) { s[0].getWorldPosition(s[2]); if (s[0] === chest) s[2].addScaledVector(_b.setFromMatrixPosition(chest.matrixWorld).sub(_a.setFromMatrixPosition(hips.matrixWorld)), 0.5); }
+    solids.forEach(([, r, p], i) => { Q[i * 4] = p.x; Q[i * 4 + 1] = p.y; Q[i * 4 + 2] = p.z; Q[i * 4 + 3] = r * sc; });
+    acc = min(acc + dt, STEP * 3); const n = Math.floor(acc / STEP); for (let i = 0; i < n; i++) step(1 / (n - i), sc, !!cm.pose); acc -= n * STEP;
+    _i.copy(cm.root.matrixWorld).invert(); const e = _i.elements, A = P.array;
+    for (let j = 0; j < N * 3; j += 3) { const x = X[j], y = X[j + 1], z = X[j + 2]; A[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+    P.needsUpdate = true; geo.computeVertexNormals();
+  } };
+}

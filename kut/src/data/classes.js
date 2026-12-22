@@ -27,13 +27,14 @@
 // ranged      : varsa normal/ağır saldırı yakın dövüş yerine mermi fırlatır (hız, menzil, boyut,
 //               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName/heavyName: arayüz adları
 
+import { heroGear } from '../entities/heroGear.js';
 
 // Binekte oturma duruşu (Hips/Thigh/Shin... adlı basit iskeletler için yerel dönüşler).
 // spread: bacak açıklığı; iri gövdeli modeller (Barbar) bacaklarını daha çok açar.
 const RIDE = (spread = 0.6) => ({
   ThighL: [-1.07, 0, -spread], ThighR: [-1.07, 0, spread], ShinL: [1.35, 0, 0], ShinR: [1.35, 0, 0], FootL: [-0.35, 0, 0], FootR: [-0.35, 0, 0],
 });
-const RIDE_SPREAD = { barbar: 0.91, yigit: 0.68, saman: 0.55, suikast: 0.53 };
+const RIDE_SPREAD = { barbar: 0.91, yigit: 0.68, saman: 0.55, suikast: 0.53, ayca: 0.5, demir: 0.8 };
 /**
  * Kendi dokulu, kendi animasyonlu modeller (Blender). Hepsi aynı iskelet düzenini ve aynı temel animasyon
  * adlarını kullanır; her model kendine özel hareketlerini (Slash, Invoke, RootSlam...) ekler.
@@ -68,6 +69,11 @@ export const MODELS = {
   suikast: armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
   saman: ownModel('saman', 1.92, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true),
+  // Adım 31: Ayça ve Demir'in kendi gövdeleri (hareketleri Suikastçı ve Barbar'dan aktarıldı)
+  ayca: { ...armorModel('ayca', 1.8, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }), gear: heroGear('ayca', { Chest: [0.012, 1.475, 0.125], Head: [0.012, 1.738, 0.108], pelerin: { y: 1.53, z: -0.2, w0: 0.17, w1: 0.42, len: 1.12, cut: 0.16, r: 0.17, back: 0.175, top: '#5b3a63', bottom: '#2a1a33', trim: ['#8d8f9c', '#d5dbe8', '#f0c25a'] }, omuz: [[-0.19, 1.31, 0, 0.066], [0.2, 1.31, 0, 0.066]] }, 0xff86c0, 0x4a2150) },
+  demir: { ...armorModel('demir', 2.1, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }), gear: heroGear('demir', { Chest: [0.03, 1.35, 0.2], Head: [0.03, 1.985, 0.135], pelerin: { y: 1.75, z: -0.29, w0: 0.27, w1: 0.54, len: 1.3, cut: 0.08, r: 0.26, back: 0.255, top: '#37527f', bottom: '#18233f', trim: ['#9a6b3a', '#cfd8e4', '#efb94e'] }, omuz: [[-0.3, 1.74, 0, 0.16], [0.29, 1.74, 0, 0.16]] }, 0x5ff2dc, 0x3d4a57) },
+  okcu: ownModel('okcu', 1.92, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
+  nobetci: ownModel('nobetci', 1.95, { attack: 'KesikSag', jab: 'KesikSol', thrust: 'Hucum', heavy: 'TepeDarbe', cast: 'TepeDarbe', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   // Eski Abası ve Albastı modelleri dosyada durur ama oyuna paketlenmez (yerlerine abasi2 / albasti2)
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
   albasti: ownModel('albasti', 1.95, { cast: 'Wail' }),
@@ -210,12 +216,8 @@ export const CLASSES = {
     title: 'Ay Avcısı',
     desc: 'Hilal biçiminde yedi hançer fırlatır. Uzaktan zehirler, yakında çift bıçak kullanır.',
     stats: { ...S.stats, hp: 92, kut: 93, crit: 0.19, speed: 7.3, dmg: 11 },
-    model: {
-      ...S.model,
-      person: 'ayca',
-      ridePose: Y.model.ridePose,
-      tint: { main: '#76265b', night: '#381231', black: '#39112c', iron: '#d19b74', storm: '#ac3465', cyan: '#ff76b3', steel: '#ffce94', moon: '#ffe49a', accent: '#e89065' },
-    },
+    model: MODELS.ayca,
+    weapons: ['R', 'L'].map((hand) => ({ build: 'ayHancer', hand, length: 0.45, grip: 0.14, handleX: 0, aim: [0, -0.25, 1], edge: [0, 1, 0], at: [0, -0.07, 0.02] })),
     skill: {
       ...S.extra[1], unlock: 1, name: 'Hilal Yağmuru', short: 'Hilal', desc: 'Yedi hançeri yay biçiminde fırlatır. Zehir dört saniye sürer.',
       count: 7, spread: 0.125, mult: 0.73, range: 21, cost: 26, cooldown: 6, color: '#ff91c2',
@@ -228,11 +230,8 @@ export const CLASSES = {
     title: 'Dağ Alpı',
     desc: 'Sıçrayarak savunmayı yarar. Ağır zırhıyla ön safta kalır.',
     stats: { ...B.stats, hp: 168, kut: 72, dmg: 17, speed: 5.6, atkSpeed: 1.15 },
-    model: {
-      ...B.model,
-      person: 'demir',
-      tint: { main: '#146057', hide: '#153e39', iron: '#76bdaf', wool: '#cee8df', russet: '#176961', accent: '#5cccc1', brass: '#ddd5a1', dark: '#112f38', steel: '#8adac8' },
-    },
+    model: MODELS.demir,
+    weapons: [{ build: 'dagCekic', hand: 'R', length: 1.16, grip: 0.36, handleX: 0, aim: [0.1, 0.1, 1], edge: [0, 1, 0], at: [0, -0.1, 0.02] }],
     skill: {
       ...B.extra[1], unlock: 1, name: 'Dağ Kıran', short: 'Sıçra', desc: 'İleri sıçrar ve inişte çekiciyle taşları yararak çevresindekileri savurur.',
       range: 8, cost: 29, cooldown: 7, mult: 2.35, color: '#87ffdc',

@@ -29,5 +29,25 @@
    1024,
    1024
   ]
+ },
+ "ayca": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, beautiful young Turkic steppe huntress assassin woman, long black braided hair, silver crescent moon tiara, fitted dark plum leather armor with silver trim, fur collar, short split tunic, leather trousers, knee high boots, bracers, slim athletic, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "woman with long black hair, white and purple fur mantle on shoulders, dark steel corset armor, purple sleeves, leather belts, brown leather pants, dark boots",
+  "arka": "long straight black hair falling down the back, purple and white fur mantle over shoulders, dark leather corset back with lacing, leather belts, brown leather pants, dark boots"
+ },
+ "demir": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, huge muscular Turkic mountain warrior man, thick black beard, conical steel helmet with fur rim, dark blue steel lamellar armor with bronze trim, massive fur shoulders, wide leather belt with bronze buckle, armored skirt, heavy boots, gauntlets, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "broad warrior man with steel helmet, tan fur mantle on shoulders, blue cloth sleeves, leather straps on bare back, wide leather belt, long blue skirt cloth, steel greaves",
+  "arka": "round steel helmet seen from behind, tan fur mantle over shoulders, bare muscular back with leather straps, wide leather belt, blue skirt cloth, steel greaves"
+ },
+ "okcu": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, menacing dark steppe nomad archer raider man, black fur trimmed hat, dark red cloth mask over lower face, black quilted knee length coat with crimson trim, leather bracers, wide belt, leather boots, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "nomad archer man, black fur hat, black quilted coat with crimson trim, leather belt, leather boots",
+  "arka": "hooded man, plain dark hood from behind, brown fur mantle over shoulders, long dark coat, leather belt, leather boots"
+ },
+ "nobetci": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, towering ancient iron guardian soldier, full lamellar iron armor, closed pointed steppe helmet with glowing orange eye slits, chainmail aventail, layered pauldrons, rusted bronze trim, heavy iron boots, dark cloth skirt, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "iron lamellar armored soldier, pointed steel helmet, chainmail aventail, layered pauldrons, dark cloth skirt, heavy iron boots",
+  "arka": "knight, pointed steel helmet from behind, layered steel backplate and pauldrons with bronze trim, dark cloth skirt, steel greaves"
  }
 }

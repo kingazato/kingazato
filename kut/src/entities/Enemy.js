@@ -114,6 +114,7 @@ export class Enemy {
       CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
         await CharacterModel.warm(cm, game);
         this.body.removeFromParent();
+        this.def.equip?.(cm, this); // Adım 31: gerilen yay gibi modele bağlı donanım (model sahneye konmadan, yalın ölçüde)
         this.cm = cm;
         this.body = cm.root;
         this.mats = cm.mats;
@@ -814,7 +815,7 @@ export class Enemy {
     // Uzaktaki düşmanların animasyonunu seyrek güncelle (telefonda işlemciyi korur)
     const far = this.pos.distanceToSquared(this.game.player.pos) > 55 * 55;
     this.animAcc = (this.animAcc || 0) + dt;
-    if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; }
+    if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; cm.gear?.(this); }
   }
 
   animate(dt) {

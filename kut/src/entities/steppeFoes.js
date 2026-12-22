@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Forge, forgedMaterial, TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
+import { MODELS } from '../data/classes.js';
 
 /**
  * Bozkırın yeni düşmanları. Her biri farklı bir dövüş çözümü ister:
@@ -480,13 +481,16 @@ Object.assign(ENEMY_TYPES, {
     ],
   },
   nobetci: {
-    name: 'Demir Nöbetçi', make: makeGuard, model: null, hp: 120, dmg: 16, speed: 1.6, run: 3.7, aggro: 15, range: 2.6, guard: true, turn: 3,
+    name: 'Demir Nöbetçi', make: makeGuard, model: MODELS.nobetci,
+    weapons: [{ build: 'korKilic', hand: 'R', length: 1.22, grip: 0.1, handleX: 0, aim: [-0.1, -0.2, 1], edge: [0, 1, 0], at: [0, -0.07, 0.03] },
+      { build: 'korKalkan', shield: true, hand: 'L', length: 0.86, aim: [-0.4, 0.85, 0], edge: [0.25, 0.12, -0.88], at: [0.09, 0.02, 0.05] }],
+    hp: 120, dmg: 16, speed: 1.6, run: 3.7, aggro: 15, range: 2.6, guard: true, turn: 3,
     windup: 0.7, strike: 0.2, recover: 0.9, xp: 80, radius: 0.65, scale: 1.13, blood: '#ff8a35', respawn: 55, fx: '#ffb46a', voice: 'grunt',
     moves: {
-      cut: { windup: 0.62, strike: 0.18, recover: 0.3, mult: 0.9, range: 2.7, arc: 1.6, lunge: 3, fx: { a0: -1.1, a1: 1.1, tilt: 0.6 } },
-      back: { windup: 0.34, strike: 0.18, recover: 0.8, mult: 0.9, range: 2.7, arc: 1.6, lunge: 3, fx: { a0: 1.1, a1: -1.1, tilt: -0.3 } },
-      bash: { windup: 0.7, strike: 0.36, recover: 1, mult: 1.2, range: 1.9, arc: 1.8, lunge: 10, bash: true, armor: true, trail: '#8a7a5a' },
-      slam: { windup: 0.95, strike: 0.2, recover: 1.2, mult: 1.45, range: 3, arc: TAU, wave: 3, ring: 3, armor: true },
+      cut: { anim: 'attack', windup: 0.62, strike: 0.18, recover: 0.3, mult: 0.9, range: 2.7, arc: 1.6, lunge: 3, fx: { a0: -1.1, a1: 1.1, tilt: 0.6 } },
+      back: { anim: 'jab', windup: 0.34, strike: 0.18, recover: 0.8, mult: 0.9, range: 2.7, arc: 1.6, lunge: 3, fx: { a0: 1.1, a1: -1.1, tilt: -0.3 } },
+      bash: { anim: 'thrust', windup: 0.7, strike: 0.36, recover: 1, mult: 1.2, range: 1.9, arc: 1.8, lunge: 10, bash: true, armor: true, trail: '#8a7a5a' },
+      slam: { anim: 'heavy', windup: 0.95, strike: 0.2, recover: 1.2, mult: 1.45, range: 3, arc: TAU, wave: 3, ring: 3, armor: true },
     },
     patterns: [
       { name: 'Çifte Yalman', moves: ['cut', 'back'], w: 3 },
