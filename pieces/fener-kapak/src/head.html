@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fener kapak</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #060b13; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  FENERDEKİ ÜÇ ADAM (short, 9:16, voiced) — Eilean Mor, December 1900. Engraved-print style (media/oyma.js):
+//  light = line thickness; only the lamp and the coat that stayed behind are amber. Prefix fn*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 100, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const OY_SHOTS = [[0, 'kapak']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: { off: 0.95, hookText: 2.0, yok: 2.93, badgeTo: 8.4, open: 11.6, stop: 13.5, tek: 18.29, bent: 29.73, crash: 32.75, ask: 40.95, askTo: 45.2, next: 45.25, sub: 48.96 },
+};
+window.TIMELINE = TIMELINE;
