@@ -315,17 +315,8 @@ let dk = ENEMY_TYPES.abasi;
   fx: `#ff7940`,
   blood: `#e76b29`,
   respawn: 1e8,
-  model: {
-    ...MODELS.suikast,
-    tint: {
-      main: `#802207`,
-      night: `#3d0b06`,
-      iron: `#a73816`,
-      cyan: `#ff4102`,
-      moon: `#ff8100`,
-      steel: `#ee571d`,
-    },
-  },
+  model: MODELS.kor,
+  weapons: [{ build: `kozHancer`, hand: `R`, length: 0.62, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.02] }, { build: `kozHancer`, hand: `L`, length: 0.62, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.02] }],
   patterns: [
     {
       name: `Köz Atılımı`,
@@ -347,17 +338,8 @@ let dk = ENEMY_TYPES.abasi;
     run: 4.2,
     xp: 130,
     range: 3,
-    model: {
-      ...MODELS.barbar,
-      tint: {
-        hide: `#3f223f`,
-        main: `#731d27`,
-        iron: `#432435`,
-        gold: `#e67032`,
-        bone: `#ff8043`,
-        wool: `#462f43`,
-      },
-    },
+    model: MODELS.kirici,
+    weapons: [{ build: `kulBalta`, hand: `R`, length: 1.35, grip: 0.22, handleX: 0, aim: [0, -0.2, 1], at: [-0.01, -0.13, 0.03] }],
     moves: {
       ...dk.moves,
       crush: {
@@ -791,6 +773,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
     ...ENEMY_TYPES.golge,
     name: `Gulyabani`,
     boss: !0,
+    model: MODELS.gulyabani, // Adım 30: kendi iskeletli modeli; make() yalnız yedek
     make: function () {
       let e = new THREE.Group(),
         t = new THREE.Group();
@@ -1097,6 +1080,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
       stalk: { ...pk, range: 3.5 },
       rake: {
         ...dk.moves.claw1,
+        anim: `attack`,
         range: 4.4,
         arc: 2.7,
         mult: 1,
@@ -1105,6 +1089,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
       },
       howl: {
         ...dk.moves.smash,
+        anim: `cast`,
         windup: 1.58,
         ring: 6,
         wave: 6,
@@ -1121,6 +1106,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
   (ENEMY_TYPES.sahmeran = {
     ...ENEMY_TYPES.engerek,
     name: `Şahmeran`,
+    model: MODELS.sahmeran, // Adım 30: insan gövdesi + 13 kemikli yılan kuyruğu
     make: function () {
       let e = new THREE.Group(),
         t = new THREE.Group();
@@ -1473,6 +1459,8 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
       venom: { ...mk, rock: { time: 1.45, radius: 3.25 }, mult: 0.87 },
       coil: {
         ...dk.moves.smash,
+        anim: `heavy`,
+        jump: 0,
         windup: 1.32,
         wave: 5.5,
         ring: 5.5,

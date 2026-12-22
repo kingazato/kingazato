@@ -1,4 +1,5 @@
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
+import { MODELS } from '../data/classes.js';
 import { BOSS_LORE } from './BossFight.js';
 import { BEASTS } from '../data/bestiary.js';
 import { heightAt } from '../world/Terrain.js';
@@ -9,10 +10,10 @@ import { heightAt } from '../world/Terrain.js';
  */
 const A = ENEMY_TYPES.abasi;
 ENEMY_TYPES.basbug = {
-  ...A, name: 'Kül Başbuğu', hp: 190, dmg: 9, scale: 1.75, radius: 1.05, range: 3.2, run: 4.4, speed: 1.7, aggro: 30, xp: 120, boss: true, slamRadius: 4.4, respawn: Infinity, fx: '#ff7a3a', memK: [0.6, 0.8],
-  weapons: [{ build: 'gurz', hand: 'R', length: 1.1, grip: 0.12, handleX: 0 }],
+  ...A, name: 'Kül Başbuğu', model: MODELS.basbug, hp: 190, dmg: 9, scale: 1.62, radius: 1.05, range: 3.2, run: 4.4, speed: 1.7, aggro: 30, xp: 120, boss: true, slamRadius: 4.4, respawn: Infinity, fx: '#ff7a3a', memK: [0.6, 0.8],
+  weapons: [{ build: 'kulGurz', hand: 'R', length: 1.25, grip: 0.14, handleX: 0, aim: [-0.1, -0.1, 1], at: [-0.01, -0.12, 0.05] }],
   moves: {
-    sweep: { anim: 'attack', windup: 0.85, strike: 0.2, recover: 0.4, mult: 0.9, range: 3.5, arc: 2.2, yaw: [0.8, -0.8], fx: { a0: 1.4, a1: -1.4, r: 1.9, w: 0.7, tilt: 0.1 } },
+    sweep: { anim: 'attack', windup: 0.85, strike: 0.2, recover: 0.4, mult: 0.9, range: 3.5, arc: 2.2, fx: { a0: 1.4, a1: -1.4, r: 1.9, w: 0.7, tilt: 0.1 } },
     slam: { anim: 'heavy', windup: 1.15, strike: 0.22, recover: 1.2, mult: 1.25, range: 4.4, arc: Math.PI * 2, wave: 4.4, ring: 4.4, jump: 0.35 },
     charge: { anim: 'thrust', windup: 0.95, strike: 0.5, recover: 1.1, mult: 1.1, range: 2.3, arc: 1.8, lunge: 12, armor: true, hitAt: 0.75, trail: '#ff7a3a' },
   },

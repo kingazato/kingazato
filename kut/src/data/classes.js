@@ -48,6 +48,10 @@ const ownModel = (id, height, clips, ride = false) => ({
     ...clips,
   },
 });
+/** Boss modelleri: bütün gövdeyi kullanan kendi saldırı klipleri (savurma, tepeden vuruş, büyü, çağrı, hücum). */
+const bossModel = (id, height, clips) => ownModel(id, height, {
+  idle: 'Dur', combatIdle: 'Dur', attack: 'KesikSag', jab: 'KesikSol', heavy: 'TepeDarbe', cast: 'Buyu', thrust: 'Hucum', sprint: 'Run', dodge: 'Run', drink: 'Dur', intro: 'Cagir', ...clips,
+});
 /** Kendi zırh renkleri sabit olan sınıf modeli (Boz Pençe, Kuzgun Zırhı). Renk seçimi yok;
  *  'brass' süsler yalnız 2. ve 3. kademede gümüşe ve altına döner (1. kademede modelin kendi bronzu). */
 const armorModel = (id, height, clips) => ({
@@ -64,8 +68,18 @@ export const MODELS = {
   suikast: armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
   saman: ownModel('saman', 1.92, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true),
+  // Eski Abası ve Albastı modelleri dosyada durur ama oyuna paketlenmez (yerlerine abasi2 / albasti2)
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
   albasti: ownModel('albasti', 1.95, { cast: 'Wail' }),
+  // Adım 30: kendi gövdesi ve kendi boss animasyonları olan modeller
+  erlik: bossModel('erlik', 2.4),
+  basbug: bossModel('basbug', 2.2),
+  gulyabani: bossModel('gulyabani', 2.6, { attack: 'PenceSag', jab: 'PenceSol', cast: 'Cagir' }),
+  sahmeran: bossModel('sahmeran', 2.0, { idle: 'Dur', cast: 'Buyu', attack: 'PenceSag', thrust: 'PenceSag', heavy: 'Cagir', death: 'Yikil' }),
+  kor: ownModel('kor', 1.88, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
+  kirici: bossModel('kirici', 2.12, { cast: 'Cagir' }),
+  abasi2: ownModel('abasi2', 2.05, { attack: 'TepeDarbe', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'TepeDarbe', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
+  albasti2: ownModel('albasti2', 1.98, { idle: 'Dur', combatIdle: 'Dur', attack: 'PenceSag', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'Hucum', cast: 'Cagir', sprint: 'Run', dodge: 'Hucum', drink: 'Dur' }),
   tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
   // Suikastçının bineği: kurt ruhu
   tengrik: { url: 'models/tengrik.glb', height: 1.7, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },

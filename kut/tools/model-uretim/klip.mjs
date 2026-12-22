@@ -1,0 +1,3 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+for (const n of ['erlik', 'basbug', 'gulyabani', 'sahmeran', 'kor', 'kirici', 'abasi2', 'albasti2']) { const r = (await io.read(`${process.argv[2]}/${n}.glb`)).getRoot(); console.log(`${n}.glb  kemik: ${r.listSkins()[0].listJoints().length}`); for (const a of r.listAnimations()) { const t = Math.max(...a.listSamplers().map((s) => s.getInput().getMax([])[0])); console.log(`   ${a.getName()}  ${t.toFixed(2)} sn`); } }

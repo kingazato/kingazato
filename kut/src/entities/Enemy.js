@@ -18,7 +18,7 @@ import { dressBoss } from '../world/bossLooks.js';
 const TAU = Math.PI * 2;
 export const ENEMY_TYPES = {
   abasi: {
-    name: 'Abası', make: makeAbasi, model: MODELS.abasi, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
+    name: 'Abası', make: makeAbasi, model: MODELS.abasi2, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
     windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40, fx: '#c04aff',
     moves: {
       claw1: { anim: 'jab', windup: 0.5, strike: 0.14, recover: 0.22, mult: 0.7, range: 2.3, arc: 1.3, lunge: 3, fx: { a0: -0.7, a1: 0.7, tilt: 0.9 } },
@@ -33,7 +33,7 @@ export const ENEMY_TYPES = {
     ],
   },
   albasti: {
-    name: 'Albastı', make: makeAlbasti, model: MODELS.albasti, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
+    name: 'Albastı', make: makeAlbasti, model: MODELS.albasti2, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
     windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40, fx: '#7dffb0',
     moves: {
       slash1: { anim: 'attack', windup: 0.4, strike: 0.12, recover: 0.12, mult: 0.6, range: 2.2, arc: 1.5, lunge: 4, fx: { a0: -1.2, a1: 1.2, tilt: -0.8 } },
@@ -793,7 +793,7 @@ export class Enemy {
       } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
       else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
       else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', STUN_T, 0.1);
-      else if (this.state === 'intro') cm.once(cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
+      else if (this.state === 'intro') cm.once(cm.has('intro') ? 'intro' : cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
     }
     const sp = this.speedNow, sc = this.scale;
     const loco = sp < 0.25 ? (this.engaged ? 'combatIdle' : 'idle') : sp < (d.speed + d.run) / 2 ? 'walk' : 'run';

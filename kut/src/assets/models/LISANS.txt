@@ -10,3 +10,14 @@ yigit.glb (yeni), saman.glb, abasi.glb, albasti.glb, tepegoz.glb, tengrik.glb
 barbar.glb, suikast.glb, bozat.glb (at), akgeyik.glb (geyik), bozayi.glb (ayı)
             - Oyunun sahibinin kendi modelleri (Kut-Tam.html sürümünden alındı); aynı şekilde küçültüldü.
 Eski Yiğit modeli silinmedi: src/assets/models-eski/yigit.glb (pakete girmez).
+
+ADIM 30 (bu proje için üretildi, hazır model kullanılmadı):
+erlik.glb, basbug.glb, gulyabani.glb, sahmeran.glb, kor.glb, kirici.glb, abasi2.glb, albasti2.glb
+            - Kavram görseli: SDXL 1.0 (CreativeML Open RAIL++-M) + SDXL-Lightning (OpenRAIL++), bu projenin kendi metinleriyle.
+              Görseller: tools/model-uretim/kavram/ , metinler: tools/model-uretim/prompts.json
+            - Hacim, doku, iskelet: tools/model-uretim/ içindeki kendi betiklerimiz (kabart.py ve diğerleri).
+            - İskelet ağırlığı: Blender bpy (GPL araç; çıktısı GPL kapsamında değildir).
+            - Yürüme, koşma, darbe alma, düşme hareketleri: bu klasördeki eski abasi.glb iskeletinden uyarlandı (oyun sahibinin modeli).
+              Boss saldırı hareketleri elle yazıldı (tools/model-uretim/poz.mjs).
+            - Şahmeran'ın yılan gövdesi ve pul dokusu: bütünüyle kodla üretildi (yilan.py).
+abasi.glb, albasti.glb silinmedi; oyunda artık abasi2 ve albasti2 kullanılıyor.

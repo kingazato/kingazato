@@ -181,19 +181,64 @@ function hancer() {
 }
 
 /** Tepegöz'ün dikenli gürzü (V23: dövme kit, tek ağ; KutForged malzemesi CharacterModel'de işlenir). */
-function gurz() {
+function gurz(iron = 0x344155, band = 0xcd9854, spike = 0xada89c) {
   const g = new THREE.Group(), f = new Forge();
   f.form(0x462417, [[0, 0.05, 0.05], [0.1, 0.039, 0.039], [0.68, 0.046, 0.046], [1, 0.055, 0.055]], 12);
   f.m = 0.65;
-  f.form(0x344155, [[0.65, 0.08, 0.08], [0.829, 0.128, 0.128], [1.026, 0.165, 0.165], [1.186, 0.14, 0.14], [1.24, 0.065, 0.065], [1.266, 0.025, 0.025]], 14);
-  for (let e = 0; e < 15; e++) f.ring(e % 4 ? 0x583429 : 0xcd9854, 0.04 + e * 0.041, 0.047, 0.047, 0, 0.007, 0, 10); // sap sargısı
-  for (let e = 0; e < 4; e++) { const r = 0.11 + 0.044 * Math.sin(e * 0.85); f.ring(0xc18b44, 0.725 + e * 0.142, r, r, 0, 0.012, 0, 16); }
+  f.form(iron, [[0.65, 0.08, 0.08], [0.829, 0.128, 0.128], [1.026, 0.165, 0.165], [1.186, 0.14, 0.14], [1.24, 0.065, 0.065], [1.266, 0.025, 0.025]], 14);
+  for (let e = 0; e < 15; e++) f.ring(e % 4 ? 0x583429 : band, 0.04 + e * 0.041, 0.047, 0.047, 0, 0.007, 0, 10); // sap sargısı
+  for (let e = 0; e < 4; e++) { const r = 0.11 + 0.044 * Math.sin(e * 0.85); f.ring(band, 0.725 + e * 0.142, r, r, 0, 0.012, 0, 16); }
   for (let e = 0; e < 18; e++) {
     const a = e * 2.4, y = 0.79 + (e % 6) * 0.067;
-    f.tube(0xada89c, [[0.105 * Math.cos(a), y, 0.105 * Math.sin(a)], [0.27 * Math.cos(a), y + 0.048, 0.27 * Math.sin(a)]], (t) => 0.001 + 0.039 * (1 - t), 6, 2);
+    f.tube(spike, [[0.105 * Math.cos(a), y, 0.105 * Math.sin(a)], [0.27 * Math.cos(a), y + 0.048, 0.27 * Math.sin(a)]], (t) => 0.001 + 0.039 * (1 - t), 6, 2);
   }
   f.mesh(g);
   return g;
 }
 
-export const WEAPON_BUILDERS = { staff, drum, kilic, kalkan, balta, hancer, gurz };
+/** Erlik Han'ın yeşil demirden kılıcı: geniş, çentikli yüz, iki yana kıvrılan kurt dişi kabza, yanan rünler. */
+function erlikKilic() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, max, PI } = Math;
+  f.m = 0.3; f.tube(0x2a1812, [[0, 0, 0], [0, 0.17, 0], [0, 0.34, 0]], 0.027, 10, 8);
+  f.m = 0.7;
+  for (let i = 0; i < 7; i++) f.ring(0x8a5a26, 0.03 + i * 0.045, 0.03, 0.03, 0, 0.006, 0, 12);
+  f.egg(0xa8772e, 0, -0.03, 0, 0.05, 0.05, 0.05, 0, 12, 8);
+  for (const s of [-1, 1]) f.tube(0xa8772e, [[0, 0.35, 0], [s * 0.12, 0.36, 0], [s * 0.22, 0.42, 0], [s * 0.2, 0.52, 0]], (t) => 0.036 * (1 - t) ** 0.6 + 0.004, 10, 12);
+  f.egg(0xc9b896, 0, 0.37, 0.03, 0.055, 0.065, 0.045, 0, 12, 8);
+  f.m = 0.82;
+  const W = (v) => (0.066 + 0.03 * v) * (1 + 0.07 * max(0, sin(v * 34))) * (v > 0.8 ? 1 - ((v - 0.8) / 0.2) ** 1.5 * 0.99 : 1);
+  f.patch(0x3f8f68, 20, 40, (u, v) => { const a = u * 2 * PI, c = cos(a); return [W(v) * c + 0.05 * sin(v * 2.4), 0.4 + 1.5 * v, 0.022 * sin(a) * (1 - 0.6 * v), 0.5 + 0.45 * abs(sin(a)), abs(c) > 0.86 ? 0xa9e8c4 : abs(c) < 0.25 ? 0x1f4636 : 0x347a5a]; });
+  f.m = 1;
+  for (const z of [-1, 1]) for (let k = 0; k < 6; k++) { const v = 0.12 + k * 0.12, y = 0.4 + 1.5 * v, x = 0.05 * sin(v * 2.4); f.tube(0x7dffb8, [[x - 0.02, y, z * 0.021], [x + 0.016, y + 0.05, z * 0.022], [x - 0.012, y + 0.1, z * 0.021]], 0.005, 5, 5); }
+  f.mesh(g);
+  return g;
+}
+
+/** Köz Nöbetçisi'nin hançeri: kara demir, içinde köz damarı yanan kıvrık ağız (tek ağ). */
+function kozHancer() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
+  f.m = 0.2; f.tube(0x1c1310, [[0, 0, 0], [0, 0.07, 0], [0, 0.13, 0]], 0.015, 8, 5);
+  f.m = 0.6; for (let i = 0; i < 4; i++) f.ring(0x8a3d1a, 0.02 + i * 0.03, 0.017, 0.017, 0, 0.004, 0, 9);
+  f.tube(0x3a2c28, [[-0.055, 0.12, 0], [0, 0.135, 0], [0.06, 0.155, 0]], 0.012, 7, 6);
+  f.m = 0.8;
+  f.patch(0x4a4446, 12, 18, (u, v) => { const a = u * 2 * PI, c = cos(a), w = 0.027 * (1 - v ** 3 * 0.97); return [w * c - 0.075 * v * v, 0.14 + 0.36 * v, 0.006 * sin(a) * (1 - 0.5 * v), 0.6 + 0.4 * abs(c), abs(c) > 0.85 ? 0xb9aca4 : 0x3d3638]; });
+  f.m = 1; for (const z of [-1, 1]) f.tube(0xff6a1c, [[0, 0.16, z * 0.006], [-0.012, 0.29, z * 0.006], [-0.045, 0.42, z * 0.004]], (t) => 0.0045 * (1 - t) + 0.0008, 5, 8);
+  f.mesh(g);
+  return g;
+}
+/** Kül Kırıcı'nın baltası: dövme demir koca hilal, arkada kazma dişi, ağızda köz çatlakları (tek ağ). */
+function kulBalta() {
+  const g = new THREE.Group(), f = new Forge(), { sin, cos, PI } = Math;
+  f.m = 0.08; f.tube(0x3a2417, [[0, 0, 0], [0.012, 0.6, 0], [0, 1.3, 0]], (t) => 0.032 + 0.006 * sin(t * 24), 10, 18);
+  for (let i = 0; i < 8; i++) f.ring(0x1f1511, 0.14 + i * 0.045, 0.039, 0.039, 0, 0.009, 0, 10);
+  f.m = 0.65; f.form(0x3b3638, [[0.98, 0.05, 0.05], [1.02, 0.075, 0.07], [1.2, 0.075, 0.07], [1.25, 0.05, 0.05]], 12);
+  f.egg(0x3b3638, 0, -0.02, 0, 0.045, 0.045, 0.045, 0, 10, 6);
+  f.patch(0x565054, 16, 16, (u, v) => { const a = u * 2 * PI, h = 0.08 + 0.25 * v ** 1.5, x = 0.04 + 0.3 * v - 0.07 * v * cos(a) ** 2 * v; return [x, 1.11 + h * cos(a) + 0.012 * v * sin(cos(a) * 21), 0.034 * sin(a) * (1 - 0.93 * v), 0.5 + 0.5 * v, v > 0.86 ? 0xc9c2bd : 0x4b4548]; });
+  f.tube(0x565054, [[-0.05, 1.12, 0], [-0.17, 1.12, 0], [-0.31, 1.03, 0]], (t) => 0.045 * (1 - t) ** 0.8 + 0.002, 8, 8);
+  f.tube(0x565054, [[0, 1.24, 0], [0, 1.33, 0], [0, 1.46, 0]], (t) => 0.034 * (1 - t) + 0.001, 7, 5);
+  f.m = 1; for (const z of [-1, 1]) for (let k = -1; k <= 1; k++) f.tube(0xff6a1c, [[0.08, 1.11 + k * 0.05, z * 0.03], [0.17, 1.11 + k * 0.1, z * 0.02], [0.25, 1.12 + k * 0.17, z * 0.012]], (t) => 0.0065 * (1 - t) + 0.001, 5, 6);
+  f.mesh(g);
+  return g;
+}
+
+export const WEAPON_BUILDERS = { staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };

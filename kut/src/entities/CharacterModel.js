@@ -32,7 +32,7 @@ const cache = new Map();
 // başlayan sıkıştırılmış veri. Olağan derlemede her model ayrı parçadır; yalnız gereken indirilir.
 // manken ve eski tek parça silah dosyaları depoda durur ama pakete girmez.
 const PARTS = Object.fromEntries(
-  Object.entries(import.meta.glob(['../assets/models/*.glb', '!../assets/models/{manken,sword,dagger,axe_double,shield_round}.glb'], { query: '?kut', import: 'default' }))
+  Object.entries(import.meta.glob(['../assets/models/*.glb', '!../assets/models/{manken,abasi,albasti,sword,dagger,axe_double,shield_round}.glb'], { query: '?kut', import: 'default' }))
     .map(([k, v]) => ['models/' + k.split('/').pop(), v]),
 );
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -95,6 +95,7 @@ const ROLE_PATTERNS = {
   drink: [/interact|drink|use_?item|pickup/i],
   hit: [/hit_?chest|hit|hurt|damage|recieve|receive/i],
   death: [/death0?1|death_?a$|^death/i, /die|dead|death/i],
+  intro: [], // yalnız boss modellerinde: sahneye çıkış
 };
 
 function findClip(clips, role, explicit) {
@@ -121,6 +122,24 @@ function findBone(root, side) {
     if (found) return found;
   }
   return null;
+}
+
+/**
+ * Adım 30: tek malzemeli boss modelleri (KutBoss). Parlaklık dokusu göz/kor/rün için ayrılmıştır; vuruş parlaması
+ * bu yüzden ayrı bir ışık olarak eklenir. Dönen nesne setFlash'in beklediği malzeme gibi davranır.
+ * cm.bossGlow: kendi ışığının gücü (aşamaya göre bossLooks.js değiştirir), cm.bossRim: kenar ışığı rengi.
+ */
+function bossMaterial(m, cm) {
+  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: new THREE.Color(0.05, 0.06, 0.08) });
+  m.envMapIntensity = 1.1;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.kutFlash = flash; sh.uniforms.kutGlow = glow; sh.uniforms.kutRim = rim;
+    sh.fragmentShader = 'uniform vec3 kutFlash; uniform float kutGlow; uniform vec3 kutRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ totalEmissiveRadiance*=kutGlow;
+ { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.35+.65*kf); }`);
+  };
+  m.customProgramCacheKey = () => 'kutboss';
+  return { emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
 /** Başa bağlı köşeleri baş kemiğine doğru küçültür (paylaşılan geometride bir kez). */
@@ -210,10 +229,26 @@ export class CharacterModel {
    */
   static async warm(cm, game) {
     const r = game?.renderer?.r;
+    if (cm.bossGlow && game?.quality === 'low') cm.halveTextures();
     if (!r?.compileAsync) return;
     try {
       await Promise.race([r.compileAsync(cm.root, game.camera, game.scene), new Promise((res) => setTimeout(res, 4000))]);
     } catch (err) { console.warn('Gölgelendirici ön derleme atlandı:', err); }
+  }
+
+  /** Düşük profil: boss dokuları ekran kartına yarı boyda gider (dörtte bir bellek). Doku başına bir kez, ilk çizimden önce. */
+  halveTextures() {
+    this.model.traverse((o) => {
+      const m = o.isSkinnedMesh && o.material;
+      if (!m) return;
+      for (const t of new Set([m.map, m.normalMap, m.roughnessMap, m.emissiveMap])) {
+        if (!t?.image || t.userData.half || t.image.width < 512) continue;
+        const c = document.createElement('canvas');
+        c.width = t.image.width >> 1; c.height = t.image.height >> 1;
+        c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height);
+        t.userData.half = true; t.image = c; t.needsUpdate = true;
+      }
+    });
   }
 
   /**
@@ -267,7 +302,8 @@ export class CharacterModel {
       if (!seen.has(src)) {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
-        if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
+        if (src.name === 'KutBoss') this.mats.push(bossMaterial(m, this));
+        else if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
         if (src.name === 'SteppeIron') { forgedMaterial(m); this.giantTrim = o; } // V23: Tepegöz'ün dövme süsleri
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
@@ -298,7 +334,7 @@ export class CharacterModel {
       const clip = findClip(clips, role, def.model.clips);
       if (clip) this.actions[role] = this.mixer.clipAction(clip);
     }
-    this.missing = Object.keys(ROLE_PATTERNS).filter((r) => !this.actions[r]);
+    this.missing = Object.keys(ROLE_PATTERNS).filter((r) => r !== 'intro' && !this.actions[r]);
     this.current = null;
     this.oneShot = null;
     this.play('idle', 0);
@@ -473,7 +509,7 @@ export class CharacterModel {
       const holder = new THREE.Group();
       holder.add(mesh);
       holder.userData.shield = !!w.shield;
-      const f = this.gripFrame(bone);
+      const f = w.aim ? null : this.gripFrame(bone);
       if (f && !w.rot) {
         const m = new THREE.Matrix4();
         if (w.shield) {
@@ -488,6 +524,12 @@ export class CharacterModel {
           holder.position.copy(f.center).addScaledVector(f.fingers, 0.012 / wScale).addScaledVector(f.palm, (w.hand === 'L' ? 1 : -1) * 0.02 / wScale);
         }
         holder.quaternion.setFromRotationMatrix(m);
+      } else if (w.aim) {
+        // Adım 30: silahın bakacağı yön ve tutuş yeri, dinlenme duruşunda dünya eksenlerinde verilir
+        const inv = bone.getWorldQuaternion(new THREE.Quaternion()).invert(), Y = new THREE.Vector3(...w.aim).normalize(), X = new THREE.Vector3(...(w.edge || [0, 1, 0]));
+        X.addScaledVector(Y, -X.dot(Y)).normalize();
+        holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))).premultiply(inv);
+        holder.position.set(...w.at).divideScalar(wScale).applyQuaternion(inv);
       } else {
         // Parmak kemiği olmayan iskeletler (ör. Meshy): sınıf tanımındaki rot/pos ya da varsayılan
         holder.rotation.set(...(w.rot || (w.shield ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0])));
