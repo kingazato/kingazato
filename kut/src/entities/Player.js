@@ -895,8 +895,33 @@ export class Player {
     }
   }
 
-  takeDamage(amount) {
+  /**
+   * Karşılama: düşman vururken ağır vuruşun hazırlığındaysan darbeyi silahınla çelersin; ağır vuruşun
+   * o anda iner ve sendeleyen düşmana %50 fazla hasar verir (canı azsa infaz eder).
+   */
+  parry(src) {
+    const g = this.game, a = this.action;
+    if (!src || this.dead || this.riding || a?.type !== 'heavy' || a.swung || a.parry || a.t > Math.min(0.42, a.def.hitStart * 0.92) || !src.parryable) return false;
+    a.parry = true;
+    a.t = Math.max(a.t, a.def.hitStart - 0.03); a.target = src;
+    this.facing = Math.atan2(src.pos.x - this.pos.x, src.pos.z - this.pos.z);
+    this.iframes = Math.max(this.iframes, 0.45);
+    this.counterT = 1.8; this.combatT = 0;
+    this.sta = Math.min(this.maxSta, this.sta + a.def.sta); this.kut = Math.min(this.maxKut, this.kut + 8);
+    src.parried();
+    const at = new THREE.Vector3((this.pos.x + src.pos.x) / 2, this.pos.y + 1.25, (this.pos.z + src.pos.z) / 2);
+    g.particles.burst(at, { count: 30, color: '#ffe6a0', speed: 9, up: 2, gravity: -9, size: 0.07, life: 0.45, spread: 0.1 });
+    g.particles.shockwave(this.pos.clone(), 2.2, '#ffe6a0');
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.5), 'KARŞILADIN!', 'emove', '#ffe6a0');
+    g.hitStop = 0.13; g.slowMo(0.45, 0.3); g.cam.shake = Math.max(g.cam.shake, 0.3);
+    g.sfx.parry?.(); g.buzz?.([15, 25, 40]);
+    g.feats?.on('parry');
+    return true;
+  }
+
+  takeDamage(amount, src = null) {
     const g = this.game;
+    if (this.iframes <= 0 && this.parry(src)) return false;
     // Kusursuz kaçış: darbe, kaçışın ilk anlarında boşa çıktıysa
     if (!this.dead && this.iframes > 0 && this.action?.type === 'dodge' && this.action.t < 0.32 && !this.action.perfect) this.perfectDodge();
     if (this.dead || this.iframes > 0) return false;

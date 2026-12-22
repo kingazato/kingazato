@@ -16,6 +16,8 @@ export const FEATS = [
   { id: 'sahmeran', name: 'Yılan Kıran', desc: 'Şahmeran\'ı yen', stat: 'boss_sahmeran', goal: 1 },
   { id: 'kacis', name: 'Rüzgâr Gibi', desc: '10 kusursuz kaçış yap', stat: 'perfect', goal: 10 },
   { id: 'kacis50', name: 'Değmez Kılıç', desc: '50 kusursuz kaçış yap', stat: 'perfect', goal: 50 },
+  { id: 'karsila', name: 'Çelik Bilek', desc: '20 darbeyi karşıla (tam vuruş anında ağır vur)', stat: 'parry', goal: 20 },
+  { id: 'gokavi', name: 'Gök Avcısı', desc: '25 Karakuş yen', stat: 'kill_karakus', goal: 25 },
   { id: 'sersem', name: 'Dev Devirici', desc: 'Bir bossu 5 kez sersemlet', stat: 'stun', goal: 5 },
   { id: 'secki', name: 'Seçkin Avı', desc: '10 seçkin düşman yen', stat: 'elite', goal: 10 },
   { id: 'meydan5', name: 'Meydan Eri', desc: 'Er Meydanı\'nda 5. dalgayı geç', stat: 'wave', goal: 5, max: true },
@@ -44,6 +46,9 @@ const DAILY = [
   { id: 'k_albasti', text: (n) => `${n} Albastı yen`, stat: 'kill_albasti', n: 6, gold: 70, xp: 140 },
   { id: 'k_boru', text: (n) => `${n} Kara Börü yen`, stat: 'kill_boru', n: 6, gold: 70, xp: 140 },
   { id: 'k_nobetci', text: (n) => `${n} Demir Nöbetçi yen`, stat: 'kill_nobetci', n: 3, gold: 100, xp: 200 },
+  { id: 'k_okcu', text: (n) => `${n} Kara Okçu yen`, stat: 'kill_okcu', n: 3, gold: 90, xp: 180 },
+  { id: 'k_karakus', text: (n) => `${n} Karakuş yen`, stat: 'kill_karakus', n: 5, gold: 80, xp: 160 },
+  { id: 'karsila', text: (n) => `${n} darbeyi karşıla`, stat: 'parry', n: 4, gold: 90, xp: 180 },
   { id: 'k_any', text: (n) => `${n} düşman yen`, stat: 'kills', n: 25, gold: 90, xp: 200 },
   { id: 'perfect', text: (n) => `${n} kusursuz kaçış yap`, stat: 'perfect', n: 5, gold: 80, xp: 160 },
   { id: 'elite', text: (n) => `${n} seçkin düşman yen`, stat: 'elite', n: 2, gold: 120, xp: 220 },
@@ -159,7 +164,7 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': this.bump(ev); break;
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': this.bump(ev); break;
       case 'multi': case 'event':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }

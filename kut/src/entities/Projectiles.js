@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from '../world/Terrain.js';
 import { angleDiff } from '../util/math.js';
 
@@ -17,6 +18,12 @@ export class Projectiles {
     // Renk başına tek malzeme: mermi başına yeni malzeme yaratıp atmak, programın
     // serbest kalıp bir sonraki atışta yeniden derlenmesine yol açıyordu.
     this.mats = new Map();
+    // Ok: ucu +Z'ye bakan ince gövde, uç ve tüy
+    this.arrowGeo = mergeGeometries([
+      new THREE.CylinderGeometry(0.1, 0.1, 6.4, 5).rotateX(Math.PI / 2),
+      new THREE.ConeGeometry(0.3, 1.1, 4).rotateX(Math.PI / 2).translate(0, 0, 3.6),
+      new THREE.BoxGeometry(0.7, 0.05, 1.3).translate(0, 0, -2.7), new THREE.BoxGeometry(0.05, 0.7, 1.3).translate(0, 0, -2.7),
+    ].map((g) => (g.index ? g.toNonIndexed() : g)));
     // Sabit ışık havuzu: mermiye ışık ekleyip çıkarmak sahnedeki ışık sayısını değiştirir
     // ve TÜM malzemelerin gölgelendiricilerini yeniden derletir (Şaman'daki takılmanın
     // kaynağı). Işıklar bir kez eklenir, kullanılmayınca sönük bekler.
@@ -57,7 +64,7 @@ export class Projectiles {
 
   /** o: { from, dir (birim), target, speed, range, size, color, dmg, crit, kb, blast, homing } */
   fire(o) {
-    const mesh = new THREE.Mesh(this.geo, this.matFor(o.color));
+    const mesh = new THREE.Mesh(o.arrow ? this.arrowGeo : this.geo, this.matFor(o.color));
     mesh.scale.setScalar(o.size);
     mesh.position.copy(o.from);
     mesh.frustumCulled = false;
@@ -79,7 +86,7 @@ export class Projectiles {
         tmp.set(p.target.pos.x, p.target.pos.y + 1.1 * p.target.scale, p.target.pos.z).sub(pos).normalize().multiplyScalar(p.speed);
         p.vel.lerp(tmp, Math.min(1, (p.homing ?? 6) * dt)).setLength(p.speed);
       }
-      p.mesh.rotation.y += dt * 8;
+      if (p.arrow) p.mesh.lookAt(tmp.copy(pos).add(p.vel)); else p.mesh.rotation.y += dt * 8;
       p.trailT -= dt;
       if (p.trailT <= 0) {
         p.trailT = 0.03;
@@ -110,7 +117,7 @@ export class Projectiles {
   foeStep(p, dt) {
     const g = this.game, P = g.player, pos = p.mesh.position;
     if (p.homing) { tmp.set(P.pos.x, P.pos.y + 1.1, P.pos.z).sub(pos).normalize().multiplyScalar(p.speed); p.vel.lerp(tmp, Math.min(1, p.homing * dt)).setLength(p.speed); }
-    p.mesh.rotation.y += dt * 8;
+    if (p.arrow) p.mesh.lookAt(tmp.copy(pos).add(p.vel)); else p.mesh.rotation.y += dt * 8;
     p.trailT -= dt;
     if (p.trailT <= 0) { p.trailT = 0.04; g.particles.burst(pos, { count: 1, color: p.color, speed: 0.4, up: 0.3, gravity: 0, size: p.size * 0.8, life: 0.4, spread: 0.12 }); }
     const n = Math.max(1, Math.ceil((p.speed * dt) / 0.35));

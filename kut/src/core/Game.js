@@ -11,6 +11,7 @@ import { heightAt, PLACES } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
+import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
 import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
@@ -222,6 +223,11 @@ export class Game {
     group('nobetci', 92, -128, 9, 2);
     group('karakam', 92, -128, 11, 1);
     group('karakam', PLACES.balbal.x + 12, PLACES.balbal.z + 10, 16, 1);
+    group('okcu', -98, -88, 14, 1);
+    group('okcu', 92, -128, 14, 2);
+    group('okcu', PLACES.hills.x, PLACES.hills.z, 26, 1);
+    group('karakus', PLACES.hills.x + 18, PLACES.hills.z - 14, 16, 3);
+    group('karakus', 118, 62, 14, 3);
   }
 
   // ----------------------------------------------------------- akış

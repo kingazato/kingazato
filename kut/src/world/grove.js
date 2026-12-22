@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from './Terrain.js';
 import { mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
@@ -145,7 +145,10 @@ export function buildGrove(world) {
 
   // Kaya: yumuşatılmış, katmanlı onikiyüzlü. Küçük çakıllar için kaba sürüm (144 yerine 36 üçgen)
   const rockShape = (detail) => {
-    const geo = new THREE.DodecahedronGeometry(1, detail);
+    // Köşeler birleştirilir ki ışık yüzeyde yumuşak dolaşsın (birleşmezse her üçgen ayrı parlar)
+    const raw = new THREE.DodecahedronGeometry(1, detail);
+    raw.deleteAttribute('uv'); raw.deleteAttribute('normal');
+    const geo = mergeVertices(raw, 1e-3);
     const rp = geo.attributes.position;
     for (let i = 0; i < rp.count; i++) {
       const x = rp.getX(i), y = rp.getY(i), z = rp.getZ(i), s = 1 + 0.14 * Math.sin(x * 5 + z * 3 + y * 2);
@@ -161,12 +164,14 @@ export function buildGrove(world) {
       vec3 rp = cameraPosition + vFogRel;
       float seam = dot(rp, vec3(4., 22., -6.)) + sin(rp.z * 7.) + .44 * sin(rp.x * 15.);
       float vein = sin(seam + .42 * sin(seam * 2.4));
-      float speck = fract(52.98 * fract(dot(floor(rp * 106.), vec3(.067, .0058, .21))));
+      vec3 cell = floor(rp * 70.);
+      float speck = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 4375.85);
+      speck = mix(.5, speck, clamp(1.4 - length(fwidth(rp)) * 70., 0., 1.)); // uzakta karıncalanmasın
       diffuseColor.rgb *= .87 + .17 * vein + .27 * (speck - .5) + .18 * smoothstep(.91, 1., vein);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .14, .034), smoothstep(.75, 1., sin(rp.x * 6.) * cos(rp.z * 8.) + .32 * speck) * .57);
     #endif`);
   };
-  rockMat.customProgramCacheKey = () => 'kut-grove-rock';
+  rockMat.customProgramCacheKey = () => 'kut-grove-rock2';
   for (const [x, z, r] of [
     [-4.7, 11.6, 0.94], [4.5, 11, 0.65], [-5.7, 15, 1.1], [-7, 17, 1.3], [5, 19, 1.25], [3, 25, 1.2],
     [-4, -9, 0.85], [6, -7, 1.05], [-7, -18, 1.25], [6, -28, 1.42], [-4, -37, 0.75], [5, -54, 1.4], [-6, -65, 1.25],
@@ -182,7 +187,7 @@ export function buildGrove(world) {
         [0x726653, 0x928777, 0x65594e, 0x55534c][i % 4]);
     }
   }
-  const rockMesh = inst(rocks, rockShape(1), rockMat, true);
+  const rockMesh = inst(rocks, rockShape(2), rockMat, true);
   inst(pebbles, rockShape(0), rockMat, false);
 
   // Yaban çiçekleri: kamp çevresinde 8'li öbekler (yol ve ocak boş kalır)

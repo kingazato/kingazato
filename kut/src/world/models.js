@@ -400,24 +400,6 @@ export function makeOvoo() {
   return g;
 }
 
-export function makeWishTree() {
-  const g = new THREE.Group();
-  const bark = mat('#5a3e28');
-  g.add(at(cyl(0.45, 0.7, 4.2, bark, 8), 0, 2.1, 0));
-  g.add(at(cyl(0.18, 0.3, 2.6, bark, 6), 0.9, 4.3, 0.2, 0, 0, -0.7));
-  g.add(at(cyl(0.18, 0.3, 2.4, bark, 6), -0.8, 4.4, -0.3, 0.2, 0, 0.7));
-  const leaf = [rockMat('#5e8a3a'), rockMat('#6e9a40'), rockMat('#55803a')];
-  const blobs = [[0, 6.2, 0, 2.6], [1.9, 5.4, 0.4, 1.9], [-1.8, 5.5, -0.5, 2.0], [0.4, 5.4, 1.7, 1.7], [-0.4, 5.3, -1.8, 1.8]];
-  blobs.forEach(([x, y, z, r], i) => g.add(at(ico(r, leaf[i % 3], 1), x, y, z)));
-  const cols = ['#2f6fd1', '#f2f2f2', '#e8c02a', '#c0392b', '#2f9e5a'];
-  for (let i = 0; i < 26; i++) { // dilek bezleri
-    const a = (i / 26) * Math.PI * 2 * 3;
-    const r = 1.2 + (i % 4) * 0.45;
-    g.add(at(box(0.07, 0.7, 0.015, mat(cols[i % cols.length], { side: THREE.DoubleSide })), Math.cos(a) * r, 4.0 + (i % 3) * 0.3, Math.sin(a) * r, 0, a, 0));
-  }
-  return g;
-}
-
 export function makeHorse(color = '#6b4226') {
   const g = new THREE.Group();
   const hide = mat(color);

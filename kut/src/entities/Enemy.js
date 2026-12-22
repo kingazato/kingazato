@@ -87,6 +87,9 @@ export const ELITE = {
 const ELITE_GEO = new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2).translate(0, 0.06, 0);
 const ELITE_MAT = {};
 for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+// Okçunun nişan çizgisi: yerde uzanan ince şerit (tek malzeme, düşman başına ağ)
+const AIM_GEO = new THREE.PlaneGeometry(0.16, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+const CUE = 0.3; // karşılama penceresi: vuruştan önceki son an (sn)
 const VENOM_MAT = new THREE.MeshBasicMaterial({ color: 0x79ff43 });
 
 export class Enemy {
@@ -217,6 +220,7 @@ export class Enemy {
   get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'circle', 'hurt', 'stun', 'intro'].includes(this.state); }
 
   setState(s) {
+    if (this.aim) this.aim.visible = false;
     if (this.tell && s !== 'windup') { this.tell = false; if (!this.flash) setFlash(this.mats, 0); }
     this.state = s; this.stateT = 0;
     if (s === 'windup' && !this.def.boss && Math.random() < 0.6) this.game.sfx.voice?.(this, 'attack');
@@ -330,7 +334,9 @@ export class Enemy {
       }
       case 'windup': {
         const m = this.move;
-        this.facing = dampAngle(this.facing, toP, d.boss ? 1.4 : m?.lunge > 8 ? 5 : 2.6, dt);
+        const left = this.windupDur - this.stateT;
+        if (m?.bolt?.arrow) this.aimLine(left, dist); // nişan son anda kilitlenir: çizgiden çıkan kurtulur
+        if (!(m?.bolt?.arrow && left < 0.28)) this.facing = dampAngle(this.facing, toP, d.boss ? 1.4 : m?.bolt?.arrow ? 7 : m?.lunge > 8 ? 5 : 2.6, dt);
         if (this.slam && this.ring) {
           const R = m?.ring ?? d.slamRadius;
           this.ring.visible = true;
@@ -340,7 +346,11 @@ export class Enemy {
           this.ring.material.opacity = 0.35 + k * 0.4;
         }
         // Okunabilir hazırlık: sıradan düşman vuruştan önce turuncu parlar (gittikçe artar)
-        if (!d.boss && !(this.flash > 0)) { this.tell = true; const k = clamp(this.stateT / this.windupDur, 0, 1); setFlash(this.mats, 0.08 + 0.55 * k * k, '#ff6a1a'); }
+        if (!d.boss && !(this.flash > 0)) { this.tell = true; const k = clamp(this.stateT / this.windupDur, 0, 1); const cue = this.parryable && left < CUE; setFlash(this.mats, cue ? 0.8 : 0.08 + 0.55 * k * k, cue ? '#fff0b8' : '#ff6a1a'); }
+        if (this.parryable && left < CUE && !this.cued) { // karşılama anı: beyaz-altın parıltı
+          this.cued = true;
+          if (dist < 7) { g.particles.burst(this.pos.clone().setY(this.pos.y + 1.5 * this.scale), { count: 5, color: '#fff3c4', speed: 3, up: 1, gravity: 0, size: 0.07 * Math.min(2, this.scale), life: 0.25, spread: 0.2 }); g.sfx.at(this.pos, () => g.sfx.cue()); }
+        }
         if (this.stateT >= this.windupDur) { this.setState('strike'); this.doStrike(); }
         break;
       }
@@ -445,7 +455,7 @@ export class Enemy {
     this.move = m;
     this.slam = !!m.ring;
     this.windupDur = m.windup * this.tempo;
-    this.hitDone = 0;
+    this.hitDone = 0; this.cued = false;
     this.setState('windup');
   }
 
@@ -468,7 +478,7 @@ export class Enemy {
     if (dist > m.range + P.radius + 0.4 * this.scale) return;
     if (m.arc < 6 && Math.abs(angleDiff(this.facing, toP)) > m.arc / 2) return;
     this.hitDone = seg + 1;
-    if (P.takeDamage(Math.round(this.dmg * m.mult * (0.9 + Math.random() * 0.2))) && this.def.boss) this.game.cam.shake = 0.6;
+    if (P.takeDamage(Math.round(this.dmg * m.mult * (0.9 + Math.random() * 0.2)), this) && this.def.boss) this.game.cam.shake = 0.6;
   }
 
   doStrike() {
@@ -498,7 +508,7 @@ export class Enemy {
   kite(dist, toP, dt) {
     const g = this.game, d = this.def, P = g.player, [lo, hi] = d.keep;
     this.facing = dampAngle(this.facing, toP, 6, dt);
-    if (dist < 4 && (this.cds.blink ?? 0) <= 0 && this.blink(toP)) return 0;
+    if (dist < 4 && !d.noBlink && (this.cds.blink ?? 0) <= 0 && this.blink(toP)) return 0;
     if (dist <= d.range && this.stateT > 0.35 && this.attackersNear() < (g.diff?.tokens ?? 2) + 1) {
       const pt = this.pickPattern(P.radius, false);
       if (pt) { this.startPattern(pt); return 0; }
@@ -553,13 +563,43 @@ export class Enemy {
     const g = this.game, P = g.player, b = m.bolt;
     const from = this.pos.clone(); from.y += 1.75 * this.scale;
     from.x += Math.sin(this.facing) * 0.7; from.z += Math.cos(this.facing) * 0.7;
-    const base = Math.atan2(P.pos.x - from.x, P.pos.z - from.z), d = Math.max(1, Math.hypot(P.pos.x - from.x, P.pos.z - from.z));
+    const base = b.arrow ? this.facing : Math.atan2(P.pos.x - from.x, P.pos.z - from.z), d = Math.max(1, Math.hypot(P.pos.x - from.x, P.pos.z - from.z));
     for (let i = 0; i < b.n; i++) {
       const a = base + (i - (b.n - 1) / 2) * (b.spread || 0);
       const dir = new THREE.Vector3(Math.sin(a) * d, P.pos.y + 1.1 - from.y, Math.cos(a) * d).normalize();
-      g.projectiles.fire({ from, dir, foe: this, color: this.def.fx, dmg: Math.round(this.dmg * m.mult), kb: 2, range: 24, speed: b.speed, size: b.size, homing: b.homing, noLight: b.n > 1 });
+      g.projectiles.fire({ from, dir, foe: this, color: this.def.fx, dmg: Math.round(this.dmg * m.mult), kb: 2, range: 24, speed: b.speed, size: b.size, homing: b.homing, arrow: b.arrow, noLight: b.n > 1 || b.arrow });
     }
-    g.sfx.at(this.pos, () => g.sfx.bolt(true));
+    g.sfx.at(this.pos, () => (b.arrow ? g.sfx.bow() : g.sfx.bolt(true)));
+  }
+
+  /** Bu hareket silahla karşılanabilir mi? (yer dalgası, mermi ve büyü karşılanamaz) */
+  get parryable() { const m = this.move; return !!m && !m.wave && !m.bolt && !m.rock && !m.heal; }
+
+  /** Okçunun nişanı: oyuncuya uzanan, atış yaklaştıkça parlayan çizgi. */
+  aimLine(left, dist) {
+    if (!this.aim) {
+      this.aim = new THREE.Mesh(AIM_GEO, new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.game.scene.add(this.aim);
+    }
+    const k = clamp(1 - left / this.windupDur, 0, 1), L = Math.min(22, dist + 4);
+    this.aim.visible = true;
+    this.aim.position.set(this.pos.x, this.pos.y + 0.35, this.pos.z);
+    this.aim.rotation.set(0, this.facing, 0, 'YXZ');
+    const ex = this.pos.x + Math.sin(this.facing) * L, ez = this.pos.z + Math.cos(this.facing) * L;
+    this.aim.rotation.x = -Math.atan2(heightAt(ex, ez) - this.pos.y, L);
+    this.aim.scale.set(left < 0.28 ? 2.2 : 1, 1, L);
+    this.aim.material.opacity = left < 0.28 ? 0.95 : 0.15 + 0.4 * k;
+  }
+
+  /** Darbesi karşılandı: sıradan düşman uzun sendeler, bossun dengesi sarsılır. */
+  parried() {
+    const g = this.game;
+    this.pattern = null; this.move = null; this.guardT = 3;
+    if (this.ring) this.ring.visible = false;
+    if (this.def.boss) {
+      if (this.poiseMax && this.state !== 'stun') { this.poiseIdle = 0; this.poise = Math.min(this.poiseMax, this.poise + this.poiseMax * 0.3); if (this.poise >= this.poiseMax && g.bossFight) { g.bossFight.stun(this); return; } }
+      this.recoverDur = 0.9; this.setState('recover');
+    } else { this.hurtDur = 1.6; this.setState('hurt'); this.knock.set(-Math.sin(this.facing) * 4, -Math.cos(this.facing) * 4); }
   }
 
   /** Kalkan önden gelen hafif vuruşu karşılıyor mu? */
@@ -699,6 +739,7 @@ export class Enemy {
     this.fling = this.def.boss ? null : this.knock.clone().multiplyScalar(1.6);
     this.respawnT = this.def.respawn;
     if (this.ring) this.ring.visible = false;
+    if (this.aim) this.aim.visible = false;
     this.pattern = null; this.move = null;
     if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
     g.sfx.at(this.pos, () => g.sfx.enemyDie()); g.sfx.voice(this, 'die');

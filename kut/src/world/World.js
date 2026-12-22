@@ -2,7 +2,7 @@ import { buildSteed } from './mounts.js';
 import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
-import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
+import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
 import { foliageMaterial, birchBark } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
@@ -59,8 +59,9 @@ function installAtmosphere(sunDir) {
       // Bulut gölgeleri: dünyaya sabit, ucuz sinüs örtüsü
       vec2 kutCloudXZ = (vFogRel + cameraPosition).xz;
       float cover = sin(0.119 * kutCloudXZ.x + 0.085 * kutCloudXZ.y) + 0.59 * sin(0.213 * kutCloudXZ.y - 0.047 * kutCloudXZ.x) + 0.33 * cos(0.41 * kutCloudXZ.x + 0.18 * kutCloudXZ.y);
-      gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.48, 0.59, 0.72), smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist));
-      vec3 fogCol = mix(fogColor, vec3(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}), fogSun * 0.88);
+      // linearToOutputTexel: efektsiz (düşük) kalitede sis ekran renk uzayında karışır; renkler de oraya çevrilir
+      gl_FragColor.rgb *= mix(vec3(1.0), linearToOutputTexel(vec4(0.48, 0.59, 0.72, 1.0)).rgb, smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist));
+      vec3 fogCol = mix(fogColor, linearToOutputTexel(vec4(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}, 1.0)).rgb, fogSun * 0.88);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
     #else
       float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -451,7 +452,13 @@ export class World {
     }
     this.place(M.makeTug(), -4, -3.5);
     this.addCollider(-4, -3.5, 0.3);
-    this.place(M.makeWishTree(), -9.5, 7.5, 0.4);
+    {
+      const w = makeWishTree();
+      w.mesh(w.trunk, new THREE.MeshStandardMaterial({ ...surfaceTextures('wood'), color: '#8a6a4c', roughness: 0.95 }));
+      w.mesh(w.ropes, new THREE.MeshStandardMaterial({ color: '#a58a5c', roughness: 1 }));
+      w.mesh(w.rags, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
+      this.place(w.group, -9.5, 7.5, 0.4);
+    }
     this.addCollider(-9.5, 7.5, 0.8);
 
     // V23: obadaki üç at artık iskeletli ve canlı (eğitim menüsünden binek olarak seçilebilir)

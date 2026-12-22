@@ -11,13 +11,13 @@ import { ENEMY_TYPES } from './Enemy.js';
  * Gövdeler dövme kitle üretilir ve tek SkinnedMesh'te toplanır: düşman başına tek çizim çağrısı.
  */
 const { sin, cos, PI, max, abs } = Math;
-const hash = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+export const hash = (a, b = 0) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // ------------------------------------------------------------------ iskelet kiti
 const cache = new Map();
 
 /** Kemik uzayında yazılan parçaları duruş konumuna taşıyıp tek iskeletli ağ yapar. bones: [ad, ebeveyn, x, y, z] */
-function rigged(key, bones, build, R, H) {
+export function rigged(key, bones, build, R, H) {
   let c = cache.get(key);
   if (!c) {
     const rest = bones.map(() => new THREE.Vector3());
@@ -55,7 +55,7 @@ function rigged(key, bones, build, R, H) {
 }
 
 /** z ekseni boyunca yatay gövde. S: [z, y, rx, ry, renk] kesitleri, arası yumuşatılır; tuft: kürk kabarıklığı. */
-function loft(f, S, seg = 18, sub = 3, tuft = 0, belly = null) {
+export function loft(f, S, seg = 18, sub = 3, tuft = 0, belly = null) {
   const n = (S.length - 1) * sub;
   f.patch(S[0][4], seg, n, (u, v, s, k) => {
     const t = v * (S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), w = t - i, e = w * w * (3 - 2 * w);
@@ -67,7 +67,7 @@ function loft(f, S, seg = 18, sub = 3, tuft = 0, belly = null) {
 }
 
 /** Kürk/tüy tutamı: kökten uca incelen yassı diken. */
-function tuft(f, col, x, y, z, dx, dy, dz, w, tip = col) {
+export function tuft(f, col, x, y, z, dx, dy, dz, w, tip = col) {
   f.patch(col, 4, 2, (u, v) => {
     const a = u * TAU, r = w * (1 - v) ** 0.8, c = v * v * 0.25;
     return [x + dx * v + r * cos(a), y + dy * v - c * abs(dz) + r * 0.45 * sin(a), z + dz * v + r * 0.45 * sin(a), 0.55 + 0.6 * v, v > 0.6 ? tip : col];

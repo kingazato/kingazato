@@ -7,6 +7,8 @@ const TABLE = {
   abasi: { gold: [4, 9], chance: 0.4, n: 1 },
   albasti: { gold: [5, 11], chance: 0.5, n: 1 },
   boru: { gold: [3, 7], chance: 0.3, n: 1 },
+  okcu: { gold: [8, 15], chance: 0.55, n: 1 },
+  karakus: { gold: [5, 10], chance: 0.4, n: 1 },
   karakam: { gold: [9, 16], chance: 0.6, n: 1 },
   nobetci: { gold: [10, 18], chance: 0.65, n: 1 },
   gulyabani: { gold: [125, 170], chance: 1, n: 3, min: 'rare' }, // V23 Bölüm II bossları
