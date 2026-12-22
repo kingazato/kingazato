@@ -15,34 +15,36 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  const thunder=(t,v=1)=>{noise('highpass',1200,.5,t,.001,.18,.9*v,.5);noise('lowpass',420,.6,t+.02,.02,2,1.3*v,.4,70);osc('sine',62,t,.005,1.1,.9*v,0,28)};
  const pluck=(m,t,v,d=.5)=>{osc('triangle',n(m),t,.004,d,v,.4);osc('sine',n(m+12),t,.004,d*.5,v*.35,.4)};
  const pad=(ms,t,d,v)=>ms.forEach((m,i)=>{for(const k of[-4,4]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.value=750;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+Math.min(.5,d*.3));e.gain.setValueAtTime(v,t+d*.75);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(BUS);const w=C.createGain();w.gain.value=.4;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d)}});
- // ---- music: a hook over a hard beat, Am F C G, one chord per bar (2 s) ----
- const DUCK=C.createGain(),DR=C.createGain(),SH=C.createWaveShaper(),B8=C.createGain();DUCK.connect(M);DR.connect(M);DR.gain.value=.8;
- {const c=new Float32Array(1024);for(let i=0;i<1024;i++)c[i]=Math.tanh((i/512-1)*2.6);SH.curve=c;B8.connect(SH);const g8=C.createGain();g8.gain.value=.27;SH.connect(g8);g8.connect(DUCK)}
+ // ---- music: phonk: cowbell riff, driven 808, four on the floor, 16 steps per 2 s bar ----
+ const DUCK=C.createGain(),DR=C.createGain(),SH=C.createWaveShaper(),B8=C.createGain();const SAT=C.createWaveShaper(),SG=C.createGain();{const c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=Math.tanh((i/1024-1)*3.2);SAT.curve=c}SAT.oversample='2x';SG.gain.value=.62;DUCK.connect(SAT);DR.connect(SAT);SAT.connect(SG);SG.connect(M);DR.gain.value=.75;
+ {const c=new Float32Array(1024);for(let i=0;i<1024;i++)c[i]=Math.tanh((i/512-1)*7);SH.curve=c;B8.connect(SH);const g8=C.createGain();g8.gain.value=.3;SH.connect(g8);g8.connect(DUCK)}
  const on=(bus,f)=>{BUS=bus;f();BUS=M};
  const kick=(t,v=1)=>{on(DR,()=>{osc('sine',165,t,.001,.24,.95*v,0,46);noise('highpass',2500,.7,t,.0005,.012,.5*v)});DUCK.gain.setValueAtTime(.38,t);DUCK.gain.linearRampToValueAtTime(1,t+.2)};
  const clap=(t,v=1)=>on(DR,()=>{for(const k of[0,.011,.023])noise('bandpass',1700,.9,t+k,.0005,k===.023?.17:.02,1.25*v,.25);osc('triangle',210,t,.001,.09,.35*v,0,140)});
  const hat=(t,v=1,o=0)=>on(DR,()=>noise('highpass',8200,.7,t,.0005,o?.16:.04,.6*v));
  const bass=(m,t,d,v=1,to)=>on(B8,()=>{osc('sine',n(m),t,.004,d,.8*v,0,to&&n(to));osc('triangle',n(m+12),t,.004,d*.6,.2*v,0,to&&n(to+12))});
- const bell=(m,t,v,d=.34)=>(v*=2.1)&&on(DUCK,()=>{osc('square',n(m),t,.002,d*.55,v*.3,.35);osc('triangle',n(m),t,.002,d,v,.4);osc('sine',n(m)*2.76,t,.001,.07,v*.4,.2)});
+ const CBF=C.createBiquadFilter();CBF.type='bandpass';CBF.frequency.value=1900;CBF.Q.value=.55;CBF.connect(DUCK);{const w=C.createGain();w.gain.value=.22;CBF.connect(w);w.connect(rv)}
+ const bell=(m,t,v,d=.3)=>{v*=2.6;for(const[q,k]of[[1,1],[1.482,.8]]){const o=C.createOscillator(),e=C.createGain();o.type='square';o.frequency.value=n(m)*q;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*k,t+.001);e.gain.exponentialRampToValueAtTime(v*k*.32,t+.035);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(CBF);o.start(t);o.stop(t+d+.02)}};
  const lead=(m,t,d,v)=>{v*=2;for(const k of[-7,7]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(1100,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.008);e.gain.setValueAtTime(v,t+d*.6);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(DUCK);const w=C.createGain();w.gain.value=.35;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d+.02)}};
  const riser=(a,b,v)=>on(M,()=>{const s=C.createBufferSource(),f=C.createBiquadFilter(),e=C.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(300,a);f.frequency.exponentialRampToValueAtTime(7000,b);e.gain.setValueAtTime(.001,a);e.gain.exponentialRampToValueAtTime(v,b);e.gain.linearRampToValueAtTime(0,b+.02);s.connect(f);f.connect(e);e.connect(M);s.start(a);s.stop(b+.05);
    const o=C.createOscillator(),g2=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,a);o.frequency.exponentialRampToValueAtTime(880,b);g2.gain.setValueAtTime(.001,a);g2.gain.exponentialRampToValueAtTime(v*.16,b);g2.gain.linearRampToValueAtTime(0,b+.02);o.connect(g2);g2.connect(M);o.start(a);o.stop(b+.05)});
- const ROOT=[33,29,36,31],CH=[[57,60,64],[53,57,60],[55,60,64],[55,59,62]];
- const HOOK=[69,72,76,0,76,74,72,74, 72,0,69,0,72,74,72,69, 67,0,76,74,0,72,67,72, 74,0,71,74,0,76,74,71];     // 8ths over four bars
- const groove=(a,b,o={})=>{for(let k=Math.round(a*4);k<Math.round(b*4);k++){const t=k/4,st=k%8,bar=Math.floor(k/8)%4;         // k counts 8th notes
-   if(o.kick!==0&&(st===0||st===3||st===4||(o.busy&&st===6)))kick(t,st===3?.75:1);
-   if(o.clap!==0&&(st===2||st===6))clap(t);
-   hat(t,st%2?.7:1);hat(t+.125,.5);if(st===7&&bar%2){hat(t+.0625,.5);hat(t+.1875,.6)}if(st===5)hat(t,.8,1);
-   if(st===0)bass(ROOT[bar],t,.62);if(st===3)bass(ROOT[bar],t,.24,.9);if(st===4)bass(ROOT[bar],t+.0,.4);if(st===6)bass(ROOT[bar]+12,t,.2,.8);if(st===7)bass(ROOT[bar]+7,t,.22,.8,ROOT[(bar+1)%4]);
-   const h=HOOK[k%32];if(h&&o.hook!==0){bell(h,t,o.hv||.24);if(o.big){lead(h,t,.23,.075);lead(h+12,t,.23,.03)}}
-   if(o.arp)for(const q of[0,.125])on(DUCK,()=>osc('sawtooth',n(CH[bar][(k*2+q*8)%3]),t+q,.003,.09,.085*o.arp,.15));
-   if(st===0)on(DUCK,()=>pad(CH[bar].concat(o.big?CH[bar][0]+12:[]),t,Math.min(2,b-t),o.big?.075:.05))}};
- groove(0,6,{arp:.8});                                                         // hook and beat from the first frame
+ const ROOT=[33,33,29,28],CH=[[57,60,64],[57,60,64],[53,57,60],[52,56,59]];
+ const HOOK=[81,0,0,81,0,0,84,0,81,0,79,0,76,0,79,0, 81,0,0,81,0,0,84,0,86,0,84,0,81,0,79,0,
+  77,0,0,77,0,0,81,0,84,0,81,0,77,0,76,0, 76,0,0,76,0,0,80,0,83,0,82,0,80,0,76,80];     // 16ths over four bars
+ const groove=(a,b,o={})=>{for(let k=Math.round(a*8);k<Math.round(b*8);k++){const t=k/8,st=k%16,bar=Math.floor(k/16)%4,R=ROOT[bar];
+   if(st%4===0||(o.busy&&(st===7||st===14)))kick(t,st%4?.75:1);
+   if(st===4||st===12)clap(t,1.1);if(o.busy&&st===15)clap(t,.45);
+   hat(t,st%4===2?1:.5,st%4===2);if(o.busy&&(st===6||st===13))hat(t+.0625,.6);
+   if(st===0)bass(R,t,.34);if(st===3)bass(R,t,.3,.95);if(st===6)bass(R,t,.2,.9);if(st===8)bass(R,t,.3);if(st===11)bass(R+12,t,.16,.8,R);if(st===14)bass(R+7,t,.24,.9,ROOT[(bar+1)%4]);
+   const h=HOOK[k%64];if(h){bell(h,t,o.hv||.25);if(o.big){bell(h-12,t,.16);lead(h-12,t,.12,.05)}}
+   if(o.big&&(st===0||st===6))CH[bar].forEach(m=>lead(m,t,.3,.03));
+   if(st===0)on(DUCK,()=>pad([R+24,R+31],t,Math.min(2,b-t),.05))}};
+ kick(0,1.1);groove(0,6);                                                         // hook and beat from the first frame
  osc('sawtooth',220,6.0,.002,.5,.16,.2,40);                                    // the beat trips with the plank
- for(let k=0;k<8;k++){hat(6.5+k*.25,.7);if(k%4===0)bass(33,6.5+k*.25,.5,.6)}[69,72,76,74].forEach((m,i)=>bell(m,6.5+i*.5,.13,.5));riser(7.4,8.5,.22);
- groove(8.5,12,{arp:1.3,busy:1,hv:.27});                                       // back in, harder
+ for(let k=0;k<8;k++){hat(6.5+k*.25,.7);if(k%4===0)bass(33,6.5+k*.25,.5,.6)}[81,81,84,79].forEach((m,i)=>bell(m,6.5+i*.5,.12,.4));riser(7.4,8.5,.22);
+ groove(8.5,12,{busy:1,hv:.28});                                       // back in, harder
  riser(11,13,.55);for(let k=0;k<8;k++)clap(12+k*.125*(k<4?1:1),.35+k*.08);bass(33,12,.9,.8,45);on(DUCK,()=>pad([57,60,64,69],12,1,.05));
- for(let k=0;k<9;k++){const t=13+k*.25;kick(t,k%2?.7:1);hat(t,.8);hat(t+.125,.8);if(k%4===2)clap(t);bass(k<4?33:k<8?34:32,t,.22);if(k<8)lead([69,70,69,68][k%4]+(k>3?12:0),t,.22,.085)}  // the chase
+ for(let k=0;k<9;k++){const t=13+k*.25;kick(t,k%2?.7:1);hat(t,.8);hat(t+.125,.8);if(k%4===2)clap(t);bass(k<4?33:k<8?34:32,t,.22);if(k<8){const m=[81,82,81,80][k%4]+(k>3?3:0);bell(m,t,.26);bell(m,t+.125,.18);lead(m-12,t,.2,.07)}}  // the chase
  // the fall: heartbeat only, then a reversed swell into the catch
  for(const t of[15.75,15.97,16.5,16.72,17.1,17.25])osc('sine',58,t,.005,.17,.55,0,40);riser(16.1,17.44,.34);
  osc('sine',110,CATCH,.001,.9,2.2,.2,36);noise('lowpass',2600,.6,CATCH,.001,.3,2,.4);[45,57,60,64,69].forEach(m=>osc('sawtooth',n(m),CATCH,.003,.6,.24,.5));
@@ -51,12 +53,12 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  osc('sine',700,SLIP,.02,1.3,.16,.5,70);osc('sine',70,SLIP+1.35,.004,1.4,1,.5,26);noise('lowpass',300,.6,SLIP+1.35,.005,1,.7,.5,60);
  noise('highpass',2500,.4,19,2,4.5,.04,0);
  // the same hook, slow and alone
- [[20.75,69],[21.25,72],[21.75,76],[22.5,74],[23,72]].forEach(([t,m])=>{pluck(m,t,.2,1.5);osc('sine',n(m-12),t,.01,1.2,.07,.5)});
+ [[20.75,69],[21.125,69],[21.5,72],[22,69],[22.25,67],[22.5,64],[23,67]].forEach(([t,m])=>{pluck(m,t,.2,1.5);osc('sine',n(m-12),t,.01,1.2,.07,.5)});
  for(let k=0;k<8;k++){const t=23+k*.25;kick(t,.4+k*.07);if(k>3)clap(t+.125,.2+k*.05)}riser(23,25,.5);on(DUCK,()=>pad([53,57,60,64],23,2,.045));
- groove(25,32.5,{big:1,busy:1,arp:1.2,hv:.26});on(DR,()=>noise('highpass',4500,.5,25,.002,1.6,.45,.3));osc('sine',90,25,.002,.9,.9,.1,32);     // the drop: stone after stone
+ groove(25,32.5,{big:1,busy:1,hv:.3});on(DR,()=>noise('highpass',4500,.5,25,.002,1.6,.45,.3));osc('sine',90,25,.002,.9,.9,.1,32);     // the drop: stone after stone
  riser(31.5,33,.4);
  [[33,45,[57,60,64,69]],[34,41,[57,60,65,69]],[35.4,45,[57,64,69,72,76]]].forEach(([t,b,c])=>{kick(t,1);clap(t,.7);bass(b-12,t,1.1);c.forEach(m=>{lead(m,t,.8,.05)});noise('highpass',5000,.5,t,.002,1,.22,.3)});
- [[36,76],[36.25,74],[36.5,72],[36.75,74],[37,69]].forEach(([t,m])=>bell(m,t,.2,.7));[36,36.5,37].forEach(t=>{bass(33,t,.4,.7);kick(t,.7)});for(let k=0;k<6;k++)hat(36+k*.25,.6);
+ [[36,81],[36.375,81],[36.75,84],[37,81],[37.25,79],[37.5,76]].forEach(([t,m])=>bell(m,t,.24,.35));[36,36.5,37].forEach(t=>{bass(33,t,.4,.7);kick(t,.7)});for(let k=0;k<6;k++)hat(36+k*.25,.6);
  // effects
  PT.forEach(t=>wood(t));wood(8.23,1.1);ST.forEach((t,i)=>{stone(t,i>4?.8:1);if(i<5){tap(t+.4);tap(t+.75)}});
  for(let i=0;i<5;i++){const t=4.4+i*.27;osc('square',430-i*22,t,.01,.1,.07,.1,300-i*14)}
