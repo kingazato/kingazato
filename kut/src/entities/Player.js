@@ -475,6 +475,7 @@ export class Player {
       const wantDodge = inp.pressed('Space'), wantDrink = inp.pressed('KeyR');
       const wantSkill = inp.pressed('KeyQ') ? 0 : inp.pressed('KeyZ') ? 1 : inp.pressed('KeyX') ? 2 : -1;
       if (inp.pressed('KeyF')) this.toggleMount();
+      if (inp.pressed('KeyC')) g.surge.use();
       // Yetenek ve kımız indirir; vuruş, şaha kalkma ve sıçrama binek üstünde yapılır (riding.js)
       if (this.riding && (wantSkill >= 0 || wantDrink)) this.dismount();
       if (this.riding) this.ride.input(wantAtk, wantHeavy, wantDodge);
@@ -773,7 +774,7 @@ export class Player {
     g.particles.shockwave(e.pos.clone(), 3, '#ffd36a');
     g.sfx.crit?.(); g.sfx.slam();
     g.buzz?.([20, 30, 60]);
-    g.feats?.on('exec');
+    g.feats?.on('exec'); g.surge.on('exec');
   }
 
   /** Silah ağırlığı (ses için): barbar ağır, suikastçı hafif. */
@@ -784,7 +785,7 @@ export class Player {
 
   /** Bir düşmana isabet edince vuruş zincirini büyütür ve sayacı günceller. */
   onHitLanded(dmg = 0, e = null, o = {}) {
-    this.fx.hit(e, o);
+    this.fx.hit(e, o); this.game.surge.onHit(dmg);
     const leech = this.leech + this.buffVal('leech');
     if (leech && dmg) this.hp = Math.min(this.maxHp, this.hp + dmg * leech);
     this.chain++;
@@ -817,6 +818,7 @@ export class Player {
   }
 
   castSkill(sk = this.skill) {
+    if (sk.type === 'ult') return this.game.surge.cast();
     const S = sk.spec, foes = S?.kill ? this.game.enemies.filter((e) => !e.dead) : null;
     this.castBase(sk);
     S?.cast?.(this, sk);
@@ -970,7 +972,7 @@ export class Player {
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.5), 'KARŞILADIN!', 'emove', '#ffe6a0');
     g.hitStop = 0.13; g.slowMo(0.45, 0.3); g.cam.shake = Math.max(g.cam.shake, 0.3);
     g.sfx.parry?.(); g.buzz?.([15, 25, 40]);
-    g.feats?.on('parry');
+    g.feats?.on('parry'); g.surge.on('parry');
     return true;
   }
 
@@ -982,7 +984,7 @@ export class Player {
     if (this.dead || this.iframes > 0) return false;
     amount = Math.max(1, Math.round(amount * (1 - Math.min(0.8, this.armor + this.buffVal('armor')))));
     if (this.fx.hurt(src, amount)) return false;
-    this.hp -= amount;
+    this.hp -= amount; g.surge.add((25 * amount) / this.maxHp);
     if (this.riding && amount > this.maxHp * 0.16) this.dismount(true);
     this.combatT = 0;
     this.chain = 0; this.chainT = 0; // darbe alınca vuruş zinciri kopar
@@ -1023,7 +1025,7 @@ export class Player {
     g.sfx.perfect?.();
     g.particles.shockwave(this.pos.clone(), 2.6, '#9fe0ff');
     g.side?.onEvent('perfect');
-    g.feats?.on('perfect');
+    g.feats?.on('perfect'); g.surge.on('perfect');
     g.buzz?.([12, 40, 12]);
   }
 

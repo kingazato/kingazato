@@ -49,6 +49,7 @@ export class HUD {
           <div class="slot" id="s-skill"><kbd>Q</kbd><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
           <div class="slot sk2" id="s-skill2"><kbd>Z</kbd><span class="sname2"></span><div class="cd"></div><b class="lk"></b></div>
           <div class="slot sk2" id="s-skill3"><kbd>X</kbd><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
+          <div class="slot hidden" id="s-cosku"><kbd>C</kbd><span>Coşku</span></div>
           <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
         </div>
         <div id="prompt" class="hidden"></div>
@@ -69,7 +70,7 @@ export class HUD {
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
           <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
-          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Harita</li><li><kbd>J</kbd> Destan Defteri</li><li><kbd>V</kbd> El hareketleri</li>
+          <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Harita</li><li><kbd>J</kbd> Destan Defteri</li><li><kbd>V</kbd> El hareketleri</li><li><kbd>C</kbd> Kut Coşkusu (halka dolunca)</li>
         </ul>
       </div>
       <div id="title" class="screen">
@@ -556,6 +557,11 @@ export class HUD {
     const txt = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } };
     const tog = (e, cls, on) => { const k = '_c' + cls; if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); } };
     txt(el.lvl, String(P.level));
+    // Coşku: seviye rozetinin çevresinde dolan halka
+    const ck = Math.round(g.surge.v / 2) * 2, badge = el.lvl.parentNode;
+    if (badge._ck !== ck) { badge._ck = ck; badge.style.setProperty('--ck', ck * 3.6 + 'deg'); }
+    tog(badge, 'full', g.surge.ready);
+    tog(this.el.cosku ||= this.$('#s-cosku'), 'hidden', !g.surge.ready);
     bar(el.hp, P.hp / P.maxHp);
     txt(el.hpT, `${Math.ceil(P.hp)} / ${P.maxHp}`);
     bar(el.sta, P.sta / P.maxSta);
@@ -601,6 +607,8 @@ export class HUD {
     // Yer adı
     let place = 'Bozkır';
     for (const p of Object.values(PLACES)) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r + 12) place = p.name;
+    const wx = g.descent?.run ? '' : g.world.weather;
+    if (['Yağmur', 'Fırtına', 'Sis'].includes(wx)) place += ` · ${wx}`;
     if (place !== this.lastPlace) { el.place.textContent = place; this.lastPlace = place; }
 
     // Boss barı

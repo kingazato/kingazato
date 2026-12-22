@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
-import { smoothstep } from '../util/math.js';
+import { clamp, smoothstep } from '../util/math.js';
 import * as M from './models.js';
 
 // Yaşayan dünya: Demir Kale, Gök Tapınağı, Ak Çağlayan, oba kapısı ve çadır avluları;
@@ -241,7 +241,8 @@ function dayCycle(world, rng) {
   const sm = world.sky.material, u = sm.uniforms;
   u.dayLight = { value: 1 };
   u.storm = { value: 0 };
-  sm.fragmentShader = 'uniform float dayLight, storm;\n' + sm.fragmentShader.replace('gl_FragColor = vec4( texColor * uSkyScale, 1.0 );', `
+  u.bolt = { value: 0 };
+  sm.fragmentShader = 'uniform float dayLight, storm, bolt;\n' + sm.fragmentShader.replace('gl_FragColor = vec4( texColor * uSkyScale, 1.0 );', `
     vec3 night = mix(vec3(.045, .082, .154), vec3(.002, .004, .023), smoothstep(-.04, .56, direction.y));
     float moon = max(0., dot(direction, normalize(vec3(.34, .36, -1.))));
     night += vec3(.51, .75, 1.) * (.19 * pow(moon, 85.) + 2. * smoothstep(.9987, .99895, moon));
@@ -251,7 +252,7 @@ function dayCycle(world, rng) {
     float air = 1. - smoothstep(.025, .46, direction.y);
     float glow = pow(max(0., cosTheta), 8.);
     skyFinal += dayLight * air * (vec3(.11, .126, .145) + vec3(.24, .122, .048) * glow);
-    gl_FragColor = vec4(mix(min(skyFinal, vec3(4., 3.2, 2.1)), vec3(.076, .114, .18) * (.34 + dayLight), storm * .71), 1.);
+    gl_FragColor = vec4(mix(min(skyFinal, vec3(4., 3.2, 2.1)), vec3(.07, .1, .15) * (.3 + dayLight), storm * .86) + bolt * vec3(.34, .42, .6) * (.35 + air), 1.);
   `);
   const stars = [], rain = [];
   for (let i = 0; i < 1050; i++) {
@@ -282,7 +283,19 @@ function dayCycle(world, rng) {
   world.scene.add(starPts, rainLines, embers);
   const noon = new THREE.Color(0xffcf99), dusk = new THREE.Color(0xff9452), moonCol = new THREE.Color(0x9dc1ff);
   const skyDay = new THREE.Color(0x9db7cc), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
-  world.daylight = 1;
+  // Gökkuşağı: fırtına dağılırken güneşin karşısında belirir
+  const BOW = [0x8a5cff, 0x3f7bff, 0x35c7d8, 0x5fd06a, 0xf0dd55, 0xf09a3c, 0xe5483c], bowGeo = new THREE.RingGeometry(250, 282, 72, BOW.length - 1, 0, Math.PI), bc = [], bcol = new THREE.Color();
+  for (let r = 0; r < BOW.length; r++) for (let i = 0; i <= 72; i++) { bcol.set(BOW[r]).multiplyScalar(r === 0 || r === BOW.length - 1 ? 0.25 : 1); bc.push(bcol.r, bcol.g, bcol.b); }
+  bowGeo.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
+  const bow = new THREE.Mesh(bowGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  bow.frustumCulled = false; bow.visible = false;
+  // Rüzgârda uçuşan yaprak ve ot kırıntıları
+  const LEAF = 54, leafSeed = Array.from({ length: LEAF * 4 }, () => rng());
+  const leaves = new THREE.Points(geo(new Float32Array(LEAF * 3)), new THREE.PointsMaterial({ size: 0.13, color: 0xc98a3a, map: starPts.material.map, transparent: true, opacity: 0.85, depthWrite: false }));
+  leaves.frustumCulled = false;
+  world.scene.add(bow, leaves);
+  let windX = 0, bowK = 0, prevStorm = 0, boltT = 5, lastT = 0;
+  world.daylight = 1; world.storm = 0; world.mist = 0;
   world.weather = 'Açık';
 
   return (t, camPos) => {
@@ -290,7 +303,11 @@ function dayCycle(world, rng) {
     const day = smoothstep(-0.18, 0.22, sunH);
     const storm = smoothstep(0.55, 0.93, Math.sin(t * 0.038 - 1.85));
     world.daylight = day;
-    world.weather = storm > 0.32 ? 'Yağmur' : day < 0.28 ? 'Gece' : sunH < 0.29 ? 'Alacakaranlık' : 'Açık';
+    // Sabah sisi: güneş doğarken çöker, yükselince dağılır
+    const mist = smoothstep(-0.2, 0.06, sunH) * (1 - smoothstep(0.24, 0.52, sunH)) * smoothstep(0, 0.3, Math.cos(ang)) * (1 - storm);
+    const dt = clamp(t - lastT, 0, 0.1); lastT = t;
+    world.storm = storm; world.mist = mist;
+    world.weather = storm > 0.8 ? 'Fırtına' : mist > 0.45 ? 'Sis' : storm > 0.32 ? 'Yağmur' : day < 0.28 ? 'Gece' : sunH < 0.29 ? 'Alacakaranlık' : 'Açık';
     // Güneş yayı; gölge kamerasının eksenleri de güneşle döner
     world.sunDir.set(0.8 * Math.cos(ang), 0.052 + Math.abs(sunH) * 0.65, 0.92).normalize();
     world.sunRight.crossVectors(world.sunDir, up).normalize();
@@ -300,13 +317,34 @@ function dayCycle(world, rng) {
     u.storm.value = storm;
     if (u.cloudCoverage) u.cloudCoverage.value = 0.465 + storm * 0.44;
     u.turbidity.value = 3.2 + storm * 7 + 4 * (1 - smoothstep(0, 0.33, sunH));
-    world.hemi.intensity = 0.63 + 0.28 * storm;
+    if (storm > 0.7 && (boltT -= dt) <= 0) { boltT = 6 + Math.random() * 9; u.bolt.value = 1; world.struck = true; }
+    u.bolt.value = Math.max(0, u.bolt.value - dt * 3.2);
+    world.hemi.intensity = 0.63 + 0.12 * storm + 1.1 * u.bolt.value;
     world.hemi.color.set(0x779eea).lerp(skyDay, day);
     world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0, 0.48, sunH));
-    world.sun.intensity = (0.76 + 4.1 * smoothstep(-0.1, 0.42, sunH)) * (1 - 0.69 * storm);
+    world.sun.intensity = (0.76 + 4.1 * smoothstep(-0.1, 0.42, sunH)) * (1 - 0.78 * storm);
     world.scene.environmentIntensity = 0.14 + day * 0.35;
-    world.scene.fog.color.set(0x243654).lerp(skyDay, day).lerp(stormFog, storm * 0.54);
-    world.scene.fog.density = 0.0056 + storm * 0.004;
+    world.scene.fog.color.set(0x243654).lerp(skyDay, day).lerp(stormFog, storm * 0.54).multiplyScalar(1 - 0.32 * storm);
+    world.scene.fog.density = 0.0056 + storm * 0.004 + mist * 0.0105;
+    // Gökkuşağı yalnız fırtına azalırken ve gündüz
+    const want = storm < prevStorm && storm > 0.02 && storm < 0.75 && day > 0.6 && sunH < 0.85 ? 1 : 0; prevStorm = storm;
+    bowK += (want - bowK) * Math.min(1, dt * 0.5);
+    bow.visible = bowK > 0.02;
+    if (bow.visible) {
+      bow.material.opacity = 0.2 * bowK;
+      const hx = -world.sunDir.x, hz = -world.sunDir.z, hl = Math.hypot(hx, hz) || 1;
+      bow.position.set(camPos.x + (hx / hl) * 390, camPos.y - 60, camPos.z + (hz / hl) * 390);
+      bow.lookAt(camPos.x, camPos.y - 60, camPos.z);
+    }
+    // Yapraklar kameranın çevresinde sürüklenir; fırtınada hızlanır
+    const lp = leaves.geometry.attributes.position, lv = 2.2 + storm * 7, wrap = (v, r) => ((v % r) + r) % r - r / 2;
+    windX += lv * dt;
+    for (let i = 0; i < LEAF; i++) {
+      const s = i * 4, x = wrap(leafSeed[s] * 34 + windX * (0.7 + leafSeed[s + 3] * 0.6) - camPos.x, 34), z = wrap(leafSeed[s + 1] * 34 + windX * 0.35 - camPos.z, 34);
+      lp.setXYZ(i, camPos.x + x, camPos.y - 1.6 + leafSeed[s + 2] * 4.2 + 0.5 * Math.sin(t * (1 + leafSeed[s + 3]) * 1.7 + i), camPos.z + z);
+    }
+    lp.needsUpdate = true;
+    leaves.material.color.setHex(0xc98a3a).multiplyScalar(0.25 + 0.75 * day);
     starPts.position.copy(camPos);
     starPts.material.opacity = (1 - day) * (1 - storm);
     starPts.visible = starPts.material.opacity > 0.015;

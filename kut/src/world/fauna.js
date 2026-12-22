@@ -209,7 +209,7 @@ export class Fauna {
     const g = this.game, W = g.world;
     this.t += dt;
     this.uTime.value = this.t;
-    const day = W.daylight ?? 1, rain = W.weather === 'Yağmur';
+    const day = W.daylight ?? 1, rain = W.storm > 0.32;
     this.dayShow = THREE.MathUtils.damp(this.dayShow ?? 1, day > 0.35 && !rain ? 1 : 0, 0.8, dt);
     this.nightShow = THREE.MathUtils.damp(this.nightShow ?? 0, day < 0.3 && !rain ? 1 : 0, 0.8, dt);
     this.updateBirds(dt, this.dayShow);

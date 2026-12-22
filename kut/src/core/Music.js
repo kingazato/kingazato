@@ -256,6 +256,26 @@ export class Music {
       this.waterF.frequency.setTargetAtTime(500 + 2600 * w.falls, c.currentTime, 0.3);
       this.waterPan.pan?.setTargetAtTime(w.pan * 0.7, c.currentTime, 0.3);
     }
+    // Yağmur: ince hışırtı, fırtına güçlendikçe artar
+    if (!this.rain) {
+      const src = c.createBufferSource(); src.buffer = this.sfx.noiseBuf; src.loop = true; src.playbackRate.value = 1.15;
+      const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500;
+      const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 6500;
+      this.rain = c.createGain(); this.rain.gain.value = 0;
+      src.connect(f); f.connect(f2); f2.connect(this.rain); this.rain.connect(this.sfx.master); src.start();
+    }
+    if ((this.rainT = (this.rainT || 0) - dt) <= 0) { this.rainT = 0.3; this.rain.gain.setTargetAtTime(0.11 * o.storm, c.currentTime, 0.8); }
+    // Gece göl kıyısında kurbağalar
+    if (o.day < 0.35 && o.storm < 0.4 && o.water?.near > 0.25 && Math.random() < dt * 0.7 * o.water.near) {
+      const f0 = 150 + Math.random() * 90, n = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) this.sfx.tone(f0, 0.11, 'sawtooth', 0.035 * o.water.near, f0 * 1.35, i * 0.17);
+    }
+    // Gündüz obada: örs ve koyun çanı
+    if (o.camp > 0.05 && o.day > 0.4 && Math.random() < dt * 0.16) {
+      const k = o.camp;
+      if (Math.random() < 0.45) for (let i = 0; i < 3; i++) this.sfx.tone(1480 + Math.random() * 60, 0.35, 'triangle', 0.03 * k, 1400, i * 0.62);
+      else for (let i = 0; i < 2; i++) this.sfx.tone(980 + Math.random() * 140, 0.28, 'square', 0.009 * k, 940, i * 0.27);
+    }
     // Gece uzaktan kurt uluması
     if (o.day < 0.3 && Math.random() < dt * 0.018) this.sfx.at({ x: this.sfx.ear.x + (Math.random() - 0.5) * 60, z: this.sfx.ear.z + 24 }, () => this.sfx.howl());
     const t = c.currentTime;

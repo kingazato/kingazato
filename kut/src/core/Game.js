@@ -25,6 +25,7 @@ import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
+import { Surge } from '../systems/Surge.js';
 import { Arena } from '../systems/Arena.js';
 import { Tips } from '../ui/Tips.js';
 import { Fauna } from '../world/fauna.js';
@@ -127,6 +128,7 @@ export class Game {
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
+    this.surge = new Surge(this); // Kut Coşkusu (sınıf hamlesi)
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.smith = new Smith(this); // Demirci Temür
     this.descent = new Descent(this); // Erlik'in yedi katı
@@ -282,7 +284,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.side.reset();
-      this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
+      this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -374,7 +376,7 @@ export class Game {
     this.player.gainXp(e.def.xp * (e.elite ? 3 : 1));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
-    this.player.fx.kill(e);
+    this.player.fx.kill(e); this.surge.on('kill');
     if (e.elite && !this.descent.run) this.player.ore.demir += 2;
     this.feats.on('kill', e);
     // Çoklu kıyım: 2,5 sn içinde art arda yenilen düşmanlar
@@ -462,7 +464,7 @@ export class Game {
       if (inp.pressed('KeyT')) this.toggleLock();
       if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
       if (inp.pressed('KeyV') && !this.ui.dialogOpen) this.gestures.toggle();
-      if (this.ui.dialog?.options) for (let i = 0; i < 4; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
+      if (this.ui.dialog?.options) for (let i = 0; i < 5; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -503,8 +505,10 @@ export class Game {
       if (top) {
         this.side.update(rawDt);
         this.arena.update(rawDt);
+        this.weatherFx(rawDt);
         this.safe('olaylar', () => this.events.update(rawDt));
       }
+      this.surge.update(rawDt);
       this.safe('ipuçları', () => this.tips.update(rawDt));
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
@@ -527,7 +531,7 @@ export class Game {
       const fd = this.player.pos.distanceTo(this.world.firePos), pp = this.player.pos;
       const FW = PLACES.falls, LK = PLACES.lake, df = Math.hypot(pp.x - FW.x, pp.z - FW.z), dl = Math.max(0, Math.hypot(pp.x - LK.x, pp.z - LK.z) - LK.r), wt = df < 70 ? FW : LK, wd = Math.hypot(wt.x - pp.x, wt.z - pp.z) || 1;
       const water = { near: Math.max(0, 1 - dl / 22), falls: Math.max(0, 1 - df / 75) ** 2, pan: wd < 6 ? 0 : (-Math.cos(this.cam.yaw) * (wt.x - pp.x) + Math.sin(this.cam.yaw) * (wt.z - pp.z)) / wd };
-      this.safe('ortam', () => this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.weather === 'Yağmur' ? 1 : 0, fire: fd < 12 ? 1 - fd / 12 : 0, water }));
+      this.safe('ortam', () => this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.storm || 0, camp: Math.max(0, 1 - Math.max(0, fd - 10) / 32), fire: fd < 12 ? 1 - fd / 12 : 0, water }));
     }
     if (this.sfx.ctx) {
       // Çarpışma: yakında saldırıya geçmiş sıradan düşman varsa (birkaç sn sonra sakinleşir)
@@ -537,7 +541,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
@@ -586,6 +590,18 @@ export class Game {
     if (!this.testMode) this.renderer.adapt(rawDt);
     this.checkPerf(rawDt);
     inp.endFrame();
+  }
+
+  /** Fırtınada uzağa düşen yıldırım: ışığı hemen, sesi uzaklığa göre sonra gelir. */
+  weatherFx(dt) {
+    const w = this.world;
+    if (this.farBoom > 0 && (this.farBoom -= dt) <= 0) this.sfx.farThunder?.();
+    if (!w.struck) return;
+    w.struck = false;
+    const a = this.cam.yaw + (Math.random() - 0.5) * 2.4, d = 55 + Math.random() * 45, P = this.player.pos;
+    const p = new THREE.Vector3(P.x + Math.sin(a) * d, 0, P.z + Math.cos(a) * d); p.y = heightAt(p.x, p.z);
+    this.particles.lightning(p, true);
+    this.farBoom = 0.4 + d / 45;
   }
 
   /** Konuşulan kişinin bağlı olduğu sistem. */

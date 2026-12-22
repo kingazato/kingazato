@@ -37,6 +37,9 @@ export const FEATS = [
   { id: 'seviye10', name: 'Yiğitlik Yolu', desc: '10. seviyeye ulaş', stat: 'level', goal: 10, max: true },
   { id: 'seviye20', name: 'Destan Kahramanı', desc: '20. seviyeye ulaş', stat: 'level', goal: 20, max: true },
   { id: 'infaz', name: 'Cellat', desc: '25 düşmanı infaz et (sendeleyene ağır vuruş)', stat: 'exec', goal: 25 },
+  { id: 'cosku', name: 'Kutu Taşan', desc: '10 kez Kut Coşkusu kullan', stat: 'surge', goal: 10 },
+  { id: 'ani1', name: 'Anıların Alpı', desc: 'Boss Anıları\'nda 3 kademe geç', stat: 'memory', goal: 3, max: true },
+  { id: 'ani15', name: 'Devlerin Kâbusu', desc: 'Beş bossun üç kademesini de geç', stat: 'memory', goal: 15, max: true },
   { id: 'raid', name: 'Oba Bekçisi', desc: 'İlk gecede baskını püskürt', stat: 'raid', goal: 1 },
   { id: 'final', name: 'Göğün Kılıcı', desc: 'Birinci Destan\'ı bitir', stat: 'final', goal: 1 },
   { id: 'firtina', name: 'Bozkır Fırtınası', desc: '4 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 4, max: true },
@@ -67,6 +70,7 @@ const DAILY = [
   { id: 'wave', text: (n) => `Er Meydanı'nda ${n}. dalgayı geç`, stat: 'wave', n: 4, gold: 100, xp: 200, max: true },
   { id: 'stun', text: (n) => `Bir bossu ${n} kez sersemlet`, stat: 'stun', n: 2, gold: 110, xp: 220 },
   { id: 'exec', text: (n) => `${n} düşmanı infaz et`, stat: 'exec', n: 5, gold: 100, xp: 200 },
+  { id: 'cosku', text: (n) => `${n} kez Kut Coşkusu kullan`, stat: 'surge', n: 3, gold: 100, xp: 200 },
   { id: 'night', text: (n) => `Gece ${n} düşman yen`, stat: 'night', n: 10, gold: 90, xp: 180 },
 ];
 
@@ -176,8 +180,8 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': case 'gesture': case 'raid': case 'final': this.bump(ev); break;
-      case 'multi': case 'event': case 'floor': case 'forge': case 'places': case 'bond':
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': case 'gesture': case 'raid': case 'final': case 'surge': this.bump(ev); break;
+      case 'multi': case 'event': case 'floor': case 'forge': case 'places': case 'bond': case 'memory':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }
   }

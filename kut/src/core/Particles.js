@@ -130,7 +130,8 @@ export class Particles {
     }
   }
 
-  lightning(target) {
+  /** far: ufuktaki fırtına yıldırımı (kalın çizgi, yakın ışık yok). */
+  lightning(target, far = false) {
     const group = new THREE.Group();
     let x = target.x + (Math.random() - 0.5) * 4, y = target.y + 30, z = target.z + (Math.random() - 0.5) * 4;
     const steps = 9;
@@ -141,7 +142,7 @@ export class Particles {
       const nz = THREE.MathUtils.lerp(z, target.z, t * 0.5) + (Math.random() - 0.5) * 2.2 * (1 - t);
       const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(i === steps - 1 ? target.x : nx, ny, i === steps - 1 ? target.z : nz);
       const len = a.distanceTo(b);
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.22, len, 0.22), this.boltMat);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(far ? 0.5 : 0.22, len, far ? 0.5 : 0.22), this.boltMat);
       seg.position.copy(a).add(b).multiplyScalar(0.5);
       seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       group.add(seg);
@@ -149,6 +150,7 @@ export class Particles {
     }
     this.scene.add(group);
     this.bolts.push({ group, life: 0.28 });
+    if (far) return;
     this.flashLight.position.set(target.x, target.y + 4, target.z);
     this.flashLight.intensity = 220;
     this.burst(target, { count: 16, color: '#cfe8ff', speed: 8, size: 0.14, life: 0.5, up: 4 });

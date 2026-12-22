@@ -165,7 +165,8 @@ export class Sfx {
     });
   }
   /** Arayüz: kısa, tok tahta tıkırtısı. */
-  ui() { this.tone(660, 0.08, 'triangle', 0.26, 440); this.noise(0.04, 2600, 'bandpass', 0.2, 2); }
+  /** Uzak gök gürültüsü: yavaş, boğuk yuvarlanma. */
+  farThunder() { this.noise(2.6, 150, 'lowpass', 0.55); this.noise(1.5, 90, 'lowpass', 0.5, 1, 0.5); this.tone(46, 1.8, 'sine', 0.16, 30, 0.1); }
   /** Umay ışığı: üç notalı cam çınlaması. */
   chime() { [880, 1320, 1760].forEach((f, i) => this.tone(f, 0.7 - i * 0.1, 'sine', 0.09, null, i * 0.09)); }
   /** Konuşma: her satırda konuşanın perdesine göre birkaç kısa mırıltı. */

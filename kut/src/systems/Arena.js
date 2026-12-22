@@ -4,6 +4,7 @@ import { NPC } from '../entities/NPC.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { rng, daySeed, dayKey, killScore, waveScore } from './duel.js';
 import { openDuelEntry, openResult } from '../ui/Sheet.js';
+import { Memories } from './Memories.js';
 import { makeKazan } from '../entities/person.js';
 
 /**
@@ -24,6 +25,7 @@ export class Arena {
     this.best = 0;
     this.tamgas = [];
     this.run = null;
+    this.mem = new Memories(game, this); // Boss Anıları
     this.center = this.findCenter();
     const npc = new NPC(game, { id: 'kazan', name: 'Kazan Bey', make: makeKazan, x: -7.5, z: -5.5, facing: 0.9, anim: 'guard' });
     game.npcs.push(npc);
@@ -56,9 +58,9 @@ export class Arena {
     return new THREE.Vector3(cands[0][0], heightAt(cands[0][0], cands[0][1]), cands[0][1]);
   }
 
-  serialize() { return { best: this.best, tamgas: this.tamgas.slice(), top: this.top || 0, day: this.day || null, met: !!this.met }; }
-  load(d) { this.best = d?.best || 0; this.tamgas = d?.tamgas || []; this.top = d?.top || 0; this.day = d?.day || null; this.met = d?.met || !!this.best; this.applyTamgas(); }
-  reset() { this.best = 0; this.tamgas = []; this.top = 0; this.day = null; this.met = false; this.applyTamgas(); }
+  serialize() { return { best: this.best, tamgas: this.tamgas.slice(), top: this.top || 0, day: this.day || null, met: !!this.met, mem: this.mem.serialize() }; }
+  load(d) { this.best = d?.best || 0; this.tamgas = d?.tamgas || []; this.top = d?.top || 0; this.day = d?.day || null; this.met = d?.met || !!this.best; this.mem.load(d?.mem); this.applyTamgas(); }
+  reset() { this.best = 0; this.tamgas = []; this.top = 0; this.day = null; this.met = false; this.mem.load(null); this.applyTamgas(); }
 
   owns(id) { return id === 'kazan'; }
   markerFor() { return this.run || this.best ? null : '!'; }
@@ -66,17 +68,20 @@ export class Arena {
   talk() {
     const g = this.game, K = 'Kazan Bey';
     if (this.run) { g.ui.openDialog([[K, `Meydan seni bekliyor! ${this.run.wave}. dalgadasın.`]]); return; }
+    if (this.mem.run) return;
     const menu = () => {
       const day = this.day?.date === dayKey() ? this.day.score : 0;
       g.ui.choose(K, 'Hangi meydana çıkmak istersin?', [
         { label: 'Er Meydanı', note: this.top ? `Rekorun ${this.top} puan, ${this.best}. dalga` : 'Dalga dalga düşman' },
         { label: 'Günün Meydanı', note: day ? `Bugünkü puanın ${day}. Geç onu!` : 'Bugün herkese aynı dalgalar gelir' },
+        { label: 'Boss Anıları', note: 'Yendiğin devlerle yeniden, daha sert dövüş' },
         { label: 'Meydan okuma kodu', note: 'Arkadaşının puanını geç' },
         { label: 'Şimdi değil' },
       ], (i) => {
         if (i === 0) this.start();
         if (i === 1) this.start({ seed: daySeed(), daily: true });
-        if (i === 2) openDuelEntry(g, (foe) => this.start({ seed: foe.seed, foe }));
+        if (i === 2) this.mem.open();
+        if (i === 3) openDuelEntry(g, (foe) => this.start({ seed: foe.seed, foe }));
       });
     };
     if (this.met) return menu();
@@ -157,6 +162,7 @@ export class Arena {
 
   /** Game.onEnemyKilled'den (meydan düşmanı ise görev sayaçlarına sayılmaz). */
   onKill(e) {
+    if (this.mem.onKill(e)) return;
     const r = this.run;
     if (!r) return;
     r.kills++; r.score += killScore(r.wave, e.def.boss);
@@ -179,6 +185,7 @@ export class Arena {
 
   update(dt) {
     const g = this.game, r = this.run, P = g.player;
+    if (this.mem.update(dt)) return;
     if (!r) { this.updateTamgas(dt); return; }
     if (P.dead) { this.end('Meydanda düştün'); return; }
     if (Math.hypot(P.pos.x - this.center.x, P.pos.z - this.center.z) > 24) { this.end('Meydanı terk ettin'); return; }

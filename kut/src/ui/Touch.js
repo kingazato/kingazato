@@ -18,6 +18,7 @@ const BUTTONS = [
   { id: 'mount', label: 'Binek', key: 'KeyF' },
   { id: 'skill2', label: '', key: 'KeyZ', cls: 'sk2' },
   { id: 'skill3', label: '', key: 'KeyX', cls: 'sk2' },
+  { id: 'cosku', label: 'Coşku', key: 'KeyC', cls: 'hidden' },
 ];
 
 /**
@@ -183,6 +184,7 @@ export class TouchControls {
     this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < P.skill.cost);
     this.btn.pot.classList.toggle('dim', P.potions <= 0);
     this.pot.textContent = P.potions;
+    this.btn.cosku.classList.toggle('hidden', !g.surge.ready);
     this.btn.lock.classList.toggle('on', !!g.lockTarget);
     this.btn.mount.classList.toggle('hidden', P.level < 2);
     for (let i = 1; i < 3; i++) {

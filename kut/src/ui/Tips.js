@@ -51,6 +51,7 @@ export class Tips {
     const boss = g.bossFight.active;
     if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %35 fazla hasar alır.');
     if (boss && boss.phase >= 2) this.show('hazard', 'Yerde beliren halkalar gökten düşecek tehlikeleri gösterir. Halkanın dışına kaç!');
+    if (g.surge.v > 45) this.show('surge', 'Seviye rozetinin çevresindeki halka Kut Coşkusu. Vurdukça, en çok da kusursuz kaçış ve karşılamayla dolar; dolunca sınıfının büyük hamlesi açılır.');
     if (P.level > this.startLevel) this.show('train', `Yeni seviye! ${touch ? 'Menüdeki Eğitim sekmesinden' : 'K ile Eğitim menüsünden'} puanlarını yeteneklerine ve becerilerine harca.`);
     if (!P.dead && P.hp < P.maxHp * 0.35 && P.potions > 0) this.show('potion', `Canın azaldı: ${touch ? 'Kımız düğmesiyle' : 'R ile'} kımız iç. Obadaki ateşin başında tulumun dolar.`);
     if (P.inv?.length) this.show('bag', `Yeni bir eşya buldun! ${touch ? 'Çanta düğmesinden' : 'I ya da B ile'} çantanı açıp kuşanabilirsin.`);

@@ -673,3 +673,25 @@ body.touch .learn { top: calc(52px + env(safe-area-inset-top)); }
 .fn-stats div { display: grid; } .fn-stats b { font-size: 21px; } .fn-stats span { font-size: 13px; color: #cdb98e; }
 .fn-card .buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .fn-card p { margin: 12px 0 0; font-size: 13px; color: #cdb98e; }
+
+/* Kut Coşkusu: rozet halkası ve düğmesi */
+#lvl { position: relative; }
+#lvl::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: conic-gradient(#ffb03a var(--ck, 0deg), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); pointer-events: none; }
+#lvl.full::before { background: #ffd36a; animation: coskuPulse 1s ease-in-out infinite; }
+.tb[data-id="cosku"] { right: 100px; bottom: 208px; width: 66px; height: 66px; font-weight: bold; border-color: #ffd36a; color: #fff3cf; background: radial-gradient(circle at 40% 35%, #c9761c, #5a2408); animation: coskuPulse 1s ease-in-out infinite; }
+#s-cosku { border-color: #ffd36a; animation: coskuPulse 1s ease-in-out infinite; }
+@keyframes coskuPulse { 50% { filter: brightness(1.45); } }
+@media (prefers-reduced-motion: reduce) { #lvl.full::before, .tb[data-id="cosku"], #s-cosku { animation: none; } }
+
+/* Boss Anıları */
+.mem { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.mem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; background: rgba(0,0,0,.28); border-radius: 8px; text-align: left; }
+.mem-row b { display: block; font-size: 17px; color: #ffe39a; }
+.mem-row small { font-size: 13px; color: #cdbb93; }
+.mem-row.shut { opacity: .55; }
+.mem-t { display: flex; gap: 6px; }
+.mem-t button { min-width: 48px; min-height: 44px; padding: 0 10px; font-size: 16px; }
+.mem-t button.got { border-color: #9fe07a; }
+.mem-t button:disabled { opacity: .35; }
+/* Telefonda vuruş sayacı düğmelerin ve haritanın altında kalmasın */
+body.touch #combo { right: auto; left: 61%; top: 36%; text-align: left; }
