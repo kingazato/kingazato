@@ -30,6 +30,7 @@ import { Projectiles } from '../entities/Projectiles.js';
 import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
 import { TouchControls, isTouchDevice } from '../ui/Touch.js';
+import { openTransfer } from '../ui/Sheet.js';
 import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
@@ -121,7 +122,7 @@ export class Game {
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
-    this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
+    this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false), () => openTransfer(this, true));
     if (this.testMode) {
       const cls = params.get('cls');
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
@@ -131,11 +132,13 @@ export class Game {
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
     renderer.r.setAnimationLoop(() => {
-      try { this.frame(); } catch (err) { reportError(err); }
+      try { this.frame(); } catch (err) { reportError(err); try { this.renderer.render(); } catch { /* sonraki kare */ } }
     });
     const cv = renderer.r.domElement;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); reportError(new Error('Grafik bağlamı kayboldu (telefon belleği dolmuş olabilir). Sayfayı yenile ya da Grafik ayarını Düşük yap.')); });
     cv.addEventListener('webglcontextrestored', () => location.reload());
+    // Sekme kapanırken ya da telefon uygulamayı öldürürken son durum kaybolmasın
+    addEventListener('pagehide', () => { if (['play', 'paused', 'menu'].includes(this.state) && !this.player.dead && !this.testMode) this.save(); });
     addEventListener('error', (e) => reportError(e.error || new Error(e.message)));
     addEventListener('unhandledrejection', (e) => reportError(e.reason));
   }
@@ -256,6 +259,7 @@ export class Game {
       this.player.respawn();
     } else {
       const s = loadSave();
+      if (s?.recovered) setTimeout(() => this.ui.toast('Son kayıt bozulmuştu, yedekten açıldı', 'warn', 5), 1500);
       if (s) {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
@@ -271,6 +275,7 @@ export class Game {
     this.ui.setName(this.player.name);
     this.cam.yaw = this.player.facing;
     this.state = 'play'; this.detailView = false;
+    if (!this.testMode || this.featsInTest) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) this.side.tell('intro');
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
@@ -294,6 +299,28 @@ export class Game {
       this.state = 'play';
       this.ui.showPause(false);
     }
+  }
+
+  /**
+   * Süs sistemlerini (olaylar, ipuçları, hayvanlar, kuzgun, müzik) korumalı çalıştırır: biri hata verirse
+   * oyun sürer; üst üste üç kez hata veren sistem o oturumda kapatılır.
+   */
+  safe(id, f) {
+    const n = (this.faults ??= {})[id] || 0;
+    if (n >= 3) return;
+    try { f(); } catch (err) { this.faults[id] = n + 1; reportError(err); }
+  }
+
+  /** Bozuk sayı (NaN) yayılmadan yakala: konum son sağlam yere, değerler sınıra döner. */
+  guard() {
+    const P = this.player, p = P.pos;
+    if (Number.isFinite(p.x + p.y + p.z)) (this.goodPos ??= p.clone()).copy(p);
+    else { p.copy(this.goodPos || new THREE.Vector3(0, 0, 8)); P.speedNow = 0; P.footV = 0; P.actV = 0; }
+    if (!Number.isFinite(P.hp)) P.hp = P.maxHp;
+    if (!Number.isFinite(P.sta)) P.sta = P.maxSta;
+    if (!Number.isFinite(P.kut)) P.kut = P.maxKut;
+    if (!Number.isFinite(P.gold)) P.gold = 0;
+    for (const e of this.enemies) if (!Number.isFinite(e.pos.x + e.pos.z)) { e.pos.copy(e.home); e.knock?.set(0, 0); }
   }
 
   save() {
@@ -416,7 +443,8 @@ export class Game {
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
-      this.raven.update(rawDt, this.time);
+      this.safe('kuzgun', () => this.raven.update(rawDt, this.time));
+      if (this.state === 'play') this.guard();
     }
 
     if (this.state === 'play') {
@@ -427,9 +455,9 @@ export class Game {
       if (!cine) this.bossFight.update(rawDt);
       this.side.update(rawDt);
       this.arena.update(rawDt);
-      this.events.update(rawDt);
-      this.tips.update(rawDt);
-      this.fauna.update(dt);
+      this.safe('olaylar', () => this.events.update(rawDt));
+      this.safe('ipuçları', () => this.tips.update(rawDt));
+      this.safe('hayvanlar', () => this.fauna.update(dt));
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
@@ -440,10 +468,13 @@ export class Game {
     }
 
     this.updateCamera(rawDt);
+    Object.assign(this.sfx.ear, { x: this.player.pos.x, z: this.player.pos.z, yaw: this.cam.yaw });
     // Müzik: savaşan boss varsa davullu ezgi, gece seyrek, gündüz sakin bozkır
     if (this.sfx.ctx && this.state === 'play') {
-      const fd = this.player.pos.distanceTo(this.world.firePos);
-      this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.weather === 'Yağmur' ? 1 : 0, fire: fd < 12 ? 1 - fd / 12 : 0 });
+      const fd = this.player.pos.distanceTo(this.world.firePos), pp = this.player.pos;
+      const FW = PLACES.falls, LK = PLACES.lake, df = Math.hypot(pp.x - FW.x, pp.z - FW.z), dl = Math.max(0, Math.hypot(pp.x - LK.x, pp.z - LK.z) - LK.r), wt = df < 70 ? FW : LK, wd = Math.hypot(wt.x - pp.x, wt.z - pp.z) || 1;
+      const water = { near: Math.max(0, 1 - dl / 22), falls: Math.max(0, 1 - df / 75) ** 2, pan: wd < 6 ? 0 : (-Math.cos(this.cam.yaw) * (wt.x - pp.x) + Math.sin(this.cam.yaw) * (wt.z - pp.z)) / wd };
+      this.safe('ortam', () => this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.weather === 'Yağmur' ? 1 : 0, fire: fd < 12 ? 1 - fd / 12 : 0, water }));
     }
     if (this.sfx.ctx) {
       // Çarpışma: yakında saldırıya geçmiş sıradan düşman varsa (birkaç sn sonra sakinleşir)
@@ -453,7 +484,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore');
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;

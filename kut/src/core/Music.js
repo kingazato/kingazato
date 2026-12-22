@@ -14,6 +14,7 @@ export class Music {
     this.mood = 'none';
     this.want = 'explore';
     this.on = (() => { try { return localStorage.getItem('kut-music') !== 'off'; } catch { return true; } })();
+    this.vol = (() => { try { return +(localStorage.getItem('kut-musicvol') ?? 100); } catch { return 100; } })();
     this.step = 0;
     this.next = 0;
     this.phrase = [];
@@ -24,7 +25,7 @@ export class Music {
     const c = this.sfx.ctx;
     if (!c || this.bus) return !!this.bus;
     this.bus = c.createGain();
-    this.bus.gain.value = this.on ? 0.55 : 0;
+    this.bus.gain.value = this.on ? 0.55 * (this.vol / 100) : 0;
     // Hafif oda yankısı: kısa gecikme + geri besleme
     const delay = c.createDelay(1);
     delay.delayTime.value = 0.27;
@@ -47,10 +48,18 @@ export class Music {
     return true;
   }
 
+  /** Müzik ses düzeyi (0-100). */
+  setVol(v) {
+    this.vol = v; this.on = v > 0;
+    try { localStorage.setItem('kut-musicvol', v); localStorage.setItem('kut-music', this.on ? 'on' : 'off'); } catch { /* özel kip */ }
+    this.bus?.gain.setTargetAtTime(0.55 * (v / 100), this.sfx.ctx.currentTime, 0.1);
+  }
+
   toggle() {
+    if (!this.vol) this.vol = 60;
     this.on = !this.on;
     try { localStorage.setItem('kut-music', this.on ? 'on' : 'off'); } catch { /* özel kip */ }
-    if (this.bus) this.bus.gain.setTargetAtTime(this.on ? 0.55 : 0, this.sfx.ctx.currentTime, 0.3);
+    if (this.bus) this.bus.gain.setTargetAtTime(this.on ? 0.55 * (this.vol / 100) : 0, this.sfx.ctx.currentTime, 0.3);
     return this.on;
   }
 
@@ -172,6 +181,25 @@ export class Music {
       this.wind.gain.setTargetAtTime(k, c.currentTime, 1.4);
       this.windF.frequency.setTargetAtTime(300 + Math.random() * 380 + o.storm * 300, c.currentTime, 1.6);
     }
+    // Su: gölde hafif çalkantı, çağlayana yaklaştıkça gürleyen akış (yönünden duyulur)
+    if (!this.water) {
+      const src = c.createBufferSource(); src.buffer = this.sfx.noiseBuf; src.loop = true; src.playbackRate.value = 0.8;
+      this.waterF = c.createBiquadFilter(); this.waterF.type = 'lowpass'; this.waterF.frequency.value = 700;
+      this.water = c.createGain(); this.water.gain.value = 0;
+      this.waterPan = c.createStereoPanner?.() || c.createGain();
+      src.connect(this.waterF); this.waterF.connect(this.water); this.water.connect(this.waterPan); this.waterPan.connect(this.sfx.master);
+      src.start();
+    }
+    this.waterT = (this.waterT || 0) - dt;
+    if (this.waterT <= 0 && o.water) {
+      this.waterT = 0.25;
+      const w = o.water, lap = 0.75 + 0.25 * Math.sin(c.currentTime * 1.7);
+      this.water.gain.setTargetAtTime(w.near * 0.07 * lap + w.falls * 0.42, c.currentTime, 0.3);
+      this.waterF.frequency.setTargetAtTime(500 + 2600 * w.falls, c.currentTime, 0.3);
+      this.waterPan.pan?.setTargetAtTime(w.pan * 0.7, c.currentTime, 0.3);
+    }
+    // Gece uzaktan kurt uluması
+    if (o.day < 0.3 && Math.random() < dt * 0.018) this.sfx.at({ x: this.sfx.ear.x + (Math.random() - 0.5) * 60, z: this.sfx.ear.z + 24 }, () => this.sfx.howl());
     const t = c.currentTime;
     if (o.storm < 0.4 && o.day > 0.5 && Math.random() < dt * 0.35) { // kuş
       const f0 = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 3);

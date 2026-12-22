@@ -31,6 +31,8 @@ export const FEATS = [
   { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '5 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 5, max: true },
   { id: 'secim', name: 'Yazgı Yazan', desc: 'İki yan görevde yazgıyı sen seç', stat: 'choice', goal: 2 },
   { id: 'kosu', name: 'Ak Yel', desc: 'Ak Yel Koşusu\'nu altın sürede bitir', stat: 'race', goal: 1 },
+  { id: 'duello', name: 'Meydan Okuyan', desc: 'Bir arkadaşının meydan puanını geç', stat: 'duel', goal: 1 },
+  { id: 'ocak', name: 'Ocağı Sönmeyen', desc: '7 gün üst üste oyna', stat: 'streak', goal: 7, max: true },
   { id: 'usta', name: 'Yolunu Seçen', desc: 'Üç yetenek için uzmanlık seç', stat: 'spec', goal: 3 },
   { id: 'suru', name: 'Sürü Kıran', desc: '30 Kara Börü yen', stat: 'kill_boru', goal: 30 },
   { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
@@ -64,11 +66,35 @@ export class Feats {
     this.stats = s.stats || {};
     this.got = new Set(s.got || []);
     this.daily = s.daily || null;
+    this.streak = s.streak || null;
     this.rollDaily();
   }
 
+  /** Kayıt kodu yüklenince depodan yeniden oku. */
+  reload() {
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* bozuk kayıt */ }
+    this.stats = s.stats || {}; this.got = new Set(s.got || []); this.daily = s.daily || null; this.streak = s.streak || null;
+    this.rollDaily();
+  }
+
+  /** Ocak ateşi: üst üste oynanan günler. Günün ilk girişinde ödül; 7 günde bir nadir eşya. */
+  visit() {
+    const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), S = this.streak;
+    if (S?.last === n) return 0;
+    const run = S && S.last === n - 1 ? S.n + 1 : 1;
+    this.streak = { last: n, n: run, best: Math.max(run, S?.best || 0) };
+    const g = this.game, gold = 20 * Math.min(run, 7), big = run % 7 === 0;
+    g.player.gold += gold;
+    if (big) g.loot.grant('rare');
+    g.ui.toast(run > 1 ? `Ocak ateşin ${run} gündür yanıyor: +${gold} akçe${big ? ' · önüne nadir eşya düştü' : ''}` : `Ocak ateşin yandı: +${gold} akçe. Yarın da gel, ödül büyüsün`, 'quest', 5);
+    this.persist();
+    this.bump('streak', run, true);
+    return run;
+  }
+
   persist() {
-    try { localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, got: [...this.got], daily: this.daily })); } catch { /* özel kip */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ stats: this.stats, got: [...this.got], daily: this.daily, streak: this.streak })); } catch { /* özel kip */ }
   }
 
   /** Tarihe göre (herkeste aynı) 3 günlük sınav seç; gün değişince yenile. */
@@ -133,7 +159,7 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': this.bump(ev); break;
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': this.bump(ev); break;
       case 'multi': case 'event':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }
@@ -146,7 +172,7 @@ export class Feats {
     const d = this.dailyDefs();
     const daily = d.map((q) => `<li class="${q.done ? 'done' : ''}"><span>${q.text(q.n)}</span><em>${q.done ? '✔' : `${Math.min(q.p, q.n)}/${q.n}`}</em></li>`).join('');
     const feats = FEATS.map((f) => `<li class="${this.got.has(f.id) ? 'got' : ''}" title="${f.desc}"><b>${f.name}</b><small>${f.desc}</small></li>`).join('');
-    return `<div class="fx-col"><div class="sw-title">Günlük Sınavlar</div><ul class="daily">${daily}</ul></div>`
+    return `<div class="fx-col"><div class="sw-title">Günlük Sınavlar${this.streak ? ` · Ocak ateşi ${this.streak.n} gün` : ''}</div><ul class="daily">${daily}</ul></div>`
       + `<div class="fx-col"><div class="sw-title">Ün · ${this.count}/${FEATS.length}</div><ul class="feats">${feats}</ul></div>`;
   }
 }

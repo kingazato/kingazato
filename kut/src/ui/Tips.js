@@ -38,6 +38,9 @@ export class Tips {
     if (near('nobetci', 9)) this.show('guard', `Demir Nöbetçi önden gelen hafif vuruşu karşılar. ${touch ? 'Ağır düğmesiyle' : 'Sağ tıkla'} ağır vur: kalkanı kırılır. Ya da arkasına geç.`);
     if (near('karakam', 16)) this.show('kam', 'Kara Kam\'ın ateşi sana gelirken vur: ateşi geri gönderirsin! Yoldaşlarını iyileştirdiği için önce onu indir.');
     if (near('boru', 14)) this.show('boru', 'Kara Börüler vurup kaçar, sürü hâlinde çevreni sarar. Atılış yaptıklarında kaç, yere indiklerinde vur.');
+    if (touch && P.speedNow > 2) this.show('stick', 'Joystick\'i az itersen yürür, tam itersen koşarsın. Parmağını halkanın dışına çekersen depar atarsın; savaşta depar dayanıklılık harcar.');
+    if (P.def.ranged && P.combatT < 1) this.show('kite', 'Şaman yürürken de ateş eder: geri çekilirken Saldır\'a basmayı sürdür, hedefe bakmaya devam edersin.');
+    if (P.train?.skills.some((r, i) => r >= 2 && P.train.spec?.[i] == null)) this.show('spec', `Bir yeteneğin 2. dereceye ulaştı: ${touch ? 'Eğitim sekmesinde' : 'K ile Eğitim menüsünde'} uzmanlığını seç!`);
     if (P.riding) this.show('ride', `Binekte savaş: ${touch ? 'Saldır' : 'sol tık'} savurur (hızlıyken iki kat hasar), ${touch ? 'Şahlan' : 'sağ tık'} yeri sarsar, ${touch ? 'Sıçra' : 'Boşluk'} zıplatır. Deparda önüne çıkanı çiğnersin.`);
     const boss = g.bossFight.active;
     if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %35 fazla hasar alır.');

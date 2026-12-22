@@ -1,14 +1,52 @@
+import { voice } from './voices.js';
+
+const readPref = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
 /** Dosya gerektirmeyen, Web Audio ile üretilen ses efektleri. */
 export class Sfx {
-  constructor() { this.ctx = null; }
+  constructor() {
+    this.ctx = null;
+    this.ear = { x: 0, z: 0, yaw: 0 }; // dinleyen: oyuncunun yeri ve kameranın yönü
+    this.vol = +(readPref('kut-sfxvol') ?? 100);
+  }
+  /** Efekt ses düzeyi (0-100). */
+  setVol(v) {
+    this.vol = v;
+    try { localStorage.setItem('kut-sfxvol', v); } catch { /* özel kip */ }
+    this.master?.gain.setTargetAtTime(0.35 * (v / 100), this.ctx.currentTime, 0.05);
+  }
+  /**
+   * Konumlu ses: f içinde çalınan sesler pos noktasından gelir. Uzaklaştıkça kısılır ve boğuklaşır,
+   * kameraya göre sağdan ya da soldan duyulur. 46 m'den uzaktaki ses hiç üretilmez.
+   */
+  at(pos, f) {
+    const c = this.ctx;
+    if (!c || !pos) return;
+    const dx = pos.x - this.ear.x, dz = pos.z - this.ear.z, d = Math.hypot(dx, dz);
+    if (d > 46) return;
+    if (d < 1.5 || !c.createStereoPanner) return f();
+    const pan = c.createStereoPanner(), g = c.createGain(), lp = c.createBiquadFilter(), prev = this.out;
+    pan.pan.value = Math.max(-0.85, Math.min(0.85, ((-Math.cos(this.ear.yaw) * dx + Math.sin(this.ear.yaw) * dz) / d) * Math.min(1, d / 5)));
+    g.gain.value = 1 / (1 + (d / 11) ** 1.7);
+    lp.type = 'lowpass'; lp.frequency.value = Math.max(900, 15000 - d * 420);
+    lp.connect(g); g.connect(pan); pan.connect(this.master);
+    this.out = lp;
+    try { f(); } finally { this.out = prev; }
+  }
+  /** Yaratık sesi: tür, durum ve bedene göre (voices.js). */
+  voice(e, act) { this.at(e.pos, () => voice(this, e.type, act, e.scale)); }
   init() {
     if (this.ctx) { this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.35;
-    this.master.connect(this.ctx.destination);
+    this.master.gain.value = 0.35 * (this.vol / 100);
+    this.out = this.master;
+    // Sınırlayıcı: kalabalık dövüşte sesler üst üste binince cızırdamasın
+    const lim = (this.limiter = this.ctx.createDynamicsCompressor());
+    lim.threshold.value = -14; lim.knee.value = 10; lim.ratio.value = 8; lim.attack.value = 0.003; lim.release.value = 0.18;
+    this.master.connect(lim); lim.connect(this.ctx.destination);
     // Hafif bozkır yankısı: üretilmiş, sönümlü gürültü darbesiyle evrişim (tek düğüm, dosya yok)
     try {
       const sr = this.ctx.sampleRate, n = Math.floor(sr * 1.4), ir = this.ctx.createBuffer(2, n, sr);
@@ -22,10 +60,10 @@ export class Sfx {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
-  noise(dur, freq, type = 'bandpass', gain = 0.5, q = 1) {
+  noise(dur, freq, type = 'bandpass', gain = 0.5, q = 1, delay = 0) {
     const c = this.ctx;
     if (!c) return null;
-    const t = c.currentTime;
+    const t = c.currentTime + delay;
     const src = c.createBufferSource();
     src.buffer = this.noiseBuf;
     const f = c.createBiquadFilter();
@@ -33,7 +71,7 @@ export class Sfx {
     const g = c.createGain();
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(f); f.connect(g); g.connect(this.master);
+    src.connect(f); f.connect(g); g.connect(this.out);
     src.start(t, Math.random() * 0.5); src.stop(t + dur);
     return f;
   }
@@ -49,7 +87,7 @@ export class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.out);
     o.start(t); o.stop(t + dur + 0.05);
   }
   /** Savurma; ağırlığa göre: ağır (balta/gürz) alçak ve uzun, hafif (hançer) tiz ve kısa. */
@@ -64,12 +102,14 @@ export class Sfx {
     if (metal) { this.tone(1860, 0.35, 'triangle', 0.09, 1720); this.tone(2790, 0.25, 'sine', 0.05); this.noise(0.06, 6000, 'highpass', 0.25); }
   }
   /** Ayak sesi: çimde yumuşak hışırtı, suda şıpırtı. */
-  step(surface = 'grass') {
-    if (surface === 'water') { this.noise(0.16, 900, 'bandpass', 0.12, 1.5); this.tone(520, 0.08, 'sine', 0.03, 260); return; }
-    this.noise(0.07, 380 + Math.random() * 160, 'lowpass', 0.11, 0.7); this.noise(0.05, 2400 + Math.random() * 900, 'bandpass', 0.035, 2);
+  step(surface = 'grass', heavy = 0) {
+    if (heavy) { this.tone(2900 + Math.random() * 900, 0.05, 'triangle', 0.05 * heavy); this.noise(0.05, 5200, 'highpass', 0.1 * heavy, 1, 0.02); } // zırh şıngırtısı
+    if (surface === 'stone') { this.noise(0.05, 1500 + Math.random() * 500, 'bandpass', 0.45, 1.4); this.tone(150, 0.07, 'sine', 0.2, 90); return; }
+    if (surface === 'water') { this.noise(0.16, 900, 'bandpass', 0.32, 1.5); this.tone(520, 0.1, 'sine', 0.08, 260); return; }
+    this.noise(0.07, 380 + Math.random() * 160, 'lowpass', 0.42, 0.7); this.noise(0.07, 2400 + Math.random() * 900, 'bandpass', 0.16, 1.2);
   }
   /** Nal sesi: dörtnalda üç vuruşluk tıkırtı. */
-  hoof(k = 1) { [0, 0.07, 0.15].forEach((d, i) => { this.tone(120 - i * 12, 0.07, 'sine', 0.12 * k, 60, d); if (this.ctx) setTimeout(() => this.noise(0.05, 700, 'lowpass', 0.12 * k, 1), d * 1000); }); }
+  hoof(k = 1) { [0, 0.07, 0.15].forEach((d, i) => { this.tone(120 - i * 12, 0.07, 'sine', 0.12 * k, 60, d); this.noise(0.05, 700, 'lowpass', 0.12 * k, 1, d); }); }
   /** Islık: binek çağırma (iki notalı, kayan). */
   whistle() { this.tone(1500, 0.2, 'sine', 0.13, 2300); this.tone(2300, 0.42, 'sine', 0.13, 1350, 0.23); this.noise(0.5, 5200, 'highpass', 0.02); }
   /** Binek sesi: at ve geyik titrek kişner, ayı ve kurt hırlar. */
@@ -82,7 +122,7 @@ export class Sfx {
     l.frequency.value = 13; lg.gain.value = 110; l.connect(lg); lg.connect(o.frequency);
     f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.1;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 1);
-    o.connect(f); f.connect(g); g.connect(this.master); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
+    o.connect(f); f.connect(g); g.connect(this.out); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
     this.noise(0.5, 1500, 'bandpass', 0.08, 1.5);
   }
   /** Kalp atışı (düşük can): çift, boğuk vuruş. */
@@ -109,8 +149,30 @@ export class Sfx {
     [0, 0.24].forEach((d, i) => {
       this.tone(i ? 380 : 430, 0.17, 'sawtooth', 0.07, i ? 250 : 290, d);
       this.tone(i ? 760 : 860, 0.15, 'square', 0.025, 520, d);
-      if (this.ctx) setTimeout(() => this.noise(0.14, 1300, 'bandpass', 0.12, 2.5), d * 1000);
+      this.noise(0.14, 1300, 'bandpass', 0.12, 2.5, d);
     });
+  }
+  /** Uzaktan kurt uluması: yükselip titreyerek sönen ses. */
+  howl() {
+    const c = this.ctx;
+    if (!c) return;
+    [0, 0.5].forEach((dl, i) => {
+      const t = c.currentTime + dl, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = i ? 395 : 440;
+      o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.45); o.frequency.setValueAtTime(f * 1.12, t + 1.1); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 1.9);
+      l.frequency.value = 5.5; lg.gain.value = 7; l.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 - 0.03 * i, t + 0.35); g.gain.setValueAtTime(0.09 - 0.03 * i, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.95);
+      o.connect(g); g.connect(this.out); o.start(t); l.start(t); o.stop(t + 2); l.stop(t + 2);
+    });
+  }
+  /** Arayüz: kısa, tok tahta tıkırtısı. */
+  ui() { this.tone(660, 0.08, 'triangle', 0.26, 440); this.noise(0.04, 2600, 'bandpass', 0.2, 2); }
+  /** Umay ışığı: üç notalı cam çınlaması. */
+  chime() { [880, 1320, 1760].forEach((f, i) => this.tone(f, 0.7 - i * 0.1, 'sine', 0.09, null, i * 0.09)); }
+  /** Konuşma: her satırda konuşanın perdesine göre birkaç kısa mırıltı. */
+  mumble(who = '') {
+    let h = 0; for (const ch of who) h = (h * 31 + ch.charCodeAt(0)) % 997;
+    const f = /Ayşe|Karaca|Umay/.test(who) ? 205 + (h % 30) : 105 + (h % 40), n = 3 + (h % 3);
+    for (let i = 0; i < n; i++) this.tone(f * (0.92 + Math.random() * 0.2), 0.09, 'triangle', 0.07, f * 0.9, i * 0.105);
   }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
   /** Kritik vuruş: daha parlak ve keskin. */

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Enemy } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
+import { rng, daySeed, dayKey, killScore, waveScore } from './duel.js';
+import { openDuelEntry, openResult } from '../ui/Sheet.js';
 import { makeKazan } from '../entities/person.js';
 
 /**
@@ -54,9 +56,9 @@ export class Arena {
     return new THREE.Vector3(cands[0][0], heightAt(cands[0][0], cands[0][1]), cands[0][1]);
   }
 
-  serialize() { return { best: this.best, tamgas: this.tamgas.slice() }; }
-  load(d) { this.best = d?.best || 0; this.tamgas = d?.tamgas || []; this.applyTamgas(); }
-  reset() { this.best = 0; this.tamgas = []; this.applyTamgas(); }
+  serialize() { return { best: this.best, tamgas: this.tamgas.slice(), top: this.top || 0, day: this.day || null, met: !!this.met }; }
+  load(d) { this.best = d?.best || 0; this.tamgas = d?.tamgas || []; this.top = d?.top || 0; this.day = d?.day || null; this.met = d?.met || !!this.best; this.applyTamgas(); }
+  reset() { this.best = 0; this.tamgas = []; this.top = 0; this.day = null; this.met = false; this.applyTamgas(); }
 
   owns(id) { return id === 'kazan'; }
   markerFor() { return this.run || this.best ? null : '!'; }
@@ -64,23 +66,40 @@ export class Arena {
   talk() {
     const g = this.game, K = 'Kazan Bey';
     if (this.run) { g.ui.openDialog([[K, `Meydan seni bekliyor! ${this.run.wave}. dalgadasın.`]]); return; }
+    const menu = () => {
+      const day = this.day?.date === dayKey() ? this.day.score : 0;
+      g.ui.choose(K, 'Hangi meydana çıkmak istersin?', [
+        { label: 'Er Meydanı', note: this.top ? `Rekorun ${this.top} puan, ${this.best}. dalga` : 'Dalga dalga düşman' },
+        { label: 'Günün Meydanı', note: day ? `Bugünkü puanın ${day}. Geç onu!` : 'Bugün herkese aynı dalgalar gelir' },
+        { label: 'Meydan okuma kodu', note: 'Arkadaşının puanını geç' },
+        { label: 'Şimdi değil' },
+      ], (i) => {
+        if (i === 0) this.start();
+        if (i === 1) this.start({ seed: daySeed(), daily: true });
+        if (i === 2) openDuelEntry(g, (foe) => this.start({ seed: foe.seed, foe }));
+      });
+    };
+    if (this.met) return menu();
+    this.met = true;
     g.ui.openDialog([
       [K, 'Ben Kazan, Oğuz beylerinin beyi. Alplerimi Er Meydanı\'nda sınarım.'],
       [K, 'Dalga dalga düşman gelir; her beşinci dalgada bir dev çıkar. Her dalgadan sonra akçe ve şifa verilir.'],
       [K, this.best ? `Senin en iyin: ${this.best}. dalga. Bakalım bugün daha ileri gidebilecek misin?` : 'Hazırsan seni meydana götüreyim. Geri dönmek istersen çemberin dışına çıkman yeter.'],
-    ], () => this.start());
+    ], menu);
   }
 
-  start() {
+  /** o: { seed (yoksa rastgele), daily, foe: geçilecek arkadaş } */
+  start(o = {}) {
     const g = this.game, P = g.player, c = this.center;
     if (P.riding) P.dismount();
     P.pos.set(c.x, heightAt(c.x, c.z), c.z + 4);
     P.facing = Math.PI;
     g.cam.yaw = Math.PI; g.cam.vyaw = undefined;
     P.hp = P.maxHp; P.potions = P.maxPotions;
-    this.run = { wave: 0, next: 3, alive: [], kills: 0 };
+    const seed = o.seed ?? (Math.random() * 4294967296) >>> 0;
+    this.run = { wave: 0, next: 3, alive: [], kills: 0, seed, rnd: rng(seed), daily: !!o.daily, foe: o.foe || null, score: 0, t: 0, hp: P.hp, clean: true };
     this.ring.visible = true;
-    g.ui.banner('Er Meydanı', 'İlk dalga geliyor — çemberin içinde kal');
+    g.ui.banner(o.foe ? `Rakibin: ${o.foe.name}` : o.daily ? 'Günün Meydanı' : 'Er Meydanı', o.foe ? `Geçmen gereken puan: ${o.foe.score}` : 'İlk dalga geliyor — çemberin içinde kal');
     g.ui.flash();
     g.sfx.quest();
   }
@@ -96,28 +115,33 @@ export class Arena {
     const rec = reached > this.best;
     if (rec) this.best = reached;
     g.ui.banner(rec ? 'Yeni Rekor!' : 'Er Meydanı Bitti', `${reason} · ${reached}. dalgaya kadar dayandın${rec ? '' : ` (en iyi: ${this.best})`}`);
+    const best = r.daily ? (this.day?.date === dayKey() ? this.day.score : 0) : this.top || 0, top = r.score > best;
+    if (r.daily && top) this.day = { date: dayKey(), score: r.score };
+    if (r.score > (this.top || 0)) this.top = r.score;
+    if (r.foe && r.score > r.foe.score) { g.feats?.on('duel'); g.sfx.levelUp(); }
     g.save();
+    if (reached >= 1 && (!g.testMode || g.sheetInTest)) openResult(g, { seed: r.seed, score: r.score, wave: reached, kills: r.kills, daily: r.daily, foe: r.foe, rec: top && best > 0, best });
   }
 
   spawnWave() {
-    const g = this.game, r = this.run, c = this.center;
-    r.wave++;
+    const g = this.game, r = this.run, c = this.center, rnd = r.rnd;
+    r.wave++; r.t = 0; r.clean = true;
     const boss = r.wave % 5 === 0;
     const types = [];
     if (boss) types.push(BOSSES[(r.wave / 5 - 1) % BOSSES.length]);
     const n = boss ? 1 + Math.floor(r.wave / 5) : 2 + Math.ceil(r.wave * 0.8);
     const pool = POOL.filter(([w]) => w <= r.wave).map(([, t]) => t);
-    for (let i = 0; i < n; i++) types.push(pool[Math.floor(Math.random() * pool.length)]);
+    for (let i = 0; i < n; i++) types.push(pool[Math.floor(rnd() * pool.length)]);
     r.alive = [];
     types.forEach((t, i) => {
-      const a = (i / types.length) * Math.PI * 2 + Math.random() * 0.4, rad = t === types[0] && boss ? 10 : 12 + Math.random() * 2;
+      const a = (i / types.length) * Math.PI * 2 + rnd() * 0.4, rad = t === types[0] && boss ? 10 : 12 + rnd() * 2;
       const x = c.x + Math.cos(a) * rad, z = c.z + Math.sin(a) * rad;
       const e = new Enemy(g, t, x, z);
       e.summoned = true; e.arena = true; e.respawnT = Infinity;
       // 4. dalgadan sonra bazı düşmanlar seçkin gelir
       const k = 1 + 0.07 * (r.wave - 1);
       e.waveK = [k, 1 + 0.04 * (r.wave - 1)]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
-      e.setElite(r.wave >= 4 && !e.def.boss && Math.random() < 0.12 + r.wave * 0.01 ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(Math.random() * 4)] : null); e.rescale();
+      e.setElite(r.wave >= 4 && !e.def.boss && rnd() < 0.12 + r.wave * 0.01 ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(rnd() * 4)] : null); e.rescale();
       e.hp = e.maxHp;
       e.home.set(c.x, heightAt(c.x, c.z), c.z);
       e.pos.set(x, heightAt(x, z), z);
@@ -135,9 +159,10 @@ export class Arena {
   onKill(e) {
     const r = this.run;
     if (!r) return;
-    r.kills++;
+    r.kills++; r.score += killScore(r.wave, e.def.boss);
     if (r.alive.every((x) => x.dead)) {
       const g = this.game, P = g.player, w = r.wave;
+      const pts = waveScore(w, r.t, r.clean); r.score += pts;
       const gold = 15 * w + 10;
       P.gold += gold;
       P.gainXp(25 * w);
@@ -145,7 +170,7 @@ export class Arena {
       if (w % 3 === 0) g.loot.grant(w >= 9 ? 'epic' : 'rare');
       if (w > this.best) this.best = w;
       g.feats?.on('wave', w);
-      g.ui.toast(`${w}. dalga temizlendi: +${gold} akçe, can yenilendi`, 'quest', 3);
+      g.ui.toast(`${w}. dalga temizlendi: +${gold} akçe, +${pts} puan${r.clean ? ' · yarasız!' : ''}`, 'quest', 3);
       g.sfx.levelUp();
       r.next = 5;
       g.save();
@@ -158,12 +183,16 @@ export class Arena {
     if (P.dead) { this.end('Meydanda düştün'); return; }
     if (Math.hypot(P.pos.x - this.center.x, P.pos.z - this.center.z) > 24) { this.end('Meydanı terk ettin'); return; }
     this.ring.material.opacity = 0.2 + 0.08 * Math.sin(g.time * 3);
+    r.t += dt;
+    if (P.hp < r.hp - 0.5) r.clean = false;
+    r.hp = P.hp;
     const left = r.alive.filter((e) => !e.dead).length;
     if (!left && r.next > 0) {
       r.next -= dt;
       if (r.next <= 0) this.spawnWave();
     }
-    const txt = left ? `ER MEYDANI · ${r.wave}. dalga · kalan ${left}` : `ER MEYDANI · sıradaki dalga ${Math.ceil(Math.max(0, r.next))} sn`;
+    const goal = r.foe ? ` / ${r.foe.score}` : '';
+    const txt = `${r.daily ? 'GÜNÜN MEYDANI' : 'ER MEYDANI'} · ${r.score}${goal} puan · ${left ? `${r.wave}. dalga, kalan ${left}` : `sıradaki dalga ${Math.ceil(Math.max(0, r.next))} sn`}`;
     if (this.hud._t !== txt) { this.hud._t = txt; this.hud.textContent = txt; }
     this.hud.classList.remove('hidden');
   }

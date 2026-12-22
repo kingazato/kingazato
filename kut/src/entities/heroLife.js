@@ -282,6 +282,18 @@ export function updateLife(cm, dt) {
     pose(cm, cm.bones.Chest, -b, 0.29 * look, 0.19 * b);
     pose(cm, cm.bones.Head, 0.72 * b + 0.012 * rw * Math.sin(t * 1.9), look, -0.17 * look);
   }
+  // Bakış: ilgilendiği şeye başını (biraz da göğsünü) çevirir
+  const gz = (cm.gazeNow = THREE.MathUtils.damp(cm.gazeNow || 0, cm.gaze && !(shot && shot.role !== 'cast') ? cm.gaze : 0, 6, dt));
+  if (Math.abs(gz) > 0.01) { pose(cm, cm.bones.Chest, 0, 0.22 * gz, 0); pose(cm, cm.bones.Head, 0, 0.6 * gz, 0); }
+  // Uzun duruşta küçük hareketler: çevreye bakınma, boyun esnetme, derin soluk (sırayla)
+  cm.restT = resting ? (cm.restT || 0) + dt : 0;
+  const fid = cm.restT - 7, cyc = fid % 9;
+  if (fid > 0 && cyc < 3.2 && !cm.gaze) {
+    const k = Math.sin((Math.PI * cyc) / 3.2) ** 2 * rw, w = Math.floor(fid / 9) % 3;
+    if (w === 0) { const s = Math.sin((Math.PI * 2 * cyc) / 3.2); pose(cm, cm.bones.Head, 0, 0.75 * s * k, 0); pose(cm, cm.bones.Chest, 0, 0.2 * s * k, 0); }
+    else if (w === 1) pose(cm, cm.bones.Head, 0.12 * k, 0, 0.38 * Math.sin((Math.PI * 2 * cyc) / 3.2) * k);
+    else { pose(cm, cm.bones.Chest, -0.16 * k, 0, 0); pose(cm, cm.bones.Head, -0.12 * k, 0, 0); }
+  }
   // Yürüyüş/koşu: gövde öne eğilir, adımla döner ve yana yatar
   let lean = 0, turn = 0, roll = 0;
   const kind = cm.heroKind, walking = cur && cur === A.walk;

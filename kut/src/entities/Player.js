@@ -1,7 +1,7 @@
 import { Reins } from './reins.js';
 import * as THREE from 'three';
 import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
-import { heightAt, WORLD } from '../world/Terrain.js';
+import { heightAt, WORLD, PLACES } from '../world/Terrain.js';
 import { SPECS, SPEC_RANK, withSpec } from '../data/specs.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
@@ -41,6 +41,7 @@ const COMBO = [
     yaw: [0, Math.PI * 2], fx: { a0: 0, a1: Math.PI * 2, r: 2.3, w: 1.0, dur: 0.42, reveal: 0.2 }, finisher: true },
 ];
 const CHAIN_TIME = 2.6; // bu süre içinde yeni vuruş gelmezse vuruş zinciri sıfırlanır
+const STONE = [PLACES.citadel, PLACES.shrine, PLACES.gate, PLACES.court];
 const FOOT = 0.86; // yaya hız ayarı: sınıf değerlerinin tümünü birlikte yavaşlatır
 const HEAVY = { kind: 'heavy', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 };
 const scaleDef = (d, k) => ({ ...d, dur: d.dur * k, hitStart: d.hitStart * k, hitEnd: d.hitEnd * k, lungeAt: d.lungeAt && d.lungeAt.map((t) => t * k) });
@@ -567,7 +568,7 @@ export class Player {
       const stride = this.riding ? 3.2 : this.speedNow > 6.4 ? 1.9 : 1.45;
       if (this.stepD > stride) {
         this.stepD = 0;
-        if (this.riding) g.sfx.hoof?.(); else g.sfx.step?.(this.pos.y < WORLD.water + 0.35 ? 'water' : 'grass');
+        if (this.riding) g.sfx.hoof?.(); else g.sfx.step?.(this.pos.y < WORLD.water + 0.35 ? 'water' : this.onStone() ? 'stone' : 'grass', { yigit: 1, barbar: 0.6, demir: 1 }[this.cls] || 0);
       }
     }
     // Düşük can: kalp atışı (can azaldıkça hızlanır)
@@ -1030,6 +1031,23 @@ export class Player {
     this.mesh.visible = !(this.iframes > 0 && a?.type !== 'dodge' && Math.floor(this.iframes * 30) % 2);
   }
 
+  /** Taş zemin: kale, tapınak ve kapı avluları. */
+  onStone() { return STONE.some((p) => (this.pos.x - p.x) ** 2 + (this.pos.z - p.z) ** 2 < (p.r * 0.6) ** 2); }
+
+  /** Bakış: kilitli hedef, yakın düşman ya da konuşulan kişi; başı o yöne çevirir (model uzayında açı). */
+  gazeAt() {
+    const g = this.game;
+    let best = g.lockTarget && !g.lockTarget.dead ? g.lockTarget.pos : null;
+    if (!best) {
+      let bd = 196;
+      for (const e of g.enemies) if (!e.dead && e.engaged) { const d = e.pos.distanceToSquared(this.pos); if (d < bd) { bd = d; best = e.pos; } }
+      if (!best) { bd = 30; for (const n of g.npcs) { const d = n.pos.distanceToSquared(this.pos); if (d < bd) { bd = d; best = n.pos; } } }
+    }
+    if (!best) return null;
+    const a = angleDiff(this.facing, Math.atan2(best.x - this.pos.x, best.z - this.pos.z));
+    return Math.abs(a) > 2 ? null : clamp(a, -1.15, 1.15);
+  }
+
   /** Hareket rolü: hıza göre bekleme / yürüme / koşma / depar. */
   locoRole() {
     const v = this.speedNow;
@@ -1064,6 +1082,12 @@ export class Player {
   animateModel(dt) {
     const cm = this.cm, a = this.action;
     if (this.riding) return this.animateRiding(dt);
+    this.gazeT = (this.gazeT || 0) - dt;
+    if (this.gazeT <= 0) { this.gazeT = 0.15; cm.gaze = this.gazeAt(); }
+    // Koşarken dönüşe yatma
+    const tr = dt > 0 ? angleDiff(this.face1 ?? this.facing, this.facing) / dt : 0; this.face1 = this.facing;
+    this.bank = damp(this.bank || 0, a ? 0 : clamp(-tr * 0.045, -0.2, 0.2) * clamp(this.speedNow / 6, 0, 1), 9, dt);
+    cm.root.rotation.z = this.bank;
     if (a && a !== this.animAction) {
       this.animAction = a;
       this.hitAnim = 0;

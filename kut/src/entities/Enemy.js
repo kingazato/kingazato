@@ -219,6 +219,7 @@ export class Enemy {
   setState(s) {
     if (this.tell && s !== 'windup') { this.tell = false; if (!this.flash) setFlash(this.mats, 0); }
     this.state = s; this.stateT = 0;
+    if (s === 'windup' && !this.def.boss && Math.random() < 0.6) this.game.sfx.voice?.(this, 'attack');
   }
 
   /** Oyuncuya şu an saldırmakta olan diğer sıradan düşmanlar. */
@@ -402,6 +403,7 @@ export class Enemy {
   aggro() {
     if (this.state === 'idle' || this.state === 'return') {
       this.setState('chase');
+      if (!this.def.boss) this.game.sfx.voice?.(this, 'alert');
       // Yakındaki aynı türler de saldırıya katılır
       for (const o of this.game.enemies) {
         if (o !== this && !o.dead && o.state === 'idle' && o.pos.distanceTo(this.pos) < (this.def.pack || 10)) o.setState('chase');
@@ -478,12 +480,12 @@ export class Enemy {
       const f = m.fx, h = this.pos.y + 1.05 * sc, at = new THREE.Vector3(this.pos.x, h, this.pos.z);
       g.particles.slash(at, this.facing, { ...f, r: (f.r ?? 1.7) * sc, w: (f.w ?? 0.65) * sc, color: d.fx, glow: 1.8, dur: 0.3 });
     }
-    g.sfx.swing?.();
+    g.sfx.at(this.pos, () => g.sfx.swing?.());
     if (m.wave) {
       const c = this.pos.clone();
       g.particles.shockwave(c, m.wave, d.fx);
       g.particles.burst(c.clone().setY(c.y + 0.3), { count: d.boss ? 40 : 18, color: '#8a7a5a', speed: d.boss ? 10 : 6, up: 3, size: d.boss ? 0.3 : 0.15, life: 0.9, spread: d.boss ? 4 : 1.5 });
-      g.sfx.slam();
+      g.sfx.at(this.pos, () => g.sfx.slam());
       g.cam.shake = Math.max(g.cam.shake, d.boss ? 0.9 : 0.35);
       if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult));
     }
@@ -521,7 +523,7 @@ export class Enemy {
       puff();
       this.pos.set(x, heightAt(x, z), z);
       puff();
-      g.sfx.dodge();
+      g.sfx.at(this.pos, () => g.sfx.dodge());
       this.cds.blink = 6.5;
       this.stateT = -0.35;
       return true;
@@ -557,7 +559,7 @@ export class Enemy {
       const dir = new THREE.Vector3(Math.sin(a) * d, P.pos.y + 1.1 - from.y, Math.cos(a) * d).normalize();
       g.projectiles.fire({ from, dir, foe: this, color: this.def.fx, dmg: Math.round(this.dmg * m.mult), kb: 2, range: 24, speed: b.speed, size: b.size, homing: b.homing, noLight: b.n > 1 });
     }
-    g.sfx.bolt(true);
+    g.sfx.at(this.pos, () => g.sfx.bolt(true));
   }
 
   /** Kalkan önden gelen hafif vuruşu karşılıyor mu? */
@@ -568,7 +570,7 @@ export class Enemy {
     const g = this.game, P = g.player, d = this.def;
     if (this.slam) {
       this.ring.visible = false;
-      g.sfx.slam();
+      g.sfx.at(this.pos, () => g.sfx.slam());
       g.cam.shake = 0.9;
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.3), { count: 40, color: '#8a7a5a', speed: 10, up: 3, size: 0.3, life: 0.9, spread: 4 });
       if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < d.slamRadius) P.takeDamage(Math.round(this.dmg * 1.4));
@@ -624,7 +626,7 @@ export class Enemy {
       if (k >= 1) {
         g.particles.shockwave(r.to, r.R, r.venom ? '#75fa38' : '#ff8a4a');
         g.particles.burst(r.to.clone().setY(r.to.y + 0.4), { count: 22, color: '#7a6a58', speed: 7, up: 4, gravity: -12, size: 0.2, life: 0.8, spread: 1 });
-        g.sfx.slam();
+        g.sfx.at(this.pos, () => g.sfx.slam());
         g.cam.shake = Math.max(g.cam.shake, 0.4);
         if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R + P.radius) P.takeDamage(r.dmg);
         if (r.venom) { g.scene.remove(r.mesh); r.pool = 3.4; r.next = 0.85; continue; }
@@ -667,12 +669,13 @@ export class Enemy {
     const k = this.def.boss ? kb * 0.12 : kb;
     this.knock.set(Math.sin(dir) * k, Math.cos(dir) * k);
     if (this.hp <= 0) { this.die(); return; }
+    if (!tick && !this.def.boss && Math.random() < 0.35) g.sfx.voice?.(this, 'hurt');
     if (this.def.boss && !this.enraged && this.hp < this.maxHp * 0.5) {
       // Öfke: canı yarıya inen boss daha hızlı saldırır, gözü ve teni kızarır
       this.enraged = true;
       this.rescale();
       g.ui.banner(`${this.def.name} öfkelendi!`, 'Saldırıları hızlandı — uyarı halkalarına dikkat');
-      g.sfx.slam();
+      g.sfx.at(this.pos, () => g.sfx.slam());
       g.cam.shake = 0.8;
       g.particles.shockwave(this.pos.clone(), 6, '#ff4a1a');
       setFlash(this.mats, 0.5, '#8a1400');
@@ -698,7 +701,7 @@ export class Enemy {
     if (this.ring) this.ring.visible = false;
     this.pattern = null; this.move = null;
     if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
-    g.sfx.enemyDie();
+    g.sfx.at(this.pos, () => g.sfx.enemyDie()); g.sfx.voice(this, 'die');
     g.particles.burst(this.pos.clone().setY(this.pos.y + 1 * this.scale), {
       count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * Math.min(this.scale, 1.3), life: 1.4, spread: this.scale,
     });
