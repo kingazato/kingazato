@@ -19,6 +19,7 @@ import { Tips } from '../ui/Tips.js';
 import { Fauna } from '../world/fauna.js';
 import { Feats } from '../systems/Feats.js';
 import { openShareCard } from '../ui/ShareCard.js';
+import { PhotoMode } from '../ui/PhotoMode.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -107,6 +108,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
+    this.photo = new PhotoMode(this);
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
@@ -374,6 +376,7 @@ export class Game {
       if (inp.pressed('KeyH')) this.ui.toggleHelp();
       if (inp.pressed('KeyG')) this.cycleQuality();
       if (inp.pressed('KeyT')) this.toggleLock();
+      if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
       if (inp.pressed('KeyM')) this.ui.toast(this.music.toggle() ? 'Müzik açık' : 'Müzik kapalı', 'info', 1.6);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
@@ -565,6 +568,7 @@ export class Game {
       this.camera.lookAt(c.target);
       return;
     }
+    if (this.photo.camera(this.camera)) return;
     if (this.bossFight.camera(this.camera, dt)) return;
     if (this.state === 'play') {
       c.yaw -= inp.dx * 0.0026;

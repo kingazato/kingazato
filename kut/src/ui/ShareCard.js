@@ -92,21 +92,25 @@ export function drawCard(g) {
 export async function openShareCard(g) {
   const blob = await drawCard(g);
   if (!blob) { g.ui.toast('Kart oluşturulamadı', 'warn', 3); return; }
+  showImage(g, blob, { name: 'kut-destan.png', text: cardText(g), alt: 'Destan kartı' });
+}
+
+/** Bir resmi önizleme katmanında gösterir: Paylaş / İndir / Metni kopyala / Kapat (destan kartı ve fotoğraf modu). */
+export function showImage(g, blob, { name, text, alt, onClose } = {}) {
   const url = URL.createObjectURL(blob);
-  const text = cardText(g);
   const el = document.createElement('div');
   el.className = 'share-card';
-  el.innerHTML = `<div class="sc-inner"><img alt="Destan kartı"/><div class="buttons">
+  el.innerHTML = `<div class="sc-inner"><img alt="${alt || ''}"/><div class="buttons">
     <button data-a="share">Paylaş</button><button data-a="save">İndir</button><button data-a="copy">Metni Kopyala</button><button data-a="close">Kapat</button></div>
     <p class="sc-hint">Telefonda resme basılı tutarak da kaydedebilirsin.</p></div>`;
   el.querySelector('img').src = url;
-  const file = new File([blob], 'kut-destan.png', { type: 'image/png' });
-  const close = () => { el.remove(); URL.revokeObjectURL(url); };
+  const file = new File([blob], name, { type: blob.type || 'image/png' });
+  const close = () => { el.remove(); URL.revokeObjectURL(url); onClose?.(); };
   el.addEventListener('click', async (ev) => {
     ev.stopPropagation();
     const a = ev.target.closest('button')?.dataset.a;
     if (a === 'close' || ev.target === el) close();
-    if (a === 'save') { const l = document.createElement('a'); l.href = url; l.download = 'kut-destan.png'; document.body.appendChild(l); l.click(); l.remove(); }
+    if (a === 'save') { const l = document.createElement('a'); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); }
     if (a === 'copy') {
       try { await navigator.clipboard.writeText(`${text} https://${URL_TXT}`); g.ui.toast('Metin panoya kopyalandı', 'quest', 2.5); } catch { g.ui.toast(text, 'info', 8); }
     }
@@ -119,4 +123,5 @@ export async function openShareCard(g) {
     }
   });
   document.body.appendChild(el);
+  return el;
 }

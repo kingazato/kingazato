@@ -54,7 +54,7 @@ export class HUD {
         <div id="move" class="hidden"></div>
         <div id="combo" class="hidden"><b>0</b><span>VURUŞ</span><i></i></div>
         <div id="banner" class="hidden"><div class="t"></div><div class="s"></div></div>
-        <div id="hint">H — Kontroller · G — Grafik</div>
+        <div id="hint">H — Kontroller · G — Grafik · P — Fotoğraf</div>
       </div>
       <div id="floaters"></div>
       <div id="dialog" class="hidden"><div class="who"></div><div class="text"></div><div class="next">E · Boşluk · Tık ▸</div></div>
@@ -102,7 +102,7 @@ export class HUD {
         <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-share">Destanını Paylaş</button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
       <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
@@ -237,6 +237,7 @@ export class HUD {
       this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
       mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`;
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
+      this.$('#btn-photo').onclick = (ev) => { ev.stopPropagation(); g.photo.enter(); };
       mb.onclick = (ev) => { ev.stopPropagation(); g.music.toggle(); mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`; };
       const bb = this.$('#btn-buzz'), bzOn = () => localStorage.getItem('kut-buzz') !== '0';
       bb.textContent = `Titreşim: ${bzOn() ? 'Açık' : 'Kapalı'}`;
