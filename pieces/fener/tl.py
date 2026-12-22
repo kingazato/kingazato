@@ -2,7 +2,8 @@
 """Timing: shorten long pauses inside lines (voice/lN.mp3 -> voice/tN.mp3), place the lines, write voice/mix.json, src/words.js."""
 import json, subprocess, os, re
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-PAUSE = {1: 0.8}; GAP = {2: 0.5, 5: 0.5, 6: 0.55, 7: 0.6, 8: 0.95, 9: 0.75, 10: 0.5, 11: 0.5}
+PAUSE = {1: 0.8}; GAP = {2: 0.5, 5: 0.5, 6: 0.55, 7: 0.312,  # user's own recording of l6 runs to 4.52 s; keeps l7 at 28.0
+        8: 0.95, 9: 0.75, 10: 0.5, 11: 0.5}
 norm = lambda s: re.sub(r"[^\wçğıöşüâîû]", '', s.replace('İ', 'i').replace('I', 'ı').lower())
 t = 0.05; mix = []; words = []
 for n in range(1, 12):

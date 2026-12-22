@@ -1,6 +1,6 @@
 # Fenerdeki Üç Adam (Short, 9:16) — yayın
 Yüklenecek dosya: `renders/fener-hizli.mp4` (kapaksız) · kapaklı: `renders/fener-hizli-kapakli.mp4` · kapak: `../fener-kapak/renders/kapak.png`
-DİKKAT: Kuzgun satırı (l6, "Kurala göre fener asla boş bırakılmazdı…") şu an geçici yapay zekâ sesi; kullanıcı kaydı (short8) gelince değiştirilip öyle yüklenecek. Kapanış kullanıcının sesi.
+Kuzgun satırı ve kapanış kullanıcının kendi sesi (short8 kaydı işlendi, 2026-12-22).
 İlk oyma baskı tarzı video (`../media/oyma.js`).
 
 ## 3 başlık
