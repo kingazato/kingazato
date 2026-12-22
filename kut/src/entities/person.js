@@ -317,7 +317,7 @@ let nx = 6304032;
 let rx = [-1, 1];
 let ix = (e) => (t) => e * (1 - t * 0.992);
 // Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal)
-const BEARD = { kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e] };
+const BEARD = { kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
 function addFace(e, t) {
   let n = t === `ayca` || t === `ana`, // ana: kadın yüzü, taçsız ve örgüsüz (yaşmak altında)
     aycaHair = t === `ayca`,
@@ -1329,6 +1329,25 @@ export function makeKazan() {
     },
     propR: (f, k) => {
       f.egg(0xd0a640, k * 0.07, -0.5, 0.11, 0.022, 0.03, 0.03, 0, 6, 4);
+    },
+  });
+}
+
+/** Tüccar Boğaç: tilki kürkü börk, yolluk kaftan, omuzda kumaş topu ve akçe keseleri. */
+export function makeBogac() {
+  return makeForgedNpc({
+    face: 'tuccar', robe: 0x7a5a2c, trims: [0x9c2b26, 0xd9b45a], sleeve: 0x5f4522, hand: 0xb97f56, collar: 0xa8622e,
+    hat: (a) => {
+      a.form(0x9c2b26, [[1.77, 0.118, 0.122], [1.85, 0.112, 0.116], [1.92, 0.07, 0.074], [1.95, 0.004, 0.004]], 20);
+      for (let k = 0; k < 34; k++) { const q = (k / 34) * TAU, w = 0.02 * sin(k * 7); a.tube(k % 3 ? 0xa8622e : 0xc98a4c, [[0.115 * sin(q), 1.735 + w, 0.118 * cos(q)], [0.155 * sin(q + 0.1), 1.765 + w, 0.158 * cos(q + 0.1)], [0.14 * sin(q + 0.25), 1.8 + w, 0.143 * cos(q + 0.25)]], ix(0.022), 5, 4); }
+      a.tube(0xa8622e, [[-0.1, 1.76, -0.09], [-0.16, 1.62, -0.14], [-0.15, 1.42, -0.17], [-0.12, 1.3, -0.16]], (q) => 0.034 * (1 - 0.5 * q) + 0.008 * sin(q * 20), 8, 12); // tilki kuyruğu
+    },
+    body: (s) => {
+      s.form(0x4a3018, [[0.95, 0.075, 0.05, 0.13, 1, 0.21], [1.02, 0.08, 0.055, 0.13, 1, 0.21], [1.08, 0.05, 0.035, 0.13, 1, 0.21]], 12); // akçe kesesi
+      for (let q = 0; q < 6; q++) s.egg(0xd9b45a, -0.2 + 0.018 * q, 0.9 + 0.012 * (q % 2), 0.2, 0.016, 0.02, 0.006, 0, 8, 4); // asılı sikkeler
+      for (let q = 0; q < 3; q++) s.tube([0x2f5a7a, 0x9c2b26, 0xc9973a][q], [[-0.34, 1.5 + q * 0.035, -0.15 - q * 0.07], [0.0, 1.53 + q * 0.035, -0.17 - q * 0.07], [0.34, 1.5 + q * 0.035, -0.15 - q * 0.07]], 0.052, 10, 8); // sırtta kumaş topları
+      for (const k of rx) s.tube(0x4a3018, [[k * 0.2, 1.52, -0.2], [k * 0.19, 1.5, 0.08], [k * 0.12, 1.2, 0.19]], 0.016, 6, 8, 0.5); // kayış
+      for (let q = -5; q <= 5; q++) { const an = q * 0.2; s.egg(q % 2 ? 0x2f8a86 : 0xd9b45a, 0.15 * sin(an), 1.42 - 0.05 * cos(an * 1.4), 0.12 * cos(an) + 0.04, 0.015, 0.015, 0.012, 0, 8, 5); }
     },
   });
 }

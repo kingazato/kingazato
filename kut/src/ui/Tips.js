@@ -34,6 +34,11 @@ export class Tips {
     if (g.enemies.some((e) => e.executable && e.pos.distanceToSquared(P.pos) < 36)) {
       this.show('exec', `Altın yanıp sönen can çubuğu: düşman sendeliyor! ${touch ? 'Ağır düğmesiyle' : 'Sağ tıkla'} İNFAZ et.`);
     }
+    const near = (t, r) => g.enemies.some((e) => e.type === t && !e.dead && e.engaged && e.pos.distanceToSquared(P.pos) < r * r);
+    if (near('nobetci', 9)) this.show('guard', `Demir Nöbetçi önden gelen hafif vuruşu karşılar. ${touch ? 'Ağır düğmesiyle' : 'Sağ tıkla'} ağır vur: kalkanı kırılır. Ya da arkasına geç.`);
+    if (near('karakam', 16)) this.show('kam', 'Kara Kam\'ın ateşi sana gelirken vur: ateşi geri gönderirsin! Yoldaşlarını iyileştirdiği için önce onu indir.');
+    if (near('boru', 14)) this.show('boru', 'Kara Börüler vurup kaçar, sürü hâlinde çevreni sarar. Atılış yaptıklarında kaç, yere indiklerinde vur.');
+    if (P.riding) this.show('ride', `Binekte savaş: ${touch ? 'Saldır' : 'sol tık'} savurur (hızlıyken iki kat hasar), ${touch ? 'Şahlan' : 'sağ tık'} yeri sarsar, ${touch ? 'Sıçra' : 'Boşluk'} zıplatır. Deparda önüne çıkanı çiğnersin.`);
     const boss = g.bossFight.active;
     if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %35 fazla hasar alır.');
     if (boss && boss.phase >= 2) this.show('hazard', 'Yerde beliren halkalar gökten düşecek tehlikeleri gösterir. Halkanın dışına kaç!');

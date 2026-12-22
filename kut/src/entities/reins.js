@@ -165,10 +165,15 @@ export class Reins {
     (this.off(), this.line.geometry.dispose(), this.line.material.dispose());
     for (let [, , e] of this.views) e.dispose();
   }
-  update(e, t, n, r) {
+  /** free: sağ el savuruyor; silah sırttan ele geçer, dizgin sol elde kalır. */
+  update(e, t, n, r, free = !1) {
+    if (free !== !!this.free) {
+      this.free = free;
+      for (let [e, t, n] of this.views) e.geometry = free ? t : n;
+    }
     if (!this.line.parent) {
       this.mesh.add(this.line);
-      for (let [e, , t] of this.views) e.geometry = t;
+      for (let [e, o, t] of this.views) e.geometry = free ? o : t;
     }
     if (!t.cm) return;
     if (!this.tack) {
@@ -193,9 +198,9 @@ export class Reins {
     ((this.lastY = l),
       (this.tension += (-this.offset * 116 - this.tension * 14) * u - Math.max(-0.15, Math.min(0.15, f * 4))),
       (this.offset = Math.max(-0.036, Math.min(0.036, this.offset + this.tension * u))));
-    for (let t of this.fingers) (t[1].copy(t[0].quaternion), e.posed.push(t), t[0].quaternion.copy(t[2]));
-    for (let t of [-1, 1]) {
-      x6(
+    for (let t of this.fingers) if (!free) (t[1].copy(t[0].quaternion), e.posed.push(t), t[0].quaternion.copy(t[2]));
+    for (let t of free ? [1, -1] : [-1, 1]) {
+      if (!(free && t < 0)) x6(
         e,
         t,
         this.target
@@ -208,7 +213,8 @@ export class Reins {
         i,
       );
       let n = S6(a, this.head, l6.set(o * t, s, c - 0.034)),
-        r = S6(e.trimMesh.skeleton, t < 0 ? 9 : 21, u6.set(0.78 * t, 1.42, 0));
+        h = free ? 1 : t,
+        r = S6(e.trimMesh.skeleton, h < 0 ? 9 : 21, u6.set(0.78 * h, 1.42, 0));
       for (let i = 0; i <= 16; i++) {
         let a = i / 16,
           o = 4 * a * (1 - a);

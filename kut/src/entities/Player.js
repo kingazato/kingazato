@@ -2,13 +2,15 @@ import { Reins } from './reins.js';
 import * as THREE from 'three';
 import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt, WORLD } from '../world/Terrain.js';
+import { SPECS, SPEC_RANK, withSpec } from '../data/specs.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
 import { sumStats } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX } from '../data/training.js';
-import { buildMount, MOUNTS, STEEDS } from '../world/mounts.js';
+import { MOUNTS, STEEDS } from '../world/mounts.js';
+import { Riding } from './riding.js';
 
 const hipW = new THREE.Vector3();
 
@@ -39,6 +41,7 @@ const COMBO = [
     yaw: [0, Math.PI * 2], fx: { a0: 0, a1: Math.PI * 2, r: 2.3, w: 1.0, dur: 0.42, reveal: 0.2 }, finisher: true },
 ];
 const CHAIN_TIME = 2.6; // bu süre içinde yeni vuruş gelmezse vuruş zinciri sıfırlanır
+const FOOT = 0.86; // yaya hız ayarı: sınıf değerlerinin tümünü birlikte yavaşlatır
 const HEAVY = { kind: 'heavy', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 };
 const scaleDef = (d, k) => ({ ...d, dur: d.dur * k, hitStart: d.hitStart * k, hitEnd: d.hitEnd * k, lungeAt: d.lungeAt && d.lungeAt.map((t) => t * k) });
 
@@ -58,6 +61,8 @@ export class Player {
     this.xp = 0;
     this.maxPotions = 3;
     this.potions = 3;
+    this.mesh.rotation.order = 'YXZ'; // binekte yatış ve yokuş eğimi yönden sonra uygulanır
+    this.ride = new Riding(this);
     this.setClass(CLASS_IDS[0]);
     this.name = this.def.name;
     this.respawn();
@@ -82,6 +87,9 @@ export class Player {
   }
 
   /** Görünüş kademesi: seviye atladıkça zırh ve giysi güzelleşir. */
+  /** Yaya hızları (m/sn): koşu ve depar. */
+  get runV() { return this.def.stats.speed * FOOT * this.speedMul * (1 + this.buffVal('speed')); }
+  get sprintV() { return this.def.stats.sprint * FOOT * this.speedMul * (1 + this.buffVal('speed')); }
   get tier() { return tierFor(this.level); }
 
   /** Sınıfın gerçek modelini (kıyafet ve silahlarla) yükler; hazır olunca eskisinin yerine koyar. */
@@ -138,17 +146,18 @@ export class Player {
     const A = this.attrFx = attrTotals(this.train?.attr);
     this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100));
     this.maxSta = s.sta + l * 4 + (G.sta || 0);
-    this.maxKut = Math.round((s.kut + l * 6 + (G.kut || 0)) * (1 + (A.kutPct || 0) / 100));
+    const S = this.sagaFx || {}; // yan görev seçimlerinin kalıcı etkisi
+    this.maxKut = Math.round((s.kut + l * 6 + (G.kut || 0)) * (1 + (A.kutPct || 0) / 100 + (S.kut || 0)));
     this.dmg = Math.round((s.dmg + l * Math.round(s.dmg * 0.28) + (G.dmg || 0)) * (1 + (A.dmgPct || 0) / 100));
     this.armor = Math.min(0.75, ((G.armor || 0) + (A.armor || 0)) / 100);
     this.critChance = (s.crit ?? 0.1) + ((G.crit || 0) + (A.crit || 0)) / 100;
-    this.mountMul = 1 + 0.05 * (this.train?.mount || 0);
+    this.mountMul = 1 + 0.05 * (this.train?.mount || 0) + (S.mount || 0);
     // Yetenekler: Q + sınıfın ek yetenekleri, eğitim derecesiyle
-    this.skills = [def.skill, ...(def.extra || [])].map((sk, i) => rankSkill(sk, this.train?.skills[i] || 0));
+    this.skills = [def.skill, ...(def.extra || [])].map((sk, i) => withSpec(rankSkill(sk, this.train?.skills[i] || 0), this.train?.skills[i] || 0, this.train?.spec?.[i]));
     this.skill = this.skills[0];
     this.speedMul = 1 + (G.speed || 0) / 100;
     this.leech = (G.leech || 0) / 100;
-    this.kutRegen = ((s.kutRegen ?? 2.2) + (G.kutRegen || 0)) * (1 + (A.regenPct || 0) / 100);
+    this.kutRegen = ((s.kutRegen ?? 2.2) + (G.kutRegen || 0)) * (1 + (A.regenPct || 0) / 100 + (S.regen || 0));
     // Saldırı hızı: kombo süreleri kısalır
     const k = (s.atkSpeed || 1) * (1 - ((G.atkSpd || 0) + (A.atkSpd || 0)) / 100);
     const base = def.combo || (def.ranged ? COMBO.map((d) => ({ ...d, anim: 'cast', bolts: d.finisher ? 3 : 1, spread: 0.22, yaw: null, fx: null })) : COMBO);
@@ -178,6 +187,17 @@ export class Player {
     this.train.skills[i] = r + 1;
     this.afterTrain(`${sk.name} ${r + 1}. derece`);
   }
+  /** Uzmanlık seçimi: ilki bedava, sonradan değiştirmek akçe ister. */
+  pickSpec(i, k) {
+    const sk = this.skills[i], T = this.train, S = SPECS[sk?.type]?.[k];
+    if (!S || (T.skills[i] || 0) < SPEC_RANK || T.spec?.[i] === k) return;
+    if (T.spec?.[i] != null && !this.pay({ tp: 0, gold: 60 })) return;
+    T.spec = Object.assign([null, null, null], T.spec); T.spec[i] = k;
+    this.game.feats?.on('spec');
+    this.afterTrain(`Uzmanlık: ${S.name}`);
+  }
+  /** Oyun zamanıyla gecikmeli iş (duraklatınca bekler). */
+  later(t, f) { (this.delays ??= []).push({ t, f }); }
   trainAttr(id) {
     const r = this.train.attr[id] || 0;
     if (r >= ATTR_MAX || !this.pay(attrCost(r))) return;
@@ -212,7 +232,7 @@ export class Player {
   }
   buffVal(k) { let v = 0; for (const b of Object.values(this.buffs)) v += b[k] || 0; return v; }
   get stealthed() { return !!this.buffs.stealth; }
-  get power() { return this.dmg * (1 + this.buffVal('dmg')) * (1 + (this.tamgaBonus || 0)); } // tamga taşları kalıcı güç verir
+  get power() { return this.dmg * (1 + this.buffVal('dmg')) * (1 + (this.tamgaBonus || 0) + (this.sagaFx?.dmg || 0)); } // tamga taşları kalıcı güç verir
   updateBuffs(dt) {
     for (const [id, b] of Object.entries(this.buffs)) {
       b.t -= dt;
@@ -282,16 +302,20 @@ export class Player {
     if (this.level < MOUNT_LEVEL) return g.ui.toast(`Binek ${MOUNT_LEVEL}. seviyede açılır`, 'warn', 1.5);
     if (this.action || this.dead) return;
     if (this.combatT < 2.5) return g.ui.toast('Savaşın ortasında binek çağrılamaz', 'warn', 1.5);
-    const steed = this.steed || ''; // V23: sürüden seçilmiş at (boşsa sınıfın kendi bineği)
-    if (!this.mount || this.mount.cls !== this.cls || (this.mount.horse || '') !== steed) {
-      this.mount?.ready?.then((cm) => cm?.dispose());
-      this.mount = buildMount(this.cls, steed);
-      this.mount.cls = this.cls;
-    }
-    g.world.departed = steed; // binilen at obadaki sürüden ayrılır
+    if (this.ride.away?.mode === 'come') return;
+    if (g.testMode && !g.callInTest) return this.mountUp();
+    this.ride.call();
+  }
+  /** Bineğin sırtına çıkar. */
+  mountUp() {
+    const g = this.game;
+    this.ride.prepare();
+    this.ride.clearAway();
+    this.ride.reset();
+    g.world.departed = this.steed || ''; // binilen at obadaki sürüden ayrılır
     this.mesh.add(this.mount.root);
     this.riding = true;
-    g.sfx.mount?.();
+    g.sfx.mount?.(); g.sfx.neigh?.(this.mount.def.kind);
     g.particles.burst(this.pos.clone().setY(this.pos.y + 0.6), { count: 22, color: '#c8b58a', speed: 3, up: 1.5, gravity: -4, size: 0.2, life: 0.7, spread: 1.2 });
   }
   dismount(thrown) {
@@ -299,6 +323,9 @@ export class Player {
     this.riding = false;
     this.mount.root.removeFromParent();
     this.game.world.departed = null;
+    if (this.cm?.oneShot && !this.cm.oneShot.hold) this.cm.release('idle');
+    this.ride.reset();
+    if (this.game.state === 'play' && !this.dead && this.hp > 0 && (!this.game.testMode || this.game.callInTest)) this.ride.sendOff();
     this.cm?.ride?.off();
     if (this.cm) { this.cm.pose = null; this.cm.root.position.y = 0; }
     if (this.body && !this.cm) this.body.position.y = 0;
@@ -352,6 +379,8 @@ export class Player {
     this.pos.y = heightAt(this.pos.x, this.pos.z);
     for (let i = 0; i < 3; i++) this.skillCds[i] = Math.max(0, this.skillCds[i] - dt);
     this.updateBuffs(dt);
+    if (this.delays?.length) { const due = []; this.delays = this.delays.filter((d) => ((d.t -= dt) > 0 ? true : (due.push(d), false))); for (const d of due) d.f(); }
+    if (this.charge) { this.charge.t -= dt; if (this.charge.t <= 0) { const c = this.charge; this.charge = null; this.skillCds[c.i] = Math.max(this.skillCds[c.i], c.cd); } }
     this.iframes = Math.max(0, this.iframes - dt);
     if (this.counterT > 0) this.counterT -= dt;
     this.comboWindow = Math.max(0, this.comboWindow - dt);
@@ -385,6 +414,7 @@ export class Player {
     const ml = Math.hypot(mx, mz);
     if (ml > 0) { mx /= ml; mz /= ml; }
     const moving = ml > 0.05;
+    const tilt = Math.min(1, ml), R = !!this.def.ranged; // joystick ne kadar itildi (klavyede hep 1)
 
     // Yeni eylem başlat
     if (!blocked) {
@@ -392,9 +422,10 @@ export class Player {
       const wantDodge = inp.pressed('Space'), wantDrink = inp.pressed('KeyR');
       const wantSkill = inp.pressed('KeyQ') ? 0 : inp.pressed('KeyZ') ? 1 : inp.pressed('KeyX') ? 2 : -1;
       if (inp.pressed('KeyF')) this.toggleMount();
-      // Binekteyken savaş tuşları önce indirir
-      if (this.riding && (wantAtk || wantHeavy || wantDodge || wantSkill >= 0 || wantDrink)) this.dismount();
-      if (this.action) {
+      // Yetenek ve kımız indirir; vuruş, şaha kalkma ve sıçrama binek üstünde yapılır (riding.js)
+      if (this.riding && (wantSkill >= 0 || wantDrink)) this.dismount();
+      if (this.riding) this.ride.input(wantAtk, wantHeavy, wantDodge);
+      else if (this.action) {
         // Sonraki vuruşu erkenden sıraya al (telefonda art arda dokunmak kolay olsun)
         if (this.action.type === 'attack' && this.action.t > this.action.def.hitStart * 0.6) {
           if (wantAtk) this.buffered = 'attack';
@@ -408,6 +439,8 @@ export class Player {
       }
     }
 
+    this.ride.updateAway(dt);
+    const face0 = this.facing;
     // Hareket
     let speed = 0;
     const a = this.action;
@@ -463,7 +496,7 @@ export class Player {
             g.world.move(this.pos, Math.sin(this.facing) * sp * dt, Math.cos(this.facing) * sp * dt, this.radius);
             this.dashHits(a);
             g.particles.burst(this.pos.clone().setY(this.pos.y + 0.9), { count: 2, color: sk.color, speed: 1, up: 0.5, gravity: 0, size: 0.12, life: 0.35, spread: 0.6 });
-          }
+          } else if (a.t > end && !a.ended) { a.ended = true; sk.spec?.end?.(this, sk); }
         } else if (sk.type === 'whirl') {
           // Dönen kasırga: eşit aralıklarla çevresindekilere vurur
           if (a.t >= sk.fireAt) {
@@ -473,6 +506,7 @@ export class Player {
               g.sfx.swing(this.swingWeight);
               g.particles.slash(this.pos.clone().setY(this.pos.y + 1.05), this.facing + tick * 2, { a0: 0, a1: Math.PI * 2, r: sk.radius * 0.8, w: 0.8, color: sk.color, glow: 2.4, dur: 0.3, reveal: 0.12 });
               this.dashHits(a);
+              sk.spec?.tick?.(this, sk);
             }
           }
         } else if (sk.type === 'leap') {
@@ -493,9 +527,14 @@ export class Player {
         }
       }
       if (moving && a.type !== 'dodge' && !(a.type === 'skill' && (a.sk.type === 'dash' || a.sk.type === 'leap'))) { // eylem sırasında yavaş yürüme
-        const sp = a.type === 'drink' ? 2.2 : a.type === 'skill' && a.sk.type === 'whirl' ? 4 : 1.2;
-        g.world.move(this.pos, mx * sp * dt, mz * sp * dt, this.radius);
-      }
+        // Şaman yürüyerek ateş eder; yakın dövüşçü vururken ağır adımla ilerler
+        const sp = a.type === 'drink' ? 3 : a.type === 'skill' && a.sk.type === 'whirl' ? 4 : R ? this.runV * (a.type === 'attack' ? 0.68 : 0.45) : 1.8;
+        this.actV = damp(this.actV || 0, sp * tilt, 12, dt);
+        this.actDir = Math.atan2(mx, mz);
+        g.world.move(this.pos, mx * this.actV * dt, mz * this.actV * dt, this.radius);
+      } else this.actV = damp(this.actV || 0, 0, 14, dt);
+      if (R && (a.type === 'attack' || a.type === 'heavy') && a.target && !a.target.dead) // kaçarken de hedefe bakar
+        this.facing = dampAngle(this.facing, Math.atan2(a.target.pos.x - this.pos.x, a.target.pos.z - this.pos.z), 14, dt);
       if (a.t >= a.dur) {
         if (a.type === 'attack') { this.combo = (this.combo + 1) % this.combos.length; this.comboWindow = 0.6; }
         this.action = null;
@@ -505,21 +544,27 @@ export class Player {
       const canSprint = sprint && this.sta > 1;
       if (this.riding) {
         const M = this.mount.def;
-        speed = (canSprint ? M.sprint : M.speed) * this.speedMul * (this.mountMul ?? 1);
+        speed = (canSprint ? M.sprint : M.speed) * this.speedMul * (this.mountMul ?? 1) * (1 + 0.14 * this.ride.rush) * (this.ride.act?.type === 'rear' ? 0.15 : 1);
         if (canSprint) { this.sta -= 9 * dt; this.staDelay = 0.6; }
       } else {
-        speed = (canSprint ? this.def.stats.sprint : this.def.stats.speed) * this.speedMul;
-        if (canSprint) { this.sta -= 18 * dt; this.staDelay = 0.6; }
+        speed = canSprint ? this.sprintV : this.runV * (0.28 + 0.72 * tilt * tilt);
+        // Depar yalnız savaşırken yorar; gezerken bedava
+        if (canSprint && this.combatT < 4) { this.sta -= 10 * dt; this.staDelay = Math.max(this.staDelay, 0.3); }
+        // Kalkış yumuşak: hız bir anda değil, çeyrek saniyede oturur
+        this.footV = damp(Math.max(this.footV || 0, 1.2), speed, 9, dt);
+        speed = this.footV;
       }
       g.world.move(this.pos, mx * speed * dt, mz * speed * dt, this.radius);
       this.facing = dampAngle(this.facing, Math.atan2(mx, mz), this.riding ? 6 : 14, dt);
       if (this.riding && speed > 10 && Math.random() < dt * 12) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.1), { count: 1, color: '#b8a47a', speed: 1, up: 0.8, gravity: -1, size: 0.22, life: 0.6, spread: 0.6 });
     }
-    this.speedNow = damp(this.speedNow, a && a.type !== 'dodge' ? 0 : speed, 12, dt);
+    if (!moving || a) this.footV = a ? this.actV || 0 : 0;
+    this.speedNow = damp(this.speedNow, a && a.type !== 'dodge' ? this.actV || 0 : speed, this.riding ? 5 : 12, dt);
+    if (this.riding) this.ride.update(dt, dt > 0 ? angleDiff(face0, this.facing) / dt : 0);
     // Ayak ve nal sesleri: kat edilen yola göre (yürüyüşte seyrek, koşuda sık)
     if (this.speedNow > 0.8 && !this.dead) {
       this.stepD = (this.stepD || 0) + this.speedNow * dt;
-      const stride = this.riding ? 3.2 : this.speedNow > 7 ? 1.9 : 1.45;
+      const stride = this.riding ? 3.2 : this.speedNow > 6.4 ? 1.9 : 1.45;
       if (this.stepD > stride) {
         this.stepD = 0;
         if (this.riding) g.sfx.hoof?.(); else g.sfx.step?.(this.pos.y < WORLD.water + 0.35 ? 'water' : 'grass');
@@ -531,7 +576,7 @@ export class Player {
       if (this.heartT <= 0) { this.heartT = 0.65 + 0.9 * (this.hp / (this.maxHp * 0.3)); g.sfx.heart?.(); }
     }
     // Dörtnala giden binek ve koşan ayak arkada toz bırakır (yolda ve kuru toprakta daha çok)
-    if (this.speedNow > (this.riding ? 7 : 9) && this.pos.y > WORLD.water + 0.2) {
+    if (this.speedNow > (this.riding ? 7 : 7.4) && this.pos.y > WORLD.water + 0.2) {
       this.dustT = (this.dustT || 0) - dt;
       if (this.dustT <= 0) {
         this.dustT = this.riding ? 0.07 : 0.16;
@@ -556,7 +601,7 @@ export class Player {
     if (type === 'dodge') {
       const cost = this.def.stats.dodgeCost;
       if (this.sta < cost) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
-      this.sta -= cost; this.staDelay = 0.7;
+      this.sta -= cost; this.staDelay = 0.5;
       this.action = { type, t: 0, dur: 0.5, dir };
       this.iframes = 0.38;
       g.sfx.dodge();
@@ -564,7 +609,7 @@ export class Player {
     } else if (type === 'attack' || type === 'heavy') {
       const def = type === 'heavy' ? this.heavyDef : this.combos[this.combo];
       if (this.sta < def.sta) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
-      this.sta -= def.sta; this.staDelay = 0.7;
+      this.sta -= def.sta; this.staDelay = this.def.ranged && type === 'attack' ? 0.3 : 0.6;
       // Ağır saldırı en az iki hafif vuruştan sonra gelirse "kombo bitirici" olur
       const breaker = type === 'heavy' && this.combo >= 2 && this.comboWindow > 0;
       this.action = { type, t: 0, dur: def.dur, def, hit: new Set(), swung: false, breaker, step: type === 'attack' ? this.combo : -1 };
@@ -582,6 +627,10 @@ export class Player {
       if (this.skillCds[si] > 0) return g.ui.toast(`${sk.name} hazır değil`, 'warn', 1);
       if (this.kut < sk.cost) return g.ui.toast('Yeterli kut yok', 'warn', 1);
       this.kut -= sk.cost; this.skillCds[si] = sk.cooldown;
+      if (sk.spec?.charge) { // ilk atılış ikinciyi 4 sn hazır tutar
+        if (this.charge) this.charge = null;
+        else { this.charge = { i: si, t: 4, cd: Math.max(0.5, sk.cooldown - 4) }; this.skillCds[si] = 0.45; }
+      }
       this.action = { type, t: 0, dur: sk.dur, fired: false, hit: new Set(), sk, si };
       const reach = sk.type === 'dash' || sk.type === 'leap' ? sk.range : sk.type === 'volley' ? sk.range * 0.8 : (sk.dist ?? 4) + (sk.radius || 3);
       const target = this.lockedTarget(Math.max(12, reach)) || this.findTarget(dir, reach);
@@ -712,6 +761,12 @@ export class Player {
   }
 
   castSkill(sk = this.skill) {
+    const S = sk.spec, foes = S?.kill ? this.game.enemies.filter((e) => !e.dead) : null;
+    this.castBase(sk);
+    S?.cast?.(this, sk);
+    if (foes?.some((e) => e.dead)) S.kill(this, sk, this.skills.indexOf(sk));
+  }
+  castBase(sk) {
     const g = this.game;
     let c;
     if (sk.type === 'buff') {
@@ -846,7 +901,7 @@ export class Player {
     if (this.dead || this.iframes > 0) return false;
     amount = Math.max(1, Math.round(amount * (1 - Math.min(0.8, this.armor + this.buffVal('armor')))));
     this.hp -= amount;
-    if (this.riding && amount > this.maxHp * 0.1) this.dismount(true);
+    if (this.riding && amount > this.maxHp * 0.16) this.dismount(true);
     this.combatT = 0;
     this.chain = 0; this.chainT = 0; // darbe alınca vuruş zinciri kopar
     this.flash = 0.18;
@@ -919,6 +974,7 @@ export class Player {
     const P = this.parts, m = this.mesh;
     m.position.copy(this.pos);
     m.rotation.y = this.facing;
+    if (this.riding) { m.position.y += this.ride.jump; m.rotation.x = this.ride.pitch; m.rotation.z = this.ride.roll; }
     if (this.cm) return this.animateModel(dt);
     if (this.riding) { this.mount.update(dt, this.speedNow); this.body.position.y = this.mount.saddleY - 0.9; return; }
     const spd = this.speedNow;
@@ -978,8 +1034,8 @@ export class Player {
   locoRole() {
     const v = this.speedNow;
     if (v < 0.6) return this.combatT < 5 && this.cm.has('combatIdle') ? 'combatIdle' : 'idle';
-    if (v < 4) return 'walk';
-    return v < (this.def.stats.speed + this.def.stats.sprint) / 2 ? 'run' : 'sprint';
+    if (v < 3) return 'walk';
+    return v < (this.runV + this.sprintV) / 2 ? 'run' : 'sprint';
   }
 
   /** Binekte: binici oturur, hayvan hızına göre yürür/dörtnala koşar. */
@@ -987,8 +1043,8 @@ export class Player {
     const cm = this.cm, M = this.mount;
     M.update(dt, this.speedNow);
     cm.pose = this.def?.model?.ridePose || RIDE_POSE;
-    cm.oneShot = null;
-    cm.play('idle', 0.2, 1);
+    const swing = this.ride.act?.type === 'slash';
+    if (!swing) { cm.oneShot = null; cm.play('idle', 0.2, 1); }
     cm.root.rotation.set(M.body.rotation.x * 0.8 + clamp(this.speedNow / 30, 0, 0.18), 0, 0); // koşarken öne eğil
     cm.root.position.set(0, 0, 0);
     cm.update(dt);
@@ -999,7 +1055,7 @@ export class Player {
     // V23: dizgin, kol IK'sı ve sırta asılan silah (kahraman modeli ve iskeletli binek gerekir)
     if (cm.trimMesh && M.cm) {
       if (cm.ride?.m !== M) { cm.ride?.dispose(); cm.ride = new Reins(cm, M, this.mesh); }
-      cm.ride.update(cm, M, dt, this.speedNow);
+      cm.ride.update(cm, M, dt, this.speedNow, swing);
     }
     this.mesh.visible = true;
   }
@@ -1044,6 +1100,8 @@ export class Player {
     const sk = a && a.type === 'skill' ? a.sk : null;
     if (sk?.type === 'whirl' && a.t > sk.fireAt) cm.root.rotation.y = (a.t - sk.fireAt) * 13;
     else if (Y || cm.root.rotation.y) cm.root.rotation.y = Y ? yaw : damp(cm.root.rotation.y % (Math.PI * 2), 0, 20, dt);
+    // Vururken ya da ateş ederken yürüyorsa bacaklar adım atar (gövde vuruş klibinde kalır)
+    cm.legs = a && a.type !== 'dodge' && !J && !(sk && ['whirl', 'dash', 'leap'].includes(sk.type)) && !(a.type === 'attack' && a.def.anim === 'dodge') ? { v: this.actV || 0, yaw: angleDiff(this.facing, this.actDir || 0) } : null;
     if (sk?.type === 'leap') cm.root.position.y = 1.8 * Math.sin(Math.PI * clamp(a.t / sk.fireAt, 0, 1));
     cm.update(dt);
     this.mesh.visible = !(this.iframes > 0 && a?.type !== 'dodge' && a?.type !== 'skill' && !a?.def?.iframes && Math.floor(this.iframes * 30) % 2);

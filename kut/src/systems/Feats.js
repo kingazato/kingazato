@@ -29,6 +29,10 @@ export const FEATS = [
   { id: 'firtina', name: 'Bozkır Fırtınası', desc: '4 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 4, max: true },
   { id: 'foto', name: 'Bozkır Ressamı', desc: 'Fotoğraf modunda bir kare çek', stat: 'photo', goal: 1 },
   { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '5 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 5, max: true },
+  { id: 'secim', name: 'Yazgı Yazan', desc: 'İki yan görevde yazgıyı sen seç', stat: 'choice', goal: 2 },
+  { id: 'kosu', name: 'Ak Yel', desc: 'Ak Yel Koşusu\'nu altın sürede bitir', stat: 'race', goal: 1 },
+  { id: 'usta', name: 'Yolunu Seçen', desc: 'Üç yetenek için uzmanlık seç', stat: 'spec', goal: 3 },
+  { id: 'suru', name: 'Sürü Kıran', desc: '30 Kara Börü yen', stat: 'kill_boru', goal: 30 },
   { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
 ];
 
@@ -36,6 +40,8 @@ export const FEATS = [
 const DAILY = [
   { id: 'k_abasi', text: (n) => `${n} Abası yen`, stat: 'kill_abasi', n: 8, gold: 60, xp: 120 },
   { id: 'k_albasti', text: (n) => `${n} Albastı yen`, stat: 'kill_albasti', n: 6, gold: 70, xp: 140 },
+  { id: 'k_boru', text: (n) => `${n} Kara Börü yen`, stat: 'kill_boru', n: 6, gold: 70, xp: 140 },
+  { id: 'k_nobetci', text: (n) => `${n} Demir Nöbetçi yen`, stat: 'kill_nobetci', n: 3, gold: 100, xp: 200 },
   { id: 'k_any', text: (n) => `${n} düşman yen`, stat: 'kills', n: 25, gold: 90, xp: 200 },
   { id: 'perfect', text: (n) => `${n} kusursuz kaçış yap`, stat: 'perfect', n: 5, gold: 80, xp: 160 },
   { id: 'elite', text: (n) => `${n} seçkin düşman yen`, stat: 'elite', n: 2, gold: 120, xp: 220 },
@@ -127,7 +133,7 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': this.bump(ev); break;
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': this.bump(ev); break;
       case 'multi': case 'event':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }

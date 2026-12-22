@@ -273,13 +273,38 @@ export class HUD {
     this.el.dialog.classList.remove('hidden');
     this.showLine();
   }
+  /** Seçimli konuşma: options = [{ label, note }], cb(sıra). Dokunarak ya da 1-4 tuşlarıyla seçilir. */
+  choose(who, text, options, cb) {
+    this.dialog = { lines: [[who, text]], i: 0, options, cb };
+    this.dialogOpen = true;
+    this.el.dialog.classList.remove('hidden');
+    this.showLine();
+  }
+  pick(i) {
+    const D = this.dialog;
+    if (!D?.options?.[i]) return;
+    this.dialog = null; this.dialogOpen = false;
+    this.el.dialog.classList.add('hidden');
+    this.game.sfx.ui?.();
+    D.cb?.(i);
+  }
   showLine() {
-    const [who, text] = this.dialog.lines[this.dialog.i];
+    const [who, text] = this.dialog.lines[this.dialog.i], opts = this.dialog.options;
+    const box = (this.choiceBox ??= this.el.dialog.appendChild(Object.assign(document.createElement('div'), { className: 'choices' })));
+    box.replaceChildren(...(opts || []).map((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = `<i>${i + 1}</i><span><b></b><small></small></span>`;
+      b.querySelector('b').textContent = o.label; b.querySelector('small').textContent = o.note || '';
+      b.onclick = (e) => { e.stopPropagation(); this.pick(i); };
+      return b;
+    }));
+    this.el.dialog.classList.toggle('choosing', !!opts);
     this.el.who.textContent = who;
     this.el.text.textContent = text;
   }
   advanceDialog() {
-    if (!this.dialog) return;
+    if (!this.dialog || this.dialog.options) return; // seçimde düğmeye basılmalı
     this.dialog.i++;
     if (this.dialog.i >= this.dialog.lines.length) {
       const done = this.dialog.onDone;
@@ -454,8 +479,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    const ev = g.events?.mapMark();
-    if (ev) {
+    for (const ev of [g.events?.mapMark(), g.side?.saga.mapMark()]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -549,7 +573,7 @@ export class HUD {
     }
     for (const sq of g.side?.active() || []) { // yan görevler: kısa satır
       const st = g.side.state[sq.id];
-      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? 'tamam, obaya dön' : `${st.progress}/${sq.count}`}</div>`;
+      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? 'tamam, obaya dön' : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
     }
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 

@@ -1,5 +1,6 @@
 import { SLOTS, SLOT_IDS, RARITY, STATS, itemPower } from '../data/items.js';
 import { INV_MAX, MOUNT_LEVEL } from '../entities/Player.js';
+import { SPECS, SPEC_RANK } from '../data/specs.js';
 import { ATTRS, ATTR_IDS, SKILL_MAX, ATTR_MAX, MOUNT_MAX, skillCost, attrCost, mountCost, rankSkill } from '../data/training.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 
@@ -148,6 +149,13 @@ export class CharMenu {
         ${pips(r, SKILL_MAX)}<p>${sk.desc}</p><p>${now}</p>
         ${locked ? `<p>🔒 ${sk.unlock}. seviyede açılır</p>` : r < SKILL_MAX ? `<p class="nx">Sonraki: ${next}</p>${btn(`data-s="${i}"`, skillCost(r))}` : `<p class="nx">${next}</p>`}</div>`;
     }).join('');
+    // Uzmanlık: 2. dereceden sonra iki yoldan biri
+    const specs = P.skills.map((sk, i) => {
+      const L = SPECS[sk.type], r = P.train.skills[i] || 0, on = P.train.spec?.[i], open = r >= SPEC_RANK;
+      if (!L) return '';
+      return `<div class="sp-row${open ? '' : ' locked'}" style="--sc:${sk.color}"><div class="sp-n">${sk.name}<small>${open ? on == null ? 'Birini seç (bedava)' : 'Değiştirmek 60 akçe' : `${SPEC_RANK}. derecede açılır`}</small></div>
+        ${L.map((S, k) => `<button data-sp="${i},${k}" aria-pressed="${on === k}"${open ? '' : ' disabled'}><b>${S.name}</b><small>${S.desc}</small></button>`).join('')}</div>`;
+    }).join('');
     const attrs = ATTR_IDS.map((id) => {
       const r = P.train.attr[id] || 0;
       return `<div class="tr-row"><div class="t"><b>${ATTRS[id].name} ${r}/${ATTR_MAX}</b><small>${r ? `Şu an: ${ATTRS[id].now(r)} · ` : ''}Her derece: ${ATTRS[id].desc}</small></div>
@@ -161,10 +169,12 @@ export class CharMenu {
       ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
     b.innerHTML = `<div class="tr-head"><span>Eğitim puanı: <b>${P.tp}</b></span><small>Her seviyede 2 puan kazanırsın</small></div>
       <div class="tr-sec">YETENEKLER</div><div class="tr-skills">${cards}</div>
+      <div class="tr-sec">UZMANLIK</div><div class="sp-list">${specs}</div>
       <div class="tr-sec">BECERİLER</div><div class="tr-attrs">${attrs}</div>
       <div class="tr-sec">BİNEK SEÇ</div>${stable}${mountRow}`;
     b.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => { P.trainSkill(+x.dataset.s); this.refresh(); }; });
     b.querySelectorAll('[data-a]').forEach((x) => { x.onclick = () => { P.trainAttr(x.dataset.a); this.refresh(); }; });
+    b.querySelectorAll('[data-sp]').forEach((x) => { x.onclick = () => { const [i, k] = x.dataset.sp.split(',').map(Number); P.pickSpec(i, k); this.refresh(); }; });
     b.querySelectorAll('[data-steed]').forEach((x) => { x.onclick = () => { if (P.riding) P.dismount(); P.steed = x.dataset.steed; this.refresh(); this.game.save(); }; });
     b.querySelectorAll('[data-m]').forEach((x) => { x.onclick = () => { P.trainMount(); this.refresh(); }; });
   }

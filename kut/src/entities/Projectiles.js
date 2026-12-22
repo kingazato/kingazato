@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { heightAt } from '../world/Terrain.js';
+import { angleDiff } from '../util/math.js';
 
 const tmp = new THREE.Vector3();
 
@@ -70,6 +71,10 @@ export class Projectiles {
       const p = this.list[i];
       const pos = p.mesh.position;
       // Hedefe doğru yumuşak yönelme
+      if (p.foe) {
+        if (this.foeStep(p, dt)) { g.scene.remove(p.mesh); this.list.splice(i, 1); }
+        continue;
+      }
       if (p.target && !p.target.dead) {
         tmp.set(p.target.pos.x, p.target.pos.y + 1.1 * p.target.scale, p.target.pos.z).sub(pos).normalize().multiplyScalar(p.speed);
         p.vel.lerp(tmp, Math.min(1, (p.homing ?? 6) * dt)).setLength(p.speed);
@@ -98,6 +103,46 @@ export class Projectiles {
     this.placeLights();
   }
 
+  /**
+   * Düşman mermisi: oyuncuya hafifçe kıvrılır. Oyuncunun savurduğu silah mermiye değerse geri döner
+   * ve atana doğru gider (iki kat hasar). Bittiyse true döner.
+   */
+  foeStep(p, dt) {
+    const g = this.game, P = g.player, pos = p.mesh.position;
+    if (p.homing) { tmp.set(P.pos.x, P.pos.y + 1.1, P.pos.z).sub(pos).normalize().multiplyScalar(p.speed); p.vel.lerp(tmp, Math.min(1, p.homing * dt)).setLength(p.speed); }
+    p.mesh.rotation.y += dt * 8;
+    p.trailT -= dt;
+    if (p.trailT <= 0) { p.trailT = 0.04; g.particles.burst(pos, { count: 1, color: p.color, speed: 0.4, up: 0.3, gravity: 0, size: p.size * 0.8, life: 0.4, spread: 0.12 }); }
+    const n = Math.max(1, Math.ceil((p.speed * dt) / 0.35));
+    for (let k = 0; k < n; k++) {
+      pos.addScaledVector(p.vel, dt / n);
+      p.dist += (p.speed * dt) / n;
+      const dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz), a = P.action;
+      const swinging = a && (a.type === 'attack' || a.type === 'heavy') && a.t >= a.def.hitStart - 0.08 && a.t <= a.def.hitEnd + 0.08;
+      if (swinging && !P.dead && d < 2.7 && Math.abs(angleDiff(P.facing, Math.atan2(dx, dz))) < 1.3) {
+        const o = p.foe;
+        p.foe = null; p.target = o; p.homing = 9; p.speed *= 1.9; p.dist = 0; p.range = 30; p.color = '#ffe39a';
+        p.mesh.material = this.matFor(p.color);
+        p.dmg = Math.round(P.power * 1.6 + p.dmg); p.crit = true;
+        p.vel.set(o.pos.x - pos.x, o.pos.y + 1.2 - pos.y, o.pos.z - pos.z).setLength(p.speed);
+        g.ui.damageNumber(pos.clone().setY(pos.y + 0.8), 'GERİ GÖNDERDİN', 'emove', '#ffe39a');
+        g.sfx.perfect?.(); g.hitStop = 0.06; g.buzz?.(20);
+        g.particles.shockwave(pos.clone(), 1.6, '#ffe39a');
+        return false;
+      }
+      if (!P.dead && d < P.radius + p.size + 0.2 && pos.y > P.pos.y && pos.y < P.pos.y + 2.3) {
+        P.takeDamage(p.dmg);
+        g.particles.burst(pos, { count: 14, color: p.color, speed: 4, up: 2, gravity: -4, size: p.size * 0.7, life: 0.5 });
+        return true;
+      }
+      if (pos.y < heightAt(pos.x, pos.z) + 0.1 || p.dist > p.range) {
+        g.particles.burst(pos, { count: 8, color: p.color, speed: 3, up: 2, gravity: -4, size: p.size * 0.6, life: 0.4 });
+        return true;
+      }
+    }
+    return false;
+  }
+
   collide(pos, size) {
     for (const e of this.game.enemies) {
       if (e.dead) continue;
@@ -110,6 +155,7 @@ export class Projectiles {
 
   explode(p, hit) {
     const g = this.game, pos = p.mesh.position;
+    g.heavyBlast = !!p.blast; // patlayan ağır atış kalkanı kırar
     g.particles.burst(pos, { count: p.blast ? 26 : 10, color: p.color, speed: p.blast ? 7 : 4, up: 2, gravity: -4, size: p.size * 0.7, life: 0.5 });
     const dirTo = (e) => Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z);
     if (p.blast) {
@@ -128,6 +174,7 @@ export class Projectiles {
       if (p.dot) hit.poison?.(p.dot.dps, p.dot.t, p.color);
       g.sfx.hit();
     }
+    g.heavyBlast = false;
     if (hit) g.player.onHitLanded?.(p.dmg);
     if (hit) g.particles.burst(hit.pos.clone().setY(hit.pos.y + 1.3 * hit.scale), { count: 8, color: hit.def.blood, speed: 4, size: 0.1, life: 0.5 });
   }

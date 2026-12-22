@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeBasat, makeAyse } from '../entities/person.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { NPC } from '../entities/NPC.js';
+import { Sagas, SAGA_DEFS } from './Sagas.js';
 
 /**
  * Yan görevler ve obanın yeni sakinleri (ana görev zincirine dokunmaz):
@@ -60,6 +61,7 @@ export const SIDE = [
       [BASAT, 'Dede Korkut gelince adını boylara katacak, göreceksin.'],
     ],
   },
+  ...SAGA_DEFS, // iz sürme, eşlik, koruma, koşu ve seçimler
 ];
 
 // Ozan anlatıları (Dede Korkut tarzı, kısa)
@@ -108,6 +110,7 @@ export class SideQuests {
     ];
     game.npcs.push(...this.npcs);
     this.buildHerbs();
+    this.saga = new Sagas(this);
     this.narration = document.createElement('div');
     this.narration.className = 'tale hidden';
     document.body.appendChild(this.narration);
@@ -140,6 +143,7 @@ export class SideQuests {
   serialize() { return { state: JSON.parse(JSON.stringify(this.state)), herbs: this.herbsTaken.slice(), told: { ...this.told } }; }
 
   load(d) {
+    this.saga.clearAll();
     if (!d) return;
     for (const q of SIDE) if (d.state?.[q.id]) this.state[q.id] = { ...d.state[q.id] };
     this.herbsTaken = d.herbs || [];
@@ -150,20 +154,25 @@ export class SideQuests {
   reset() {
     for (const q of SIDE) this.state[q.id] = { status: 'locked', progress: 0 };
     this.herbsTaken = []; this.told = {};
+    this.saga.clearAll();
     this.applyRewards();
   }
 
   /** Kalıcı ödüller (kayıttan yüklenince de uygulanır). */
   applyRewards() {
-    this.game.player.maxPotions = 3 + (this.state.s2.status === 'done' ? 1 : 0);
+    const P = this.game.player, s5 = this.state.s5, s6 = this.state.s6;
+    P.maxPotions = 3 + (this.state.s2.status === 'done' ? 1 : 0);
+    // Seçimlerin kalıcı sonuçları (Player.recalc kullanır)
+    P.sagaFx = { kut: s5.choice === 'bagisla' ? 0.12 : 0, regen: s5.choice === 'bagisla' ? 0.3 : 0, dmg: s5.choice === 'damga' ? 0.06 : 0, mount: s6.best ? 0.06 : 0 };
+    P.recalc();
   }
 
   /** Kilitli görevlerden koşulu sağlananları aç. */
   refresh() {
-    for (const q of SIDE) if (this.state[q.id].status === 'locked' && q.need(this.game.quests)) this.state[q.id].status = 'available';
+    for (const q of SIDE) if (this.state[q.id].status === 'locked' && q.need(this.game.quests, this.game)) this.state[q.id].status = 'available';
   }
 
-  owns(id) { return this.npcs.some((n) => n.id === id); }
+  owns(id) { return id === 'bogac' || this.npcs.some((n) => n.id === id); }
 
   markerFor(id) {
     this.refresh();
@@ -180,11 +189,17 @@ export class SideQuests {
 
   talk(id) {
     const g = this.game;
+    if (id === 'bogac') return this.saga.trade();
     this.refresh();
     const q = SIDE.find((q) => q.giver === id && this.state[q.id].status === 'ready')
       || SIDE.find((q) => q.giver === id && this.state[q.id].status === 'active')
       || SIDE.find((q) => q.giver === id && this.state[q.id].status === 'available');
     const who = id === 'basat' ? BASAT : AYSE;
+    const race = this.state.s6;
+    if (!q && id === 'basat' && race.status === 'done') {
+      g.ui.choose(BASAT, `Ak Yel Koşusu'nda rekorun ${race.best.toFixed(1)} saniye. Yeniden koşmak ister misin?`, [{ label: 'Koşalım!', note: 'Süreye göre 20-90 akçe' }, { label: 'Başka zaman' }], (i) => { if (!i) this.saga.startAgain(); });
+      return;
+    }
     if (!q) {
       g.ui.openDialog([[who, id === 'basat' ? 'Kılıcın keskin, yolun açık olsun Alp.' : 'Ateşin başına gel, yorgunluğunu at yavrum.']]);
       return;
@@ -197,7 +212,7 @@ export class SideQuests {
         g.sfx.quest(); g.ui.banner('Yan Görev', q.title); g.save();
       });
     } else if (st.status === 'active') g.ui.openDialog(q.progress);
-    else g.ui.openDialog(q.done, () => this.complete(q));
+    else g.ui.openDialog(typeof q.done === 'function' ? q.done(st) : q.done, () => this.complete(q));
   }
 
   complete(q) {
@@ -226,6 +241,7 @@ export class SideQuests {
 
   update(dt) {
     const g = this.game, s2 = this.state.s2;
+    this.saga.update(dt);
     this.herbs.visible = s2.status === 'active';
     if (this.herbs.visible) {
       const P = g.player, t = g.time;

@@ -540,20 +540,58 @@ export class CharacterModel {
     this.play('idle', 0);
   }
 
+  /**
+   * Vuruş klibi oynarken yürüyen bacaklar: baldır ve ayaklar koşu/yürüyüş klibinden örneklenir,
+   * kalça gidilen yöne döner, gövde hedefe bakmayı sürdürür. Geri giderken adımlar ters akar.
+   */
+  stepLegs(dt) {
+    const L = this.legs, on = L && L.v > 0.7 && !this.pose;
+    this.legW = THREE.MathUtils.damp(this.legW || 0, on ? 1 : 0, 14, dt);
+    if (this.legW < 0.02) return;
+    if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
+    const v = on ? L.v : this.legV || 0, role = v > 2.6 && this.actions.run ? 'run' : 'walk', act = this.actions[role], hips = this.bones.Hips;
+    if (!act || !hips) return;
+    const set = ((this.legClips ??= {})[role] ??= act.getClip().tracks.filter((t) => /(thigh|shin|foot|toe)[^.]*\.quaternion$/i.test(t.name))
+      .map((t) => ({ b: this.bones[t.name.slice(0, t.name.lastIndexOf('.'))], s: t.createInterpolant(new Float32Array(4)) })).filter((t) => t.b));
+    if (on) {
+      this.legV = v;
+      let y = L.yaw; this.legRev = Math.abs(y) > 1.75;
+      if (this.legRev) y -= Math.sign(y) * Math.PI;
+      this.legYaw = THREE.MathUtils.damp(this.legYaw || 0, THREE.MathUtils.clamp(y, -1.15, 1.15), 12, dt);
+    }
+    const dur = act.getClip().duration;
+    this.legT = ((((this.legT || 0) + dt * (this.legRev ? -1 : 1) * THREE.MathUtils.clamp(v / (role === 'run' ? 4.2 : 1.8), 0.7, 1.6)) % dur) + dur) % dur;
+    this.posed ??= [];
+    const keep = (b) => this.posed.push([b, b.quaternion.clone()]);
+    // Kalça yana döner, omurga aynı miktarda geri döner
+    const q0 = _q1.copy(hips.quaternion), p = hips.parent.getWorldQuaternion(_q2);
+    const turn = _q3.setFromAxisAngle(_v1.set(0, 1, 0), (this.legYaw || 0) * this.legW);
+    const q1 = _q4.copy(p).invert().multiply(turn).multiply(p).multiply(q0);
+    const back = _q5.copy(q1).invert().multiply(q0);
+    keep(hips); hips.quaternion.copy(q1);
+    for (const c of hips.children) if (c.isBone && !/thigh|leg/i.test(c.name)) { keep(c); c.quaternion.premultiply(back); }
+    for (const t of set) { keep(t.b); t.b.quaternion.slerp(_q5.fromArray(t.s.evaluate(this.legT)), this.legW); }
+  }
+
   update(dt) {
     // Önceki karede eklenen elle duruşu geri al: three, değişmeyen (sabit) animasyon izlerini her karede
     // yeniden yazmaz; geri alınmazsa duruş her karede üst üste biner (bacaklar döner)
     if (this.posed) {
-      for (const [b, q] of this.posed) b.quaternion.copy(q);
+      for (let i = this.posed.length - 1; i >= 0; i--) this.posed[i][0].quaternion.copy(this.posed[i][1]); // sondan başa: aynı kemik iki kez eklendiyse ilk hâline döner
       this.posed = null;
     }
     this.grip?.restore();
     this.mixer.update(dt);
     updateLife(this, dt);
+    this.stepLegs(dt);
     // Animasyonun üstüne elle duruş (ör. binekte oturma): { kemikAdı: [x, y, z] } yerel dönüşler
     if (this.pose) {
       if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
       this.posed ??= [];
+      // Eyerde vuruş: kalça ve bacaklar oturur hâlde kalır, yalnız gövde ve kollar vuruş klibini oynar
+      const legs = (this.rideLegs ??= Object.values(this.bones).filter((b) => /hips|thigh|shin|foot|toe/i.test(b.name)).map((b) => [b, b.quaternion.clone()]));
+      if (!this.oneShot) for (const l of legs) l[1].copy(l[0].quaternion);
+      else for (const [b, q] of legs) { this.posed.push([b, b.quaternion.clone()]); b.quaternion.copy(q); }
       for (const [name, r] of Object.entries(this.pose)) {
         const b = this.bones[name];
         if (!b) continue;

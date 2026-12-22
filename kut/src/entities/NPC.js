@@ -57,7 +57,7 @@ export class NPC {
     this.facing = facing;
     this.mesh.position.copy(this.pos);
     game.scene.add(this.mesh);
-    game.world.addCollider(x, z, 0.6);
+    this.col = game.world.addCollider(x, z, 0.6);
     this.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: markerTex('!'), depthTest: false, depthWrite: false, transparent: true }));
     this.marker.scale.set(0.9, 0.9, 0.9);
     this.marker.renderOrder = 10;

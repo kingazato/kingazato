@@ -11,7 +11,7 @@ import { makeKazan } from '../entities/person.js';
  *  - Tamga Taşları: dünyaya dağılmış 12 gizli altın tamga. Her biri kalıcı +%2 hasar; hepsi bulununca unvan.
  */
 const POOL = [
-  [1, 'abasi'], [2, 'albasti'], [3, 'kor'], [4, 'golge'], [5, 'engerek'], [7, 'kirici'],
+  [1, 'abasi'], [2, 'albasti'], [2, 'boru'], [3, 'kor'], [4, 'golge'], [4, 'nobetci'], [5, 'engerek'], [6, 'karakam'], [7, 'kirici'],
 ];
 const BOSSES = ['tepegoz', 'gulyabani', 'sahmeran'];
 export const TAMGA_COUNT = 12;

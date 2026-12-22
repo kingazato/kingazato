@@ -202,7 +202,7 @@ export class Enemy {
     this.attackCount = 0;
     this.pattern = null; this.move = null; this.cds = {}; this.dot = null;
     this.knock.set(0, 0);
-    this.side = Math.random() < 0.5 ? -1 : 1;
+    this.side = Math.random() < 0.5 ? -1 : 1; this.rnd = Math.random(); this.guardT = 0; this.hurtDur = 0;
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
     this.mesh.position.copy(this.pos);
@@ -214,7 +214,7 @@ export class Enemy {
   /** İnfaz edilebilir: sıradan düşman, sendeliyor ya da sersem, canı çeyreğin altında. */
   get executable() { return !this.dead && !this.def.boss && (this.state === 'hurt' || this.state === 'stun') && this.hp <= this.maxHp * 0.25; }
 
-  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt', 'stun', 'intro'].includes(this.state); }
+  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'circle', 'hurt', 'stun', 'intro'].includes(this.state); }
 
   setState(s) {
     if (this.tell && s !== 'windup') { this.tell = false; if (!this.flash) setFlash(this.mats, 0); }
@@ -242,6 +242,7 @@ export class Enemy {
       if (this.dot && this.dot.t <= 0) this.dot = null;
     }
     for (const k in this.cds) this.cds[k] -= dt;
+    if (this.guardT > 0) this.guardT -= dt;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
       if (this.flash > 0 || !this.enraged) setFlash(this.mats, this.flash * 6);
@@ -310,8 +311,9 @@ export class Enemy {
       }
       case 'chase': {
         if (P.dead || fromHome > 48 || (P.stealthed && !d.boss)) { this.setState('return'); break; }
-        this.facing = dampAngle(this.facing, toP, d.boss ? 3 : 7, dt);
+        this.facing = dampAngle(this.facing, toP, d.boss ? 3 : d.turn || 7, dt);
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
+        if (d.keep) { speed = this.kite(dist, toP, dt); break; }
         const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 && (d.boss || this.attackersNear() < (g.diff?.tokens ?? 2)) ? this.pickPattern(dist, true) : null;
         if (far) { this.startPattern(far); break; }
         if (dist > d.range + P.radius - 0.2) speed = d.run;
@@ -347,7 +349,7 @@ export class Enemy {
           g.world.move(this.pos, Math.sin(this.facing) * m.lunge * dt, Math.cos(this.facing) * m.lunge * dt, this.radius);
           if (m.trail) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.8 * this.scale), { count: 2, color: m.trail, speed: 0.6, up: 0.5, gravity: 0, size: 0.18, life: 0.45, spread: 0.5 });
         }
-        if (m && !m.wave && !m.rock) this.meleeCheck(m, dist, toP);
+        if (m && !m.wave && !m.rock && !m.bolt && !m.heal) this.meleeCheck(m, dist, toP);
         if (this.stateT >= (m ? m.strike : d.strike)) this.endMove();
         break;
       }
@@ -356,10 +358,18 @@ export class Enemy {
         if (this.stateT >= this.move.recover * this.tempo) this.nextMove();
         break;
       case 'recover':
-        if (this.stateT >= (this.recoverDur ?? d.recover)) this.setState('chase');
+        if (this.stateT >= (this.recoverDur ?? d.recover)) this.setState(d.skirmish && Math.random() < 0.75 ? 'circle' : 'chase');
         break;
+      case 'circle': { // vur-kaç: geri çekilip oyuncunun çevresinde döner, sonra yeniden dalar
+        if (P.dead || fromHome > 48 || P.stealthed) { this.setState('return'); break; }
+        const away = dist < 5.5 ? 2.5 : dist > 8 ? 0.7 : 1.5;
+        this.facing = dampAngle(this.facing, toP + this.side * away, 9, dt);
+        speed = d.run * 0.8;
+        if (this.stateT > d.skirmish * (0.7 + 0.6 * this.rnd)) { this.rnd = Math.random(); this.side = Math.random() < 0.5 ? -1 : 1; this.setState('chase'); }
+        break;
+      }
       case 'hurt':
-        if (this.stateT >= 0.32) this.setState('chase');
+        if (this.stateT >= (this.hurtDur || 0.32)) { this.hurtDur = 0; this.setState('chase'); }
         break;
       case 'stun': // boss dengesi kırıldı (BossFight)
         g.bossFight?.stunTick(this, dt);
@@ -394,7 +404,7 @@ export class Enemy {
       this.setState('chase');
       // Yakındaki aynı türler de saldırıya katılır
       for (const o of this.game.enemies) {
-        if (o !== this && !o.dead && o.state === 'idle' && o.pos.distanceTo(this.pos) < 10) o.setState('chase');
+        if (o !== this && !o.dead && o.state === 'idle' && o.pos.distanceTo(this.pos) < (this.def.pack || 10)) o.setState('chase');
       }
     }
   }
@@ -404,7 +414,7 @@ export class Enemy {
     const P = this.game.player, d = this.def;
     const close = dist <= d.range + P.radius - 0.2;
     const ok = d.patterns.filter((pt) => (this.cds[pt.name || pt.moves.join()] ?? 0) <= 0
-      && (pt.min ? dist >= pt.min && dist <= pt.max : !farOnly && close));
+      && (!pt.when || pt.when(this)) && (pt.min ? dist >= pt.min && dist <= pt.max : !farOnly && close));
     if (!ok.length) return null;
     let r = Math.random() * ok.reduce((t, pt) => t + (pt.w ?? 1), 0);
     for (const pt of ok) { r -= pt.w ?? 1; if (r <= 0) return pt; }
@@ -478,7 +488,80 @@ export class Enemy {
       if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult));
     }
     if (m.rock) this.throwRock(m);
+    if (m.bolt) this.castBolts(m);
+    if (m.heal) this.healAllies(m);
   }
+
+  /** Uzak durma: çok yaklaşana geri çekilir (sıkışırsa dumanla kaçar), menzildeyken büyü yapar, arada yana kayar. */
+  kite(dist, toP, dt) {
+    const g = this.game, d = this.def, P = g.player, [lo, hi] = d.keep;
+    this.facing = dampAngle(this.facing, toP, 6, dt);
+    if (dist < 4 && (this.cds.blink ?? 0) <= 0 && this.blink(toP)) return 0;
+    if (dist <= d.range && this.stateT > 0.35 && this.attackersNear() < (g.diff?.tokens ?? 2) + 1) {
+      const pt = this.pickPattern(P.radius, false);
+      if (pt) { this.startPattern(pt); return 0; }
+    }
+    // Yüzü oyuncuya dönük kalarak kayar
+    const a = dist < lo ? toP + Math.PI : dist > hi ? toP : toP + this.side * 1.57;
+    const v = dist < lo || dist > hi ? d.run : d.speed;
+    const ox = this.pos.x, oz = this.pos.z;
+    g.world.move(this.pos, Math.sin(a) * v * dt, Math.cos(a) * v * dt, this.radius);
+    if (Math.hypot(this.pos.x - ox, this.pos.z - oz) < v * dt * 0.3 || Math.random() < dt * 0.25) this.side = -this.side;
+    this.glideV = v;
+    return 0;
+  }
+
+  /** Dumanla kaçış: oyuncudan uzağa, yürünebilir bir noktaya geçer. */
+  blink(toP) {
+    const g = this.game;
+    for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2]) {
+      const a = toP + Math.PI + da, x = this.pos.x + Math.sin(a) * 9, z = this.pos.z + Math.cos(a) * 9;
+      if (!g.world.canWalk(x, z) || !g.world.isClear(x, z, 0.9) || Math.hypot(x - this.home.x, z - this.home.z) > 40) continue;
+      const puff = () => g.particles.burst(this.pos.clone().setY(this.pos.y + 1), { count: 26, color: '#2a1a3a', speed: 2.4, up: 1.6, gravity: 0, size: 0.26, life: 0.9, spread: 1 });
+      puff();
+      this.pos.set(x, heightAt(x, z), z);
+      puff();
+      g.sfx.dodge();
+      this.cds.blink = 6.5;
+      this.stateT = -0.35;
+      return true;
+    }
+    return false;
+  }
+
+  /** Yakında yaralı yoldaş (ya da kendisi) var mı? */
+  woundedAlly() { return this.game.enemies.some((o) => !o.dead && !o.def.boss && o.engaged && o.hp < o.maxHp * 0.7 && o.pos.distanceToSquared(this.pos) < 196); }
+
+  healAllies(m) {
+    const g = this.game;
+    g.particles.shockwave(this.pos.clone(), 7, '#7dff8a');
+    g.sfx.quest?.();
+    for (const o of g.enemies) {
+      if (o.dead || o.def.boss || !o.engaged || o.pos.distanceToSquared(this.pos) > 196) continue;
+      const h = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * m.heal));
+      if (h <= 0) continue;
+      o.hp += h;
+      g.ui.damageNumber(o.pos.clone().setY(o.pos.y + 2.4 * o.scale), `+${h}`, 'hit', '#7dff8a');
+      g.particles.burst(o.pos.clone().setY(o.pos.y + 0.6), { count: 12, color: '#7dff8a', speed: 1.4, up: 3, gravity: -1, size: 0.1, life: 0.9, spread: 0.8 });
+    }
+  }
+
+  /** Oyuncuya büyü mermisi: vuruşla geri gönderilebilir (Projectiles). */
+  castBolts(m) {
+    const g = this.game, P = g.player, b = m.bolt;
+    const from = this.pos.clone(); from.y += 1.75 * this.scale;
+    from.x += Math.sin(this.facing) * 0.7; from.z += Math.cos(this.facing) * 0.7;
+    const base = Math.atan2(P.pos.x - from.x, P.pos.z - from.z), d = Math.max(1, Math.hypot(P.pos.x - from.x, P.pos.z - from.z));
+    for (let i = 0; i < b.n; i++) {
+      const a = base + (i - (b.n - 1) / 2) * (b.spread || 0);
+      const dir = new THREE.Vector3(Math.sin(a) * d, P.pos.y + 1.1 - from.y, Math.cos(a) * d).normalize();
+      g.projectiles.fire({ from, dir, foe: this, color: this.def.fx, dmg: Math.round(this.dmg * m.mult), kb: 2, range: 24, speed: b.speed, size: b.size, homing: b.homing, noLight: b.n > 1 });
+    }
+    g.sfx.bolt(true);
+  }
+
+  /** Kalkan önden gelen hafif vuruşu karşılıyor mu? */
+  get guardUp() { return !!this.def.guard && ['chase', 'circle', 'recover', 'chain'].includes(this.state) && !(this.guardT > 0) && !(this.state === 'recover' && this.move?.wave); }
 
   /** Kalıbı olmayan düşmanlar için eski tek vuruş. */
   doStrikeOld() {
@@ -560,6 +643,23 @@ export class Enemy {
     const g = this.game;
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
+    if (this.guardUp && !tick) {
+      const P = g.player, front = Math.abs(angleDiff(this.facing, dir + Math.PI)) < 1.15;
+      const heavy = g.heavyBlast || P.action?.type === 'heavy' || P.action?.type === 'skill' || P.riding;
+      if (front && heavy) { // kalkan kırıldı: uzun sendeleme
+        this.guardT = 3; this.hurtDur = 1.5;
+        g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KALKAN KIRILDI', 'emove', '#ffd36a');
+        g.particles.burst(this.pos.clone().setY(this.pos.y + 1.2), { count: 26, color: '#ffcf7a', speed: 7, up: 3, gravity: -9, size: 0.09, life: 0.6, spread: 0.5 });
+        g.sfx.gong?.();
+        g.cam.shake = Math.max(g.cam.shake, 0.3);
+      } else if (front) {
+        amount = Math.max(1, Math.round(amount * 0.15));
+        kb *= 0.25; tick = true; crit = false; color = '#c8ccd2';
+        g.sfx.hit(true);
+        if (g.time - (this.blockT || -9) > 0.6) { this.blockT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'BLOK', 'emove', '#c8ccd2'); }
+        g.particles.burst(new THREE.Vector3(this.pos.x + Math.sin(this.facing) * 0.6, this.pos.y + 1.2 * this.scale, this.pos.z + Math.cos(this.facing) * 0.6), { count: 9, color: '#ffe0a0', speed: 5, up: 2, gravity: -8, size: 0.05, life: 0.35, spread: 0.3 });
+      }
+    }
     this.lastHitT = g.time;
     this.hp -= amount;
     this.flash = 0.12;
@@ -617,11 +717,12 @@ export class Enemy {
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.facing;
     if (this.pos.distanceToSquared(g.player.pos) >= 3600) return;
+    if (this.glideV) { this.speedNow = damp(this.speedNow, this.glideV, 10, dt); this.glideV = 0; }
     this.walkPhase += dt * (1 + this.speedNow * 0.26);
     const st = this.state;
     const wind = st === 'windup' ? Math.min(1, this.stateT / this.windupDur) : st === 'strike' ? 1 : st === 'recover' ? Math.max(0, 1 - this.stateT * 4) : 0;
     const hit = st === 'strike' ? Math.sin(Math.PI * Math.min(1, this.stateT / Math.max(0.1, this.move?.strike || 0.2))) : 0;
-    this.body.userData.act(this.walkPhase, this.speedNow, wind, hit);
+    this.body.userData.act(this.walkPhase, this.speedNow, wind, hit, this);
   }
 
   animateModel(dt) {

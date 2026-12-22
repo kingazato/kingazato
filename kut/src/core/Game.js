@@ -11,6 +11,7 @@ import { heightAt, PLACES } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
+import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
@@ -210,6 +211,14 @@ export class Game {
     }
     group('abasi', PLACES.lair.x + 26, PLACES.lair.z + 26, 8, 3);
     this.enemies.push(new Enemy(this, 'tepegoz', PLACES.lair.x, PLACES.lair.z));
+    // Bozkırın yeni belaları: iki börü sürüsü, Demir Nöbetçi karakolları ve onları iyileştiren Kara Kamlar
+    group('boru', -62, -52, 9, 3);
+    group('boru', 128, -8, 9, 3);
+    group('nobetci', -98, -88, 9, 2);
+    group('karakam', -98, -88, 11, 1);
+    group('nobetci', 92, -128, 9, 2);
+    group('karakam', 92, -128, 11, 1);
+    group('karakam', PLACES.balbal.x + 12, PLACES.balbal.z + 10, 16, 1);
   }
 
   // ----------------------------------------------------------- akış
@@ -380,6 +389,7 @@ export class Game {
       if (inp.pressed('KeyT')) this.toggleLock();
       if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
       if (inp.pressed('KeyM')) this.ui.toast(this.music.toggle() ? 'Müzik açık' : 'Müzik kapalı', 'info', 1.6);
+      if (this.ui.dialog?.options) for (let i = 0; i < 4; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -614,6 +624,9 @@ export class Game {
     const boss = this.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 40);
     const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0);
     c.curDist = damp(c.curDist || dist, dist, 3, dt);
+    // Dörtnalada görüş açısı genişler: hız hissi
+    const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
+    if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = damp(this.camera.fov, fov, 3, dt); this.camera.updateProjectionMatrix(); }
     const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);

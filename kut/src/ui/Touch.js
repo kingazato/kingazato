@@ -22,7 +22,7 @@ const BUTTONS = [
 
 /**
  * Telefon kontrolleri:
- * - Ekranın sol yarısı: dokunduğun yerde beliren joystick (tam itiş = koşu)
+ * - Ekranın sol yarısı: dokunduğun yerde beliren joystick (az itiş = yürüyüş, tam itiş = koşu, halkanın dışına çekiş = depar)
  * - Sağ yarı: parmakla kaydırarak kamera
  * - Sağ altta savaş düğmeleri
  */
@@ -70,11 +70,12 @@ export class TouchControls {
       const d = Math.hypot(dx, dy);
       if (d > R) { dx = (dx / d) * R; dy = (dy / d) * R; }
       this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      const k = Math.min(1, d / R);
-      const dead = k < 0.15 ? 0 : 1;
-      this.input.joy.x = (dx / R) * dead;
-      this.input.joy.y = (-dy / R) * dead;
-      this.input.joy.sprint = k > 0.95;
+      // Ölü bölgeden sonra 0..1: karakterin hızı itme miktarını izler. Depar için parmak halkanın dışına çekilir.
+      const k = d < R * 0.15 ? 0 : Math.min(1, (d / R - 0.15) / 0.8), n = Math.hypot(dx, dy) || 1;
+      this.input.joy.x = (dx / n) * k;
+      this.input.joy.y = (-dy / n) * k;
+      const sp = d > R * (this.input.joy.sprint ? 1.15 : 1.4);
+      if (sp !== this.input.joy.sprint) { this.input.joy.sprint = sp; this.joy.classList.toggle('sprint', sp); }
     };
     zone.addEventListener('pointerdown', (e) => {
       if (id !== null) return;
@@ -92,7 +93,7 @@ export class TouchControls {
     const end = (e) => {
       if (e.pointerId !== id) return;
       id = null;
-      this.joy.classList.remove('on');
+      this.joy.classList.remove('on', 'sprint');
       this.knob.style.transform = '';
       Object.assign(this.input.joy, { x: 0, y: 0, sprint: false });
     };
@@ -192,5 +193,11 @@ export class TouchControls {
       b.classList.toggle('dim', P.skillCds[i] > 0 || P.kut < sk.cost);
     }
     this.btn.mount.classList.toggle('on', !!P.riding);
+    if (this.rideLbl !== !!P.riding) { // binekte düğmeler binek becerilerini gösterir
+      this.rideLbl = !!P.riding;
+      this.btn.heavy.querySelector('span').textContent = P.riding ? 'Şahlan' : 'Ağır';
+      this.btn.dodge.querySelector('span').textContent = P.riding ? 'Sıçra' : 'Kaçış';
+      this.btn.mount.querySelector('span').textContent = P.riding ? 'İn' : 'Binek';
+    }
   }
 }

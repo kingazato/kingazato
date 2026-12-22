@@ -69,7 +69,22 @@ export class Sfx {
     this.noise(0.07, 380 + Math.random() * 160, 'lowpass', 0.11, 0.7); this.noise(0.05, 2400 + Math.random() * 900, 'bandpass', 0.035, 2);
   }
   /** Nal sesi: dörtnalda üç vuruşluk tıkırtı. */
-  hoof() { [0, 0.07, 0.15].forEach((d, i) => { this.tone(120 - i * 12, 0.07, 'sine', 0.12, 60, d); if (this.ctx) setTimeout(() => this.noise(0.05, 700, 'lowpass', 0.12, 1), d * 1000); }); }
+  hoof(k = 1) { [0, 0.07, 0.15].forEach((d, i) => { this.tone(120 - i * 12, 0.07, 'sine', 0.12 * k, 60, d); if (this.ctx) setTimeout(() => this.noise(0.05, 700, 'lowpass', 0.12 * k, 1), d * 1000); }); }
+  /** Islık: binek çağırma (iki notalı, kayan). */
+  whistle() { this.tone(1500, 0.2, 'sine', 0.13, 2300); this.tone(2300, 0.42, 'sine', 0.13, 1350, 0.23); this.noise(0.5, 5200, 'highpass', 0.02); }
+  /** Binek sesi: at ve geyik titrek kişner, ayı ve kurt hırlar. */
+  neigh(kind = 'horse') {
+    const c = this.ctx;
+    if (!c) return;
+    if (kind === 'bear' || kind === 'wolf') { const p = kind === 'bear' ? 0.9 : 1.7; this.tone(95 * p, 0.7, 'sawtooth', 0.16, 58 * p); this.noise(0.6, 320 * p, 'bandpass', 0.25, 1); return; }
+    const t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(1150, t + 0.16); o.frequency.exponentialRampToValueAtTime(420, t + 0.95);
+    l.frequency.value = 13; lg.gain.value = 110; l.connect(lg); lg.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.1;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 1);
+    o.connect(f); f.connect(g); g.connect(this.master); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
+    this.noise(0.5, 1500, 'bandpass', 0.08, 1.5);
+  }
   /** Kalp atışı (düşük can): çift, boğuk vuruş. */
   heart() { this.tone(62, 0.16, 'sine', 0.32, 40); this.tone(58, 0.16, 'sine', 0.22, 38, 0.2); }
   hurt() { this.tone(240, 0.25, 'sawtooth', 0.15, 90); this.noise(0.15, 500, 'lowpass', 0.3); }
