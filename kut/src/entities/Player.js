@@ -802,6 +802,7 @@ export class Player {
     this.chain = 0; this.chainT = 0; // darbe alınca vuruş zinciri kopar
     this.flash = 0.18;
     g.ui.hurt();
+    g.buzz?.(amount > this.maxHp * 0.15 ? 60 : 25);
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.2), amount, 'player');
     g.sfx.hurt();
     g.cam.shake = Math.max(g.cam.shake, 0.35);
@@ -836,6 +837,7 @@ export class Player {
     g.particles.shockwave(this.pos.clone(), 2.6, '#9fe0ff');
     g.side?.onEvent('perfect');
     g.feats?.on('perfect');
+    g.buzz?.([12, 40, 12]);
   }
 
   gainXp(n) {
@@ -846,6 +848,7 @@ export class Player {
       this.xp -= this.xpToNext();
       this.level++;
       g.feats?.on('level', this.level);
+      g.buzz?.([20, 40, 20, 40, 50]);
       this.tp += TP_PER_LEVEL;
       for (const sk of this.skills.slice(1)) if (sk.unlock === this.level) setTimeout(() => g.ui.banner(`Yeni yetenek: ${sk.name}`, g.touch ? sk.short + ' düğmesi' : (sk === this.skills[1] ? 'Z' : 'X') + ' tuşu'), 3400);
       if (this.level === MOUNT_LEVEL) setTimeout(() => g.ui.banner(`Binek: ${STEEDS[this.steed] || buildMountName(this.cls)}`, g.touch ? 'Binek düğmesiyle bin' : 'F tuşuyla bin'), 3400);

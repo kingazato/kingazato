@@ -106,6 +106,7 @@ export class Feats {
     const g = this.game;
     g.ui.toast(`<b>Ün kazandın · ${f.name}</b><small>${f.desc}</small>`, 'feat', 4.5, true);
     g.sfx.loot?.('epic');
+    g.buzz?.([30, 50, 30]);
   }
 
   /** Oyun olayları. */

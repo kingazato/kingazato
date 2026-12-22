@@ -18,6 +18,7 @@ import { Arena } from '../systems/Arena.js';
 import { Tips } from '../ui/Tips.js';
 import { Fauna } from '../world/fauna.js';
 import { Feats } from '../systems/Feats.js';
+import { openShareCard } from '../ui/ShareCard.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -262,20 +263,17 @@ export class Game {
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
-  /** Oyuncunun destanını paylaşılabilir kısa metin olarak verir (paylaşım menüsü ya da panoya kopyalama). */
-  async shareStory() {
-    const P = this.player, A = this.arena, done = Object.values(this.quests.state).filter((s) => s.status === 'done').length;
-    const text = `Kut: Bozkır Efsanesi'nde ${P.level}. seviye ${CLASSES[P.cls]?.name || P.cls} oldum! `
-      + `${done} görev tamamladım, ${this.feats.count} ün kazandım${A.best ? `, Er Meydanı'nda ${A.best}. dalgaya dayandım` : ''}${A.tamgas.length ? `, ${A.tamgas.length}/12 tamga buldum` : ''}. Sen ne kadar dayanabilirsin?`;
-    const url = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
-    try {
-      if (navigator.share) { await navigator.share({ title: 'Kut: Bozkır Efsanesi', text, url }); return; }
-    } catch { /* paylaşım iptal ya da engelli: panoya düş */ }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); this.ui.toast('Destanın panoya kopyalandı — istediğin yere yapıştır', 'quest', 3.5); }
-    catch { this.ui.toast(text, 'info', 8); }
+  /** Destan kartı: o anki görüntü üstüne karakter, ün ve rekorlar yazılı PNG; paylaş, indir ya da metni kopyala. */
+  shareStory() { return openShareCard(this); }
+
+  /** Telefonda kısa titreşim (destekleyen cihazlarda; titreşim kapalıysa hiç). */
+  buzz(pattern) {
+    if (!this.touch || this.testMode || !navigator.vibrate || localStorage.getItem('kut-buzz') === '0') return;
+    try { navigator.vibrate(pattern); } catch { /* izin yok */ }
   }
 
   pause(on) {
+    document.body.classList.toggle('paused', !!on); // telefonda duraklatınca dokunmatik kontroller gizlenir
     if (on) {
       this.state = 'paused';
       this.ui.showPause(true, () => { if (!this.touch) this.input.requestLock(); this.pause(false); });

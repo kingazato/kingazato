@@ -138,6 +138,7 @@ export class BossFight {
     g.sfx.gong?.();
     g.side?.onEvent('stun');
     g.feats?.on('stun');
+    g.buzz?.(90);
     g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'SERSEMLEDİ!', 'emove', '#ffd34a');
     g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%50 hasar)`, 'quest', 2.4);
     g.particles.shockwave(e.pos.clone(), 4, '#ffd34a');
