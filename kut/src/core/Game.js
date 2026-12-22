@@ -16,6 +16,7 @@ import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
 import { Arena } from '../systems/Arena.js';
 import { Tips } from '../ui/Tips.js';
+import { Fauna } from '../world/fauna.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -109,6 +110,7 @@ export class Game {
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.tips = new Tips(this); // bir kez gösterilen bağlam ipuçları
+    this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
@@ -397,6 +399,7 @@ export class Game {
       this.side.update(rawDt);
       this.arena.update(rawDt);
       this.tips.update(rawDt);
+      this.fauna.update(dt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;

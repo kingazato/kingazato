@@ -182,6 +182,23 @@ export class Music {
     }
   }
 
+  /** Uzaktan kartal çığlığı (ortam sesi). */
+  eagle() {
+    const c = this.sfx.ctx;
+    if (!c || c.state !== 'running') return;
+    const t = c.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const t0 = t + k * 0.5, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(2300, t0); o.frequency.exponentialRampToValueAtTime(1500, t0 + 0.55);
+      lfo.frequency.value = 38; lg.gain.value = 60; lfo.connect(lg); lg.connect(o.frequency);
+      f.type = 'bandpass'; f.frequency.value = 2000; f.Q.value = 3;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.022, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+      o.connect(f); f.connect(g); g.connect(this.sfx.master);
+      o.start(t0); lfo.start(t0); o.stop(t0 + 0.65); lfo.stop(t0 + 0.65);
+    }
+  }
+
   chirp(t, f, dur, gain) {
     const c = this.sfx.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = 'sine';
