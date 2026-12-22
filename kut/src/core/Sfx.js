@@ -177,6 +177,8 @@ export class Sfx {
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
   /** Kritik vuruş: daha parlak ve keskin. */
   crit() { this.tone(220, 0.16, 'square', 0.2, 70); this.noise(0.12, 3600, 'highpass', 0.42); this.tone(1320, 0.18, 'triangle', 0.08, 900); }
+  /** Demirci: örse inen çekiç, kızgın demirin cızırtısı. */
+  forge() { this.tone(1480, 0.5, 'triangle', 0.18, 1420); this.tone(2230, 0.35, 'sine', 0.1, 2180); this.tone(120, 0.12, 'square', 0.22, 60); this.noise(0.5, 3800, 'highpass', 0.12); }
   /** Karşılama: çeliğin çeliği durdurduğu keskin çınlama. */
   parry() { this.tone(2350, 0.55, 'triangle', 0.16, 2210); this.tone(3520, 0.4, 'sine', 0.09, 3390); this.tone(180, 0.18, 'square', 0.2, 70); this.noise(0.1, 5400, 'highpass', 0.45); }
   /** Karşılama anı uyarısı: kısa, tiz kıvılcım. */

@@ -1,6 +1,8 @@
 // Eşyalar: düşmanlardan düşen, nadirliğe göre güçlenen kuşanılabilir eşyalar.
 // Her eşya rastgele üretilir: yuva (slot) + taban ad + nadirlik + seviye -> özellikler.
 
+import { POWERS, POWER_IDS } from '../systems/Powers.js';
+
 export const SLOTS = {
   weapon: { name: 'Silah', icon: '⚔' },
   helm: { name: 'Başlık', icon: '⛑' },
@@ -28,11 +30,11 @@ export const STATS = {
   hp: { name: 'Can', fmt: (v) => `+${v}`, base: 9 },
   sta: { name: 'Dayanıklılık', fmt: (v) => `+${v}`, base: 3 },
   kut: { name: 'Kut', fmt: (v) => `+${v}`, base: 4 },
-  armor: { name: 'Zırh', fmt: (v) => `%${v}`, base: 1.1, pct: true, cap: 60 },
-  crit: { name: 'Kritik', fmt: (v) => `%${v}`, base: 0.7, pct: true, cap: 50 },
-  atkSpd: { name: 'Saldırı hızı', fmt: (v) => `%${v}`, base: 0.8, pct: true, cap: 35 },
-  speed: { name: 'Koşu hızı', fmt: (v) => `%${v}`, base: 0.7, pct: true, cap: 30 },
-  leech: { name: 'Can emme', fmt: (v) => `%${v}`, base: 0.35, pct: true, cap: 15 },
+  armor: { name: 'Zırh', fmt: (v) => `%${String(v).replace('.', ',')}`, base: 1.1, pct: true, cap: 60 },
+  crit: { name: 'Kritik', fmt: (v) => `%${String(v).replace('.', ',')}`, base: 0.7, pct: true, cap: 50 },
+  atkSpd: { name: 'Saldırı hızı', fmt: (v) => `%${String(v).replace('.', ',')}`, base: 0.8, pct: true, cap: 35 },
+  speed: { name: 'Koşu hızı', fmt: (v) => `%${String(v).replace('.', ',')}`, base: 0.7, pct: true, cap: 30 },
+  leech: { name: 'Can emme', fmt: (v) => `%${String(v).replace('.', ',')}`, base: 0.35, pct: true, cap: 15 },
   kutRegen: { name: 'Kut yenilenme', fmt: (v) => `+${v}`, base: 0.25 },
 };
 
@@ -74,6 +76,21 @@ const PREFIX = {
   legend: ['Ergenekon', 'Oğuz Kağan', 'Kutlu', 'Ötüken'],
 };
 
+// Demirci: her geliştirme bütün özellikleri %9 artırır. +6'dan sonrası Erlik koru ister (Yedi Kat Yeraltı).
+export const UP_MAX = 10;
+export const statOf = (it, k) => { const v = (it.stats[k] || 0) * (1 + 0.09 * (it.up || 0)); return STATS[k].pct ? Math.round(v * 10) / 10 : Math.round(v); };
+export function upCost(it) {
+  const u = it.up || 0, k = RARITY[it.rarity].k;
+  return { gold: Math.round((18 + 7 * it.lvl) * k * (1 + u * 0.55)), demir: Math.ceil((1 + u) * (0.6 + 0.5 * k)), kor: u >= 6 ? u - 5 : 0 };
+}
+/** Eritilen eşyadan çıkan demir ve kor. */
+export const meltYield = (it) => ({ demir: { common: 1, good: 2, rare: 4, epic: 9, legend: 18 }[it.rarity] + 2 * (it.up || 0), kor: it.rarity === 'legend' ? 2 : 0 });
+/** Eski kayıtlardaki efsanelere de kudret verir (kimliğe göre hep aynısı). */
+export function ensurePower(it) {
+  if (it?.rarity === 'legend' && !POWERS[it.power]) { let h = 7; for (const c of String(it.id) + it.name) h = (h * 31 + c.charCodeAt(0)) >>> 0; it.power = POWER_IDS[h % POWER_IDS.length]; }
+  return it;
+}
+
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 let idc = Date.now() % 100000;
 
@@ -102,6 +119,7 @@ export function makeItem(lvl, rarity, cls, slot = pick(SLOT_IDS)) {
   const base = slot === 'weapon' ? pick(BASES.weapon[{ ayca: 'suikast' }[cls] || cls] || BASES.weapon.yigit) : pick(BASES[slot]);
   const item = { id: `i${idc++}`, slot, rarity, lvl, name: `${pick(PREFIX[rarity])} ${base}`, stats };
   item.value = Math.round((6 + lvl * 4) * R.k * R.k * (1 + R.extra * 0.3));
+  if (rarity === 'legend') item.power = pick(POWER_IDS);
   return item;
 }
 
@@ -109,14 +127,14 @@ export function makeItem(lvl, rarity, cls, slot = pick(SLOT_IDS)) {
 export function itemPower(it) {
   if (!it) return 0;
   let p = 0;
-  for (const [k, v] of Object.entries(it.stats)) p += v / STATS[k].base;
+  for (const k of Object.keys(it.stats)) p += statOf(it, k) / STATS[k].base;
   return Math.round(p);
 }
 
 /** Kuşanılan eşyaların toplam özellikleri (yüzde sınırlarıyla). */
 export function sumStats(eq) {
   const t = {};
-  for (const it of Object.values(eq)) if (it) for (const [k, v] of Object.entries(it.stats)) t[k] = (t[k] || 0) + v;
+  for (const it of Object.values(eq)) if (it) for (const k of Object.keys(it.stats)) t[k] = Math.round(((t[k] || 0) + statOf(it, k)) * 10) / 10;
   for (const k in t) if (STATS[k].cap) t[k] = Math.min(STATS[k].cap, t[k]);
   return t;
 }

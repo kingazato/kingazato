@@ -144,9 +144,9 @@ export class Riding {
   strike(e, mult, kb, label, color) {
     const P = this.P, g = this.game, dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
     const crit = Math.random() < P.critChance;
-    const dmg = Math.round(P.power * mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+    const dmg = Math.round(P.power * mult * (0.9 + Math.random() * 0.2) * (crit ? P.critMul : 1));
     e.takeDamage(dmg, Math.atan2(dx, dz), kb, crit, color);
-    P.onHitLanded(dmg);
+    P.onHitLanded(dmg, e);
     if (label) g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), label, 'emove', '#ffe39a');
     if (crit) g.sfx.crit?.(); else g.sfx.hit(!!e.def.guard || e.elite === 'demir');
     g.particles.burst(e.pos.clone().setY(e.pos.y + 1.2 * e.scale), { count: 12, color: e.def.blood, speed: 6, size: 0.11, life: 0.5 });

@@ -182,7 +182,7 @@ export class Projectiles {
       g.sfx.hit();
     }
     g.heavyBlast = false;
-    if (hit) g.player.onHitLanded?.(p.dmg);
+    if (hit) g.player.onHitLanded?.(p.dmg, p.spirit ? null : hit, { heavy: !!p.blast });
     if (hit) g.particles.burst(hit.pos.clone().setY(hit.pos.y + 1.3 * hit.scale), { count: 8, color: hit.def.blood, speed: 4, size: 0.1, life: 0.5 });
   }
 }

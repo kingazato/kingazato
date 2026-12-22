@@ -203,9 +203,17 @@ function sahmeran(body) {
   return { glows, lights, rim: new THREE.Color(0.05, 0.3, 0.24), update: null };
 }
 
-const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => gulyabani(e.body), sahmeran: (e) => sahmeran(e.body) };
+const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => gulyabani(e.body), sahmeran: (e) => sahmeran(e.body), erlik: (e) => erlikLook(e.body) };
 
 /** Bossa görünüş katmanını takar; her karede çağrılan (dt) => void döndürür (boss değilse null). */
+/** Erlik Han: kılıcın ucunda yeşil, göğsünde kızıl ışık (gövde zaten tam dövme). */
+function erlikLook(body) {
+  const bone = {}; body.traverse((o) => { if (o.isBone) bone[o.uuid] = o; });
+  const list = Object.values(bone), chest = list[1], hand = list[4], lights = [];
+  const put = (b, color, size, op, x, y, z) => { if (!b) return; const s = halo(color, size, op); s.position.set(x, y, z); b.add(s); lights.push(s); };
+  put(chest, '#ff3a16', 0.95, 0.4, 0, 0.32, 0.3); put(hand, '#5dffb0', 0.8, 0.5, 0, -0.34, 0.6); put(hand, '#5dffb0', 0.6, 0.45, 0, -0.36, 1.15);
+  return { glows: [], lights, rim: new THREE.Color(0.75, 0.13, 0.05) };
+}
 export function dressBoss(e) {
   const L = e.def.boss && LOOKS[e.type]?.(e);
   if (!L) return null;

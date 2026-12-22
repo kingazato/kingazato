@@ -44,6 +44,9 @@ export class Tips {
     if (touch && P.speedNow > 2) this.show('stick', 'Joystick\'i az itersen yürür, tam itersen koşarsın. Parmağını halkanın dışına çekersen depar atarsın; savaşta depar dayanıklılık harcar.');
     if (P.def.ranged && P.combatT < 1) this.show('kite', 'Şaman yürürken de ateş eder: geri çekilirken Saldır\'a basmayı sürdür, hedefe bakmaya devam edersin.');
     if (P.train?.skills.some((r, i) => r >= 2 && P.train.spec?.[i] == null)) this.show('spec', `Bir yeteneğin 2. dereceye ulaştı: ${touch ? 'Eğitim sekmesinde' : 'K ile Eğitim menüsünde'} uzmanlığını seç!`);
+    if (P.level >= 5 && !g.descent.run && !g.descent.met && P.pos.lengthSq() < 2500) this.show('gate', 'Obanın kıyısındaki kızıl kapı açıldı! Kapıcı Toyun\'la konuş: Erlik\'in yedi katına in, her katta yeni bir kut seç.');
+    if (P.level >= 4 && !g.smith.met && P.inv.length > 4 && P.pos.lengthSq() < 2500) this.show('smith', 'Demirci Temür fazla eşyanı eritip demirini alır, kuşandıklarını +10\'a dek güçlendirir.');
+    if (g.descent.run?.goal === 'fire') this.show('fire', 'Ruh ateşini uyandırmak için halkasının içinde kal. Düşman gelse de halkadan çıkma, dolum yavaş yavaş söner.');
     if (P.riding) this.show('ride', `Binekte savaş: ${touch ? 'Saldır' : 'sol tık'} savurur (hızlıyken iki kat hasar), ${touch ? 'Şahlan' : 'sağ tık'} yeri sarsar, ${touch ? 'Sıçra' : 'Boşluk'} zıplatır. Deparda önüne çıkanı çiğnersin.`);
     const boss = g.bossFight.active;
     if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %35 fazla hasar alır.');

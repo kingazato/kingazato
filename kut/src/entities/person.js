@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * Uzak görünüşte seyrek dizin (personLOD), göz kırpma `eyelid` özniteliğiyle yapılır.
  */
 import { Forge, forgedMaterial, TAU } from '../world/forge.js';
-const { sin, cos, PI } = Math;
+const { sin, cos, PI, min, abs } = Math;
 
 let p8 = (e, t, n, r) => Math.exp((-e * e) / (n * n) - (t * t) / (r * r));
 function sculptFace(e, t) {
@@ -317,7 +317,7 @@ let nx = 6304032;
 let rx = [-1, 1];
 let ix = (e) => (t) => e * (1 - t * 0.992);
 // Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal)
-const BEARD = { kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
+const BEARD = { temur: [0x5a2f1a, 0x7d4526, 0.17, 0xa86a44], kapici: [0x3c3a42, 0x5a5862, 0.2, 0x8d7a72], kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
 function addFace(e, t) {
   let n = t === `ayca` || t === `ana`, // ana: kadın yüzü, taçsız ve örgüsüz (yaşmak altında)
     aycaHair = t === `ayca`,
@@ -1348,6 +1348,56 @@ export function makeBogac() {
       for (let q = 0; q < 3; q++) s.tube([0x2f5a7a, 0x9c2b26, 0xc9973a][q], [[-0.34, 1.5 + q * 0.035, -0.15 - q * 0.07], [0.0, 1.53 + q * 0.035, -0.17 - q * 0.07], [0.34, 1.5 + q * 0.035, -0.15 - q * 0.07]], 0.052, 10, 8); // sırtta kumaş topları
       for (const k of rx) s.tube(0x4a3018, [[k * 0.2, 1.52, -0.2], [k * 0.19, 1.5, 0.08], [k * 0.12, 1.2, 0.19]], 0.016, 6, 8, 0.5); // kayış
       for (let q = -5; q <= 5; q++) { const an = q * 0.2; s.egg(q % 2 ? 0x2f8a86 : 0xd9b45a, 0.15 * sin(an), 1.42 - 0.05 * cos(an * 1.4), 0.12 * cos(an) + 0.04, 0.015, 0.015, 0.012, 0, 8, 5); }
+    },
+  });
+}
+
+/** Demirci Temür: deri önlük, sıvalı kollar, kızıl sakal, elinde çekiç. */
+export function makeTemur() {
+  return makeForgedNpc({
+    face: 'temur', robe: 0x5b4632, trims: [0x8a5a2c, 0x3a2a1c], sleeve: 0x8d8372, hand: 0xa86a44, legs: [0x33291f, 0x1c140e, 0x6a4a2a], noButtons: true, collar: 0x7a6a52,
+    hat: (a) => {
+      a.form(0x6a3a22, [[1.755, 0.108, 0.112], [1.8, 0.106, 0.11], [1.85, 0.08, 0.084], [1.875, 0.004, 0.004]], 20);
+      a.ring(0x8a5a2c, 1.76, 0.11, 0.114, 0, 0.014);
+      for (const k of rx) a.tube(0x6a3a22, [[k * 0.02, 1.76, -0.115], [k * 0.05, 1.68, -0.15], [k * 0.06, 1.58, -0.16]], ix(0.016), 6, 6, 0.4); // bandaj uçları
+    },
+    body: (s) => {
+      // Deri önlük: omuz askısı, dikişler, yanık izleri
+      s.patch(0x4a2c18, 18, 12, (u, v) => { const x = (u - 0.5) * 2, y = 1.44 - 0.86 * v, w = 0.13 + 0.11 * min(1, v * 1.8), z = 0.205 + 0.035 * v - 0.075 * x * x; return [x * w, y, z + 0.004 * sin(v * 30 + x * 4), 0.7 + 0.2 * sin(v * 17 + x * 5) - (sin(u * 23) * sin(v * 19) > 0.7 ? 0.35 : 0), abs(x) > 0.9 || v < 0.04 || v > 0.96 ? 0x8a5a2c : 0x4a2c18]; }, false);
+      for (const k of rx) s.tube(0x3a2413, [[k * 0.11, 1.42, 0.2], [k * 0.14, 1.53, 0.08], [k * 0.1, 1.5, -0.12]], 0.014, 6, 8, 0.5);
+      s.m = 0.6;
+      for (const k of rx) s.egg(0xb8892c, k * 0.11, 1.41, 0.212, 0.018, 0.018, 0.008, 0, 8, 4);
+      s.tube(0x50545c, [[0.17, 1.0, 0.17], [0.19, 0.82, 0.2]], 0.012, 6, 3); s.tube(0x50545c, [[0.2, 1.0, 0.15], [0.21, 0.83, 0.18]], 0.012, 6, 3); // kemere asılı kıskaç
+      s.m = 0.05;
+    },
+    propR: (f, k) => {
+      f.tube(0x5b3a20, [[k * 0.07, -0.42, 0.06], [k * 0.07, -0.52, 0.09], [k * 0.07, -0.78, 0.17]], 0.017, 7, 5);
+      f.m = 0.75; f.egg(0x595e67, k * 0.07, -0.79, 0.175, 0.055, 0.052, 0.115, 0, 8, 5); f.ring(0x8a5a2c, -0.74, 0.026, 0.026, 0.158, 0.012, k * 0.07, 10); f.m = 0.05;
+    },
+  });
+}
+
+/** Kapıcı Toyun: yeraltı kapısının bekçisi. Kara cübbe, kemik tılsımlar, çift boynuzlu börk, kafatası asa. */
+export function makeKapici() {
+  return makeForgedNpc({
+    face: 'kapici', robe: 0x24202a, trims: [0x7a2a24, 0x8d8272], sleeve: 0x1d1a22, hand: 0x8d7a72, collar: 0x3a3038, noButtons: true,
+    hat: (a) => {
+      a.form(0x2b2530, [[1.74, 0.122, 0.126], [1.82, 0.12, 0.124], [1.92, 0.085, 0.09], [2.02, 0.03, 0.032], [2.05, 0.004, 0.004]], 20);
+      a.ring(0x7a2a24, 1.755, 0.124, 0.128, 0, 0.016);
+      for (const k of rx) a.tube(0xb9aa8c, [[k * 0.1, 1.82, 0.02], [k * 0.21, 1.88, 0.01], [k * 0.26, 2.01, 0.02], [k * 0.2, 2.12, 0.05]], (q) => 0.028 * (1 - q) + 0.003, 8, 14);
+      for (let q = 0; q < 9; q++) { const an = -1.1 + q * 0.275; a.tube(0x100e13, [[0.122 * sin(an), 1.745, 0.128 * cos(an)], [0.124 * sin(an), 1.69 - 0.012 * (q % 2), 0.132 * cos(an)]], 0.005, 4, 2); } // göz üstü püsküller
+      a.form(0x2b2530, [[1.5, 0.15, 0.13, -0.04], [1.62, 0.13, 0.125, -0.035], [1.76, 0.124, 0.12, -0.02]], 18, (q, d) => (cos(d) > 0.2 ? ((q[0] *= 0.84), (q[2] *= 0.55)) : 0, q)); // ense örtüsü
+    },
+    body: (s) => {
+      for (let q = 0; q < 9; q++) { const an = -1 + q * 0.25; s.egg(q % 2 ? 0xc9b896 : 0x7a2a24, 0.17 * sin(an), 1.42 - 0.1 * cos(an), 0.14 * cos(an) + 0.05, 0.016, 0.024, 0.014, 0, 8, 5); }
+      s.egg(0xc9b896, 0, 1.27, 0.2, 0.04, 0.045, 0.03, 0, 10, 7); for (const k of rx) s.egg(0x120c0c, k * 0.015, 1.275, 0.226, 0.01, 0.012, 0.006, 0, 6, 4);
+      for (const k of rx) for (let q = 0; q < 4; q++) s.tube(0x3a3038, [[k * (0.16 + q * 0.025), 0.98, 0.14 - q * 0.05], [k * (0.18 + q * 0.028), 0.78, 0.17 - q * 0.05], [k * (0.185 + q * 0.03), 0.56, 0.18 - q * 0.05]], 0.011, 5, 6, 0.5);
+    },
+    propL: (f, k) => {
+      f.tube(0x3a2a1e, [[k * 0.09, -1.02, 0.09], [k * 0.085, -0.45, 0.09], [k * 0.08, 0.45, 0.08]], 0.018, 7, 16);
+      f.egg(0xc9b896, k * 0.08, 0.53, 0.09, 0.062, 0.068, 0.068, 0, 12, 8); for (const e of rx) f.egg(0xff5a24, k * 0.08 + e * 0.024, 0.535, 0.148, 0.013, 0.015, 0.008, 0, 7, 5);
+      f.egg(0xc9b896, k * 0.08, 0.475, 0.115, 0.036, 0.03, 0.036, 0, 8, 5);
+      for (let q = 0; q < 5; q++) f.tube(q % 2 ? 0x7a2a24 : 0x8d8272, [[k * 0.08 + 0.02 * cos(q * 1.25), 0.43, 0.08 + 0.02 * sin(q * 1.25)], [k * 0.08 + 0.05 * cos(q * 1.25), 0.28, 0.08 + 0.05 * sin(q * 1.25)]], 0.007, 4, 4);
     },
   });
 }

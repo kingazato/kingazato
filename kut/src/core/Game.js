@@ -11,6 +11,9 @@ import { heightAt, PLACES } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
+import { Descent } from '../systems/Descent.js';
+import { Smith } from '../systems/Smith.js';
+import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
 import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
 import { Chapter, Passage } from '../world/chapter.js';
@@ -118,6 +121,8 @@ export class Game {
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
     this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
+    this.smith = new Smith(this); // Demirci Temür
+    this.descent = new Descent(this); // Erlik'in yedi katı
     this.tips = new Tips(this); // bir kez gösterilen bağlam ipuçları
     this.feats = new Feats(this); // başarımlar (Ün) ve günlük sınavlar
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
@@ -261,7 +266,8 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.side.reset();
-      this.arena.reset();
+      this.arena.reset(); this.descent.reset(); this.smith.reset();
+      this.player.ore = { demir: 0, kor: 0 };
       this.player.respawn();
     } else {
       const s = loadSave();
@@ -270,7 +276,7 @@ export class Game {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
         this.side.load(s.side);
-        this.arena.load(s.arena);
+        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith);
         this.cam.yaw = this.player.facing;
       }
     }
@@ -330,7 +336,7 @@ export class Game {
   }
 
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize() });
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize() });
   }
 
   /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
@@ -349,6 +355,8 @@ export class Game {
     this.player.gainXp(e.def.xp * (e.elite ? 3 : 1));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
+    this.player.fx.kill(e);
+    if (e.elite && !this.descent.run) this.player.ore.demir += 2;
     this.feats.on('kill', e);
     // Çoklu kıyım: 2,5 sn içinde art arda yenilen düşmanlar
     const now = performance.now();
@@ -362,6 +370,7 @@ export class Game {
       this.sfx.tone?.(440 + n * 110, 0.18, 'triangle', 0.1);
       this.feats.on('multi', n);
     }
+    if (this.descent.run) { this.descent.onKill(e); return; }
     if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
     this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);
     if (e.type === 'tepegoz') {
@@ -426,7 +435,7 @@ export class Game {
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
-        if (n) (this.side.owns(n.id) ? this.side : this.arena.owns(n.id) ? this.arena : this.quests).talk(n.id);
+        if (n) this.ownerOf(n.id).talk(n.id);
       }
     }
 
@@ -445,7 +454,7 @@ export class Game {
       if (this.state !== 'title') this.player.update(dt);
       for (const e of this.enemies) e.update(dt);
       this.separate();
-      for (const n of this.npcs) { n.update(dt); n.setMarker(this.side.owns(n.id) ? this.side.markerFor(n.id) : this.arena.owns(n.id) ? this.arena.markerFor(n.id) : this.quests.markerFor(n.id)); }
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.ownerOf(n.id).markerFor(n.id)); }
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
@@ -456,14 +465,17 @@ export class Game {
     if (this.state === 'play') {
       const n = this.nearestNpc();
       this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
-      this.passage.update(rawDt);
-      this.chapter.update(rawDt);
+      this.descent.update(rawDt);
+      const top = !this.descent.run; // yeraltındayken bozkırın olayları bekler
+      if (top) { this.passage.update(rawDt); this.chapter.update(rawDt); }
       if (!cine) this.bossFight.update(rawDt);
-      this.side.update(rawDt);
-      this.arena.update(rawDt);
-      this.safe('olaylar', () => this.events.update(rawDt));
+      if (top) {
+        this.side.update(rawDt);
+        this.arena.update(rawDt);
+        this.safe('olaylar', () => this.events.update(rawDt));
+      }
       this.safe('ipuçları', () => this.tips.update(rawDt));
-      this.safe('hayvanlar', () => this.fauna.update(dt));
+      if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
@@ -490,7 +502,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.fightT > 0 || this.arena.run || this.descent.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
@@ -508,6 +520,7 @@ export class Game {
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
     this.world.trampleR = this.player.riding ? 1.9 : 1.1;
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
+    this.descent.realm.light();
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
     const hidden = this.hiddenFar || (this.hiddenFar = []);
@@ -540,8 +553,11 @@ export class Game {
     inp.endFrame();
   }
 
+  /** Konuşulan kişinin bağlı olduğu sistem. */
+  ownerOf(id) { return [this.side, this.arena, this.smith, this.descent].find((o) => o.owns(id)) || this.quests; }
+
   nearestNpc() {
-    if (this.player.dead) return null;
+    if (this.player.dead || this.descent.run) return null;
     let best = null, bd = 3.6;
     for (const n of this.npcs) {
       const d = n.pos.distanceTo(this.player.pos);
@@ -719,7 +735,11 @@ export class Game {
     }
     // Büyük yapılar: yatay düzlemde çizgi-çember kesişimi (küçük kaya ve ağaç gövdeleri sayılmaz)
     const hx = -sy * cp, hz = -cy * cp; // birim uzunluk başına yatay ilerleme
-    const hl2 = hx * hx + hz * hz;
+    const hl2 = hx * hx + hz * hz, F = this.world.free;
+    if (F && hl2 > 1e-4) { // yeraltı: kamera kat çemberinin dışındaki dikitlerin arkasına geçmesin
+      const fx = T.x - F.x, fz = T.z - F.z, r = F.r + 0.7, b = fx * hx + fz * hz, d = b * b - hl2 * (fx * fx + fz * fz - r * r);
+      if (d > 0) best = Math.min(best, Math.max(1.3, (-b + Math.sqrt(d)) / hl2));
+    }
     if (hl2 > 1e-4) {
       // Yalnız orta noktanın değil, çizginin geçtiği bütün hücrelerin engellerine bak
       for (const col of this.world.nearSeg(T.x, T.z, T.x + hx * best, T.z + hz * best)) {
@@ -742,7 +762,7 @@ export class Game {
     // Yüksek yapılar (sur, kule, saray, kapı kemeri, sütun): gerçek kutu/silindir ile ışın testi.
     // Duvara yaslanınca da kamera duvarın içine girmesin diye en yakın sınır daha kısa.
     const dir = [hx, sp, hz];
-    for (const B of this.world.camBlockers) {
+    if (!this.world.free) for (const B of this.world.camBlockers) {
       if (Math.hypot(B.cx - T.x, B.cz - T.z) > best + B.rad + 0.5) continue;
       // Önce paylı dene; hedef payın içinde kalıyorsa (duvara yaslanmış) paysız dene
       let t = rayBlocker(T, dir, hl2, B, 0.45, best);

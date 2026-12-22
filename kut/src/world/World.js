@@ -165,6 +165,7 @@ export class World {
   }
   /** Bir doğru parçasının geçtiği bütün hücrelerdeki çarpışma çemberleri. */
   *nearSeg(x0, z0, x1, z1) {
+    if (this.free) return;
     const ax = Math.floor(Math.min(x0, x1) / CELL) - 1, bx = Math.floor(Math.max(x0, x1) / CELL) + 1;
     const az = Math.floor(Math.min(z0, z1) / CELL) - 1, bz = Math.floor(Math.max(z0, z1) / CELL) + 1;
     for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) {
@@ -173,6 +174,7 @@ export class World {
     }
   }
   *near(x, z) {
+    if (this.free) return; // yeraltı: bozkırın engelleri yok
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const list = this.grid.get(`${cx + i},${cz + j}`);
@@ -184,6 +186,7 @@ export class World {
     return true;
   }
   canWalk(x, z) {
+    if (this.free) return Math.hypot(x - this.free.x, z - this.free.z) < this.free.r;
     return Math.hypot(x, z) < WORLD.radius && heightAt(x, z) > WORLD.water - 0.45;
   }
   resolve(pos, radius) {

@@ -18,6 +18,11 @@ export const FEATS = [
   { id: 'kacis50', name: 'Değmez Kılıç', desc: '50 kusursuz kaçış yap', stat: 'perfect', goal: 50 },
   { id: 'karsila', name: 'Çelik Bilek', desc: '20 darbeyi karşıla (tam vuruş anında ağır vur)', stat: 'parry', goal: 20 },
   { id: 'gokavi', name: 'Gök Avcısı', desc: '25 Karakuş yen', stat: 'kill_karakus', goal: 25 },
+  { id: 'kat3', name: 'Kapıdan Dönen', desc: 'Erlik\'in 3. katını aş', stat: 'floor', goal: 3, max: true },
+  { id: 'kat7', name: 'Yedi Kat İnen', desc: 'Erlik Han\'ı kendi otağında devir', stat: 'floor', goal: 7, max: true },
+  { id: 'inis5', name: 'Yeraltının Korkusu', desc: 'Yedi katı 5 kez aş', stat: 'descent', goal: 5 },
+  { id: 'demir5', name: 'Demire Can Veren', desc: 'Bir eşyayı +5\'e çıkar', stat: 'forge', goal: 5, max: true },
+  { id: 'demir10', name: 'Ergenekon Ustası', desc: 'Bir eşyayı +10\'a çıkar', stat: 'forge', goal: 10, max: true },
   { id: 'sersem', name: 'Dev Devirici', desc: 'Bir bossu 5 kez sersemlet', stat: 'stun', goal: 5 },
   { id: 'secki', name: 'Seçkin Avı', desc: '10 seçkin düşman yen', stat: 'elite', goal: 10 },
   { id: 'meydan5', name: 'Meydan Eri', desc: 'Er Meydanı\'nda 5. dalgayı geç', stat: 'wave', goal: 5, max: true },
@@ -48,6 +53,7 @@ const DAILY = [
   { id: 'k_nobetci', text: (n) => `${n} Demir Nöbetçi yen`, stat: 'kill_nobetci', n: 3, gold: 100, xp: 200 },
   { id: 'k_okcu', text: (n) => `${n} Kara Okçu yen`, stat: 'kill_okcu', n: 3, gold: 90, xp: 180 },
   { id: 'k_karakus', text: (n) => `${n} Karakuş yen`, stat: 'kill_karakus', n: 5, gold: 80, xp: 160 },
+  { id: 'floor', text: (n) => `Yeraltında ${n}. katı aş`, stat: 'floor', n: 3, gold: 130, xp: 260, max: true },
   { id: 'karsila', text: (n) => `${n} darbeyi karşıla`, stat: 'parry', n: 4, gold: 90, xp: 180 },
   { id: 'k_any', text: (n) => `${n} düşman yen`, stat: 'kills', n: 25, gold: 90, xp: 200 },
   { id: 'perfect', text: (n) => `${n} kusursuz kaçış yap`, stat: 'perfect', n: 5, gold: 80, xp: 160 },
@@ -164,8 +170,8 @@ export class Feats {
         if ((this.game.world.daylight ?? 1) < 0.3) this.bump('night');
         break;
       }
-      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': this.bump(ev); break;
-      case 'multi': case 'event':
+      case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': case 'choice': case 'race': case 'spec': case 'duel': case 'parry': case 'descent': this.bump(ev); break;
+      case 'multi': case 'event': case 'floor': case 'forge':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }
   }

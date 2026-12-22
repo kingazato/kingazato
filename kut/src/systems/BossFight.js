@@ -17,6 +17,7 @@ import { heightAt } from '../world/Terrain.js';
 export const BOSS_LORE = {
   tepegoz: { title: 'Tek Gözlü Dev', sub: 'Oğuz yurdunun korkusu, Basat\'ın eski düşmanı', hazard: 'rock', pitch: 0.8, wave: '#ff8a3a', waveName: 'Yer Yarığı' },
   gulyabani: { title: 'Mezarların Gece Avcısı', sub: 'Sisin içinden gelir, gölgelerini salar', hazard: 'shade', summon: 'golge', pitch: 1.3, wave: '#a57bff', waveName: 'Gölge Çemberi' },
+  erlik: { title: 'Yeraltının Hükümdarı', sub: 'Tengri\'nin göğünden kovulan, yedi katın sahibi', hazard: 'shade', summon: 'golge', pitch: 0.62, wave: '#7dffb8', waveName: 'Ölü Rüzgârı' },
   sahmeran: { title: 'Yılanların Şahı', sub: 'Yer altının bilge ve zehirli kraliçesi', hazard: 'venom', summon: 'engerek', pitch: 1.1, wave: '#8cff34', waveName: 'Zehir Seli' },
 };
 

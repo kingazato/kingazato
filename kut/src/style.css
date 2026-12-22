@@ -569,3 +569,40 @@ body.touch .event-hud { top: calc(96px + env(safe-area-inset-top)); font-size: 1
 /* Ana ekranda yalnızca işe yarayan üst düğmeler: Grafik ve Tam ekran, başlığa binmeden sağ köşede */
 body:has(#title:not(.hidden)) #tmenu { left: auto; right: 12px; transform: none; }
 body:has(#title:not(.hidden)) #tmenu button:is([data-m="pause"], [data-m="bag"], [data-m="train"]) { display: none; }
+
+/* Yeraltı: harita ve görev paneli kapanır, kat bilgisi üstte kalır */
+body.descent #mapwrap, body.descent #quest { display: none; }
+body.touch.descent .arena-hud { font-size: 12px; padding: 6px 10px; }
+body.descent .arena-hud { left: auto; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); transform: none; padding: 8px 14px; font-size: 15px; letter-spacing: .04em; }
+.bless { position: fixed; inset: 0; z-index: 68; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px; background: radial-gradient(ellipse at center, rgba(10,4,6,.55), rgba(4,1,2,.9)); color: #f1e2bd; }
+.bless h3 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 600; color: #ffe39a; text-shadow: 0 2px 8px #000; }
+.bless p { margin: 0; max-width: 820px; text-align: center; font-size: 13px; color: #cdbb93; }
+.bl-row { display: flex; gap: 14px; justify-content: center; align-items: stretch; max-width: 900px; width: 100%; }
+.bl-card { flex: 1; max-width: 260px; min-height: 210px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; font: inherit; color: #f1e2bd; text-align: center; cursor: pointer;
+  background: linear-gradient(color-mix(in srgb, var(--bc) 20%, #17100b), #0d0806 75%); border: 1px solid color-mix(in srgb, var(--bc) 60%, #2a1c10); border-radius: 10px; transition: transform .15s, box-shadow .15s; }
+.bl-card:hover, .bl-card:focus-visible { transform: translateY(-4px); box-shadow: 0 0 26px color-mix(in srgb, var(--bc) 45%, transparent); outline: none; }
+.bl-card i { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--bc) 38%, transparent 72%); }
+.bl-card.pw i { clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 100%, 50% 76%, 19% 100%, 30% 60%, 0 38%, 38% 36%); border-radius: 0; }
+.bl-card em { font-style: normal; font-size: 11px; letter-spacing: .12em; color: var(--bc); }
+.bl-card b { font-size: 18px; line-height: 1.15; color: #fff3d0; }
+.bl-card span { font-size: 14px; line-height: 1.35; color: #e0cfa6; }
+.bl-card small { margin-top: auto; font-size: 12px; color: #9fe07a; }
+.bl-card.risk span { color: #ffb09a; }
+@media (max-height: 460px) { .bless { gap: 8px; } .bl-card { min-height: 0; padding: 8px 10px; gap: 3px; } .bl-card i { width: 34px; height: 34px; } .bl-card b { font-size: 16px; } .bl-card span { font-size: 13px; } }
+@media (orientation: portrait) { .bl-row { flex-direction: column; align-items: center; } .bl-card { width: 100%; max-width: 420px; min-height: 0; } }
+/* Demirci */
+.cm-cell .upn { position: absolute; left: 3px; top: 0; font-size: 11px; color: #ffe39a; text-shadow: 0 1px 2px #000; }
+.cm-cell .pwr { position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 6px #ff8a1e; }
+.cm-pow { margin-top: 6px; padding: 5px 8px; font-size: 12px; line-height: 1.35; color: #e6d6ae; background: color-mix(in srgb, var(--pc) 14%, transparent); border-radius: 5px; }
+.cm-pow b { color: var(--pc); }
+.sm-mats { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.sm-mats b { color: #fff1c8; font-size: 17px; } .sm-mats small { color: #a8987a; font-size: 12px; }
+.sm-mats i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 3px; background: linear-gradient(135deg, #aeb6c0, #565c66); }
+.sm-mats .m-kor { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffe08a, #ff5a1e 55%, #6a1408); }
+.sm-side { width: 280px; flex: none; margin-top: 10px; }
+.sm-side.flash { animation: smFlash .5s; }
+@keyframes smFlash { 0% { background: rgba(255,190,90,.55); } 100% { background: rgba(0,0,0,.3); } }
+.sm-cost { display: flex; gap: 10px; margin-top: 8px; font-size: 13px; } .sm-cost .ok { color: #9fe07a; } .sm-cost .no { color: #ff8a7a; }
+.tr-note { margin: 4px 0; font-size: 13px; color: #a8987a; }
+@media (max-width: 560px) { .sm-side { width: auto; } }
+body.touch .sm-side { width: 240px; }

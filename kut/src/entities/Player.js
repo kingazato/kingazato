@@ -7,8 +7,9 @@ import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
-import { sumStats } from '../data/items.js';
-import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX } from '../data/training.js';
+import { sumStats, upCost, meltYield, ensurePower, UP_MAX } from '../data/items.js';
+import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL } from '../data/training.js';
+import { PowerRunner } from '../systems/Powers.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 import { Riding } from './riding.js';
 
@@ -55,6 +56,8 @@ export class Player {
     this.inv = []; this.eq = {}; this.gold = 0; // çanta, kuşanılanlar, akçe
     this.train = { skills: [0, 0, 0], attr: {}, mount: 0 }; this.tp = 0; // eğitim dereceleri ve puanı
     this.buffs = {}; this.skillCds = [0, 0, 0];
+    this.ore = { demir: 0, kor: 0 }; // demircinin işlediği madenler
+    this.fx = new PowerRunner(this); // efsane eşya ve yeraltı kudretleri
     this.name = '';
     this.pos = new THREE.Vector3();
     this.radius = 0.5;
@@ -144,7 +147,10 @@ export class Player {
   recalc() {
     const def = this.def, s = def.stats, l = this.level - 1;
     const G = this.gear = sumStats(this.eq || {});
-    const A = this.attrFx = attrTotals(this.train?.attr);
+    const A = this.attrFx = attrTotals(this.train?.attr, this.train?.epic);
+    for (const [k, v] of Object.entries(this.game.descent?.fx() || {})) A[k] = (A[k] || 0) + v; // yeraltı kutları
+    this.fx.collect();
+    this.critMul = 1.8 + (A.critDmg || 0) / 100;
     this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100));
     this.maxSta = s.sta + l * 4 + (G.sta || 0);
     const S = this.sagaFx || {}; // yan görev seçimlerinin kalıcı etkisi
@@ -154,13 +160,13 @@ export class Player {
     this.critChance = (s.crit ?? 0.1) + ((G.crit || 0) + (A.crit || 0)) / 100;
     this.mountMul = 1 + 0.05 * (this.train?.mount || 0) + (S.mount || 0);
     // Yetenekler: Q + sınıfın ek yetenekleri, eğitim derecesiyle
-    this.skills = [def.skill, ...(def.extra || [])].map((sk, i) => withSpec(rankSkill(sk, this.train?.skills[i] || 0), this.train?.skills[i] || 0, this.train?.spec?.[i]));
+    this.skills = [def.skill, ...(def.extra || [])].map((sk, i) => withSpec(rankSkill(A.cdr ? { ...sk, cooldown: sk.cooldown * (1 - Math.min(40, A.cdr) / 100) } : sk, this.train?.skills[i] || 0), this.train?.skills[i] || 0, this.train?.spec?.[i]));
     this.skill = this.skills[0];
-    this.speedMul = 1 + (G.speed || 0) / 100;
-    this.leech = (G.leech || 0) / 100;
+    this.speedMul = 1 + ((G.speed || 0) + (A.speed || 0)) / 100;
+    this.leech = ((G.leech || 0) + (A.leech || 0)) / 100;
     this.kutRegen = ((s.kutRegen ?? 2.2) + (G.kutRegen || 0)) * (1 + (A.regenPct || 0) / 100 + (S.regen || 0));
     // Saldırı hızı: kombo süreleri kısalır
-    const k = (s.atkSpeed || 1) * (1 - ((G.atkSpd || 0) + (A.atkSpd || 0)) / 100);
+    const k = (s.atkSpeed || 1) * (1 - Math.min(45, (G.atkSpd || 0) + (A.atkSpd || 0)) / 100);
     const base = def.combo || (def.ranged ? COMBO.map((d) => ({ ...d, anim: 'cast', bolts: d.finisher ? 3 : 1, spread: 0.22, yaw: null, fx: null })) : COMBO);
     this.combos = base.map((d) => scaleDef(d, k));
     this.heavyDef = scaleDef(HEAVY, k);
@@ -205,6 +211,32 @@ export class Player {
     this.train.attr[id] = r + 1;
     this.afterTrain();
   }
+  trainEpic(id) {
+    const r = this.train.epic?.[id] || 0;
+    if (this.level < EPIC_LEVEL || r >= (EPICS[id].max || Infinity) || !this.pay({ tp: 1, gold: 0 })) return;
+    this.train.epic = { ...(this.train.epic || {}), [id]: r + 1 };
+    this.afterTrain();
+  }
+  /** Demirci: eşyayı bir derece güçlendirir. */
+  upgrade(it) {
+    const g = this.game, c = upCost(it), M = this.ore;
+    if ((it.up || 0) >= UP_MAX) return false;
+    if (this.gold < c.gold || M.demir < c.demir || M.kor < c.kor) { g.ui.toast(this.gold < c.gold ? 'Yeterli akçen yok' : M.demir < c.demir ? 'Demirin yetmiyor, eşya erit ya da yeraltına in' : 'Erlik koru gerek: yeraltının 4. katından sonra çıkar', 'warn', 2.4); return false; }
+    this.gold -= c.gold; M.demir -= c.demir; M.kor -= c.kor;
+    it.up = (it.up || 0) + 1; it.value = Math.round(it.value * 1.12);
+    this.recalc();
+    g.sfx.forge?.(); g.feats?.on('forge', it.up);
+    return true;
+  }
+  melt(id) {
+    const i = this.inv.findIndex((x) => x.id === id);
+    if (i < 0) return null;
+    const y = meltYield(this.inv[i]);
+    this.inv.splice(i, 1);
+    this.ore.demir += y.demir; this.ore.kor += y.kor;
+    this.game.sfx.forge?.();
+    return y;
+  }
   trainMount() {
     const r = this.train.mount || 0;
     if (r >= MOUNT_MAX || !this.pay(mountCost(r))) return;
@@ -233,7 +265,7 @@ export class Player {
   }
   buffVal(k) { let v = 0; for (const b of Object.values(this.buffs)) v += b[k] || 0; return v; }
   get stealthed() { return !!this.buffs.stealth; }
-  get power() { return this.dmg * (1 + this.buffVal('dmg')) * (1 + (this.tamgaBonus || 0) + (this.sagaFx?.dmg || 0)); } // tamga taşları kalıcı güç verir
+  get power() { return this.dmg * this.fx.mul() * (1 + this.buffVal('dmg')) * (1 + (this.tamgaBonus || 0) + (this.sagaFx?.dmg || 0)); } // tamga taşları kalıcı güç verir
   updateBuffs(dt) {
     for (const [id, b] of Object.entries(this.buffs)) {
       b.t -= dt;
@@ -300,6 +332,7 @@ export class Player {
   toggleMount() {
     if (this.riding) return this.dismount();
     const g = this.game;
+    if (g.descent?.run) return g.ui.toast('Bineğin bu karanlığa inmez', 'warn', 1.5);
     if (this.level < MOUNT_LEVEL) return g.ui.toast(`Binek ${MOUNT_LEVEL}. seviyede açılır`, 'warn', 1.5);
     if (this.action || this.dead) return;
     if (this.combatT < 2.5) return g.ui.toast('Savaşın ortasında binek çağrılamaz', 'warn', 1.5);
@@ -355,8 +388,8 @@ export class Player {
   }
 
   serialize() {
-    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: this.pos.x, z: this.pos.z,
-      inv: this.inv, eq: this.eq, gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
+    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: (this.game.descent?.run?.back || this.pos).x, z: (this.game.descent?.run?.back || this.pos).z,
+      inv: this.inv, eq: this.eq, ore: this.ore, gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
   }
   load(d) {
     this.level = d.level || 1;
@@ -364,6 +397,8 @@ export class Player {
     if (d.name) this.name = d.name;
     this.inv = Array.isArray(d.inv) ? d.inv : [];
     this.eq = d.eq && typeof d.eq === 'object' ? d.eq : {};
+    [...this.inv, ...Object.values(this.eq)].forEach(ensurePower);
+    this.ore = { demir: Math.max(0, +d.ore?.demir || 0), kor: Math.max(0, +d.ore?.kor || 0) };
     this.gold = d.gold || 0;
     this.steed = Object.hasOwn(STEEDS, d.steed) ? d.steed : '';
     this.trainFor = d.trainFor || {};
@@ -379,7 +414,7 @@ export class Player {
     const g = this.game, inp = g.input;
     this.pos.y = heightAt(this.pos.x, this.pos.z);
     for (let i = 0; i < 3; i++) this.skillCds[i] = Math.max(0, this.skillCds[i] - dt);
-    this.updateBuffs(dt);
+    this.updateBuffs(dt); this.fx.update(dt);
     if (this.delays?.length) { const due = []; this.delays = this.delays.filter((d) => ((d.t -= dt) > 0 ? true : (due.push(d), false))); for (const d of due) d.f(); }
     if (this.charge) { this.charge.t -= dt; if (this.charge.t <= 0) { const c = this.charge; this.charge = null; this.skillCds[c.i] = Math.max(this.skillCds[c.i], c.cd); } }
     this.iframes = Math.max(0, this.iframes - dt);
@@ -456,7 +491,7 @@ export class Player {
         const shoot = this.def.ranged && (a.type === 'heavy' || d.bolts);
         if (shoot) {
           if (a.t >= d.hitStart && !a.swung) {
-            a.swung = true;
+            a.swung = true; if (a.type === 'heavy') this.fx.heavy(a.target);
             const n = a.type === 'heavy' ? 1 : d.bolts, sp = d.spread ?? 0.2;
             for (let i = 0; i < n; i++) this.fireBolt(a, n > 1 ? (i - (n - 1) / 2) * sp : 0);
           }
@@ -476,7 +511,7 @@ export class Player {
           }
           if (a.t >= d.hitStart && a.t <= d.hitEnd) this.applyHits(a);
           if (a.t >= d.hitStart && !a.swung) {
-            a.swung = true; g.sfx.swing(this.swingWeight); this.slashFx(a, 0);
+            a.swung = true; g.sfx.swing(this.swingWeight); this.slashFx(a, 0); if (a.type === 'heavy') this.fx.heavy(a.target);
             if (d.wave) {
               const c = this.pos.clone(), col = d.finisher ? this.fxColor() : this.def.ranged?.color || '#ffcf7a';
               g.particles.shockwave(c, d.wave, col);
@@ -600,6 +635,7 @@ export class Player {
   tryStart(type, dir, si = 0) {
     const g = this.game;
     if (type === 'dodge') {
+      this.fx.dodge();
       const cost = this.def.stats.dodgeCost;
       if (this.sta < cost) return g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1);
       this.sta -= cost; this.staDelay = 0.5;
@@ -628,6 +664,7 @@ export class Player {
       if (this.skillCds[si] > 0) return g.ui.toast(`${sk.name} hazır değil`, 'warn', 1);
       if (this.kut < sk.cost) return g.ui.toast('Yeterli kut yok', 'warn', 1);
       this.kut -= sk.cost; this.skillCds[si] = sk.cooldown;
+      this.fx.skill(si);
       if (sk.spec?.charge) { // ilk atılış ikinciyi 4 sn hazır tutar
         if (this.charge) this.charge = null;
         else { this.charge = { i: si, t: 4, cd: Math.max(0.5, sk.cooldown - 4) }; this.skillCds[si] = 0.45; }
@@ -688,10 +725,10 @@ export class Player {
         this.execute(e, Math.atan2(dx, dz));
         continue;
       }
-      const dmg = Math.round(this.power * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+      const dmg = Math.round(this.power * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? this.critMul : 1));
       e.takeDamage(dmg, Math.atan2(dx, dz), d.kb * (a.breaker ? 1.4 : 1), crit || big, big ? this.fxColor() : undefined);
       if (crit) g.sfx.crit?.(); else g.sfx.hit(e.elite === 'demir' || !!(e.move?.armor && (e.state === 'windup' || e.state === 'strike')));
-      this.onHitLanded(dmg);
+      this.onHitLanded(dmg, e, { big: !!d.finisher || a.breaker, heavy: a.type === 'heavy' });
       g.hitStop = big ? 0.11 : a.type === 'heavy' ? 0.09 : 0.05;
       g.cam.shake = Math.max(g.cam.shake, big ? 0.45 : a.type === 'heavy' ? 0.35 : 0.15);
       if (big && !a.bigFx && !d.wave) {
@@ -729,7 +766,8 @@ export class Player {
   chainMult() { return 1 + Math.min(this.chain, 15) * 0.02; }
 
   /** Bir düşmana isabet edince vuruş zincirini büyütür ve sayacı günceller. */
-  onHitLanded(dmg = 0) {
+  onHitLanded(dmg = 0, e = null, o = {}) {
+    this.fx.hit(e, o);
     const leech = this.leech + this.buffVal('leech');
     if (leech && dmg) this.hp = Math.min(this.maxHp, this.hp + dmg * leech);
     this.chain++;
@@ -796,7 +834,7 @@ export class Player {
         const a = this.facing + (i - (sk.count - 1) / 2) * sk.spread;
         const from = this.pos.clone().setY(this.pos.y + 1.2);
         const crit = Math.random() < this.critChance;
-        const dmg = Math.round(this.power * sk.mult * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+        const dmg = Math.round(this.power * sk.mult * (0.9 + Math.random() * 0.2) * (crit ? this.critMul : 1));
         g.projectiles.fire({ from, dir: new THREE.Vector3(Math.sin(a), -0.02, Math.cos(a)), color: sk.color, dmg, crit, kb: 1.5, range: sk.range,
           speed: sk.speed, size: 0.09, noLight: true, dot: { dps: this.power * sk.dot.k, t: sk.dot.t } });
       }
@@ -861,7 +899,7 @@ export class Player {
       ? new THREE.Vector3(T.pos.x, T.pos.y + 1.1 * T.scale, T.pos.z).sub(from).normalize()
       : new THREE.Vector3(Math.sin(fa), -0.03, Math.cos(fa)).normalize();
     const crit = Math.random() < this.critChance;
-    const dmg = Math.round(this.power * a.def.mult * this.ambush() * (a.breaker ? 1.6 : 1) * this.chainMult() * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
+    const dmg = Math.round(this.power * a.def.mult * this.ambush() * (a.breaker ? 1.6 : 1) * this.chainMult() * (0.9 + Math.random() * 0.2) * (crit ? this.critMul : 1));
     g.projectiles.fire({
       from, dir, target: T, color: R.color, dmg, crit, kb: a.def.kb * 0.6, range: R.range, homing: R.homing,
       speed: heavy ? R.heavySpeed : R.speed, size: heavy ? R.heavySize : R.size, blast: heavy ? R.blast : 0,
@@ -908,7 +946,7 @@ export class Player {
     this.iframes = Math.max(this.iframes, 0.45);
     this.counterT = 1.8; this.combatT = 0;
     this.sta = Math.min(this.maxSta, this.sta + a.def.sta); this.kut = Math.min(this.maxKut, this.kut + 8);
-    src.parried();
+    src.parried(); this.fx.perfect();
     const at = new THREE.Vector3((this.pos.x + src.pos.x) / 2, this.pos.y + 1.25, (this.pos.z + src.pos.z) / 2);
     g.particles.burst(at, { count: 30, color: '#ffe6a0', speed: 9, up: 2, gravity: -9, size: 0.07, life: 0.45, spread: 0.1 });
     g.particles.shockwave(this.pos.clone(), 2.2, '#ffe6a0');
@@ -926,6 +964,7 @@ export class Player {
     if (!this.dead && this.iframes > 0 && this.action?.type === 'dodge' && this.action.t < 0.32 && !this.action.perfect) this.perfectDodge();
     if (this.dead || this.iframes > 0) return false;
     amount = Math.max(1, Math.round(amount * (1 - Math.min(0.8, this.armor + this.buffVal('armor')))));
+    if (this.fx.hurt(src, amount)) return false;
     this.hp -= amount;
     if (this.riding && amount > this.maxHp * 0.16) this.dismount(true);
     this.combatT = 0;
@@ -944,7 +983,7 @@ export class Player {
       this.action = null;
       this.cm?.once('death', null, 0.1, { hold: true });
       // Ölüm cezası zorluğa bağlı: Kolay %15, Normal %30, Zor'da seviyenin başına döner (seviye düşmez)
-      const rate = g.diff?.xpLoss ?? 0.3;
+      const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.3; // yeraltında ve meydanda ölen yitirmez
       this.lastXpLoss = Math.min(this.xp, Math.ceil(this.xpToNext() * rate));
       this.xp -= this.lastXpLoss;
       g.sfx.death();
@@ -957,6 +996,7 @@ export class Player {
   perfectDodge() {
     const g = this.game;
     this.action.perfect = true;
+    this.fx.perfect();
     this.counterT = 1.8;
     this.iframes = Math.max(this.iframes, 0.5);
     this.sta = Math.min(this.maxSta, this.sta + this.maxSta * 0.35);
