@@ -609,6 +609,11 @@ export class Player {
       const crit = back > 1 || Math.random() < this.critChance;
       if (this.counterT > 0 && !a.counter) { a.counter = true; g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'KARŞI SALDIRI!', 'emove', '#9fe0ff'); }
       const big = d.finisher || a.breaker;
+      // İnfaz: sendeleyen ve canı çeyreğin altına inmiş sıradan düşmana ağır vuruş, anında bitirir
+      if (a.type === 'heavy' && e.executable) {
+        this.execute(e, Math.atan2(dx, dz));
+        continue;
+      }
       const dmg = Math.round(this.power * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
       e.takeDamage(dmg, Math.atan2(dx, dz), d.kb * (a.breaker ? 1.4 : 1), crit || big, big ? this.fxColor() : undefined);
       if (crit) g.sfx.crit?.(); else g.sfx.hit();
@@ -624,6 +629,23 @@ export class Player {
       if (crit) g.particles.burst(e.pos.clone().setY(e.pos.y + 1.2 * e.scale), { count: 6, color: '#fff1c2', speed: 9, up: 1, gravity: 0, size: 0.07, life: 0.22 });
     }
     if (a.counter) this.counterT = 0;
+  }
+
+  /** İnfaz: ağır çekim, altın kıvılcım, kut kazancı. */
+  execute(e, dir) {
+    const g = this.game;
+    e.takeDamage(Math.ceil(e.hp) + 1, dir, 9, true, '#ffd36a');
+    this.onHitLanded(0);
+    this.kut = Math.min(this.maxKut, this.kut + 12);
+    g.slowMo(0.5, 0.25);
+    g.hitStop = 0.14;
+    g.cam.shake = Math.max(g.cam.shake, 0.6);
+    g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'İNFAZ!', 'emove', '#ffd36a');
+    g.particles.burst(e.pos.clone().setY(e.pos.y + 1.2 * e.scale), { count: 34, color: '#ffd36a', speed: 8, up: 3, size: 0.12, life: 0.7, spread: 0.6 });
+    g.particles.shockwave(e.pos.clone(), 3, '#ffd36a');
+    g.sfx.crit?.(); g.sfx.slam();
+    g.buzz?.([20, 30, 60]);
+    g.feats?.on('exec');
   }
 
   /** Vuruş zinciri hasar çarpanı: her isabet %2, en çok %30. */

@@ -31,6 +31,9 @@ export class Tips {
     if (g.enemies.some((e) => !e.dead && !e.def.boss && e.state === 'windup' && e.pos.distanceToSquared(P.pos) < 64)) {
       this.show('dodge', `Turuncu parlayan düşman vurmak üzere! ${touch ? 'Kaçış düğmesine' : 'Boşluk\'a'} tam o anda basarsan zaman yavaşlar ve karşı saldırın ağır iner.`);
     }
+    if (g.enemies.some((e) => e.executable && e.pos.distanceToSquared(P.pos) < 36)) {
+      this.show('exec', `Altın yanıp sönen can çubuğu: düşman sendeliyor! ${touch ? 'Ağır düğmesiyle' : 'Sağ tıkla'} İNFAZ et.`);
+    }
     const boss = g.bossFight.active;
     if (boss && boss.state !== 'intro') this.show('poise', 'Bossun can çubuğunun altındaki sarı çubuk dengesidir. Durmadan vur: dolunca boss sersemler ve %50 fazla hasar alır.');
     if (boss && boss.phase >= 2) this.show('hazard', 'Yerde beliren halkalar gökten düşecek tehlikeleri gösterir. Halkanın dışına kaç!');

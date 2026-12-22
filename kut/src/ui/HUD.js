@@ -593,6 +593,8 @@ export class HUD {
       }
       const title = e.title || e.def.name;
       if (b._title !== title) { b._title = title; b.querySelector('span').textContent = title; b.classList.toggle('elite', !!e.elite); }
+      const ex = e.executable;
+      if (b._ex !== ex) { b._ex = ex; b.classList.toggle('exec', ex); }
       if (b._shown !== true) { b._shown = true; b.style.display = ''; }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
       b.style.transform = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px) translate(-50%,-100%)`;

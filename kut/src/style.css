@@ -482,3 +482,7 @@ body.touch #pause .pause-stats { margin: 4px 0 0; font-size: 12px; }
   body.touch #rotate p { font-size: 17px; letter-spacing: .05em; margin: 14px 24px 0; }
 }
 @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+/* İnfaz edilebilir düşman */
+.ebar.exec i { background: #ffd36a; animation: execp .5s ease-in-out infinite alternate; }
+.ebar.exec span { color: #ffe39a; }
+@keyframes execp { from { filter: brightness(.8); } to { filter: brightness(1.6); box-shadow: 0 0 6px #ffd36a; } }

@@ -195,6 +195,9 @@ export class Enemy {
     if (this.cm) { this.cm.resetPose(); this.animState = null; }
   }
 
+  /** İnfaz edilebilir: sıradan düşman, sendeliyor ya da sersem, canı çeyreğin altında. */
+  get executable() { return !this.dead && !this.def.boss && (this.state === 'hurt' || this.state === 'stun') && this.hp <= this.maxHp * 0.25; }
+
   get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt', 'stun', 'intro'].includes(this.state); }
 
   setState(s) {
@@ -231,6 +234,13 @@ export class Enemy {
 
     if (this.dead) {
       this.respawnT -= dt;
+      // Son darbe savurur: ilk anlarda geriye kayar
+      if (this.fling && this.stateT < 0.7) {
+        g.world.move(this.pos, this.fling.x * dt, this.fling.y * dt, this.radius);
+        this.fling.multiplyScalar(Math.exp(-5 * dt));
+        this.pos.y = heightAt(this.pos.x, this.pos.z);
+        this.mesh.position.x = this.pos.x; this.mesh.position.z = this.pos.z;
+      }
       if (this.cm) {
         this.cm.update(dt);
         if (this.stateT > 2.2) this.mesh.position.y -= dt * 0.5 * this.scale; // yere gömül
@@ -558,6 +568,7 @@ export class Enemy {
     this.dead = true;
     this.hp = 0;
     this.setState('dead');
+    this.fling = this.def.boss ? null : this.knock.clone().multiplyScalar(1.6);
     this.respawnT = this.def.respawn;
     if (this.ring) this.ring.visible = false;
     this.pattern = null; this.move = null;

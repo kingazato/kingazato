@@ -304,6 +304,18 @@ export class Game {
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
     this.feats.on('kill', e);
+    // Çoklu kıyım: 2,5 sn içinde art arda yenilen düşmanlar
+    const now = performance.now();
+    this.killTimes = (this.killTimes || []).filter((t) => now - t < 2500);
+    this.killTimes.push(now);
+    const n = this.killTimes.length;
+    if (n >= 2 && !e.def.boss) {
+      const name = n >= 5 ? 'KUT FIRTINASI' : n === 4 ? 'BOZKIR FIRTINASI' : n === 3 ? 'ÜÇLÜ KIYIM' : 'ÇİFTE KIYIM';
+      const P = this.player;
+      this.ui.damageNumber(P.pos.clone().setY(P.pos.y + 3.2), name, 'emove', n >= 4 ? '#ff9a3a' : '#ffe39a');
+      this.sfx.tone?.(440 + n * 110, 0.18, 'triangle', 0.1);
+      this.feats.on('multi', n);
+    }
     if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
     this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);
     if (e.type === 'tepegoz') {
