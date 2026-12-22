@@ -3,6 +3,7 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
 import { treeTypes, bushGeo, rockGeos, reedGeo } from './flora.js';
+import { foliageMaterial, birchBark } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -682,33 +683,18 @@ export class World {
       for (let k = 0; k < n; k++) this.pushBush(bushes, bushCols, x + (this.rng() - 0.5) * 2.5, z + (this.rng() - 0.5) * 2.5, 0.45 + this.rng() * 0.75, dummy);
     }
 
+    this.canopies = [];
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      if (!t.trunk.attributes.uv) projectUV(t.trunk, 'wood'); // birleşik gövdelerin uv'si yok
-      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...surfaceTextures('wood'), color: t.trunkColor, roughness: 0.95, flatShading: k !== 'birch' }), list, null, true, 64, 0, t.lo.trunk);
-      const cm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: t.flat, roughness: 0.85 });
-      addWind(cm, t.wind[0], t.wind[1]);
-      // V23: yaprak kümeleri ve yakında ince benekler (uzakta fwidth ile söner)
-      const prev = cm.onBeforeCompile;
-      cm.onBeforeCompile = (sh, r) => {
-        prev(sh, r);
-        sh.vertexShader = 'varying vec3 leafP;\n' + sh.vertexShader.replace('#include <project_vertex>', 'leafP=position;\n#include <project_vertex>');
-        sh.fragmentShader = 'varying vec3 leafP;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
-          #include <color_fragment>
-          float specks=fract(52.982*fract(dot(floor(leafP*12.),vec3(.0671,.0058,.081))));
-          float clusters=sin(leafP.x*6.+sin(leafP.z*4.))*cos(leafP.z*5.+leafP.y*7.);
-          float detail=1.-smoothstep(.02,.18,length(fwidth(leafP)));
-          diffuseColor.rgb*=vec3(.86,.94,.82)*(.91+.24*clusters+detail*(specks-.5)*.56);
-        `);
-      };
-      cm.customProgramCacheKey = () => 'leaves23' + t.wind.join();
-      this.instanced(t.canopy, cm, list, t.colors, true, 64, 0, t.lo.canopy);
+      const wood = surfaceTextures('wood');
+      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...wood, ...(t.bark ? { map: birchBark() } : {}), color: t.trunkColor, roughness: 0.95 }), list, null, true, 64, 0, t.lo.trunk);
+      // Bütün taçlar ve çalılar tek yaprak malzemesini paylaşır (src/world/foliage.js)
+      this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy);
+      this.canopies.push(t.canopy);
     }
-    const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
-    addWind(bm, 0.05, 1.2);
     // Çalılar küçük: gölge düşürmeleri gereksiz maliyet
-    this.instanced(bushGeo(), bm, bushes, (i, c) => c.copy(bushCols[i]), false, 48, 120);
+    this.instanced(bushGeo(), foliageMaterial(), bushes, (i, c) => c.copy(bushCols[i]), false, 48, 120);
     this.treeCounts = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.length]));
     this.treeCounts.bush = bushes.length;
   }
@@ -722,7 +708,7 @@ export class World {
     list.push(dummy.matrix.clone());
     // Zemin rengine yakın ama daha koyu/doygun yeşil
     const c = groundColor(x, z, h, slopeAt(x, z), new THREE.Color());
-    cols.push(c.lerp(this.tmpCol.set(['#3f6226', '#4a6b2c', '#55702f', '#62723a', '#4d5e2a'][Math.floor(this.rng() * 5)]), 0.7).multiplyScalar(0.78));
+    cols.push(c.lerp(this.tmpCol.set(['#3f6226', '#4a6b2c', '#55702f', '#62723a', '#4d5e2a'][Math.floor(this.rng() * 5)]), 0.7).multiplyScalar(2.7));
   }
 
   buildRocks() {
@@ -908,6 +894,9 @@ export class World {
     for (const ch of this.chunks) ch.max = ch.base * k;
     this.vegetationRange = (q.grass ?? 1) < 0.5 ? 138 : (q.grass ?? 1) < 0.9 ? 183 : 260;
     for (const c of this.lodChunks) c.dist = q.treeLod ?? c.base;
+    // Düşük/orta kalitede yaprak kartlarının bir kısmı çizilmez (kartlar karışık sıralı: taç eşit seyrelir)
+    const leaf = (q.grass ?? 1) < 0.5 ? 0.62 : (q.grass ?? 1) < 0.9 ? 0.7 : 1;
+    for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'needle' ? 0.16 : 0)) / 6) * 6);
     this.terrain.lodScale = q.terrLod ?? 1;
     if (this.waterUni) this.waterUni.uGlitter.value = q.glitter ?? 0;
     if (this.flies) this.flies.mesh.visible = !!q.life;

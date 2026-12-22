@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { valueNoise } from '../util/noise.js';
+import { mulberry32, valueNoise } from '../util/noise.js';
+import { Canopy, crownShade, woodGeo } from './foliage.js';
 
 // ---------------------------------------------------------------------------
 // Bitki örtüsü ve kaya geometrileri. Hepsi InstancedMesh ile çizilir; her tür
@@ -49,113 +50,150 @@ function merge(list) {
   }));
 }
 
-const trunkGeo = (r0, r1, h, seg = 6, lean = 0) => {
-  const g = new THREE.CylinderGeometry(r0, r1, h, seg, 1, true);
-  g.translate(0, h / 2, 0);
-  if (lean) g.rotateZ(lean);
-  return g;
-};
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const FIB = 2.39996; // altın açı: dalları gövde çevresine eşit dağıtır
 
-/** Ağaç türleri: { trunk, canopy, trunkColor, colors, wind:[güç,yükseklik], flat } */
-export function treeTypes() {
-  // İğne yapraklılar (çam, ladin): kat kat koniler; her katın kenarından aşağı sarkan küçük
-  // dal uçları siluete tırtıklı, gerçek iğne yaprak görünüşü verir
-  const conifer = (height, radius, layers) => {
-    const parts = [];
-    for (let i = 0; i < layers; i++) {
-      const t = i / layers, y = 1.35 + t * (height - 1.55), r = radius * (1 - t * 0.81);
-      const c = new THREE.ConeGeometry(r * 0.76, 1.77 - t * 0.5, 9);
-      c.translate(0, y + 0.61, 0);
-      parts.push(c);
-      for (let k = 0; k < 6; k++) {
-        const a = (k * 6.283) / 6 + i * 2.41, rr = r * (0.85 + 0.18 * Math.sin(i * 8 + k * 41));
-        const tip = new THREE.ConeGeometry(rr * 0.36, rr * 1.23, 4, 1);
-        tip.scale(1, 1, 0.65);
-        tip.rotateZ(-0.94);
-        tip.translate(-rr * 0.49, y + 0.36 + 0.15 * Math.sin(a * 4), 0);
-        tip.rotateY(a);
-        parts.push(tip);
+/**
+ * İğne yapraklı: düz gövde, koyu iç koni ve kat kat sarkan iğneli dallar. Her dal, kendi
+ * ekseninde ±yatık iki karttır: hem yandan hem alttan bakınca dolgun durur.
+ */
+function conifer({ height, radius, start, layers, boughs, droop, seed }) {
+  const make = (far) => {
+    const c = new Canopy('needle', seed);
+    const shade = crownShade(V(0, start + (height - start) * 0.35, 0), radius * 1.5, start - 0.4, height, 0.62, 1.3);
+    // Koninin normali: dışa ve hafif yukarı; içerisi gövdeye doğru koyulaşır
+    const rAt = (y) => radius * Math.max(0.05, 1 - (y - start) / (height - start)) ** 0.88;
+    shade.normal = (p) => V(p.x, 0, p.z).normalize().multiplyScalar(0.8).add(V(0, 0.55, 0)).normalize();
+    shade.tone = (p) => {
+      const t = THREE.MathUtils.clamp((p.y - start) / (height - start), 0, 1);
+      const out = THREE.MathUtils.clamp(Math.hypot(p.x, p.z) / (rAt(p.y) + 0.05), 0, 1.15);
+      return (0.72 + 0.55 * t) * (0.42 + 0.6 * out * out);
+    };
+    const rings = far ? 3 : 5;
+    c.lathe(Array.from({ length: rings + 1 }, (_, i) => { const q = i / rings, y = start + 0.15 + q * (height - start - 1.1); return [y, rAt(y) * (far ? 0.6 : 0.42) * (1 - q * 0.6)]; }), far ? 5 : 8, shade);
+    const L = far ? Math.ceil(layers / 2.4) : layers;
+    for (let i = 0; i < L; i++) {
+      const t = i / L, y = start + 0.15 + t * (height - start - 0.75), r = rAt(y);
+      const n = Math.max(3, Math.round(boughs * (1 - t * 0.5) * (far ? 0.62 : 1)));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * 6.283 + i * FIB + (c.rnd() - 0.5) * 0.35, len = r * (1.02 + c.rnd() * 0.24) + 0.18;
+        const dir = V(Math.sin(a), 0.16 + t * 0.55 - droop * 0.3, Math.cos(a)), at = V(0, y + (c.rnd() - 0.5) * 0.2, 0);
+        const w = Math.min(len * 0.95, 0.55 + r * 0.62) * (far ? 1.5 : 1);
+        if (far) c.card(at, dir, w, len, { roll: (k % 2 ? 1 : -1) * 0.5, bend: droop * 0.6, seg: 1, shade });
+        else for (const s of [-1, 1]) c.card(at, dir, w, len, { roll: s * (0.52 + c.rnd() * 0.16), bend: droop * (1 - t * 0.6), shade });
       }
     }
-    return { trunk: trunkGeo(0.08, 0.25, height * 0.72), canopy: shadeY(jitter(merge(parts), 0.115, 3.7, 11), 1, height, 0.46, 1.29), height };
+    // Tepe sürgünü
+    for (const s of far ? [0, 1.57] : [0, 1.05, 2.1]) c.card(V(0, height - 1.5, 0), V(0.02, 1, 0.01), 0.78, 1.65, { roll: s, shade, seg: 1 });
+    return c.build();
   };
-  const pine = conifer(6.4, 1.7, 6);
-  const spruce = conifer(8.2, 1.35, 8);
-  // Kayın/meşe benzeri geniş yapraklı: kalın gövde, kabarık geniş taç
-  const broad = (() => {
-    const lumps = [[0, 4.3, 0, 2.1], [1.4, 3.9, 0.5, 1.5], [-1.3, 4.0, -0.4, 1.6], [0.3, 4.0, -1.4, 1.4], [-0.4, 5.3, 0.5, 1.4], [0.6, 3.6, 1.3, 1.2]]
-      .map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y, z); return g; });
-    const canopy = shadeY(jitter(merge(lumps), 0.28, 1.1, 7), 2.4, 6.4, 0.5, 1.1);
-    const tr = merge([trunkGeo(0.26, 0.42, 3.4, 7), trunkGeo(0.1, 0.18, 1.6, 5, 0.9).translate(0.3, 2.4, 0), trunkGeo(0.1, 0.16, 1.5, 5, -0.8).translate(-0.2, 2.6, 0.1)]);
-    return { trunk: tr, canopy, height: 6.4 };
-  })();
-  // Huş: beyaz ince gövde, küçük dağınık taç
-  const birch = (() => {
-    const lumps = [[0, 3.9, 0, 1.3], [0.7, 4.6, 0.2, 0.95], [-0.6, 4.3, -0.4, 1.05], [0.1, 5.2, -0.2, 0.8]]
-      .map(([x, y, z, r]) => { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y, z); return g; });
-    return { trunk: trunkGeo(0.11, 0.17, 4.2, 6, 0.05), canopy: shadeY(jitter(merge(lumps), 0.2, 1.6, 11), 2.8, 5.8), height: 5.8 };
-  })();
-  // Kuru ağaç: dallar (taçsız; taç yerine birkaç kuru dal topağı)
-  const dead = (() => {
-    const tr = merge([
-      trunkGeo(0.14, 0.3, 4.2, 6, 0.08),
-      trunkGeo(0.05, 0.11, 2.0, 4, -0.95).translate(0.25, 2.6, 0),
-      trunkGeo(0.05, 0.1, 1.7, 4, 0.85).translate(-0.2, 3.0, 0.1),
-      trunkGeo(0.04, 0.08, 1.4, 4, 0.5).translate(0.1, 3.7, -0.1),
-      trunkGeo(0.04, 0.08, 1.2, 4, -0.6).translate(0, 3.4, 0.2).rotateY(1.4),
-    ]);
-    const tufts = [[1.3, 3.6, 0, 0.35], [-1.0, 3.9, 0.1, 0.3]].map(([x, y, z, r]) => { const g = new THREE.IcosahedronGeometry(r, 0); g.translate(x, y, z); return g; });
-    return { trunk: tr, canopy: shadeY(merge(tufts), 3, 4.2, 0.8, 1), height: 4.4 };
-  })();
-  // Geniş yapraklı ve huş taçlarına yaprak kümeleri: taç yüzeyinin her üç köşesinden birine küçük,
-  // yassı bir topak (yakından bakınca yaprak dokusu, uzaktan aynı siluet)
-  for (const t of [broad, birch]) {
-    const p = t.canopy.attributes.position, blobs = [];
-    // Her 6 köşeden biri (yaprak kümesi başına 20 üçgen; ağaç binlerce kez çizildiği için seyrek tutulur)
-    for (let i = 0; i < p.count; i += 6) {
-      const g = new THREE.IcosahedronGeometry(0.34 + 0.18 * Math.sin(i * 2));
-      g.scale(1.7, 0.82, 1.3);
-      g.rotateY(i * 1.4);
-      g.translate(p.getX(i), p.getY(i), p.getZ(i));
-      blobs.push(g);
-    }
-    t.canopy = shadeY(merge([t.canopy, ...blobs]), 2.4, 6.4, 0.46, 1.26);
-  }
-  // Uzak görünüşler (LOD): aynı siluet, çok daha az üçgen; 110 m ötesinde kullanılır
-  const lo = {
-    pine: (() => {
-      const cs = [[1.7, 3.2, 3.0], [1.1, 2.8, 4.6]].map(([r, h, y]) => { const c = new THREE.ConeGeometry(r, h, 6, 1); c.translate(0, y, 0); return c; });
-      return { trunk: trunkGeo(0.2, 0.28, 2.4, 4), canopy: shadeY(merge(cs), 1.4, 6.4) };
-    })(),
-    spruce: (() => {
-      // V23: üç katlı çam silueti (uzak görünüş)
-      const c = merge([0, 1, 2].map((i) => new THREE.ConeGeometry(1.39 - i * 0.31, 3.47 - i * 0.35, 5, 1, true).rotateY(i * 0.61).translate(0, 3.51 + i * 1.66, 0)));
-      return { trunk: trunkGeo(0.16, 0.24, 3, 4), canopy: shadeY(merge([c]), 1.3, 8.2) };
-    })(),
-    broad: (() => {
-      const ls = [[0, 5.09, 0, 1.93], [1.18, 4.04, 0.3, 1.5], [-1.04, 4.12, -0.45, 1.6]] /* V23 */.map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, 0); g.rotateY(i * 0.6); g.translate(x, y, z); return g; });
-      return { trunk: trunkGeo(0.3, 0.42, 3.4, 4), canopy: shadeY(merge(ls), 2.4, 6.4, 0.5, 1.1) };
-    })(),
-    birch: (() => {
-      const g = new THREE.IcosahedronGeometry(1.5, 0); g.translate(0, 4.4, 0);
-      return { trunk: trunkGeo(0.13, 0.17, 4.2, 4), canopy: shadeY(merge([g]), 2.8, 5.8) };
-    })(),
-    dead: { trunk: trunkGeo(0.14, 0.3, 4.2, 4, 0.08), canopy: null },
-  };
+  const lean = 0.06;
   return {
-    pine: { ...pine, lo: lo.pine, trunkColor: '#4f3826', colors: ['#2e5a33', '#36653b', '#29502f', '#3e6f3d', '#447a40'], wind: [0.12, 6.4], flat: true },
-    spruce: { ...spruce, lo: lo.spruce, trunkColor: '#3f2e22', colors: ['#24482c', '#2b5233', '#203f28', '#30593a'], wind: [0.1, 8.2], flat: true },
-    broad: { ...broad, lo: lo.broad, trunkColor: '#5a4330', colors: ['#456b2a', '#4f7530', '#5a7d33', '#41632a', '#64803a', '#7a7a36'], wind: [0.2, 6.4], flat: true },
-    birch: { ...birch, lo: lo.birch, trunkColor: '#e4e0d4', colors: ['#6f9440', '#7c9f48', '#87a64c', '#b3a144', '#93ad50'], wind: [0.18, 5.8], flat: true },
-    dead: { ...dead, lo: lo.dead, trunkColor: '#4a3c30', colors: ['#6d6240', '#5e5a3a'], wind: [0.05, 4.4], flat: true },
+    trunk: woodGeo([{ pts: [[0, -0.2, 0], [lean, height * 0.3, 0.02], [0, height * 0.62, lean], [0, height * 0.93, 0]], r: [0.21, 0.03], seg: 8, steps: 5, flare: 0.75 }]),
+    canopy: make(false), height,
+    lo: { trunk: woodGeo([{ pts: [[0, -0.2, 0], [0, start + 0.8, 0]], r: [0.24, 0.17], seg: 4, steps: 1 }]), canopy: make(true) },
   };
 }
 
-/** Çalı: birkaç yumuşak topak (gölge düşürmez, çarpışmasız). */
+/** Geniş yapraklı: topak topak yaprak kümeleri; her topak yumuşak dolgu + dışa açılan yaprak kartları. */
+function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, light = 1.28 }) {
+  const center = V(0, 0, 0); let w = 0;
+  for (const [x, y, z, r] of lumps) { center.addScaledVector(V(x, y, z), r ** 3); w += r ** 3; }
+  center.divideScalar(w);
+  const R = Math.max(...lumps.map(([x, y, z, r]) => V(x, y, z).distanceTo(center) + r));
+  const make = (far) => {
+    const c = new Canopy('leaf', seed), shade = crownShade(center, R, lo, hi, dark, light);
+    const list = far ? lumps.slice(0, Math.min(lumps.length, 4)) : lumps;
+    for (const [x, y, z, r] of list) {
+      const L = V(x, y, z);
+      c.blob(L, r * (far ? 0.84 : 0.5), { detail: far ? 0 : 1, shade });
+      const n = far ? 5 : Math.round(cards * (r / lumps[0][3]) ** 1.5);
+      for (let i = 0; i < n; i++) {
+        // Küre üstünde eşit dağılım; alt kısımda seyrek (oradan dallar görünür)
+        const yy = 1 - (i + 0.5) / n * 1.86, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), a = i * FIB + x * 5;
+        const d = V(rr * Math.cos(a), yy, rr * Math.sin(a));
+        const at = L.clone().add(V(d.x * r * 0.42, d.y * r * 0.36, d.z * r * 0.42));
+        if (at.clone().addScaledVector(d, r * 0.5).sub(center).length() < R * 0.42) continue; // taç içinde kalan kart boşuna
+        const dir = d.clone().add(V((c.rnd() - 0.5) * 0.9, (c.rnd() - 0.5) * 0.7 + 0.1, (c.rnd() - 0.5) * 0.9));
+        const s = size * (0.82 + c.rnd() * 0.36) * (far ? 1.5 : 1) * (0.7 + 0.3 * r / lumps[0][3]);
+        if (i % 5 > 2 || far) c.card(at, dir, s, s, { roll: c.rnd() * 6.28, bend: 0.16, seg: far ? 1 : 2, shade });
+        else {
+          // Kabuk kartı: yüzeye yatık, dışarı bakar; iç dolgu hiçbir açıdan çıplak kalmaz
+          const t = V(c.rnd() - 0.5, c.rnd() - 0.5, c.rnd() - 0.5).cross(d).normalize(), nrm = d.clone().addScaledVector(V(c.rnd() - 0.5, c.rnd() - 0.5, c.rnd() - 0.5), 0.7).normalize();
+          t.addScaledVector(nrm, -t.dot(nrm)).normalize();
+          c.card(L.clone().add(V(d.x * r * 0.78, d.y * r * 0.66, d.z * r * 0.78)).addScaledVector(t, -s * 0.55), t, s * 1.12, s * 1.12, { face: nrm, bend: 0.1, shade, keep: true });
+        }
+      }
+    }
+    return c.build();
+  };
+  return { trunk: woodGeo(wood), canopy: make(false), height: hi, lo: { trunk: woodGeo([woodLo]), canopy: make(true) } };
+}
+
+/** Ağaç türleri: { trunk, canopy, lo, trunkColor, colors } */
+export function treeTypes() {
+  const pine = conifer({ height: 6.6, radius: 1.95, start: 1.45, layers: 9, boughs: 7, droop: 0.34, seed: 11 });
+  const spruce = conifer({ height: 8.4, radius: 1.62, start: 0.95, layers: 12, boughs: 6, droop: 0.52, seed: 23 });
+  // Meşe/kayın: çatallanan kalın gövde, geniş kabarık taç
+  const broad = leafy({
+    lumps: [[0, 4.75, 0, 1.75], [1.55, 4.0, 0.5, 1.3], [-1.45, 4.15, -0.4, 1.35], [0.3, 3.95, -1.5, 1.25], [-0.5, 4.0, 1.45, 1.25], [0.75, 5.35, -0.55, 1.1]],
+    lo: 2.5, hi: 6.5, cards: 20, size: 1.7, seed: 7,
+    wood: [
+      { pts: [[0, -0.25, 0], [0.08, 1.2, 0.04], [-0.05, 2.4, 0], [0.05, 4.3, 0]], r: [0.36, 0.13], seg: 9, steps: 6, flare: 0.8 },
+      { pts: [[0, 1.9, 0], [0.55, 2.75, 0.2], [1.35, 3.6, 0.45]], r: [0.17, 0.06], seg: 6, steps: 3 },
+      { pts: [[0, 2.1, 0], [-0.55, 2.9, -0.15], [-1.3, 3.8, -0.4]], r: [0.16, 0.06], seg: 6, steps: 3 },
+      { pts: [[0, 2.3, 0], [0.1, 2.95, -0.6], [0.25, 3.6, -1.3]], r: [0.13, 0.05], seg: 5, steps: 3 },
+      { pts: [[0, 2.45, 0], [-0.2, 3.0, 0.6], [-0.45, 3.7, 1.3]], r: [0.13, 0.05], seg: 5, steps: 3 },
+    ],
+    woodLo: { pts: [[0, -0.2, 0], [0, 3.6, 0]], r: [0.38, 0.2], seg: 5, steps: 1 },
+  });
+  // Huş: ince ak gövde, uzunca ve seyrek, uçları sarkık taç
+  const birch = leafy({
+    lumps: [[0, 4.0, 0, 1.2], [0.6, 4.75, 0.25, 0.95], [-0.55, 4.5, -0.35, 1.0], [0.05, 5.45, -0.1, 0.82], [0.1, 3.4, -0.55, 0.8]],
+    lo: 2.7, hi: 6.1, cards: 17, size: 1.3, seed: 31, dark: 0.6,
+    wood: [
+      { pts: [[0, -0.2, 0], [0.1, 1.5, 0.03], [0.02, 3.1, -0.03], [0.05, 5.2, 0]], r: [0.15, 0.04], seg: 8, steps: 6, flare: 0.5 },
+      { pts: [[0.05, 2.5, 0], [0.4, 3.3, 0.12], [0.6, 4.4, 0.25]], r: [0.06, 0.02], seg: 5, steps: 3 },
+      { pts: [[0.05, 2.8, 0], [-0.3, 3.5, -0.2], [-0.55, 4.3, -0.35]], r: [0.055, 0.02], seg: 5, steps: 3 },
+    ],
+    woodLo: { pts: [[0, -0.2, 0], [0, 4.2, 0]], r: [0.16, 0.1], seg: 4, steps: 1 },
+  });
+  // Kuru ağaç: burkulmuş gövde, çatallanan çıplak dallar, uçlarda birkaç solgun yaprak
+  const dead = (() => {
+    const rnd = mulberry32(77), wood = [{ pts: [[0, -0.25, 0], [0.16, 1.3, 0.05], [-0.06, 2.7, 0.1], [0.14, 4.1, -0.05]], r: [0.27, 0.07], seg: 8, steps: 6, flare: 0.9 }];
+    const c = new Canopy('leaf', 5), shade = crownShade(V(0, 3.2, 0), 2, 2, 4.8, 1.3, 1.5);
+    for (let i = 0; i < 7; i++) {
+      const a = i * FIB, y = 1.75 + i * 0.34, L = 1.75 - i * 0.14, dx = Math.sin(a), dz = Math.cos(a);
+      const mid = [dx * L * 0.5, y + L * 0.28, dz * L * 0.5], end = [dx * L, y + L * (0.55 + rnd() * 0.35), dz * L];
+      wood.push({ pts: [[0.03, y, 0.05], mid, end], r: [0.085 - i * 0.006, 0.014], seg: 5, steps: 3 });
+      for (const s of [-1, 1]) {
+        const b = a + s * 0.75, l2 = L * 0.5;
+        wood.push({ pts: [mid, [mid[0] + Math.sin(b) * l2, mid[1] + l2 * (0.45 + rnd() * 0.4), mid[2] + Math.cos(b) * l2]], r: [0.036, 0.008], seg: 4, steps: 1 });
+      }
+      if (i % 3 !== 1) c.card(V(...end).addScaledVector(V(dx, 0.4, dz), -0.35), V(dx, 0.5, dz), 0.62, 0.7, { roll: i, shade, seg: 1 });
+    }
+    return { trunk: woodGeo(wood), canopy: c.build(), height: 4.6, lo: { trunk: woodGeo([wood[0], ...wood.filter((w, i) => i && w.steps === 3).slice(0, 4)].map((w) => ({ ...w, seg: 3, steps: 2, flare: 0 }))), canopy: null } };
+  })();
+  return {
+    pine: { ...pine, trunkColor: '#6b4c33', colors: ['#6f9a4a', '#7ba552', '#668f48', '#86ad56', '#8fb45a'] },
+    spruce: { ...spruce, trunkColor: '#5b4433', colors: ['#5d8a4e', '#679455', '#567f49', '#709c5a'] },
+    broad: { ...broad, trunkColor: '#765a42', colors: ['#7fae4c', '#8ab953', '#97c258', '#78a64a', '#a3c45e', '#bcb653'] },
+    birch: { ...birch, trunkColor: '#ffffff', bark: true, colors: ['#a5cc5f', '#b0d566', '#bbda6a', '#e0cd58', '#c4dc6e'] },
+    dead: { ...dead, trunkColor: '#6e5b4b', colors: ['#b3a066', '#a08f5c'] },
+  };
+}
+
+/** Çalı: birkaç yumuşak topak ve üstünde yaprak kartları (gölge düşürmez, çarpışmasız). */
 export function bushGeo() {
-  const lumps = [[0, 0.5, 0, 0.62], [0.5, 0.35, 0.2, 0.45], [-0.45, 0.35, -0.15, 0.5], [0.1, 0.35, -0.5, 0.4]]
-    .map(([x, y, z, r], i) => { const g = new THREE.IcosahedronGeometry(r, i < 3 ? 1 : 0); g.translate(x, y, z); return g; });
-  return shadeY(jitter(merge(lumps), 0.14, 2.4, 17), 0, 1.1, 0.5, 1.1);
+  const c = new Canopy('leaf', 17), shade = crownShade(V(0, 0.25, 0), 0.95, -0.1, 1.1, 0.5, 1.25);
+  for (const [x, y, z, r] of [[0, 0.42, 0, 0.52], [0.42, 0.3, 0.18, 0.38], [-0.38, 0.3, -0.24, 0.4]]) {
+    c.blob(V(x, y - 0.05, z), r * 0.72, { detail: 1, shade });
+    for (let i = 0; i < 8; i++) {
+      const a = i * FIB + x * 7, up = 1.5 - i * 0.17;
+      c.card(V(x - Math.cos(a) * 0.08, y - 0.22, z - Math.sin(a) * 0.08), V(Math.cos(a), up, Math.sin(a)), 0.85, 0.5 + r, { roll: (c.rnd() - 0.5) * 1.2, bend: 0.1, seg: 1, shade });
+    }
+  }
+  return c.build();
 }
 
 /** Kaya biçimleri: yuvarlak iri kaya, yassı levha, sivri kaya. Üstleri hafif yosunlu. */
