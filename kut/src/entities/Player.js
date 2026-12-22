@@ -74,7 +74,9 @@ export class Player {
     this.train = { skills: [0, 0, 0], attr: {}, mount: 0, ...(this.trainFor?.[id] || {}) };
     this.look = { ...def.look, ...(look || {}) };
     this.recalc();
-    this.useFallbackModel();
+    // Geçişte basit yedek model görünmesin: önceki model yenisi hazır olana kadar kalır,
+    // hiç model yoksa yedek gizli tutulur (yalnız yükleme başarısız olursa gösterilir).
+    if (!this.cm) this.useFallbackModel(true);
     this.loadModel();
     this.game.ui?.setClassInfo?.(def);
   }
@@ -106,17 +108,19 @@ export class Player {
       if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
     }).catch((err) => {
       console.warn('Karakter modeli yüklenemedi:', err);
+      if (token === this.modelToken && !this.cm) { this.useFallbackModel(); }
       if (token === this.modelToken) g.ui?.toast(`Karakter modeli yüklenemedi: ${err?.message || err}`, 'warn', 6);
       this.modelReady = true;
     });
   }
 
   /** Elle yapılmış eski model (gerçek model yüklenene kadar ya da yüklenemezse). */
-  useFallbackModel() {
+  useFallbackModel(hidden = false) {
     this.cm?.dispose();
     this.cm = null;
     this.body?.removeFromParent();
     this.body = makeAlp();
+    this.body.visible = !hidden;
     this.parts = this.body.userData.parts;
     this.mats = uniqueMaterials(this.body);
     this.mesh.add(this.body);

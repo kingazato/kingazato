@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Enemy } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
-import { makeHumanoid, mat, at, box, cone, cyl, sph } from '../world/models.js';
+import { makeKazan } from '../entities/person.js';
 
 /**
  * Tekrar oynanabilir içerik:
@@ -15,25 +15,6 @@ const POOL = [
 ];
 const BOSSES = ['tepegoz', 'gulyabani', 'sahmeran'];
 export const TAMGA_COUNT = 12;
-
-function makeKazan() {
-  const g = makeHumanoid({ torso: '#1f3a5a', legs: '#2a2018', boots: '#140e08', skin: '#c89868', arms: '#173048', torsoW: 0.78 });
-  const P = g.userData.parts, s = P.s;
-  P.body.add(at(box(0.82, 0.16, 0.48, mat('#d0a640', { metalness: 0.6, roughness: 0.35 })), 0, P.hipY + 0.08, 0));
-  P.body.add(at(cone(0.62, 0.9, mat('#8e1f1f'), 10), 0, P.hipY + 0.4, -0.12, -0.15)); // kırmızı kaftan eteği
-  const eye = mat('#1a1208');
-  P.headPivot.add(at(sph(0.03, eye, 6, 4), 0.09, 0.03, s.headR * 0.86), at(sph(0.03, eye, 6, 4), -0.09, 0.03, s.headR * 0.86));
-  P.headPivot.add(at(cyl(0.29, 0.3, 0.22, mat('#efe2c0'), 12), 0, 0.2, 0)); // ak börk
-  P.headPivot.add(at(cyl(0.012, 0.03, 0.4, mat('#d0a640'), 5), 0, 0.5, 0)); // sorguç
-  P.headPivot.add(at(cone(0.13, 0.3, mat('#3a2a1a'), 7), 0, -0.27, 0.12, Math.PI)); // kara sakal
-  const sword = new THREE.Group();
-  sword.add(at(cyl(0.02, 0.02, 0.9, mat('#c8ccd2', { metalness: 0.8, roughness: 0.3 }), 5), 0, -0.45, 0));
-  sword.add(at(box(0.2, 0.03, 0.04, mat('#d0a640')), 0, 0, 0));
-  sword.position.set(0, 0, 0.05);
-  sword.rotation.x = 0.2;
-  P.handR.add(sword);
-  return g;
-}
 
 export class Arena {
   constructor(game) {

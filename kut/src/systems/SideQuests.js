@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHumanoid, mat, at, box, cone, cyl, sph } from '../world/models.js';
+import { makeBasat, makeAyse } from '../entities/person.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { NPC } from '../entities/NPC.js';
 
@@ -85,41 +85,6 @@ export const TALES = {
     'Dede Korkut geldi, boy boyladı, soy soyladı: "Bu destan da senin olsun."',
   ],
 };
-
-function makeBasat() {
-  const g = makeHumanoid({ torso: '#7a2b1e', legs: '#3b2a1c', boots: '#1d140c', skin: '#d0a070', arms: '#5a2016', torsoW: 0.72 });
-  const P = g.userData.parts, s = P.s;
-  P.body.add(at(box(0.76, 0.14, 0.46, mat('#c9a03a')), 0, P.hipY + 0.06, 0)); // kemer
-  P.body.add(at(box(0.78, 0.3, 0.44, mat('#4c5a6b', { metalness: 0.5, roughness: 0.5 })), 0, P.hipY + 0.62, 0)); // göğüs zırhı
-  P.body.add(at(cyl(0.035, 0.035, 1.2, mat('#5a3b22'), 6), -0.22, P.hipY + 0.62, -0.26, 0, 0, 0.6)); // sırtta yay
-  P.body.add(at(cyl(0.11, 0.09, 0.5, mat('#6b4423'), 8), 0.22, P.hipY + 0.6, -0.27, 0.2, 0, -0.1)); // sadak
-  for (let i = 0; i < 4; i++) P.body.add(at(cyl(0.008, 0.008, 0.3, mat('#e8e0c8'), 4), 0.2 + i * 0.02, P.hipY + 0.95, -0.27 - i * 0.01));
-  const eye = mat('#1a1208');
-  P.headPivot.add(at(sph(0.03, eye, 6, 4), 0.09, 0.03, s.headR * 0.86), at(sph(0.03, eye, 6, 4), -0.09, 0.03, s.headR * 0.86));
-  P.headPivot.add(at(cone(0.27, 0.36, mat('#4c5a6b', { metalness: 0.6, roughness: 0.4 }), 10), 0, 0.22, 0)); // sivri miğfer
-  P.headPivot.add(at(cyl(0.012, 0.012, 0.22, mat('#c9a03a'), 4), 0, 0.5, 0));
-  P.headPivot.add(at(box(0.3, 0.05, 0.05, mat('#2a1a10')), 0, -0.08, s.headR * 0.9)); // bıyık
-  return g;
-}
-
-function makeAyse() {
-  const g = makeHumanoid({ torso: '#2f5a4a', legs: '#2f5a4a', boots: '#3a2817', skin: '#c99a6c', torsoW: 0.62, headR: 0.24 });
-  const P = g.userData.parts, s = P.s;
-  P.body.add(at(cone(0.52, 1.0, mat('#2f5a4a'), 12), 0, 0.5, 0)); // uzun entari
-  P.body.add(at(cone(0.53, 0.2, mat('#a2382c'), 12), 0, 0.12, 0)); // etek nakışı
-  P.body.add(at(box(0.6, 0.07, 0.44, mat('#c9a03a')), 0, P.hipY + 0.2, 0)); // kuşak
-  const eye = mat('#1a1208');
-  P.headPivot.add(at(sph(0.028, eye, 6, 4), 0.085, 0.03, s.headR * 0.86), at(sph(0.028, eye, 6, 4), -0.085, 0.03, s.headR * 0.86));
-  P.headPivot.add(at(sph(0.29, mat('#efe7d6'), 12, 8), 0, 0.05, -0.04)); // ak yemeni
-  P.headPivot.add(at(cyl(0.27, 0.29, 0.12, mat('#a2382c'), 12), 0, 0.2, -0.02)); // börk bandı
-  for (let i = 0; i < 6; i++) P.headPivot.add(at(sph(0.025, mat('#e8c65a', { metalness: 0.7, roughness: 0.3 }), 6, 4), -0.2 + i * 0.08, 0.13, 0.2)); // altın sikkeler
-  // Elinde şifa otu demeti
-  const herb = new THREE.Group();
-  herb.add(at(cyl(0.02, 0.02, 0.25, mat('#4d7a3a'), 5), 0, 0, 0.1, Math.PI / 2));
-  for (let i = 0; i < 4; i++) herb.add(at(sph(0.045, mat('#b6e0ff', { emissive: '#7ac8ff', emissiveIntensity: 0.6 }), 6, 4), (i - 1.5) * 0.04, 0.02, 0.24));
-  P.handR.add(herb);
-  return g;
-}
 
 const HERB_GEO = new THREE.IcosahedronGeometry(0.12, 0);
 const HERB_MAT = new THREE.MeshBasicMaterial({ color: 0xbfe8ff });

@@ -316,11 +316,15 @@ let tx = 0xa6c2cc;
 let nx = 6304032;
 let rx = [-1, 1];
 let ix = (e) => (t) => e * (1 - t * 0.992);
+// Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal)
+const BEARD = { kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e] };
 function addFace(e, t) {
-  let n = t === `ayca`,
-    r = t === `kam`,
-    i = n ? 0xeaa17a : r ? 0xb87856 : 0xae6744,
-    a = r ? 0xcac5ae : n ? 3282476 : 3548452;
+  let n = t === `ayca` || t === `ana`, // ana: kadın yüzü, taçsız ve örgüsüz (yaşmak altında)
+    aycaHair = t === `ayca`,
+    bd = BEARD[t],
+    r = !!bd,
+    i = n ? 0xeaa17a : r ? bd[3] : 0xae6744,
+    a = r ? bd[0] : n ? 3282476 : 3548452;
   ((e.j = 6),
     (e.m = 0.04),
     r
@@ -370,11 +374,11 @@ function addFace(e, t) {
       for (let n = 0; n < 8; n++) {
         let i = t * (0.006 + 0.012 * n);
         e.tube(
-          n % 3 ? a : r ? 0xf8e8c7 : 5388332,
+          n % 3 ? a : r ? bd[1] : 5388332,
           [
             [i, 1.595 + 0.008 * n, 0.09 - 0.004 * n],
             [i * 0.86, 1.546, 0.123 - 0.004 * n],
-            [i * 0.55, 1.499 - (r ? 0.148 : 0.039) + (0.062 * n) / 8 + 0.012 * sin(n * 5), 0.154 - 0.01 * n],
+            [i * 0.55, 1.499 - (r ? bd[2] : 0.039) + (0.062 * n) / 8 + 0.012 * sin(n * 5), 0.154 - 0.01 * n],
           ],
           ix(0.017),
           6,
@@ -393,7 +397,7 @@ function addFace(e, t) {
         7,
         8,
       );
-    } else if (n) {
+    } else if (aycaHair) {
       (e.tube(
         v8,
         [
@@ -421,7 +425,7 @@ function addFace(e, t) {
       }
       e.egg(g8, t * 0.14, 1.396, 0.08, 0.025, 0.021, 0.028);
     }
-  if (((e.m = 0.72), n)) {
+  if (((e.m = 0.72), aycaHair)) {
     e.form(
       w8,
       [
@@ -460,7 +464,7 @@ function addFace(e, t) {
         6,
         11,
       );
-  } else if (r) {
+  } else if (t === `kam`) {
     e.form(
       7087130,
       [
@@ -513,7 +517,7 @@ function addFace(e, t) {
         );
     for (let t = 0; t < 2; t++) e.ring(g8, 1.73 + t * 0.058, 0.137, 0.137, 0, 0.012);
     (e.gem(g8, 0, 1.757, 0.148, 0.052, 0.077, 0.027), e.gem(T8, 0, 1.753, 0.172, 0.027, 0.049, 0.014));
-  } else {
+  } else if (t !== `ana` && !bd) { // Yiğit'in miğferi (başlıklı NPC'lerde atlanır)
     e.form(
       ex,
       [
@@ -1167,4 +1171,164 @@ export function makeKam() {
     n.mesh(t);
   }
   return ((e.userData.parts = { body: t, armR: r, armL: i, headPivot: n }), (e.userData.forged = true), e);
+}
+
+/**
+ * Obadaki diğer NPC'ler (Basat, Ayşe Ana, Kazan Bey): Kam Bögü ile aynı dövme yöntemiyle çizilir.
+ * o = { face, robe: [renk, ...profil?], trims: [renk, renk], sleeve, hand, hat(forge), body(forge), propL(forge,e), propR(forge,e), legs }
+ */
+function makeForgedNpc(o) {
+  let e = new THREE.Group(), t = new THREE.Group(), n = new THREE.Group(), r = new THREE.Group(), i = new THREE.Group();
+  e.add(t); t.position.y = 1.05; t.add(n, r, i); n.position.y = 0.51;
+  let a = new Forge();
+  addFace(a, o.face);
+  o.hat?.(a);
+  a.mesh(n).position.y = -1.56;
+  let s = new Forge();
+  const bot = o.legs ? 0.56 : 0.041;
+  if (o.legs) {
+    for (let k of rx) {
+      s.tube(o.legs[0], [[k * 0.1, 0.62, 0], [k * 0.105, 0.36, 0.01], [k * 0.1, 0.12, 0]], 0.07, 9, 8);
+      s.egg(o.legs[1], k * 0.1, 0.1, 0.045, 0.072, 0.11, 0.12, 0, 10, 6);
+      s.ring(o.legs[2] ?? g8, 0.24, 0.075, 0.08, 0.01, 0.012, k * 0.1);
+    }
+  }
+  const prof = [
+    [bot, o.legs ? 0.27 : 0.33, o.legs ? 0.22 : 0.29],
+    [bot + 0.08, o.legs ? 0.265 : 0.33, o.legs ? 0.215 : 0.28],
+    [0.369 + (o.legs ? 0.3 : 0), 0.3, 0.245],
+    [0.762, 0.256, 0.219],
+    [1.051, 0.202, 0.165],
+    [1.204, 0.223, 0.167],
+    [1.448, 0.293, 0.183],
+    [1.55, 0.121, 0.096],
+    [1.63, 0.069, 0.076],
+  ];
+  s.form(o.robe, prof, 32, (q, d) => ((q[3] = 0.8 + 0.2 * cos(10 * d)), q));
+  s.m = 0.5;
+  for (let k = 0; k < 3; k++) s.ring(k % 2 ? o.trims[1] : o.trims[0], bot + 0.05 + k * 0.03, prof[1][1] + 0.01, prof[1][2] + 0.01, 0, 0.016);
+  for (let k = 0; k < 3; k++) s.ring(k % 2 ? o.trims[1] : o.trims[0], 0.962 + k * 0.045, 0.214, 0.178, 0, 0.022); // kuşak
+  for (let k of rx) s.tube(o.trims[0], [[k * 0.17, 1.49, 0.1], [k * 0.12, 1.25, 0.16], [k * 0.08, 1.0, 0.2], [k * 0.12, bot + 0.2, (prof[1][2]) + 0.01]], 0.03, 8, 16); // yaka şeridi
+  for (let q = 0; q < 28; q++) { // etek ucu nakışı
+    const an = (q / 28) * TAU;
+    s.gem(q % 2 ? o.trims[1] : o.trims[0], prof[1][1] * 1.035 * sin(an), bot + 0.115, prof[1][2] * 1.035 * cos(an), 0.016, 0.024, 0.008);
+  }
+  s.form(o.collar ?? o.trims[1], [[1.44, 0.135, 0.12], [1.5, 0.125, 0.11], [1.565, 0.085, 0.08]], 20); // dik yaka
+  s.ring(o.trims[0], 1.565, 0.085, 0.08, 0, 0.01);
+  if (!o.noButtons) for (let q = 0; q < 5; q++) s.egg(o.trims[0], 0, 1.08 + q * 0.075, 0.176 + 0.012 * q, 0.014, 0.014, 0.01, 0, 6, 4); // düğmeler
+  o.body?.(s);
+  s.mesh(t).position.y = -1.05;
+  for (let k of rx) {
+    let g = k < 0 ? r : i;
+    g.position.set(0.261 * k, 0.39, 0);
+    let f = new Forge();
+    f.egg(o.sleeve, k * 0.012, 0.0, 0, 0.1, 0.1, 0.1, 0, 12, 7); // omuz başı
+    f.tube(o.sleeve, [[0, 0, 0], [k * 0.07, -0.16, 0.02], [k * 0.1, -0.3, 0.04], [k * 0.08, -0.44, 0.06]], (q) => 0.082 - 0.012 * q + 0.03 * q * q * q, 14, 12);
+    for (let q = 0; q < 3; q++) f.ring(q === 1 ? o.trims[1] : o.trims[0], -0.415 - q * 0.018, 0.096, 0.096, 0.058, q === 1 ? 0.007 : 0.011, k * 0.081, 18); // yen ucu şeritleri
+    for (let q = 0; q < 6; q++) f.gem(o.trims[0], k * 0.081 + 0.097 * sin(q * 1.05), -0.39, 0.058 + 0.097 * cos(q * 1.05), 0.012, 0.016, 0.006); // yen nakışı
+    // el: avuç, başparmak, dört parmak
+    const hx = k * 0.072, hy = -0.5, hz = 0.07;
+    f.egg(o.hand, hx, hy + 0.01, hz, 0.026, 0.045, 0.038, 0, 10, 6);
+    f.tube(o.hand, [[hx - k * 0.004, hy + 0.01, hz + 0.034], [hx - k * 0.006, hy - 0.025, hz + 0.058], [hx - k * 0.01, hy - 0.05, hz + 0.06]], ix(0.012), 6, 5);
+    for (let q = 0; q < 4; q++) {
+      const fz = hz - 0.024 + q * 0.016;
+      f.tube(o.hand, [[hx, hy - 0.025, fz], [hx + k * 0.006, hy - 0.06, fz + 0.006], [hx - k * 0.008, hy - 0.085 + (q === 0 || q === 3 ? 0.012 : 0), fz + 0.016]], ix(0.0095), 5, 5);
+    }
+    (k < 0 ? o.propR : o.propL)?.(f, k); // k<0: sağ kol (model +z'ye bakar)
+    f.mesh(g);
+  }
+  return ((e.userData.parts = { body: t, armR: r, armL: i, headPivot: n }), (e.userData.forged = true), e);
+}
+
+/** Basat: genç alp — çelik sivri miğfer, pullu zırh, kılıç ve yuvarlak kalkan. */
+export function makeBasat() {
+  return makeForgedNpc({
+    face: 'basat', robe: 0x5a3a24, trims: [0xb8892c, 0x7b1e22], sleeve: 0x4a3a30, hand: 0xc08a5e, legs: [0x2e2a26, 0x1f150c, 0x8a6a3a],
+    hat: (a) => {
+      a.form(0xaab2bc, [[1.72, 0.118, 0.122], [1.78, 0.116, 0.12], [1.85, 0.09, 0.094], [1.92, 0.045, 0.047], [1.99, 0.008, 0.008]], 20);
+      a.ring(0xb8892c, 1.725, 0.118, 0.122, -0.005, 0.012);
+      a.tube(0x7b1e22, [[0, 1.99, 0], [0.01, 2.06, -0.02], [0.03, 2.12, -0.08]], ix(0.02), 6, 6); // tepelik
+      a.form(0x8e959e, [[1.6, 0.118, 0.1, -0.03], [1.72, 0.125, 0.11, -0.03]], 16, (q, d) => (cos(d) > 0.35 ? ((q[0] *= 0.9), (q[2] *= 0.6)) : 0, q)); // zincir ense
+    },
+    body: (s) => {
+      // pullu göğüs zırhı
+      for (let y = 0; y < 6; y++) for (let x = -3; x <= 3; x++) s.egg(y % 2 ? 0x9aa2ac : 0x7d858f, x * 0.055 + (y % 2) * 0.027, 1.12 + y * 0.055, 0.17 + 0.012 * Math.cos(x * 0.5) - Math.abs(x) * 0.012, 0.03, 0.032, 0.012, 0, 6, 4);
+      for (let k of rx) for (let q = 0; q < 3; q++) s.egg(q % 2 ? 0x9aa2ac : 0x7d858f, k * (0.25 + q * 0.025), 1.45 - q * 0.05, 0, 0.1, 0.045, 0.12, k * (0.35 + q * 0.12), 12, 6); // kat kat omuzluk
+      s.tube(0x5a3b22, Array.from({ length: 13 }, (_, q) => { const a = (q / 12 - 0.5) * 2.2; return [0.06 + 0.42 * sin(a) * 0.7, 1.2 + 0.42 * sin(a), -0.24 - 0.09 * cos(a)]; }), (q) => 0.012 + 0.008 * sin(PI * q), 6, 24); // sırtta yay
+      s.tube(0xe8e0c8, [[0.06 - 0.29, 0.81, -0.21], [0.06 + 0.29, 1.59, -0.21]], 0.003, 4, 2); // kiriş
+      s.form(0x6b4423, [[0.95, 0.05, 0.045, -0.25, 1, -0.16], [1.35, 0.058, 0.05, -0.27, 1, -0.2], [1.38, 0.06, 0.052, -0.27, 1, -0.2]], 10); // sadak
+      for (let q = 0; q < 5; q++) s.tube(q % 2 ? 0xe8e0c8 : 0x9e2a2a, [[-0.2 + q * 0.012, 1.36, -0.27], [-0.215 + q * 0.014, 1.5, -0.27 - q * 0.005]], ix(0.012), 5, 3); // ok tüyleri
+      s.ring(0xb8892c, 1.0, 0.24, 0.2, 0, 0.022); s.gem(0xb8892c, 0, 1.0, 0.205, 0.035, 0.04, 0.012); // kemer tokası
+    },
+    propR: (f, k) => {
+      f.tube(0x3b2614, [[k * 0.07, -0.47, 0.07], [k * 0.07, -0.56, 0.07]], 0.02, 6, 3);
+      f.ring(0xb8892c, -0.47, 0.03, 0.03, 0.07, 0.012, k * 0.07, 10);
+      f.form(0xdfe4ea, [[-0.57, 0.022, 0.006, 0.07, 1, k * 0.07], [-1.05, 0.018, 0.004, 0.07, 1.2, k * 0.07], [-1.13, 0.001, 0.001, 0.07, 1.3, k * 0.07]], 6);
+    },
+    propL: (f, k) => {
+      f.egg(0x6b4426, k * 0.12, -0.42, 0.05, 0.02, 0.27, 0.27, 0, 22, 8);
+      f.egg(0xb8892c, k * 0.112, -0.42, 0.05, 0.014, 0.29, 0.29, 0, 22, 8); // altın kenar
+      f.egg(0xb8892c, k * 0.14, -0.42, 0.05, 0.03, 0.06, 0.06, 0, 10, 6); // kalkan göbeği
+    },
+  });
+}
+
+/** Ayşe Ana: obanın şifacısı — ak yaşmak, kırmızı entari, işlemeli önlük ve şifalı ot demeti. */
+export function makeAyse() {
+  return makeForgedNpc({
+    face: 'ana', robe: 0x7a1f26, trims: [0xe3b95c, 0x2e5a3a], sleeve: 0x7a1f26, hand: 0xd89a72,
+    hat: (a) => {
+      a.egg(0xf0e8d6, 0, 1.72, -0.035, 0.148, 0.158, 0.14); // ak yaşmak saçı ve tacı örter
+      a.form(0xf0e8d6, [[1.5, 0.15, 0.13, -0.03], [1.6, 0.14, 0.12, -0.035], [1.68, 0.148, 0.14, -0.035]], 20, (q, d) => (cos(d) > 0.55 ? ((q[2] = -0.03 + 0.05 * cos(d))) : 0, q)); // çene altı
+      a.ring(0xb56c2f, 1.79, 0.135, 0.125, -0.03, 0.015);
+      for (let k = 0; k < 7; k++) a.egg(k % 2 ? 0xe3b95c : 0xc0392b, Math.sin(k * 0.45 - 1.35) * 0.142, 1.795, -0.03 + Math.cos(k * 0.45 - 1.35) * 0.13, 0.011, 0.011, 0.011, 0, 6, 4); // yaşmak boncukları
+      a.tube(0xf0e8d6, [[0, 1.68, -0.12], [0, 1.52, -0.16], [0, 1.32, -0.15]], (q) => 0.08 - 0.03 * q, 10, 8, 0.35); // arkaya düşen yaşmak
+    },
+    body: (s) => {
+      // işlemeli önlük
+      s.form(0x2e5a3a, [[0.12, 0.17, 0.02, 0.27], [0.6, 0.15, 0.02, 0.24], [0.98, 0.12, 0.02, 0.18]], 10);
+      for (let y = 0; y < 5; y++) s.gem(y % 2 ? 0xe3b95c : 0xc0392b, 0, 0.25 + y * 0.15, 0.255 - y * 0.012, 0.035, 0.045, 0.01);
+      for (let q = -5; q <= 5; q++) { const a = q * 0.2; s.egg(0xe3b95c, 0.15 * sin(a), 1.42 - 0.05 * cos(a * 1.4), 0.12 * cos(a) + 0.03, 0.018, 0.018, 0.005, 0, 8, 4); } // sikke gerdanlık
+      s.egg(0x7a5530, 0.2, 0.9, 0.12, 0.06, 0.075, 0.04, 0, 10, 6); s.ring(0xe3b95c, 0.96, 0.03, 0.02, 0.12, 0.008, 0.2, 10); // ot kesesi
+      for (let q = 0; q < 3; q++) s.tube(0x6fae4a, [[0.19 + q * 0.012, 0.95, 0.12], [0.18 + q * 0.02, 1.04, 0.13]], ix(0.008), 4, 3);
+    },
+    noButtons: true, collar: 0xf0e8d6,
+    propL: (f, k) => { // ceviz asa
+      f.tube(0x6b4426, [[k * 0.075, -0.3, 0.08], [k * 0.08, -0.9, 0.08], [k * 0.085, -1.45, 0.08]], 0.017, 7, 6);
+      f.egg(0x5a3820, k * 0.075, -0.27, 0.08, 0.035, 0.04, 0.035, 0, 8, 5);
+      for (let q = 0; q < 3; q++) f.tube(q % 2 ? 0xc0392b : 0xe3b95c, [[k * 0.075, -0.32, 0.11], [k * (0.075 + (q - 1) * 0.02), -0.42, 0.12]], ix(0.007), 4, 3); // asadaki bez
+    },
+    propR: (f, k) => {
+      for (let q = 0; q < 5; q++) f.tube(q % 2 ? 0x6fae4a : 0x4f8a3a, [[k * 0.07, -0.5, 0.08], [k * (0.07 + (q - 2) * 0.02), -0.68, 0.1 + q * 0.01]], ix(0.012), 5, 4);
+      for (let q = 0; q < 5; q++) f.egg(q % 2 ? 0xf3e27a : 0xb57adf, k * (0.07 + (q - 2) * 0.02), -0.69, 0.1 + q * 0.01, 0.018, 0.018, 0.018, 0, 6, 4);
+    },
+  });
+}
+
+/** Kazan Bey: Oğuz beylerinin beyi — ak börk ve sorguç, lacivert kaftan, altın kuşak, kara sakal, kılıç. */
+export function makeKazan() {
+  return makeForgedNpc({
+    face: 'bey', robe: 0x1f3a5a, trims: [0xd0a640, 0x8e1f1f], sleeve: 0x173048, hand: 0xb07a52, legs: [0x2a2018, 0x140e08, 0xd0a640],
+    hat: (a) => {
+      a.form(0xefe2c0, [[1.715, 0.122, 0.126], [1.79, 0.13, 0.134], [1.88, 0.134, 0.138], [1.94, 0.11, 0.112], [1.955, 0.001, 0.001]], 22);
+      a.ring(0xd0a640, 1.725, 0.124, 0.128, 0, 0.015);
+      a.gem(0x8e1f1f, 0, 1.79, 0.14, 0.026, 0.034, 0.012);
+      a.tube(0xd0a640, [[0, 1.84, 0.13], [0, 2.0, 0.12], [0.02, 2.12, 0.07]], ix(0.012), 6, 6);
+      for (let q = 0; q < 5; q++) a.tube(q % 2 ? 0xffffff : 0xd8d0c0, [[0, 2.05, 0.1], [(q - 2) * 0.03, 2.2, 0.03], [(q - 2) * 0.06, 2.26, -0.05]], ix(0.018), 5, 6); // sorguç tüyü
+    },
+    body: (s) => {
+      // kırmızı pelerin
+      s.form(0x8e1f1f, [[0.18, 0.36, 0.06, -0.24], [0.8, 0.31, 0.05, -0.22], [1.3, 0.27, 0.05, -0.19], [1.47, 0.26, 0.06, -0.12]], 18, (q, d) => (cos(d) > 0 ? (q[2] -= 0.02) : 0, q));
+      for (let k of rx) s.egg(0xd0a640, k * 0.2, 1.44, 0.12, 0.035, 0.035, 0.02, 0, 8, 5);
+      // kılıç kını
+      s.tube(0x3a2414, [[0.24, 1.0, 0.1], [0.3, 0.6, 0.12], [0.34, 0.25, 0.1]], 0.03, 7, 8);
+      s.ring(0xd0a640, 0.62, 0.032, 0.032, 0.12, 0.01, 0.3, 10);
+      s.gem(0xd0a640, 0, 1.0, 0.2, 0.05, 0.055, 0.015); s.gem(0x8e1f1f, 0, 1.0, 0.212, 0.03, 0.035, 0.008); // kuşak tokası
+      for (let q = 0; q < 5; q++) s.tube(q % 2 ? 0xd0a640 : 0x8e1f1f, [[-0.15, 0.97, 0.16], [-0.17 - q * 0.012, 0.78, 0.17], [-0.18 - q * 0.015, 0.66, 0.17]], ix(0.012), 5, 5); // kuşak püskülleri
+      for (let k of rx) { s.egg(0xd0a640, k * 0.25, 1.47, 0, 0.09, 0.03, 0.1, k * 0.3, 12, 5); for (let q = 0; q < 7; q++) s.tube(0xd0a640, [[k * (0.21 + q * 0.012), 1.45, -0.06 + q * 0.02], [k * (0.24 + q * 0.014), 1.37, -0.06 + q * 0.02]], ix(0.006), 4, 3); } // apolet saçakları
+    },
+    propR: (f, k) => {
+      f.egg(0xd0a640, k * 0.07, -0.5, 0.11, 0.022, 0.03, 0.03, 0, 6, 4);
+    },
+  });
 }

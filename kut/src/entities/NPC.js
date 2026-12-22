@@ -80,7 +80,7 @@ export class NPC {
     this.facing = dampAngle(this.facing, target, 3, dt);
     this.mesh.rotation.y = this.facing;
     const p = this.parts;
-    if (this.mesh.userData.forged) { // V23: konuşurken davulu bırakıp başını sallar
+    if (this.mesh.userData.forged && this.anim === 'drum') { // V23: konuşurken davulu bırakıp başını sallar
       const talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 : Math.max(0, Math.sin(this.t * 4.2));
       p.armR.rotation.x = damp(p.armR.rotation.x, -0.58 - beat * 0.48, 12, dt);
       p.armL.rotation.x = -0.55;
