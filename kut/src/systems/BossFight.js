@@ -12,10 +12,28 @@ import { heightAt } from '../world/Terrain.js';
  *  - Zafer: boss ölünce kısa ağır çekim, altın ışık ve zafer nağmesi.
  */
 export const BOSS_LORE = {
-  tepegoz: { title: 'Tek Gözlü Dev', sub: 'Oğuz yurdunun korkusu, Basat\'ın eski düşmanı', hazard: 'rock', pitch: 0.8 },
-  gulyabani: { title: 'Mezarların Gece Avcısı', sub: 'Sisin içinden gelir, gölgelerini salar', hazard: 'shade', summon: 'golge', pitch: 1.3 },
-  sahmeran: { title: 'Yılanların Şahı', sub: 'Yer altının bilge ve zehirli kraliçesi', hazard: 'venom', summon: 'engerek', pitch: 1.1 },
+  tepegoz: { title: 'Tek Gözlü Dev', sub: 'Oğuz yurdunun korkusu, Basat\'ın eski düşmanı', hazard: 'rock', pitch: 0.8, wave: '#ff8a3a', waveName: 'Yer Yarığı' },
+  gulyabani: { title: 'Mezarların Gece Avcısı', sub: 'Sisin içinden gelir, gölgelerini salar', hazard: 'shade', summon: 'golge', pitch: 1.3, wave: '#a57bff', waveName: 'Gölge Çemberi' },
+  sahmeran: { title: 'Yılanların Şahı', sub: 'Yer altının bilge ve zehirli kraliçesi', hazard: 'venom', summon: 'engerek', pitch: 1.1, wave: '#8cff34', waveName: 'Zehir Seli' },
 };
+
+/**
+ * İmza dalgası: bossun çevresinden genişleyen, üzerinde boşluklar olan enerji halkası. Yere oturan
+ * (yükseklikleri bir kez hesaplanmış) ızgara düzlem + halka/boşluk çizen gölgelendirici; tek çizim.
+ */
+const WAVE_VS = `varying vec2 vXZ; void main() { vXZ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const WAVE_FS = `uniform float uR, uW, uGapW, uOp; uniform vec3 uCol; uniform vec4 uGaps; varying vec2 vXZ;
+  float gap(float a, float g) { return abs(mod(a - g + 3.14159, 6.28318) - 3.14159); }
+  void main() {
+    float d = length(vXZ), a = atan(vXZ.y, vXZ.x);
+    float band = 1.0 - smoothstep(uW * 0.5, uW * 0.5 + 0.35, abs(d - uR));
+    float trail = 0.22 * smoothstep(uR - 4.0, uR, d) * step(d, uR);
+    float g = min(min(gap(a, uGaps.x), gap(a, uGaps.y)), min(gap(a, uGaps.z), gap(a, uGaps.w)));
+    float open = smoothstep(uGapW * 0.5 - 0.04, uGapW * 0.5 + 0.04, g);
+    float v = (band + trail) * mix(0.08, 1.0, open);
+    if (v < 0.01) discard;
+    gl_FragColor = vec4(uCol * (1.2 + band), v * uOp);
+  }`;
 
 const SHADE_MAT = new THREE.MeshBasicMaterial({ color: 0x8a5cff });
 const SHADE_GEO = new THREE.IcosahedronGeometry(1, 1);
@@ -45,12 +63,15 @@ export class BossFight {
     e.poiseIdle = 0;
     e.phase = 1;
     e.hazardT = 6;
+    e.waveT = 4;
+    e.auraT = 0;
     e.summons = [];
   }
 
   update(rawDt) {
     const g = this.game;
     if (this.cine) return this.updateCine(rawDt);
+    this.updateWaves(rawDt * (g.ts ?? 1) * (g.hitStop > 0 ? 0.08 : 1));
     const b = this.current();
     if (b) {
       this.prepare(b);
@@ -67,6 +88,7 @@ export class BossFight {
 
   resetBoss(e) {
     e.poise = 0; e.phase = 1; e.hazardT = 6; e.poiseMax = 0;
+    for (const w of this.waves || []) w.r = 99;
     for (const s of e.summons || []) if (!s.dead) { s.hp = 0; s.die(); }
   }
 
@@ -75,6 +97,22 @@ export class BossFight {
     // Denge: bir süre vurulmazsa yavaşça boşalır
     e.poiseIdle += dt;
     if (e.state !== 'stun' && e.poiseIdle > 2.5) e.poise = Math.max(0, e.poise - e.poiseMax * 0.06 * dt);
+    // Aşama halesi: 2. aşamada seyrek, 3. aşamada yoğun renkli kıvılcımlar
+    const lore = BOSS_LORE[e.type];
+    if (e.phase >= 2 && lore) {
+      e.auraT -= dt;
+      if (e.auraT <= 0) {
+        e.auraT = e.phase >= 3 ? 0.07 : 0.16;
+        const a = Math.random() * Math.PI * 2, r = e.radius * (0.8 + Math.random() * 0.6);
+        g.particles.burst(new THREE.Vector3(e.pos.x + Math.cos(a) * r, e.pos.y + 0.2, e.pos.z + Math.sin(a) * r),
+          { count: 2, color: lore.wave, speed: 0.6, up: 2.5 + e.phase, gravity: -0.5, size: 0.12, life: 0.9, spread: 0.2 });
+      }
+      // İmza dalgası
+      if (e.state !== 'stun' && !P.dead && e.pos.distanceTo(P.pos) < 26) {
+        e.waveT -= dt;
+        if (e.waveT <= 0) { e.waveT = e.phase >= 3 ? 8 : 11; this.startWave(e); }
+      }
+    }
     // Arena tehlikeleri (2. aşamadan sonra)
     if (e.phase >= 2 && e.state !== 'stun' && !P.dead) {
       e.hazardT -= dt;
@@ -87,6 +125,60 @@ export class BossFight {
         }
       }
     }
+  }
+
+  /** İmza dalgası: kısa uyarıdan sonra 1 (3. aşamada 2) halka genişler; boşluklardan geç ya da kaçışla atla. */
+  startWave(e) {
+    const g = this.game, lore = BOSS_LORE[e.type];
+    g.sfx.roar?.(lore.pitch);
+    g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3.4 * e.scale), lore.waveName.toLocaleUpperCase('tr-TR'), 'emove', lore.wave);
+    g.particles.shockwave(e.pos.clone(), 2.5, lore.wave);
+    const n = e.phase >= 3 ? 2 : 1;
+    for (let i = 0; i < n; i++) this.spawnWave(e, lore, 0.9 + i * 1.25, e.phase >= 3 ? 2 : 3);
+    g.tips?.show('bosswave', 'Boss halkası yayılıyor: halkadaki boşluklardan geç ya da tam üstüne gelince kaçışla içinden atla!');
+  }
+
+  spawnWave(e, lore, delay, gaps) {
+    const g = this.game, R = 25, seg = 40, c = e.pos.clone();
+    if (!this.waveGeoBase) this.waveGeoBase = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg).rotateX(-Math.PI / 2);
+    const geo = this.waveGeoBase.clone();
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, heightAt(c.x + p.getX(i), c.z + p.getZ(i)) - c.y + 0.18);
+    const base = Math.random() * Math.PI * 2, gl = [0, 0, 0, 0].map((_, k) => (k < gaps ? base + (k * Math.PI * 2) / gaps : base));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uR: { value: 1 }, uW: { value: 0.7 }, uGapW: { value: gaps === 2 ? 0.75 : 0.6 }, uOp: { value: 0 }, uCol: { value: new THREE.Color(lore.wave) }, uGaps: { value: new THREE.Vector4(...gl) } },
+      vertexShader: WAVE_VS, fragmentShader: WAVE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(c);
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    g.scene.add(mesh);
+    (this.waves ||= []).push({ mesh, mat, c, r: 1.2, delay, gaps: gl.slice(0, gaps), gapW: mat.uniforms.uGapW.value, hit: false, dmg: e.dmg * 0.95, e });
+  }
+
+  updateWaves(dt) {
+    if (!this.waves?.length) return;
+    const g = this.game, P = g.player;
+    for (const w of this.waves) {
+      const u = w.mat.uniforms;
+      if (w.delay > 0) { w.delay -= dt; u.uOp.value = 0.5 * (1 - w.delay); u.uR.value = 1.2; continue; } // uyarı: bossun dibinde parlar
+      w.r += dt * 7.5;
+      u.uR.value = w.r;
+      u.uOp.value = Math.min(1, 1.6 - w.r / 24);
+      const dx = P.pos.x - w.c.x, dz = P.pos.z - w.c.z, d = Math.hypot(dx, dz);
+      if (!w.hit && !P.dead && Math.abs(d - w.r) < 0.55 + P.radius * 0.5) {
+        const a = Math.atan2(dz, dx);
+        const inGap = w.gaps.some((gp) => Math.abs(Math.atan2(Math.sin(a - gp), Math.cos(a - gp))) < w.gapW * 0.5 - 0.05);
+        if (!inGap && P.takeDamage(Math.round(w.dmg))) { w.hit = true; g.cam.shake = Math.max(g.cam.shake, 0.5); }
+        else if (!inGap) w.hit = true; // kaçışla atlandı
+      }
+    }
+    this.waves = this.waves.filter((w) => {
+      if (w.r < 24) return true;
+      w.mesh.removeFromParent(); w.mesh.geometry.dispose(); w.mat.dispose();
+      return false;
+    });
   }
 
   /** Gökten uyarı halkalı tehlike düşürür; Enemy.updateRocks aynı yolla işler (zehir havuz bırakır). */
@@ -195,6 +287,7 @@ export class BossFight {
     g.particles.burst(e.pos.clone().setY(e.pos.y + 2 * e.scale), { count: 80, color: '#ffd36a', speed: 9, up: 6, gravity: -4, size: 0.22, life: 1.8, spread: 2 * e.scale });
     g.cam.shake = 1.2;
     g.music?.victory();
+    for (const w of this.waves || []) w.r = 99;
     e.poise = 0; e.phase = 1; e.poiseMax = 0;
   }
 

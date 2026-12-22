@@ -486,3 +486,4 @@ body.touch #pause .pause-stats { margin: 4px 0 0; font-size: 12px; }
 .ebar.exec i { background: #ffd36a; animation: execp .5s ease-in-out infinite alternate; }
 .ebar.exec span { color: #ffe39a; }
 @keyframes execp { from { filter: brightness(.8); } to { filter: brightness(1.6); box-shadow: 0 0 6px #ffd36a; } }
+.bar.boss b.ghost { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#ffe6b0, #c98a4a); opacity: .85; }

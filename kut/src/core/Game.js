@@ -383,7 +383,8 @@ export class Game {
     }
 
     // Vuruş duraksaması (hit-stop) sadece oyun nesnelerini yavaşlatır
-    let dt = rawDt * this.timeScale(rawDt); // ağır çekim (boss zaferi, kusursuz kaçış)
+    this.ts = this.timeScale(rawDt);
+    let dt = rawDt * this.ts; // ağır çekim (boss zaferi, kusursuz kaçış)
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
     const cine = this.bossFight.cine; // boss giriş sahnesi: dünya durur, yalnız boss canlanır
 

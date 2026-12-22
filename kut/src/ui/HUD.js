@@ -37,7 +37,7 @@ export class HUD {
             <div id="xp" class="bar xp"><i></i><b></b></div>
           </div>
         </div>
-        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><i></i><s class="t50"></s><s class="t25"></s></div><div class="bar poise"><i></i></div><div class="bphase"></div></div>
+        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><b class="ghost"></b><i></i><s class="t50"></s><s class="t25"></s></div><div class="bar poise"><i></i></div><div class="bphase"></div></div>
         <div id="mapwrap"><canvas id="minimap" width="180" height="180"></canvas><div class="n">K</div><div id="place"></div></div>
         <div id="quest"></div>
         <div id="skills">
@@ -545,6 +545,12 @@ export class HUD {
     if (boss) {
       if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
       bar(el.bossBar, boss.hp / boss.maxHp);
+      // Hasar izi: açık renkli çubuk kısa bir gecikmeyle asıl canın peşinden iner
+      const f = boss.hp / boss.maxHp;
+      if (this.lastBoss !== this.ghostBoss || f > (this.ghostF ?? 1)) { this.ghostBoss = this.lastBoss; this.ghostF = f; this.ghostWait = 0; }
+      if (f < this.ghostF) { this.ghostWait += dt; if (this.ghostWait > 0.45) this.ghostF = Math.max(f, this.ghostF - dt * 0.35); } else this.ghostWait = 0;
+      const gw = Math.round(this.ghostF * 1000);
+      if (gw !== this.ghostW) { this.ghostW = gw; (el.bossGhost ||= el.boss.querySelector('.ghost')).style.width = gw / 10 + '%'; }
       bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
       tog(el.boss, 'stunned', boss.state === 'stun');
       const ph = boss.state === 'stun' ? 'SERSEM · +%50 HASAR' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
