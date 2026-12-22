@@ -27,12 +27,12 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  osc('sine',110,CATCH,.001,.9,2.2,.2,36);noise('lowpass',2600,.6,CATCH,.001,.3,2,.4);[48,55,60,64,67].forEach(m=>{osc('sawtooth',n(m),CATCH,.003,.6,.26,.5)});
  // the slip: everything stops, a falling tone, one deep boom out of the fog
  osc('sine',700,SLIP,.02,1.3,.16,.5,70);osc('sine',70,SLIP+1.35,.004,1.6,1.1,.5,26);noise('lowpass',300,.6,SLIP+1.35,.005,1.1,.8,.5,60);
- noise('highpass',2500,.4,19,2,4.5,.05,0);noise('highpass',2500,.4,24,1,12,.035,0);
+ noise('highpass',2500,.4,19,2,4.5,.05,0);noise('highpass',2500,.4,24,1,15,.035,0);
  [[20.6,69],[21.3,64],[22,60],[22.7,57]].forEach(([t,m])=>pluck(m,t,.13,1.4));
- [[23,[45,52,57]],[25,[41,48,57]],[27,[43,50,59]],[29,[45,52,60]],[31,[41,48,57]]].forEach(([t,c])=>pad(c,t,2.2,.04));pad([45,52,57,64],33,3,.04);
+ [[23,[45,52,57]],[25,[41,48,57]],[27,[43,50,59]],[29,[45,52,60]],[31,[41,48,57]]].forEach(([t,c])=>pad(c,t,2.2,.04));pad([45,52,57,64],33,4.9,.04);
  for(let b=0;b<12;b++){const t=23.5+b*.5,c=t<25?[57,60,64]:t<27?[53,57,60]:[55,59,62];osc('sine',n(c[0]-24),t,.004,.34,.5);pluck(c[b%3],t+.25,.1,.4);if(t>25)pluck(c[(b+1)%3]+12,t,.08,.5)}
  [[29.5,64],[30.25,60],[31,57]].forEach(([t,m])=>pluck(m,t,.12,1.6));
- for(const t of[33,34]){osc('sine',n(33),t,.004,1.1,.6,.3);pluck(t<34?57:64,t,.13,1.8)}
+ for(const t of[33,34,35.4]){osc('sine',n(33),t,.004,1.1,.6,.3);pluck(t<34?57:64,t,.13,1.8)}
  // effects
  PT.forEach(t=>wood(t));wood(8.23,1.1);ST.forEach((t,i)=>{stone(t,i>4?.8:1);if(i<5){tap(t+.4);tap(t+.75)}});
  for(let i=0;i<5;i++){const t=4.4+i*.27;osc('square',430-i*22,t,.01,.1,.07,.1,300-i*14)}

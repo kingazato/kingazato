@@ -1,5 +1,5 @@
 // ---------- world ----------
-const W=1080,H=1920,FOCUS=900;
+const W=1080,H=1920,FOCUS=1040;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 function sky(t,c){const s=storm(t),d=dawn(t);
   let top=mc([14,17,44],[10,12,22],s),mid=mc([38,42,92],[34,40,60],s),low=mc([74,66,130],[58,66,88],s);
@@ -81,7 +81,12 @@ function renderFrame(t){t=cl(t,0,DUR-1e-4);T0=t;WARM=dawn(t);const c=cam(t),s=st
   // labels
   const hd=f=>{const q=toWorld(f,J.get(f).head);return q},la=t>FALL+.1&&t<23?0:t>30.4?1-sm(t,30.4,30.9):t>=23?sm(t,23,23.4):1;
   const hs=hd(sf),hp=hd(pf);const lift=(t>12.4&&t<13)?86:0,sit=t>20.2&&t<23.4;const dx=(hs[0]-hp[0])*c.z,dy=Math.abs(hs[1]-hp[1])*c.z,push=t>99?Math.max(0,212-dx)/2*cl((90-dy)/40):0;label('SPEED',t>SLIP?-9999:hs[0],hs[1]-58/Math.min(1,c.z)-lift,c,la,'#8fdcff',push*.8);label('PATIENCE',hp[0],hp[1]-58/Math.min(1,c.z),c,la,'#ffb066',-push*1.2);
+  // the question on top, with the day counter; both step back for the fall and the ending
+  const DAYS=[[0,1],[3.4,7],[8.7,14],[13,30],[23.5,30],[24.6,34],[28.25,100],[99,100]];let di=0;while(t>=DAYS[di+1][0])di++;const day=Math.floor(mix(DAYS[di][1],DAYS[di+1][1],cl((t-DAYS[di][0])/(DAYS[di+1][0]-DAYS[di][0])))+1e-6);
+  const qa=t<20?1-sm(t,15.2,15.6):sm(t,23,23.5)*(1-sm(t,32.3,32.7));
+  if(qa>0){const line=(parts,y,size,sw)=>{g.save();g.globalAlpha=qa;g.font='800 '+size+'px Inter,"DejaVu Sans",sans-serif';g.letterSpacing='2px';g.textAlign='left';g.lineJoin='round';g.lineWidth=sw;g.strokeStyle='#080a18';let x=540-parts.reduce((a,q)=>a+g.measureText(q[0]).width,0)/2;const X=x;for(const q of parts){g.strokeText(q[0],x,y);x+=g.measureText(q[0]).width}x=X;for(const q of parts){g.fillStyle=q[1];g.fillText(q[0],x,y);x+=g.measureText(q[0]).width}g.restore()};
+    line([['WHO CROSSES ','#ffffff'],['FIRST?','#ff9a3d']],292,80,20);line([['DAY '+day,'#c9d4ff']],366,54,14)}
   const endT=(txt,y,at,col)=>{const p=cl((t-at)/.35);if(p<=0)return;g.save();g.translate(540,y);const k=mix(.7,1,back(p));g.scale(k,k);g.globalAlpha=cl(p*2);g.font='800 78px Inter,"DejaVu Sans",sans-serif';g.textAlign='center';g.letterSpacing='2px';g.lineJoin='round';g.lineWidth=20;g.strokeStyle='#1a1430';g.strokeText(txt,0,0);g.fillStyle=col;g.fillText(txt,0,0);g.restore()};
-  endT('SPEED STARTS OVER.',400,33,'#a9dcff');endT('PATIENCE ARRIVES.',515,34,'#ff9a3d');
+  endT('SPEED STARTS OVER.',330,33,'#a9dcff');endT('PATIENCE ARRIVES.',445,34,'#ff9a3d');endT('WHICH ONE ARE YOU?',1430,35.4,'#ffffff');
 }
 window.TIMELINE={frames:DUR*30,fps:30,width:W,height:H};window.renderFrame=renderFrame;
