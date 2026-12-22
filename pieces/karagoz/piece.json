@@ -1,0 +1,9 @@
+{
+  "name": "karagoz",
+  "title": "Karagöz ile Hacivat",
+  "format": { "width": 1080, "height": 1920, "fps": 24, "bpm": 100, "duration": 52, "frames": 1248 },
+  "storyFormat": "the legend told on its own stage: shadow play, loop",
+  "style": "golge",
+  "review": { "safe": { "top": 240, "bottom": 420, "right": 140 }, "refs": {} },
+  "build": ["src/head.html", "kit/core.js", "../media/golge.js", "src/words.js", "src/tasvir.js", "src/scenes.js", "kit/score-head.js", "src/score.js", "kit/score-tail.js"]
+}

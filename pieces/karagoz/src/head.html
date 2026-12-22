@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karagöz ile Hacivat</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0504; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  KARAGÖZ İLE HACİVAT (short, 9:16, voiced) — how two dead men became shadows. Shadow-play style (media/golge.js):
+//  the whole film is one cloth lit from behind; the lamp's colour is the mood, blur is distance from the cloth. Prefix kg*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 100, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 52;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const OY_SHOTS = [[0, 'hook'], [3.708, 'build'], [8.125, 'laugh'], [12.583, 'slow'], [14.75, 'sultan'], [18.583, 'regret'], [21.375, 'seyh'], [23.958, 'candle'], [27.417, 'raven'], [31.5, 'cairo'], [36.875, 'graves'], [42.333, 'ask'], [46.833, 'end']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: { idam: 2.38, hookText: 2.9, badgeFrom: 3.75, badgeTo: 8.05, drop: 11.5, kill: 17.08, cloth: 22.94, flame: 24.97, rise: 25.64, hang: 35.79, under: 39.62, ask: 42.36, askTo: 46.75, sub: 50.54 },
+};
+window.TIMELINE = TIMELINE;
