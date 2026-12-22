@@ -78,6 +78,7 @@ function renderFrame(t){t=cl(t,0,DUR-1e-4);T0=t;WARM=dawn(t);const c=cam(t),s=st
   const V=g.createRadialGradient(540,900,560,540,960,1250);V.addColorStop(0,'rgba(5,6,18,0)');V.addColorStop(1,`rgba(5,6,18,${mix(.72,.28,d)})`);g.fillStyle=V;g.fillRect(0,0,W,H);
   if(t>FALL+.3&&t<CATCH){g.fillStyle=`rgba(4,6,16,${.3*sm(t,FALL+.3,FALL+1)})`;g.fillRect(0,0,W,H)}
   const fl=flash(t)*.8+bump(t,CATCH,.22)*.75;if(fl>0){g.fillStyle=`rgba(235,242,255,${Math.min(.92,fl)})`;g.fillRect(0,0,W,H)}
+  g.save();g.globalAlpha=.4;g.font='600 32px Inter,"DejaVu Sans",sans-serif';g.textAlign='center';g.fillStyle='#dfe6ff';g.fillText('@TheOrangeScarfAnimated',540,1560);g.restore();
   // labels
   const hd=f=>{const q=toWorld(f,J.get(f).head);return q},la=t>FALL+.1&&t<23?0:t>30.4?1-sm(t,30.4,30.9):t>=23?sm(t,23,23.4):1;
   const hs=hd(sf),hp=hd(pf);const lift=(t>12.4&&t<13)?86:0,sit=t>20.2&&t<23.4;const dx=(hs[0]-hp[0])*c.z,dy=Math.abs(hs[1]-hp[1])*c.z,push=t>99?Math.max(0,212-dx)/2*cl((90-dy)/40):0;label('SPEED',t>SLIP?-9999:hs[0],hs[1]-58/Math.min(1,c.z)-lift,c,la,'#8fdcff',push*.8);label('PATIENCE',hp[0],hp[1]-58/Math.min(1,c.z),c,la,'#ffb066',-push*1.2);
