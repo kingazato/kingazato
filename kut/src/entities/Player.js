@@ -349,6 +349,7 @@ export class Player {
     for (let i = 0; i < 3; i++) this.skillCds[i] = Math.max(0, this.skillCds[i] - dt);
     this.updateBuffs(dt);
     this.iframes = Math.max(0, this.iframes - dt);
+    if (this.counterT > 0) this.counterT -= dt;
     this.comboWindow = Math.max(0, this.comboWindow - dt);
     if (this.chainT > 0) { this.chainT -= dt; if (this.chainT <= 0) this.chain = 0; }
     this.staDelay = Math.max(0, this.staDelay - dt);
@@ -600,12 +601,13 @@ export class Player {
       if (dist > d.range + e.radius) continue;
       if (dist > e.radius + 0.6 && Math.abs(angleDiff(this.facing, Math.atan2(dx, dz))) > d.arc / 2) continue;
       a.hit.add(e);
-      const back = this.backstabMult(e) * this.ambush();
+      const back = this.backstabMult(e) * this.ambush() * (this.counterT > 0 ? 1.5 : 1);
       const crit = back > 1 || Math.random() < this.critChance;
+      if (this.counterT > 0 && !a.counter) { a.counter = true; g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'KARŞI SALDIRI!', 'emove', '#9fe0ff'); }
       const big = d.finisher || a.breaker;
       const dmg = Math.round(this.power * d.mult * back * this.chainMult() * (a.breaker ? 1.6 : 1) * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1));
       e.takeDamage(dmg, Math.atan2(dx, dz), d.kb * (a.breaker ? 1.4 : 1), crit || big, big ? this.fxColor() : undefined);
-      g.sfx.hit();
+      if (crit) g.sfx.crit?.(); else g.sfx.hit();
       this.onHitLanded(dmg);
       g.hitStop = big ? 0.11 : a.type === 'heavy' ? 0.09 : 0.05;
       g.cam.shake = Math.max(g.cam.shake, big ? 0.45 : a.type === 'heavy' ? 0.35 : 0.15);
@@ -614,8 +616,10 @@ export class Player {
         g.particles.shockwave(this.pos.clone(), a.breaker ? 4 : 3.2, this.fxColor());
         g.sfx.slam();
       }
-      g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: 10, color: e.def.blood, speed: 5, size: 0.1, life: 0.5 });
+      g.particles.burst(e.pos.clone().setY(e.pos.y + 1.3 * e.scale), { count: crit ? 18 : 10, color: e.def.blood, speed: crit ? 7 : 5, size: crit ? 0.13 : 0.1, life: 0.5 });
+      if (crit) g.particles.burst(e.pos.clone().setY(e.pos.y + 1.2 * e.scale), { count: 6, color: '#fff1c2', speed: 9, up: 1, gravity: 0, size: 0.07, life: 0.22 });
     }
+    if (a.counter) this.counterT = 0;
   }
 
   /** Vuruş zinciri hasar çarpanı: her isabet %2, en çok %30. */
@@ -784,6 +788,8 @@ export class Player {
 
   takeDamage(amount) {
     const g = this.game;
+    // Kusursuz kaçış: darbe, kaçışın ilk anlarında boşa çıktıysa
+    if (!this.dead && this.iframes > 0 && this.action?.type === 'dodge' && this.action.t < 0.32 && !this.action.perfect) this.perfectDodge();
     if (this.dead || this.iframes > 0) return false;
     amount = Math.max(1, Math.round(amount * (1 - Math.min(0.8, this.armor + this.buffVal('armor')))));
     this.hp -= amount;
@@ -810,6 +816,21 @@ export class Player {
       g.onPlayerDeath();
     }
     return true;
+  }
+
+  /** Son anda kaçınma ödülü: kısa ağır çekim, dayanıklılık iadesi ve bir sonraki vuruşta karşı saldırı. */
+  perfectDodge() {
+    const g = this.game;
+    this.action.perfect = true;
+    this.counterT = 1.8;
+    this.iframes = Math.max(this.iframes, 0.5);
+    this.sta = Math.min(this.maxSta, this.sta + this.maxSta * 0.35);
+    g.slowMo(0.75, 0.22);
+    g.ui.flash();
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.4), 'KUSURSUZ KAÇIŞ', 'emove', '#9fe0ff');
+    g.sfx.perfect?.();
+    g.particles.shockwave(this.pos.clone(), 2.6, '#9fe0ff');
+    g.side?.onEvent('perfect');
   }
 
   gainXp(n) {

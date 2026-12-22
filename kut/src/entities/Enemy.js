@@ -148,6 +148,7 @@ export class Enemy {
     this.attackCount = 0;
     this.pattern = null; this.move = null; this.cds = {}; this.dot = null;
     this.knock.set(0, 0);
+    this.side = Math.random() < 0.5 ? -1 : 1;
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
     this.mesh.position.copy(this.pos);
@@ -158,7 +159,21 @@ export class Enemy {
 
   get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'hurt', 'stun', 'intro'].includes(this.state); }
 
-  setState(s) { this.state = s; this.stateT = 0; }
+  setState(s) {
+    if (this.tell && s !== 'windup') { this.tell = false; if (!this.flash) setFlash(this.mats, 0); }
+    this.state = s; this.stateT = 0;
+  }
+
+  /** Oyuncuya şu an saldırmakta olan diğer sıradan düşmanlar. */
+  attackersNear() {
+    const P = this.game.player;
+    let n = 0;
+    for (const o of this.game.enemies) {
+      if (o === this || o.dead || o.def.boss) continue;
+      if ((o.state === 'windup' || o.state === 'strike' || o.state === 'chain') && o.pos.distanceToSquared(P.pos) < 100) n++;
+    }
+    return n;
+  }
 
   update(dt) {
     const g = this.game, P = g.player, d = this.def;
@@ -224,10 +239,17 @@ export class Enemy {
         if (P.dead || fromHome > 48 || (P.stealthed && !d.boss)) { this.setState('return'); break; }
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : 7, dt);
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
-        const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 ? this.pickPattern(dist, true) : null;
+        const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 && (d.boss || this.attackersNear() < (g.diff?.tokens ?? 2)) ? this.pickPattern(dist, true) : null;
         if (far) { this.startPattern(far); break; }
         if (dist > d.range + P.radius - 0.2) speed = d.run;
-        else if (this.stateT > 0.15) this.startAttack(dist);
+        else if (this.stateT > 0.15) {
+          // Saldırı sırası: çok kişi aynı anda vurmaz; sırası gelmeyen yan yan dolanıp bekler
+          if (!d.boss && this.attackersNear() >= (g.diff?.tokens ?? 2)) {
+            speed = d.speed * 0.8;
+            this.facing = dampAngle(this.facing, toP + this.side * (dist < d.range ? 2 : 1.4), 5, dt);
+            if (this.stateT > 2.5 + Math.random()) { this.side = -this.side; this.stateT = 0.2; }
+          } else this.startAttack(dist);
+        }
         break;
       }
       case 'windup': {
@@ -241,6 +263,8 @@ export class Enemy {
           this.ring.position.set(this.pos.x, heightAt(this.pos.x, this.pos.z) + 0.25, this.pos.z);
           this.ring.material.opacity = 0.35 + k * 0.4;
         }
+        // Okunabilir hazırlık: sıradan düşman vuruştan önce turuncu parlar (gittikçe artar)
+        if (!d.boss && !(this.flash > 0)) { this.tell = true; const k = clamp(this.stateT / this.windupDur, 0, 1); setFlash(this.mats, 0.08 + 0.55 * k * k, '#ff6a1a'); }
         if (this.stateT >= this.windupDur) { this.setState('strike'); this.doStrike(); }
         break;
       }

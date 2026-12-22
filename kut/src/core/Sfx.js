@@ -72,6 +72,10 @@ export class Sfx {
     });
   }
   drum() { this.tone(90, 0.25, 'sine', 0.25, 55); }
+  /** Kritik vuruş: daha parlak ve keskin. */
+  crit() { this.tone(220, 0.16, 'square', 0.2, 70); this.noise(0.12, 3600, 'highpass', 0.42); this.tone(1320, 0.18, 'triangle', 0.08, 900); }
+  /** Kusursuz kaçış: soğuk, çınlayan zaman yavaşlaması. */
+  perfect() { this.tone(1568, 0.6, 'sine', 0.14, 1046); this.tone(784, 0.8, 'triangle', 0.1, 392); this.noise(0.5, 5200, 'highpass', 0.2); }
   /** Boss kükremesi: alçak, hırıltılı ve yavaşça düşen ses. */
   roar(pitch = 1) {
     this.tone(110 * pitch, 1.5, 'sawtooth', 0.32, 48 * pitch);

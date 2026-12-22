@@ -26,7 +26,6 @@ export class BossFight {
     this.seen = new Set();
     this.active = null;
     this.cine = null;
-    this.slowmo = 0;
     this.card = document.createElement('div');
     this.card.className = 'boss-intro hidden';
     this.card.innerHTML = '<div class="bi-line"></div><div class="bi-name"></div><div class="bi-title"></div><div class="bi-sub"></div><div class="bi-skip">dokun / tıkla: geç</div>';
@@ -137,6 +136,7 @@ export class BossFight {
     e.pattern = null; e.move = null;
     e.setState('stun');
     g.sfx.gong?.();
+    g.side?.onEvent('stun');
     g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'SERSEMLEDİ!', 'emove', '#ffd34a');
     g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%50 hasar)`, 'quest', 2.4);
     g.particles.shockwave(e.pos.clone(), 4, '#ffd34a');
@@ -186,19 +186,13 @@ export class BossFight {
   /** Enemy.die'dan: zafer anı. */
   onBossDeath(e) {
     const g = this.game;
-    this.slowmo = 1.6;
+    g.slowMo(1.6, 0.3);
     for (const s of e.summons || []) if (!s.dead) { s.hp = 0; s.die(); }
     g.particles.shockwave(e.pos.clone(), 12, '#ffe2a0');
     g.particles.burst(e.pos.clone().setY(e.pos.y + 2 * e.scale), { count: 80, color: '#ffd36a', speed: 9, up: 6, gravity: -4, size: 0.22, life: 1.8, spread: 2 * e.scale });
     g.cam.shake = 1.2;
     g.music?.victory();
     e.poise = 0; e.phase = 1; e.poiseMax = 0;
-  }
-
-  /** Oyun hızı çarpanı (Game döngüsü kullanır). */
-  timeScale(rawDt) {
-    if (this.slowmo > 0) { this.slowmo -= rawDt; return 0.3 + 0.7 * Math.max(0, 1 - this.slowmo / 1.6) ** 2; }
-    return 1;
   }
 
   // ------------------------------------------------------------------ giriş sahnesi

@@ -43,6 +43,13 @@ export class Loot {
     if (Math.random() < 0.08 && P.potions < P.maxPotions) this.drop(spot(5, 6), { potion: 1 });
   }
 
+  /** Görev ödülü: oyuncunun önüne belirtilen nadirlikte bir eşya bırakır. */
+  grant(rarity = 'rare') {
+    const P = this.game.player;
+    const pos = new THREE.Vector3(P.pos.x + Math.sin(P.facing) * 1.4, 0, P.pos.z + Math.cos(P.facing) * 1.4);
+    this.drop(pos, { item: makeItem(P.level + 1, rarity, P.cls) });
+  }
+
   drop(pos, what) {
     const g = this.game;
     pos.y = heightAt(pos.x, pos.z);

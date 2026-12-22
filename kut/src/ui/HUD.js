@@ -453,7 +453,7 @@ export class HUD {
       ctx.fillStyle = '#ffd75a';
       ctx.font = 'bold 13px Georgia';
       ctx.textAlign = 'center';
-      ctx.fillText(g.quests.markerFor(n.id) || '•', nx, nz + 4);
+      ctx.fillText((g.side?.owns(n.id) ? g.side.markerFor(n.id) : g.quests.markerFor(n.id)) || '•', nx, nz + 4);
     }
     // Oyuncu oku
     ctx.translate(half, half);
@@ -512,6 +512,10 @@ export class HUD {
       html = `<div class="qt">${g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
       html = `<div class="qt">BÖLÜM II</div><div class="qn">Bölüm tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+    }
+    for (const sq of g.side?.active() || []) { // yan görevler: kısa satır
+      const st = g.side.state[sq.id];
+      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? 'tamam, obaya dön' : `${st.progress}/${sq.count}`}</div>`;
     }
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 

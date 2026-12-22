@@ -43,10 +43,11 @@ function mergeParts(root, parts) {
 }
 
 export class NPC {
-  constructor(game, { id, name, make, x, z, facing = 0 }) {
+  constructor(game, { id, name, make, x, z, facing = 0, anim = 'drum' }) {
     this.game = game;
     this.id = id;
     this.name = name;
+    this.anim = anim; // 'drum' (kam), 'guard' (dik duruş, el kılıçta), 'calm' (sakin, konuşurken el hareketi)
     this.mesh = make();
     this.parts = this.mesh.userData.parts;
     if (!this.mesh.userData.forged) mergeParts(this.mesh, this.parts); // dövme kam zaten birleşik
@@ -87,6 +88,16 @@ export class NPC {
       p.body.rotation.x = Math.sin(this.t * 2.1) * 0.05;
       p.headPivot.rotation.z = Math.sin(this.t * 2.1) * 0.045;
       p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.08 + 0.05 * Math.sin(this.t * 5) : 0, 9, dt);
+    } else if (this.anim !== 'drum') { // Basat ve Ayşe Ana: nefes, konuşurken el hareketi
+      const talk = this.game.ui?.dialogOpen && d < 4, breath = Math.sin(this.t * 1.8);
+      const g = talk ? Math.max(0, Math.sin(this.t * 3.1)) : 0;
+      p.armR.rotation.x = damp(p.armR.rotation.x, this.anim === 'guard' ? -0.25 - g * 0.9 : -0.15 - g * 0.7, 8, dt);
+      p.armR.rotation.z = damp(p.armR.rotation.z, this.anim === 'guard' ? 0.12 : 0.05, 8, dt);
+      p.armL.rotation.x = damp(p.armL.rotation.x, this.anim === 'guard' ? -0.45 : -0.6, 8, dt);
+      p.armL.rotation.z = this.anim === 'guard' ? -0.25 : -0.1;
+      p.body.rotation.x = breath * 0.015 + (this.anim === 'calm' ? 0.06 : 0);
+      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.06 * Math.sin(this.t * 4) : 0.02 * breath, 8, dt);
+      p.headPivot.rotation.z = Math.sin(this.t * 0.7) * 0.04;
     } else { // Davul çalma
       const beat = Math.max(0, Math.sin(this.t * 4.2));
       p.armR.rotation.x = damp(p.armR.rotation.x, -1.0 - beat * 0.7, 12, dt);

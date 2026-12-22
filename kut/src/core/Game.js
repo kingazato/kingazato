@@ -13,6 +13,7 @@ import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
+import { SideQuests } from '../systems/SideQuests.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -103,6 +104,7 @@ export class Game {
     });
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
+    this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
@@ -227,12 +229,14 @@ export class Game {
       this.loot.clear();
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
+      this.side.reset();
       this.player.respawn();
     } else {
       const s = loadSave();
       if (s) {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
+        this.side.load(s.side);
         this.cam.yaw = this.player.facing;
       }
     }
@@ -244,6 +248,7 @@ export class Game {
     this.cam.yaw = this.player.facing;
     this.state = 'play'; this.detailView = false;
     if (!this.testMode && !this.touch) this.input.requestLock();
+    if (fresh) this.side.tell('intro');
     if (fresh) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
@@ -258,7 +263,19 @@ export class Game {
   }
 
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize() });
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize() });
+  }
+
+  /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
+  slowMo(dur, min = 0.3) {
+    if (dur > (this.slowT || 0)) { this.slowT = dur; this.slowDur = dur; this.slowMin = min; }
+  }
+
+  timeScale(rawDt) {
+    if (!(this.slowT > 0)) return 1;
+    this.slowT -= rawDt;
+    const k = Math.max(0, this.slowT / this.slowDur);
+    return this.slowMin + (1 - this.slowMin) * (1 - k) ** 2;
   }
 
   onEnemyKilled(e) {
@@ -325,12 +342,12 @@ export class Game {
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
-        if (n) this.quests.talk(n.id);
+        if (n) (this.side.owns(n.id) ? this.side : this.quests).talk(n.id);
       }
     }
 
     // Vuruş duraksaması (hit-stop) sadece oyun nesnelerini yavaşlatır
-    let dt = rawDt * this.bossFight.timeScale(rawDt); // boss zaferinde ağır çekim
+    let dt = rawDt * this.timeScale(rawDt); // ağır çekim (boss zaferi, kusursuz kaçış)
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
     const cine = this.bossFight.cine; // boss giriş sahnesi: dünya durur, yalnız boss canlanır
 
@@ -343,7 +360,7 @@ export class Game {
       if (this.state !== 'title') this.player.update(dt);
       for (const e of this.enemies) e.update(dt);
       this.separate();
-      for (const n of this.npcs) { n.update(dt); n.setMarker(this.quests.markerFor(n.id)); }
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.side.owns(n.id) ? this.side.markerFor(n.id) : this.quests.markerFor(n.id)); }
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
@@ -356,6 +373,7 @@ export class Game {
       this.passage.update(rawDt);
       this.chapter.update(rawDt);
       if (!cine) this.bossFight.update(rawDt);
+      this.side.update(rawDt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;
