@@ -20,6 +20,7 @@ import { Fauna } from '../world/fauna.js';
 import { Feats } from '../systems/Feats.js';
 import { openShareCard } from '../ui/ShareCard.js';
 import { PhotoMode } from '../ui/PhotoMode.js';
+import { WorldEvents } from '../systems/Events.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -109,6 +110,7 @@ export class Game {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
     this.photo = new PhotoMode(this);
+    this.events = new WorldEvents(this); // dünya olayları: baskın, Kut yıldızı, Umay'ın izi
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
@@ -415,6 +417,7 @@ export class Game {
       if (!cine) this.bossFight.update(rawDt);
       this.side.update(rawDt);
       this.arena.update(rawDt);
+      this.events.update(rawDt);
       this.tips.update(rawDt);
       this.fauna.update(dt);
       this.touchUI?.update();

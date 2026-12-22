@@ -28,6 +28,7 @@ export const FEATS = [
   { id: 'infaz', name: 'Cellat', desc: '25 düşmanı infaz et (sendeleyene ağır vuruş)', stat: 'exec', goal: 25 },
   { id: 'firtina', name: 'Bozkır Fırtınası', desc: '4 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 4, max: true },
   { id: 'foto', name: 'Bozkır Ressamı', desc: 'Fotoğraf modunda bir kare çek', stat: 'photo', goal: 1 },
+  { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '5 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 5, max: true },
   { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
 ];
 
@@ -127,7 +128,7 @@ export class Feats {
         break;
       }
       case 'perfect': case 'stun': case 'side': case 'exec': case 'photo': this.bump(ev); break;
-      case 'multi':
+      case 'multi': case 'event':
       case 'wave': case 'tamga': case 'level': this.bump(ev, data, true); break;
     }
   }

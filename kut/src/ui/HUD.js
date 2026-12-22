@@ -453,6 +453,24 @@ export class HUD {
         ctx.restore();
       }
     }
+    // Dünya olayı: renkli halka ya da kenarda ok
+    const ev = g.events?.mapMark();
+    if (ev) {
+      const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
+      if (Math.hypot(gx - half, gz - half) < half - 8) {
+        ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(gx, gz, Math.max(5, ev.r * scale) * pulse, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        const a = Math.atan2(gz - half, gx - half);
+        ctx.save();
+        ctx.translate(half + Math.cos(a) * (half - 10), half + Math.sin(a) * (half - 10));
+        ctx.rotate(a);
+        ctx.fillStyle = ev.color; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(8 * pulse, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6); ctx.closePath();
+        ctx.stroke(); ctx.fill();
+        ctx.restore();
+      }
+    }
     // Düşmanlar
     for (const e of g.enemies) {
       if (e.dead) continue;

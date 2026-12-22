@@ -501,3 +501,9 @@ body.touch #photo .ph-hint { display: none; }
 body.touch #photo .ph-bar { flex-wrap: nowrap; gap: 6px; bottom: calc(8px + env(safe-area-inset-bottom)); }
 body.touch #photo .ph-bar button { font-size: 12px; padding: 5px 10px; letter-spacing: 1px; min-height: 30px; }
 body.touch #photo .ph-sig { font-size: 13px; bottom: 52px; }
+/* Dünya olayı şeridi */
+.event-hud { position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 12; padding: 4px 14px; font-size: 13px; letter-spacing: .14em;
+  color: #ffe3b0; background: linear-gradient(90deg, rgba(60,20,6,0), rgba(60,20,6,.82), rgba(60,20,6,0)); text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
+.event-hud.hidden { display: none; }
+body.cine .event-hud, body.photo .event-hud { display: none; }
+body.touch .event-hud { top: calc(96px + env(safe-area-inset-top)); font-size: 11px; }
