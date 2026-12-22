@@ -18,7 +18,7 @@ import { UnderRealm } from '../world/underrealm.js';
 export const FLOORS = [
   { name: 'Kara Yol', sub: 'Yaşayanların bıraktığı ayak izleri burada biter', sky: ['#0c1220', '#39506e'], base: '#4a4f5c', crack: [0.34, 0.8], rock: '#3a3f4c', vein: '#5f8fd0', fog: '#26364d', light: '#9db8e6', pool: ['boru', 'abasi', 'karakus'],
     lore: 'Kam Bögü\'nün sesi uzaktan gelir: "Arkana bakma. Bakan, gölgesini burada bırakır."' },
-  { name: 'Kemik Bozkırı', sub: 'Unutulmuş alplerin son otağı', sky: ['#14150e', '#6d6a4a'], base: '#7d745c', crack: [0.2, 0.35], rock: '#5d5644', vein: '#c9d86a', fog: '#45452f', light: '#e2dfae', pool: ['golge', 'abasi', 'nobetci'],
+  { name: 'Kemik Bozkırı', sub: 'Unutulmuş alplerin son otağı', sky: ['#14150e', '#6d6a4a'], base: '#7d745c', crack: [0.2, 0.35], rock: '#5d5644', vein: '#c9d86a', fog: '#45452f', light: '#e2dfae', pool: ['golge', 'abasi', 'nobetci', 'suvari'],
     lore: 'Kemikler rüzgârda birbirine değer. Dinlersen adları duyulur.' },
   { name: 'Od Irmağı', sub: 'Yemin bozanların yandığı kıyı', sky: ['#1c0705', '#a8391a'], base: '#3d3231', crack: [0.42, 1.5], rock: '#40302e', vein: '#ff6a24', fog: '#4b1a10', light: '#ffb080', pool: ['kor', 'karakam', 'boru'], hazard: 1,
     lore: 'Od Ana burada ağlar. Her gözyaşı bir kıvılcımdır.' },

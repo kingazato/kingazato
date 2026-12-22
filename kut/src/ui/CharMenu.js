@@ -77,6 +77,13 @@ export class CharMenu {
     return `<div class="cm-cell${this.sel === key ? ' sel' : ''}" data-k="${key}" style="--rc:${R.color}"><i>${SLOTS[it.slot].icon}</i><small>${it.lvl}</small>${it.up ? `<b class="upn">+${it.up}</b>` : ''}${it.power ? '<b class="pwr"></b>' : ''}</div>`;
   }
 
+  /** Her yuva için çantada kuşanılandan güçlü en iyi eşya. Efsanevi kudret taşıyan eşya kendiliğinden çıkarılmaz. */
+  bestGear() {
+    const P = this.game.player, best = {};
+    for (const it of P.inv) { const cur = P.eq[it.slot], b = best[it.slot]; if (cur?.power && !it.power) continue; if (itemPower(it) > itemPower(b || cur)) best[it.slot] = it; }
+    return Object.values(best);
+  }
+
   drawBag() {
     const P = this.game.player, b = this.body;
     const eqHtml = SLOT_IDS.map((s) => `<div class="cm-eq"><span>${SLOTS[s].name}</span>${this.cell(P.eq[s], 'eq:' + s, `<i class="ghost">${SLOTS[s].icon}</i>`)}</div>`).join('');
@@ -89,8 +96,14 @@ export class CharMenu {
         ${st('Saldırı hızı', '%' + Math.round((P.gear.atkSpd || 0) + (P.attrFx.atkSpd || 0)))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div></div>
       <div class="cm-right"><div class="cm-grid">${bag.join('')}</div>
         <div class="cm-detail">${this.detail()}</div>
-        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div></div>`;
+        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-best"${this.bestGear().length ? '' : ' disabled'}>En iyileri kuşan</button><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div></div>`;
     b.querySelectorAll('.cm-cell').forEach((c) => { c.onclick = () => { if (!c.classList.contains('empty')) { this.sel = c.dataset.k; this.refresh(); } }; });
+    b.querySelector('.cm-best').onclick = () => {
+      const L = this.bestGear(), a = [P.maxHp, P.dmg];
+      for (const it of L) P.equip(it.id);
+      if (L.length) this.game.ui.toast(`${L.length} eşya kuşanıldı · can ${a[0]} → ${P.maxHp}, hasar ${a[1]} → ${P.dmg}`, 'quest', 3);
+      this.sel = null; this.refresh();
+    };
     b.querySelector('.cm-sellc').onclick = () => {
       let sum = 0;
       for (const it of [...P.inv]) if (it.rarity === 'common' || it.rarity === 'good') sum += P.sell(it.id);

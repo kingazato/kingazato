@@ -98,6 +98,21 @@ function spiritDecor(root, D) {
   };
 }
 
+/** Dostluk 10: her bineğin omzunda beliren ışık kanatlar (Tulpar'ın mirası). Sıçrayışta açılır. */
+export function lightWings(mount) {
+  const g = new THREE.Group(), geo = wingGeometry();
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffc766, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(geo, m); w.scale.set(s, 0.8, 0.95); w.position.x = 0.24 * s; w.userData.s = s; g.add(w); }
+  mount.root.add(g);
+  let ph = 0, open = 0;
+  return (dt, speed, air) => {
+    const want = air ? 1 : Math.min(0.75, Math.max(0.16, speed / 18));
+    open += (want - open) * Math.min(1, dt * 6); ph += dt * (2 + speed * 0.3);
+    m.opacity = 0.62 * open; g.position.y = mount.saddleY - 0.28 + mount.body.position.y;
+    for (const w of g.children) { w.rotation.z = w.userData.s * (0.1 + 0.55 * (air ? open : 0) + Math.sin(ph) * 0.12); w.scale.x = w.userData.s * (0.55 + 0.5 * open); }
+  };
+}
+
 /** V23 · Sürüden seçilen at: hız sınıfın bineğinden, görünüş seçilen atın modelinden. */
 export function buildSteed(cls, steed) {
   const own = MOUNTS[cls] || MOUNTS.yigit;

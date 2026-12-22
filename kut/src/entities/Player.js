@@ -530,6 +530,8 @@ export class Player {
           if (a.t >= d.hitStart && a.t <= d.hitEnd) this.applyHits(a);
           if (a.t >= d.hitStart && !a.swung) {
             a.swung = true; g.sfx.swing(this.swingWeight); this.slashFx(a, 0); if (a.type === 'heavy') this.fx.heavy(a.target);
+            // Uzaktaki hedefe dalga yetişmez: davulun sesi top olup gider
+            if (d.wave && this.def.ranged && a.target && !a.target.dead && a.target.pos.distanceTo(this.pos) > d.range + a.target.radius) this.fireBolt(a);
             if (d.wave) {
               const c = this.pos.clone(), col = d.finisher ? this.fxColor() : this.def.ranged?.color || '#ffcf7a';
               g.particles.shockwave(c, d.wave, col);
@@ -672,7 +674,7 @@ export class Player {
       if (type === 'attack' && def.name) g.ui.move?.(def.name, def.finisher);
       // Yumuşak hedef kilidi: önündeki en yakın düşmana dön
       const R = this.def.ranged;
-      const target = R ? this.lockedTarget(R.range) || this.findTarget(dir, R.range * 0.85) : this.lockedTarget(6) || this.findTarget(dir);
+      const target = R ? this.lockedTarget(R.range) || this.findTarget(dir, R.range * 0.85) || this.findTarget(dir, R.range * 0.6, 9) : this.lockedTarget(6) || this.findTarget(dir);
       this.action.target = target;
       this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
     } else if (type === 'skill') {
@@ -689,7 +691,7 @@ export class Player {
       }
       this.action = { type, t: 0, dur: sk.dur, fired: false, hit: new Set(), sk, si };
       const reach = sk.type === 'dash' || sk.type === 'leap' ? sk.range : sk.type === 'volley' ? sk.range * 0.8 : (sk.dist ?? 4) + (sk.radius || 3);
-      const target = this.lockedTarget(Math.max(12, reach)) || this.findTarget(dir, reach);
+      const target = this.lockedTarget(Math.max(12, reach)) || this.findTarget(dir, reach) || (this.def.ranged ? this.findTarget(dir, reach, 9) : null);
       this.facing = target ? Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z) : dir;
       if (sk.type === 'leap') {
         const d = target ? Math.max(0, Math.min(sk.range, target.pos.distanceTo(this.pos) - target.radius - 0.6)) : sk.range * 0.7;
@@ -710,7 +712,8 @@ export class Player {
     return L && !L.dead && L.pos.distanceTo(this.pos) < maxDist + L.radius ? L : null;
   }
 
-  findTarget(dir, maxDist = 5.5) {
+  /** Yöne en uygun yakın düşman. wide = 9: her yön (uzak sınıf geri çekilirken de düşmana ateş eder). */
+  findTarget(dir, maxDist = 5.5, wide = 1.9) {
     let best = null, bestScore = Infinity;
     for (const e of this.game.enemies) {
       if (e.dead) continue;
@@ -718,7 +721,7 @@ export class Player {
       const d = Math.hypot(dx, dz) - e.radius;
       if (d > maxDist) continue;
       const ang = Math.abs(angleDiff(dir, Math.atan2(dx, dz)));
-      if (ang > 1.9) continue;
+      if (ang > wide) continue;
       const score = d + ang * 2;
       if (score < bestScore) { bestScore = score; best = e; }
     }
@@ -912,9 +915,10 @@ export class Player {
     const g = this.game, R = this.def.ranged, heavy = a.type === 'heavy';
     const from = this.pos.clone();
     from.x += Math.sin(this.facing) * 0.6; from.z += Math.cos(this.facing) * 0.6; from.y += 1.45;
-    const T = a.target && !a.target.dead && !spread ? a.target : null;
+    const main = a.target && !a.target.dead ? a.target : null;
     const fa = this.facing + spread;
-    const dir = T
+    const T = spread ? this.fanTarget(fa, R.range * 0.85) || main : main; // yelpazenin her topu kendi yönündeki düşmanı arar
+    const dir = T && !spread
       ? new THREE.Vector3(T.pos.x, T.pos.y + 1.1 * T.scale, T.pos.z).sub(from).normalize()
       : new THREE.Vector3(Math.sin(fa), -0.03, Math.cos(fa)).normalize();
     const crit = Math.random() < this.critChance;
@@ -924,6 +928,19 @@ export class Player {
       speed: heavy ? R.heavySpeed : R.speed, size: heavy ? R.heavySize : R.size, blast: heavy ? R.blast : 0,
     });
     g.sfx.bolt(heavy);
+  }
+
+  /** Yelpaze topunun hedefi: çıkış yönüne açıca en yakın düşman (yaklaşık 25° içinde). */
+  fanTarget(dir, maxDist) {
+    let best = null, bs = 0.45;
+    for (const e of this.game.enemies) {
+      if (e.dead) continue;
+      const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
+      if (dx * dx + dz * dz > maxDist * maxDist) continue;
+      const k = Math.abs(angleDiff(dir, Math.atan2(dx, dz)));
+      if (k < bs) { bs = k; best = e; }
+    }
+    return best;
   }
 
   /** Düşmanın arkasından vuruluyorsa sınıfın arkadan vurma çarpanı (Suikastçı), değilse 1. */

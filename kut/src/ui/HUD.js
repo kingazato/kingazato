@@ -631,6 +631,7 @@ export class HUD {
 
     this.updateFloaters(dt, camera);
     this.updateEnemyBars(camera);
+    this.updateThreats(camera);
     this.mapT = (this.mapT || 0) + dt;
     if (this.mapT > 0.08) { this.mapT = 0; this.drawMinimap(); }
   }
@@ -650,6 +651,23 @@ export class HUD {
       f.el.style.transform = `translate(${s[0] + f.dx * f.t}px, ${s[1] - f.t * 60}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
     }
+  }
+
+  /** Tehdit okları: ekran dışından vurmak üzere olan düşmanın yönünü gösterir (en çok 3). */
+  updateThreats(camera) {
+    const g = this.game, P = g.player;
+    if (!this.threats) this.threats = [0, 1, 2].map(() => { const e = document.createElement('div'); e.className = 'threat'; e.innerHTML = '<i></i>'; this.el.floaters.appendChild(e); return e; });
+    let n = 0;
+    if (g.state === 'play' && !P.dead) for (const e of g.enemies) {
+      if (n > 2) break;
+      if (e.dead || e.state !== 'windup' || e.pos.distanceToSquared(P.pos) > (e.move?.bolt || e.move?.lunge > 8 ? 484 : 49)) continue;
+      this.v.set(e.pos.x, e.pos.y + e.scale, e.pos.z).project(camera);
+      if (this.v.z < 1 && Math.abs(this.v.x) < 0.94 && Math.abs(this.v.y) < 0.94) continue;
+      const a = Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - g.cam.yaw, el = this.threats[n++], k = Math.min(1, e.stateT / (e.windupDur || 1));
+      el.style.transform = `translate(-50%, -50%) rotate(${(-a * 57.3).toFixed(0)}deg)`; el.style.opacity = (0.35 + 0.65 * k).toFixed(2);
+      if (!el._on) { el._on = true; el.style.display = 'block'; }
+    }
+    for (; n < 3; n++) { const el = this.threats[n]; if (el._on) { el._on = false; el.style.display = 'none'; } }
   }
 
   updateEnemyBars(camera) {

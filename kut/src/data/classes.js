@@ -175,10 +175,10 @@ export const CLASSES = {
     ],
     combo: [
       { name: 'Işık Topu', anim: 'cast', dur: 0.46, hitStart: 0.15, hitEnd: 0.27, mult: 1.0, sta: 3, kb: 3, bolts: 1 },
-      { name: 'İkiz Top', anim: 'cast', dur: 0.5, hitStart: 0.17, hitEnd: 0.3, mult: 0.75, sta: 4, kb: 3, bolts: 2, spread: 0.2 },
+      { name: 'İkiz Top', anim: 'cast', dur: 0.5, hitStart: 0.17, hitEnd: 0.3, mult: 0.65, sta: 4, kb: 3, bolts: 2, spread: 0.2 },
       { name: 'Davul Dalgası', anim: 'heavy', dur: 0.62, hitStart: 0.26, hitEnd: 0.34, mult: 1.2, range: 3.6, arc: Math.PI * 2, sta: 6, kb: 11, lunge: 0,
         wave: 3.8 },
-      { name: 'Ruh Yelpazesi', anim: 'cast', dur: 0.72, hitStart: 0.28, hitEnd: 0.4, mult: 0.8, sta: 7, kb: 4, bolts: 5, spread: 0.2, finisher: true },
+      { name: 'Ruh Yelpazesi', anim: 'cast', dur: 0.72, hitStart: 0.28, hitEnd: 0.4, mult: 0.65, sta: 7, kb: 4, bolts: 5, spread: 0.2, finisher: true },
     ],
     weapons: [], // asa modelin kendi parçası
     skill: { type: 'lightning', name: 'Tengri Şimşeği', short: 'Şimşek', desc: 'Uzaktaki düşmanların üstüne gökten yıldırımlar indirir.',

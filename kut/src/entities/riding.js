@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
-import { buildMount } from '../world/mounts.js';
+import { buildMount, lightWings } from '../world/mounts.js';
 
 /**
  * Binek becerileri (Player'a bağlı):
@@ -13,7 +13,7 @@ import { buildMount } from '../world/mounts.js';
  *  - Koşu: depar sürdükçe hızlanır, dönüşte yana yatar, yokuşta eğilir.
  */
 /** Dostluk: birlikte yol aldıkça (ve atlı vurdukça) artar, her binekte ayrı tutulur. */
-export const BONDS = [[2, 'depar yarı yorar'], [4, 'atlı vuruş +%20'], [6, 'şahlanma +%30, iki kat sık'], [8, 'hız +%8'], [10, 'yanındayken canın yenilenir']];
+export const BONDS = [[2, 'depar yarı yorar'], [4, 'atlı vuruş +%20'], [6, 'şahlanma +%30, iki kat sık'], [8, 'hız +%8'], [10, 'ışık kanatlar: uzun sıçrayış, sürerken canın yenilenir']];
 const BOND_XP = (lv) => 260 * lv * (lv + 1) / 2; // adım
 export const JUMP = { dur: 0.78, h: 1.55, sta: 14 };
 const REAR = { dur: 1.0, at: 0.62, radius: 4.2, mult: 1.9, sta: 24, cd: 3.5 };
@@ -30,6 +30,8 @@ export class Riding {
     this.away = null; // koşarak gelen ya da uzaklaşan binek
   }
 
+  get winged() { return this.bondLv >= 10; }
+  get jumpDur() { return JUMP.dur * (this.winged ? 1.4 : 1); }
   get bondKey() { return this.P.steed || this.P.cls; }
   bondInfo() {
     const xp = Math.floor((this.P.bond ||= {})[this.bondKey] || 0);
@@ -132,7 +134,7 @@ export class Riding {
     const P = this.P, g = this.game;
     if (dodge && this.jumpT < 0) {
       if (P.sta < JUMP.sta) { g.ui.toast('Yeterli dayanıklılık yok', 'warn', 1); return true; }
-      P.sta -= JUMP.sta; P.staDelay = 0.6; this.jumpT = 0; P.iframes = Math.max(P.iframes, JUMP.dur * 0.72);
+      P.sta -= JUMP.sta; P.staDelay = 0.6; this.jumpT = 0; P.iframes = Math.max(P.iframes, this.jumpDur * 0.72);
       g.sfx.dodge();
       this.dust(10);
       return true;
@@ -182,8 +184,8 @@ export class Riding {
     // Sıçrama yayı
     if (this.jumpT >= 0) {
       this.jumpT += dt;
-      const k = Math.min(1, this.jumpT / JUMP.dur);
-      this.jump = JUMP.h * 4 * k * (1 - k);
+      const k = Math.min(1, this.jumpT / this.jumpDur);
+      this.jump = JUMP.h * (this.winged ? 1.3 : 1) * 4 * k * (1 - k);
       if (k >= 1) { this.jumpT = -1; this.jump = 0; this.dust(14); g.sfx.hoof?.(1); g.cam.shake = Math.max(g.cam.shake, 0.18); }
     }
     const a = this.act;
@@ -233,12 +235,13 @@ export class Riding {
       g.sfx.hoof?.(1); g.cam.shake = Math.max(g.cam.shake, 0.3);
       P.sta = Math.max(0, P.sta - 6); P.speedNow *= e.def.boss ? 0.4 : 0.86;
     }
+    if (this.winged) { (P.mount.wings ||= lightWings(P.mount))(dt, v, this.jumpT >= 0); }
     // Duruş: dönüşte yatış, yokuşta eğim, şahlanma ve sıçrama açısı
     const sx = Math.sin(P.facing), cz = Math.cos(P.facing);
     const slope = clamp((heightAt(P.pos.x + sx * 1.1, P.pos.z + cz * 1.1) - heightAt(P.pos.x - sx * 1.1, P.pos.z - cz * 1.1)) / 2.2, -0.6, 0.6);
     let pitch = -Math.atan(slope) * 0.75;
     if (a?.type === 'rear') { const k = a.t / REAR.at; pitch -= k < 1 ? 0.72 * Math.sin((Math.PI / 2) * Math.min(1, k * 1.5)) * (k > 0.8 ? (1 - k) * 5 : 1) : 0; }
-    if (this.jumpT >= 0) pitch -= 0.34 * Math.cos(Math.PI * Math.min(1, this.jumpT / JUMP.dur));
+    if (this.jumpT >= 0) pitch -= 0.34 * Math.cos(Math.PI * Math.min(1, this.jumpT / this.jumpDur));
     this.pitch = damp(this.pitch, pitch, 11, dt);
     this.roll = damp(this.roll, clamp(-turn * 0.055, -0.2, 0.2) * clamp(v / 12, 0, 1), 7, dt);
   }

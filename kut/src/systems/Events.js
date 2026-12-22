@@ -95,7 +95,7 @@ export class WorldEvents {
       const at = this.spot(32, 48);
       if (!at) { this.next = 20; return; }
       const n = Math.min(6, 3 + Math.floor(P.level / 4));
-      const pool = P.level >= 10 ? ['nobetci', 'okcu', 'karakam', 'karakus', 'abasi', 'boru'] : P.level >= 5 ? ['abasi', 'okcu', 'boru', 'karakus', 'boru'] : ['abasi', 'abasi', 'albasti'];
+      const pool = P.level >= 10 ? ['suvari', 'nobetci', 'okcu', 'karakam', 'karakus', 'abasi', 'boru'] : P.level >= 5 ? ['abasi', 'okcu', 'boru', 'karakus', 'boru'] : ['abasi', 'abasi', 'albasti'];
       c.alive = [];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2, x = at.x + Math.cos(a) * 3.2, z = at.z + Math.sin(a) * 3.2;

@@ -281,7 +281,8 @@ export class Enemy {
         }
       } else {
         if (this.stateT > 0.9) this.mesh.position.y -= dt * 0.7 * this.scale;
-        this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
+        if (this.def.fall === 'side') this.mesh.rotation.z = damp(this.mesh.rotation.z, 1.35, 5, dt); // at yanına devrilir
+        else this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
       }
       if (this.stateT > 3) this.mesh.visible = false;
       if (this.respawnT <= 0 && P.pos.distanceTo(this.home) > 35) this.reset();
@@ -377,7 +378,7 @@ export class Enemy {
         break;
       case 'circle': { // vur-kaç: geri çekilip oyuncunun çevresinde döner, sonra yeniden dalar
         if (P.dead || fromHome > 48 || P.stealthed) { this.setState('return'); break; }
-        const away = dist < 5.5 ? 2.5 : dist > 8 ? 0.7 : 1.5;
+        const wh = d.wheel || 0, away = dist < 5.5 + wh ? 2.5 : dist > 8 + wh ? 0.7 : 1.5; // atlı daha geniş döner
         this.facing = dampAngle(this.facing, toP + this.side * away, 9, dt);
         speed = d.run * 0.8;
         if (this.stateT > d.skirmish * (0.7 + 0.6 * this.rnd)) { this.rnd = Math.random(); this.side = Math.random() < 0.5 ? -1 : 1; this.setState('chase'); }

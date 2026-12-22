@@ -50,6 +50,7 @@ export const FEATS = [
   { id: 'duello', name: 'Meydan Okuyan', desc: 'Bir arkadaşının meydan puanını geç', stat: 'duel', goal: 1 },
   { id: 'ocak', name: 'Ocağı Sönmeyen', desc: '7 gün üst üste oyna', stat: 'streak', goal: 7, max: true },
   { id: 'usta', name: 'Yolunu Seçen', desc: 'Üç yetenek için uzmanlık seç', stat: 'spec', goal: 3 },
+  { id: 'atli', name: 'Atından Eden', desc: '15 Kara Atlı devir', stat: 'kill_suvari', goal: 15 },
   { id: 'suru', name: 'Sürü Kıran', desc: '30 Kara Börü yen', stat: 'kill_boru', goal: 30 },
   { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
 ];

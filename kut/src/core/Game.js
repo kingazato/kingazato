@@ -21,6 +21,7 @@ import { prefetchParts } from '../entities/CharacterModel.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
+import '../entities/rider.js'; // Kara Atlı
 import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
@@ -251,6 +252,9 @@ export class Game {
     group('okcu', PLACES.hills.x, PLACES.hills.z, 26, 1);
     group('karakus', PLACES.hills.x + 18, PLACES.hills.z - 14, 16, 3);
     group('karakus', 118, 62, 14, 3);
+    // Kara Atlılar: ikişerli devriye, obadan uzak yollarda
+    group('suvari', 62, -98, 14, 2);
+    group('suvari', -140, 60, 16, 2);
   }
 
   // ----------------------------------------------------------- akış

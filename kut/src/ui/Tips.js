@@ -40,6 +40,7 @@ export class Tips {
     if (near('karakus', 14)) this.show('karakus', 'Karakuş yükselince dalacak demektir. Yana kaç; yere indiğinde kısa süre açık kalır, o an vur.');
     if (P.level >= 2 && g.enemies.some((e) => e.cued && e.state === 'windup' && e.pos.distanceToSquared(P.pos) < 30)) this.show('parry', `Düşman beyaz parladığı an ${touch ? 'Ağır düğmesine' : 'sağ tıka'} bas: darbeyi KARŞILAR, sendeleyen düşmana ağır vurursun.`);
     if (near('karakam', 16)) this.show('kam', 'Kara Kam\'ın ateşi sana gelirken vur: ateşi geri gönderirsin! Yoldaşlarını iyileştirdiği için önce onu indir.');
+    if (near('suvari', 20)) this.show('suvari', 'Kara Atlı mızrağını yatırınca hücuma kalkar. Son anda yana kaç; geçip giderken ya da yanında durunca vur.');
     if (near('boru', 14)) this.show('boru', 'Kara Börüler vurup kaçar, sürü hâlinde çevreni sarar. Atılış yaptıklarında kaç, yere indiklerinde vur.');
     if (touch && P.speedNow > 2) this.show('stick', 'Joystick\'i az itersen yürür, tam itersen koşarsın. Parmağını halkanın dışına çekersen depar atarsın; savaşta depar dayanıklılık harcar.');
     if (P.def.ranged && P.combatT < 1) this.show('kite', 'Şaman yürürken de ateş eder: geri çekilirken Saldır\'a basmayı sürdür, hedefe bakmaya devam edersin.');

@@ -695,3 +695,10 @@ body.touch .learn { top: calc(52px + env(safe-area-inset-top)); }
 .mem-t button:disabled { opacity: .35; }
 /* Telefonda vuruş sayacı düğmelerin ve haritanın altında kalmasın */
 body.touch #combo { right: auto; left: 61%; top: 36%; text-align: left; }
+/* Ekran dışından gelen saldırının yönü */
+.threat { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: min(62vh, 420px); pointer-events: none; }
+.threat i { position: absolute; left: -26px; top: 0; width: 52px; height: 18px; background: linear-gradient(#ff5a2a, rgba(255,90,42,0)); clip-path: polygon(50% 0, 100% 100%, 50% 62%, 0 100%); filter: drop-shadow(0 0 5px #ff3a10); }
+.cm-row .cm-best { border-color: #9fe07a; }
+/* Alçak ekranda düğmeler hep görünür: satır panelin altına yapışır */
+@media (max-height: 520px) { .cm-right .cm-row { position: sticky; bottom: -10px; margin: 6px 0 -10px; padding: 6px 0 8px; background: #15100b; z-index: 2; } .cm-detail { min-height: 84px; } .cm-hint { padding-top: 24px; } }
+.cm-row .cm-best:disabled { opacity: .4; }
