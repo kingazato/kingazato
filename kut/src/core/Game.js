@@ -14,6 +14,7 @@ import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'
 import { Chapter, Passage } from '../world/chapter.js';
 import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
+import { Arena } from '../systems/Arena.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -105,6 +106,7 @@ export class Game {
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
     this.side = new SideQuests(this); // Basat, Ayşe Ana ve ozan anlatıları
+    this.arena = new Arena(this); // Er Meydanı (dalga modu) ve Tamga Taşları
     this.music = new Music(this.sfx);
     this.passage = new Passage(this);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false));
@@ -230,6 +232,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier) this.player.loadModel();
       this.side.reset();
+      this.arena.reset();
       this.player.respawn();
     } else {
       const s = loadSave();
@@ -237,6 +240,7 @@ export class Game {
         this.player.load(s.player || {});
         this.quests.load(s.quests);
         this.side.load(s.side);
+        this.arena.load(s.arena);
         this.cam.yaw = this.player.facing;
       }
     }
@@ -263,7 +267,7 @@ export class Game {
   }
 
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize() });
+    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize() });
   }
 
   /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
@@ -281,6 +285,7 @@ export class Game {
   onEnemyKilled(e) {
     this.player.gainXp(e.def.xp);
     this.loot.roll(e);
+    if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
     this.quests.onKill(e.type === 'kirici' ? 'kor' : e.type);
     if (e.type === 'tepegoz') {
       // V23: Tepegöz bir kez ölür; inin arkasındaki geçit açılır
@@ -342,7 +347,7 @@ export class Game {
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
-        if (n) (this.side.owns(n.id) ? this.side : this.quests).talk(n.id);
+        if (n) (this.side.owns(n.id) ? this.side : this.arena.owns(n.id) ? this.arena : this.quests).talk(n.id);
       }
     }
 
@@ -360,7 +365,7 @@ export class Game {
       if (this.state !== 'title') this.player.update(dt);
       for (const e of this.enemies) e.update(dt);
       this.separate();
-      for (const n of this.npcs) { n.update(dt); n.setMarker(this.side.owns(n.id) ? this.side.markerFor(n.id) : this.quests.markerFor(n.id)); }
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.side.owns(n.id) ? this.side.markerFor(n.id) : this.arena.owns(n.id) ? this.arena.markerFor(n.id) : this.quests.markerFor(n.id)); }
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
@@ -374,6 +379,7 @@ export class Game {
       this.chapter.update(rawDt);
       if (!cine) this.bossFight.update(rawDt);
       this.side.update(rawDt);
+      this.arena.update(rawDt);
       this.touchUI?.update();
       if (this.player.pos.distanceTo(this.world.firePos) < 7 && this.player.potions < this.player.maxPotions && !this.player.dead) {
         this.player.potions = this.player.maxPotions;

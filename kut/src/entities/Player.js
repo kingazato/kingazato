@@ -208,7 +208,7 @@ export class Player {
   }
   buffVal(k) { let v = 0; for (const b of Object.values(this.buffs)) v += b[k] || 0; return v; }
   get stealthed() { return !!this.buffs.stealth; }
-  get power() { return this.dmg * (1 + this.buffVal('dmg')); }
+  get power() { return this.dmg * (1 + this.buffVal('dmg')) * (1 + (this.tamgaBonus || 0)); } // tamga taşları kalıcı güç verir
   updateBuffs(dt) {
     for (const [id, b] of Object.entries(this.buffs)) {
       b.t -= dt;
