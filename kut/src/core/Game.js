@@ -444,6 +444,7 @@ export class Game {
     }
     // Arazi: oyuncunun ayak altı temas gölgesi
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
+    this.world.trampleR = this.player.riding ? 1.9 : 1.1;
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)

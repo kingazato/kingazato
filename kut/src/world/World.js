@@ -834,7 +834,7 @@ export class World {
     this.meadow = buildMeadow(this.scene);
     const N = 75000;
     const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    addWind(gm, 0.14, 1);
+    addWind(gm, 0.14, 1, true);
     const flower = new THREE.IcosahedronGeometry(0.028, 0);
     flower.translate(0, 0.42, 0);
     const FN = 2600;
@@ -1020,6 +1020,7 @@ export class World {
     this.livingWorld(t, camPos);
     this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;
+    if (focus) wind.uTrample.value.set(focus.x, focus.z, this.trampleR ?? 1.1);
     this.terrain.updateLod(camPos);
     for (const c of this.lodChunks) {
       const d = Math.hypot(c.x - camPos.x, c.z - camPos.z);

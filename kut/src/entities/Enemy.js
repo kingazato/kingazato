@@ -244,6 +244,15 @@ export class Enemy {
       if (this.cm) {
         this.cm.update(dt);
         if (this.stateT > 2.2) this.mesh.position.y -= dt * 0.5 * this.scale; // yere gömül
+        // Küle dönüş: gömülürken bedenden kül ve kor zerreleri yükselir
+        if (this.stateT > 1.9 && this.stateT < 3 && !this.def.boss) {
+          this.ashT = (this.ashT || 0) - dt;
+          if (this.ashT <= 0) {
+            this.ashT = 0.07;
+            const ember = Math.random() < 0.35;
+            g.particles.burst(this.pos.clone().setY(this.pos.y + 0.5 * this.scale), { count: 2, color: ember ? '#ffb060' : '#9a928a', speed: 0.5, up: 2.2, gravity: -1.2, size: ember ? 0.035 : 0.05, life: 1.1, spread: 1.1 * this.scale });
+          }
+        }
       } else {
         if (this.stateT > 0.9) this.mesh.position.y -= dt * 0.7 * this.scale;
         this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);

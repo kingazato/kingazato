@@ -1,7 +1,7 @@
 import { Reins } from './reins.js';
 import * as THREE from 'three';
 import { makeAlp, uniqueMaterials, setFlash } from '../world/models.js';
-import { heightAt } from '../world/Terrain.js';
+import { heightAt, WORLD } from '../world/Terrain.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
@@ -516,6 +516,16 @@ export class Player {
       if (this.riding && speed > 10 && Math.random() < dt * 12) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.1), { count: 1, color: '#b8a47a', speed: 1, up: 0.8, gravity: -1, size: 0.22, life: 0.6, spread: 0.6 });
     }
     this.speedNow = damp(this.speedNow, a && a.type !== 'dodge' ? 0 : speed, 12, dt);
+    // Dörtnala giden binek ve koşan ayak arkada toz bırakır (yolda ve kuru toprakta daha çok)
+    if (this.speedNow > (this.riding ? 7 : 9) && this.pos.y > WORLD.water + 0.2) {
+      this.dustT = (this.dustT || 0) - dt;
+      if (this.dustT <= 0) {
+        this.dustT = this.riding ? 0.07 : 0.16;
+        const back = this.riding ? 1.1 : 0.3;
+        g.particles.burst(new THREE.Vector3(this.pos.x - Math.sin(this.facing) * back, this.pos.y + 0.1, this.pos.z - Math.cos(this.facing) * back),
+          { count: this.riding ? 3 : 1, color: '#b49a72', speed: 0.9, up: 1.1, gravity: -0.4, size: this.riding ? 0.2 : 0.13, life: 0.75, spread: this.riding ? 0.9 : 0.4 });
+      }
+    }
     if (!this.comboWindow && !this.action) this.combo = 0;
 
     // Yenilenme

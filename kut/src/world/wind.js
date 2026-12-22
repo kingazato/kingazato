@@ -1,11 +1,13 @@
+import * as THREE from 'three';
 /** Çim ve ağaçlar için ortak rüzgâr zamanı. */
-export const wind = { uTime: { value: 0 } };
+export const wind = { uTime: { value: 0 }, uTrample: { value: new THREE.Vector3(0, 0, 0) } };
 
-/** Örneklenmiş (instanced) bir ağ malzemesine rüzgârda sallanma ekler. */
-export function addWind(material, strength = 0.15, height = 1) {
+/** Örneklenmiş (instanced) bir ağ malzemesine rüzgârda sallanma ekler; trample: oyuncu çevresinde yatar. */
+export function addWind(material, strength = 0.15, height = 1, trample = false) {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.uTime;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace(
+    sh.uniforms.uTrample = wind.uTrample;
+    sh.vertexShader = 'uniform float uTime; uniform vec3 uTrample;\n' + sh.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -18,8 +20,20 @@ export function addWind(material, strength = 0.15, height = 1) {
       float wk = clamp(position.y / ${height.toFixed(2)}, 0.0, 1.0);
       wk *= wk;
       transformed.x += sway * ${strength.toFixed(3)} * wk;
-      transformed.z += cos(uTime * 2.1 + ip.z * 0.37) * ${(strength * 0.5).toFixed(3)} * wk * gust;`,
+      transformed.z += cos(uTime * 2.1 + ip.z * 0.37) * ${(strength * 0.5).toFixed(3)} * wk * gust;${trample ? `
+      #ifdef USE_INSTANCING
+      { // Ayak altında ezilme: dünyadaki yönü örneğin kendi eksenine çevirip dışa doğru yatır
+        vec3 wp = (modelMatrix * vec4(ip, 1.0)).xyz;
+        vec2 dv = wp.xz - uTrample.xy;
+        float tf = (1.0 - smoothstep(uTrample.z * 0.35, uTrample.z, length(dv))) * wk;
+        if (tf > 0.0) {
+          vec3 ld = transpose(mat3(instanceMatrix)) * vec3(normalize(dv + 1e-4), 0.0).xzy;
+          transformed.xz += normalize(ld.xz + 1e-4) * tf * ${(height * 0.55).toFixed(3)};
+          transformed.y *= 1.0 - tf * 0.45;
+        }
+      }
+      #endif` : ''}`,
     );
   };
-  material.customProgramCacheKey = () => `wind-${strength}-${height}`;
+  material.customProgramCacheKey = () => `wind-${strength}-${height}${trample ? '-t' : ''}`;
 }

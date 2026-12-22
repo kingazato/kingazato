@@ -94,7 +94,7 @@ const CELL = 6, GRID = 7, PER = 288;
 export function buildMeadow(scene) {
   const meshes = [];
   const { geo, mat } = meadowCard();
-  addWind(mat, 0.096, 0.52);
+  addWind(mat, 0.096, 0.52, true);
   const windCompile = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     windCompile(sh);
