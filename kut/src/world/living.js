@@ -3,6 +3,7 @@ import { heightAt } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { clamp, smoothstep } from '../util/math.js';
 import * as M from './models.js';
+import { rockTexture, rockGeo, rockMaterial } from './rock.js';
 
 // Yaşayan dünya: Demir Kale, Gök Tapınağı, Ak Çağlayan, oba kapısı ve çadır avluları;
 // gece-gündüz döngüsü, yağmur, yıldızlar ve ufuktaki sıradağ halkası.
@@ -191,7 +192,8 @@ function buildMountainRing(scene) {
   geo.computeVertexNormals();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = `
+    sh.uniforms.kutRock = { value: rockTexture('kaya') };
+    sh.fragmentShader = `uniform sampler2D kutRock;
     float ridgeHash(vec2 p){ vec3 q=fract(p.xyx*vec3(.1031,.103,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float ridgeField(vec2 p){ vec2 k=floor(p),f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(ridgeHash(k),ridgeHash(k+vec2(1,0)),f.x),mix(ridgeHash(k+vec2(0,1)),ridgeHash(k+1.),f.x),f.y); }
@@ -205,6 +207,8 @@ function buildMountainRing(scene) {
     float rock=ridgeField(uvRock*vec2(.39,.114)+gully*2.7);
     float shelf=ridgeField(uvRock*vec2(.21,.5)+rock);
     float lee=clamp(.08+.54*gully+.67*rock+.19*shelf,0.,1.3);
+    float face=texture2D(kutRock,uvRock*.0125).r,fine=texture2D(kutRock,uvRock.yx*vec2(.031,.027)+.3).r; // Adım 32: kaya yüzü
+    lee=clamp(lee*(.3+1.4*face)*(.62+.76*fine),0.,1.35);
     float snowM=smoothstep(94.,117.,wp.y+46.*(rock-.52)+44.*(gully-.56)+14.*shelf);
     vec3 scree=mix(vec3(.028,.044,.073),vec3(.26,.235,.215),lee*.76);
     diffuseColor.rgb=.08*diffuseColor.rgb+.92*mix(scree*lee*.65,vec3(.68,.79,.91)*(.46+.57*lee),snowM);
@@ -672,17 +676,13 @@ export function buildLivingWorld(world) {
   world.mountainLod = buildMountainRing(world.scene);
 
   // ---------------------------------------------------------- Ak Çağlayan
-  /** Yumru kaya geometrisi. */
-  function lumpyRock() {
-    const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const k = 1 + 0.09 * Math.sin(x * 11 + z * 4) * Math.cos(y * 12) + 0.06 * Math.cos(y * 22 + z * 5);
-      p.setXYZ(i, x * k, y * k * 0.84 + 0.04 * Math.sin(11 * y), z * k);
-    }
-    g.computeVertexNormals();
-    return g;
-  }
+  /** Çağlayan kayaları: katmanlı, ıslak ve yosunlu (üç biçim, tek malzeme). */
+  // Yakındaki sütunlar ince, kıyıdakiler kaba örülür (biçim aynı); hepsi tek ağda birleştiği için uzaklığa göre değişemez
+  const rockForms = [[501, { cuts: 15, strata: 0.12, soft: 22, sy: 0.95 }], [502, { cuts: 13, strata: 0.1, soft: 20, sy: 0.9 }], [503, { cuts: 17, strata: 0.13, soft: 24, sy: 0.92 }]];
+  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 3 }));
+  const fallMat = [rockMaterial({ kind: 'kaya', scale: 5.5, moss: 0.55, wet: 0.35, color: '#8f8a84' }), rockMaterial({ kind: 'kaya', scale: 5.5, moss: 1.25, color: '#7f8a62' })];
+  let fallN = 0;
+  const lumpyRock = (side) => (side ? sideRocks : fallRocks)[fallN++ % 3];
   // Dere yatağının iki yanında basamak basamak kaya duvarları, üstlerinde yosun ve sarkan sarmaşıklar
   for (let n = -8; n <= 8; n++) {
     if (!n) continue;
@@ -693,7 +693,7 @@ export function buildLivingWorld(world) {
     for (let i = 0; i < 6; i++) {
       const step = 2.4 + rng() * 1.42;
       up += step;
-      const rock = add(g, lumpyRock(), CRAG[(i + Math.abs(n)) % 3], i * 0.9 - 4, up, 0);
+      const rock = add(g, lumpyRock(Math.abs(n) > 4), fallMat[0], i * 0.9 - 4, up, 0);
       rock.rotation.set(rng() * 0.44, rng() * 2, rng() * 0.4);
       rock.scale.set(5 + rng() * 2, 3.5 + rng() * 2, 2.8 + rng() * 1.6);
       rock.updateMatrix();
@@ -709,7 +709,7 @@ export function buildLivingWorld(world) {
           leaf.rotation.z = -0.22;
         }
       }
-      if (i === 5) add(g, lumpyRock(), CRAG[4], i * 0.9 - 4, up + 3.1, 0).scale.set(4.5, 1.7, 3.6);
+      if (i === 5) add(g, lumpyRock(Math.abs(n) > 4), fallMat[1], i * 0.9 - 4, up + 3.1, 0).scale.set(4.5, 1.7, 3.6);
     }
     world.addCollider(x, z, 3.9).camBox = true;
     // Her büyük kaya için köşe noktalarından hesaplanan kutu (yumru kaya kutudan biraz dar)
@@ -720,16 +720,17 @@ export function buildLivingWorld(world) {
       if (b.y1 > heightAt(b.x, b.z) + 0.5 && b.y0 < heightAt(b.x, b.z) + 1.5) world.addCollider(b.x, b.z, b.r * 0.8).camBox = true;
     }
   }
+  const streamRocks = [rockGeo(511, { detail: 3, soft: 20 }), rockGeo(512, { detail: 3, cuts: 9 }), rockGeo(513, { detail: 3, cuts: 13 })];
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
     g.position.y = -1.5;
-    const r = add(g, new THREE.DodecahedronGeometry(1), i % 2 ? STONE : IRON, 0, 0, 0);
+    const r = add(g, streamRocks[i % 3], fallMat[0], 0, 0, 0);
     r.scale.set(1 + rng() * 2, 1 + rng() * 3, 1 + rng());
     r.rotation.set(rng(), rng(), rng());
   }
   const lip = spot(168, 80); // şelalenin döküldüğü kaya dudağı
   lip.position.y = 0;
-  add(lip, new THREE.DodecahedronGeometry(1), CRAG[3], 0, 12, 0).scale.set(5.5, 4.6, 9);
+  add(lip, lumpyRock(), fallMat[0], 0, 12, 0).scale.set(5.5, 4.6, 9);
   box(lip, 0x55aab2, -2.15, 15.97, 0, 4.5, 0.28, 8.7);
   // Akan su perdesi (gölgelendirici) ve köpük
   const falls = new THREE.Group();

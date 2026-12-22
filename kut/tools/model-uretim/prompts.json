@@ -49,5 +49,48 @@
   "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, towering ancient iron guardian soldier, full lamellar iron armor, closed pointed steppe helmet with glowing orange eye slits, chainmail aventail, layered pauldrons, rusted bronze trim, heavy iron boots, dark cloth skirt, stylized realistic, detailed sculpt, plain light gray background",
   "core": "iron lamellar armored soldier, pointed steel helmet, chainmail aventail, layered pauldrons, dark cloth skirt, heavy iron boots",
   "arka": "knight, pointed steel helmet from behind, layered steel backplate and pauldrons with bronze trim, dark cloth skirt, steel greaves"
+ },
+ "dk-kaya": {
+  "p": "weathered grey brown limestone cliff rock surface with layered strata, cracks and a few lichen spots, seamless tileable game texture, flat even lighting, orthographic front view, no shadows, highly detailed, photorealistic material scan",
+  "wh": [
+   1024,
+   1024
+  ]
+ },
+ "dk-magara": {
+  "p": "dark wet cave rock wall surface, bumpy flowstone, damp glossy limestone, cool grey brown, seamless tileable game texture, flat even lighting, orthographic front view, no shadows, highly detailed, photorealistic material scan",
+  "wh": [
+   1024,
+   1024
+  ]
+ },
+ "dk-oyma": {
+  "p": "ancient weathered carved stone slab surface, chiselled basalt, chips, hairline cracks, slight moss, seamless tileable game texture, flat even lighting, orthographic front view, no shadows, highly detailed, photorealistic material scan",
+  "wh": [
+   1024,
+   1024
+  ]
+ },
+ "dk-zemin": {
+  "p": "wet cave floor, dark packed gravel, small rounded pebbles, mud and thin water film, top down view, seamless tileable game texture, flat even lighting, orthographic front view, no shadows, highly detailed, photorealistic material scan",
+  "wh": [
+   1024,
+   1024
+  ]
+ },
+ "suikast": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, slim Turkic assassin man, black leather hood up, dark teal scarf mask below eyes, raven feather mantle on shoulders, fitted navy leather armor, bronze trim, bracers, belts, tall boots, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "assassin man, dark teal hood and scarf, brown leather shoulder pads, teal cloth coat, crossed leather belts, dark trousers, tall brown leather boots",
+  "arka": "hooded assassin from behind, plain teal cloth hood, teal scarf over shoulders, layered brown leather shoulder pads, teal cloth coat back with leather straps, belts, tall brown leather boots"
+ },
+ "barbar": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, muscular Turkic barbarian man, black braided beard, short horned bronze helmet, brown bear fur mantle, bare chest with leather harness, red sash, wide belt, fur kilt, fur boots, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "broad barbarian man, long black hair, thick brown fur mantle on shoulders, bare muscular torso, red cloth sash, brown fur skirt, fur trimmed boots with red wraps",
+  "arka": "broad barbarian from behind, long black hair, thick brown fur mantle over shoulders, bare muscular back with leather strap, red cloth sash and belt, brown fur skirt, fur trimmed boots with red wraps"
+ },
+ "saman": {
+  "p": "full body 3D game character, front view, A-pose, arms spread out from body, legs apart, empty hands, old Turkic shaman man, long gray beard, fur hat with small deer antlers, teal embroidered robe, bone and turquoise necklaces, wolf fur mantle, wide belt with bronze discs, leather boots, stylized realistic, detailed sculpt, plain light gray background",
+  "core": "old shaman, white fur mantle, long turquoise wool robe with brown fur trim, leather belt with pouches, white beard, brown shoes",
+  "arka": "old shaman from behind, white hair, embroidered headband, white fur mantle over shoulders, long turquoise wool robe with brown fur hem, leather belt, brown shoes"
  }
 }

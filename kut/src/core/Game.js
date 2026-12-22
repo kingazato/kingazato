@@ -23,7 +23,8 @@ import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
 import '../entities/rider.js'; // Kara Atlı
 import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
-import { Chapter, Passage } from '../world/chapter.js';
+import { Chapter } from '../world/chapter.js';
+import { Passage } from '../systems/Passage.js';
 import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
 import { Surge } from '../systems/Surge.js';
@@ -269,7 +270,7 @@ export class Game {
     P.respawn();
     const sel = { cls: P.cls, look: { ...P.look }, name: P.name };
     this.ui.showSelect(sel, {
-      inspect: (on) => { this.detailView = on; },
+      inspect: (on) => { this.detailView = on; const q = this.renderer.q || this.renderer.quality; if (q?.shadow) this.world.setShadowQuality(q.shadow, on ? 9 : q.shadowExt, q.shadowSoft); }, // yakında ince gölge
       pick: (id, look) => { P.setClass(id, look); P.respawn(); },
       look: (look) => P.setLook(look),
       start: (name) => { P.name = name; this.start(true); },
@@ -435,6 +436,7 @@ export class Game {
     if (key !== this.warmKey) { this.warmKey = key; this.warmT = 0.7; }
     if (!(this.warmT > 0) || (this.warmT -= dt) > 0) return;
     this.descent.realm.build(true);
+    if (!this.chapter.step(5)) { this.warmT = 0.001; return; } // Bölüm II'nin anıtları baştan uzakta görünür; her karede biraz kurulur
     const t = performance.now(); this.renderer.warm(); this.warmMs = performance.now() - t; this.warmN = (this.warmN || 0) + 1;
   }
 
@@ -489,8 +491,8 @@ export class Game {
     } else if (this.state === 'play' || this.state === 'title' || this.state === 'select') {
       if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
       if (this.state !== 'title') this.player.update(dt);
-      for (const e of this.enemies) e.update(dt);
-      this.separate();
+      const deep = this.passage.deep; // mağaranın derininde bozkır bekler
+      if (!deep) { for (const e of this.enemies) e.update(dt); this.separate(); }
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.ownerOf(n.id).markerFor(n.id)); }
       this.projectiles.update(dt);
       this.loot.update(dt);
@@ -503,8 +505,9 @@ export class Game {
       const n = this.nearestNpc();
       this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
       this.descent.update(rawDt);
-      const top = !this.descent.run; // yeraltındayken bozkırın olayları bekler
-      if (top) { this.passage.update(rawDt); this.chapter.update(rawDt); }
+      if (!this.descent.run) this.passage.update(rawDt);
+      const top = !this.descent.run && !this.passage.deep; // yeraltında ve mağaranın derininde bozkırın olayları bekler
+      if (top) this.chapter.update(rawDt);
       if (!cine) this.bossFight.update(rawDt);
       if (top) {
         this.side.update(rawDt);
@@ -563,7 +566,7 @@ export class Game {
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
     this.world.trampleR = this.player.riding ? 1.9 : 1.1;
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
-    this.descent.realm.light();
+    this.descent.realm.light(); this.passage.light(rawDt);
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
     const hidden = this.hiddenFar || (this.hiddenFar = []);
@@ -684,11 +687,12 @@ export class Game {
       const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
       const portrait = innerHeight > innerWidth;
       if (this.detailView) {
-        // Yakından İncele: göz hizasında yüz portresi
-        const head = { barbar: 1.73, saman: 1.62, yigit: 1.635, suikast: 1.64, ayca: 1.665, demir: 1.91 }[P.cls] || 1.63;
-        c.target.set(P.pos.x, P.pos.y + head, P.pos.z);
-        const dd = portrait ? 0.84 : 0.73;
-        this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.046, P.pos.z - dd), 1 - Math.exp(-10 * dt));
+        // Yakından İncele: omuzdan yukarısı görünen büst çekimi (baş yüksekliği modelin kendi kemiğinden)
+        let hb = P.cm?.headBone; if (P.cm && !hb) P.cm.model.traverse((o) => { if (!hb && o.isBone && /head$/i.test(o.name)) hb = P.cm.headBone = o; });
+        if (P.cm && this.bustOf !== P.cm) { this.bustOf = P.cm; this.bustY = hb ? hb.getWorldPosition(new THREE.Vector3()).y - P.pos.y : 1.6; }
+        const head = P.cm ? this.bustY : 1.6, dd = portrait ? 1.62 : 1.28;
+        c.target.set(P.pos.x, P.pos.y + head - 0.03, P.pos.z);
+        this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.06, P.pos.z - dd), 1 - Math.exp(-10 * dt));
         this.camera.lookAt(c.target);
         return;
       }
@@ -701,6 +705,7 @@ export class Game {
     }
     if (this.photo.camera(this.camera)) return;
     if (this.bossFight.camera(this.camera, dt)) return;
+    if (this.passage.camera(this.camera)) return;
     if (this.state === 'play') {
       c.yaw -= inp.dx * 0.0026 * this.controls.look;
       c.pitch = clamp(c.pitch + inp.dy * 0.002, -0.25, 1.2);
@@ -782,8 +787,10 @@ export class Game {
   /** Hedeften kameraya giden çizgide ilk engele kadarki güvenli uzaklık. */
   cameraClearance(T, sy, cy, cp, sp, maxD) {
     let best = maxD;
+    const cave = this.world.cave;
+    if (cave?.on) { best = cave.clearance(T, sy, cy, cp, sp, maxD); if (cave.depth > 1) return best; }
     // Arazi: çizgi boyunca örnekle
-    const steps = 14;
+    const steps = cave?.on ? 0 : 14;
     for (let i = 1; i <= steps; i++) {
       const t = (i / steps) * maxD;
       const x = T.x - sy * cp * t, y = T.y + sp * t, z = T.z - cy * cp * t;

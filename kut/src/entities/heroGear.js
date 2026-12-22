@@ -3,7 +3,7 @@ import { Forge, forgedMaterial, partCache } from '../world/forge.js';
 import { addCape } from './cape.js';
 
 /**
- * Adım 31: Ayça ve Demir'in seviyeyle gelişen zırhı. 1. kademe modelin kendi zırhı; 2. kademede gümüş,
+ * Adım 31-32: Ayça, Demir, Barbar, Suikastçı ve Şaman'ın seviyeyle gelişen zırhı. 1. kademe modelin kendi zırhı; 2. kademede gümüş,
  * 3. kademede altın parçalar eklenir (metal renkleri de CharacterModel'deki kademe süsüyle değişir).
  * Kademe başına kemik başına tek çizim; geometri paylaşılır.
  */
@@ -21,6 +21,8 @@ function pauldron(f, s, r, tier, gem, base) {
   f.m = 0.85; f.tube(M, [[s * r * 0.95, 0.0, 0], [s * r * 0.78, r * 0.55, 0], [s * r * 0.25, r * 0.8, 0]], 0.008, 6, 10);
   f.m = 1; f.gem(gem, s * (r * 0.99), 0.022, 0, 0.013, 0.021, 0.013);
 }
+/** Öne bakan halka */
+const hoop = (f, c, r, w) => f.tube(c, Array.from({ length: 25 }, (_, k) => [r * cos((k / 24) * 2 * PI), r * sin((k / 24) * 2 * PI), 0]), w, 7, 40);
 const BUILD = {
   ayca: {
     Chest: (f, t) => { // hilal göğüs süsü, 3. kademede kürkün üstünden yükselen ay tacı
@@ -36,10 +38,35 @@ const BUILD = {
       if (t === 3) { f.m = 0.85; for (const s of SIDES) for (let i = 0; i < 2; i++) f.tube(M, [[s * (0.03 + i * 0.018), 0.003, -0.008 - i * 0.018], [s * (0.036 + i * 0.021), 0.02, -0.014 - i * 0.02], [s * (0.034 + i * 0.023), 0.04 - i * 0.01, -0.024 - i * 0.022]], (q) => 0.0035 * (1 - q) + 0.0005, 6, 8); }
     },
   },
+  barbar: {
+    Head: (f, t) => { // alın bandı, 3. kademede boğa boynuzu
+      const M = METAL[t]; f.m = 0.85; f.tube(M, Array.from({ length: 11 }, (_, k) => { const a = -1.3 + 2.6 * (k / 10); return [0.088 * sin(a), 0, 0.1 * cos(a) - 0.1]; }), 0.0075, 7, 22);
+      f.m = 1; f.gem(0xff5a3a, 0, 0.002, 0.007, 0.009, 0.013, 0.006);
+      if (t === 3) { f.m = 0.03; for (const s of SIDES) f.tube(0xd8c9a8, [[s * 0.075, 0.02, -0.09], [s * 0.135, 0.035, -0.085], [s * 0.18, 0.09, -0.07], [s * 0.175, 0.16, -0.05]], (q) => 0.021 * (1 - q) ** 0.7 + 0.0012, 10, 16); f.m = 0.85; for (const s of SIDES) f.tube(M, [[s * 0.085, 0.022, -0.09], [s * 0.1, 0.026, -0.089]], 0.0245, 12, 3); }
+    },
+    Chest: (f, t) => { f.m = 0.85; hoop(f, METAL[t], 0.036, 0.007); },
+  },
+  suikast: {
+    Head: (f, t) => { if (t < 3) return; f.m = 0.85; f.tube(METAL[t], [[-0.05, 0.03, -0.03], [-0.022, 0.006, 0], [0, -0.012, 0.008], [0.022, 0.006, 0], [0.05, 0.03, -0.03]], (q) => 0.0012 + 0.0045 * sin(PI * q), 7, 20); f.m = 1; f.gem(0x4fe6d2, 0, 0.004, 0.006, 0.006, 0.011, 0.005); },
+    Chest: (f, t) => { // çapraz kurt pençesi
+      f.m = 0.85; for (let i = -1; i <= 1; i++) f.tube(METAL[t], [[i * 0.016 + 0.012, 0.045, 0], [i * 0.017, 0.012, 0.007], [i * 0.014 - 0.012, -0.03, 0]], (q) => 0.0008 + 0.0052 * sin(PI * q), 6, 12);
+    },
+  },
+  saman: {
+    Head: (f, t) => { // gök taşlı alınlık, 3. kademede küçük tuğ telleri
+      const M = METAL[t]; f.m = 0.85; f.tube(M, Array.from({ length: 11 }, (_, k) => { const a = -1.2 + 2.4 * (k / 10); return [0.082 * sin(a), 0.006 * cos(a * 3), 0.092 * cos(a) - 0.092]; }), 0.0045, 6, 22);
+      f.m = 1; f.gem(0x7fdcff, 0, 0.004, 0.007, 0.009, 0.015, 0.007);
+      if (t === 3) { f.m = 0.85; for (const s of SIDES) for (let i = 0; i < 3; i++) f.tube(M, [[s * (0.03 + i * 0.016), 0.003, -0.008 - i * 0.017], [s * (0.036 + i * 0.022), 0.03, -0.012 - i * 0.02], [s * (0.03 + i * 0.03), 0.062 - i * 0.012, -0.02 - i * 0.024]], (q) => 0.0036 * (1 - q) + 0.0005, 6, 8); }
+    },
+    Chest: (f, t) => { // güneş kursu
+      const M = METAL[t]; f.m = 0.85; hoop(f, M, 0.04, 0.006); for (let i = 0; i < 8; i++) { const a = i * PI / 4; f.tube(M, [[0.04 * cos(a), 0.04 * sin(a), 0], [0.058 * cos(a), 0.058 * sin(a), 0]], (q) => 0.005 * (1 - q) + 0.0006, 5, 3); }
+      f.m = 1; f.gem(0x7fdcff, 0, 0, 0.006, 0.012, 0.012, 0.007);
+    },
+  },
   demir: {
     Head: (f, t) => { if (t < 3) return; f.m = 0.85; f.tube(METAL[t], Array.from({ length: 11 }, (_, k) => { const a = -1.2 + 2.4 * (k / 10); return [0.092 * sin(a), 0, 0.1 * cos(a) - 0.1]; }), 0.007, 7, 22); f.m = 1; f.gem(0x5ff2dc, 0, 0.004, 0.007, 0.01, 0.015, 0.007); },
     Chest: (f, t) => { // örs tamgalı göğüs levhası
-      const M = METAL[t]; f.m = 0.8; f.ring(M, 0, 0.052, 0.052, 0, 0.008, 0, 22);
+      const M = METAL[t]; f.m = 0.8; hoop(f, M, 0.052, 0.008);
     },
   },
 };

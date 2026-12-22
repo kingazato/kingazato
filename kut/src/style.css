@@ -399,8 +399,6 @@ body:has(#select:not(.hidden)) :is(#touch, #hud) { display: none !important; }
 }
 
 /* V23 · Bölüm II geçişi */
-.passageFade{pointer-events:none;z-index:800;opacity:0;color:#ffdd95;letter-spacing:.12em;background:radial-gradient(#352117,#08070b 69%);place-items:center;font:clamp(24px,6vw,54px) Georgia;transition:opacity .5s;display:grid;position:fixed;inset:0}
-.passageFade.on{opacity:1;transition:none}
 /* V23 · binek seçimi */
 .stable-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;display:grid}
 .stable-row button{min-height:40px;padding:6px 1px!important;font-size:clamp(12px,2vw,17px)!important}
@@ -702,3 +700,14 @@ body.touch #combo { right: auto; left: 61%; top: 36%; text-align: left; }
 /* Alçak ekranda düğmeler hep görünür: satır panelin altına yapışır */
 @media (max-height: 520px) { .cm-right .cm-row { position: sticky; bottom: -10px; margin: 6px 0 -10px; padding: 6px 0 8px; background: #15100b; z-index: 2; } .cm-detail { min-height: 84px; } .cm-hint { padding-top: 24px; } }
 .cm-row .cm-best:disabled { opacity: .4; }
+
+/* Adım 32 · Mağaradan çıkış sahnesi: sinema bantları, altyazı; dokununca geçilir */
+.vistaBars { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; visibility: hidden; transition: visibility 0s .6s; }
+.vistaBars i { display: block; height: 11vh; background: #050406; transform: translateY(-101%); transition: transform .6s cubic-bezier(.3, .8, .3, 1); }
+.vistaBars i:last-child { transform: translateY(101%); }
+.vistaBars p { margin: auto 0 14px; padding: 0 12vw; text-align: center; color: #f6e6c4; font-size: clamp(15px, 2.5vh + 6px, 22px); text-shadow: 0 2px 8px #000, 0 0 2px #000; opacity: 0; transition: opacity .5s .3s; }
+.vistaBars.on { visibility: visible; pointer-events: auto; transition: none; }
+.vistaBars.on i { transform: none; }
+.vistaBars.on p { opacity: 1; }
+body.vista #hud, body.vista .touch-ui, body.vista #touch { opacity: 0; transition: opacity .3s; pointer-events: none; }
+body.vista .event-hud, body.vista .learn, body.vista .arena-hud { display: none; }

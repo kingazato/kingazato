@@ -27,3 +27,11 @@ ayca.glb, demir.glb, okcu.glb, nobetci.glb
             - Kavram görseli, hacim, doku, iskelet: Adım 30 ile aynı yöntem ve lisanslar (SDXL 1.0 + SDXL-Lightning, kendi betiklerimiz).
             - Hareketler: ayca <- suikast.glb, demir <- barbar.glb, okcu ve nobetci <- abasi.glb iskeletinden uyarlandı (oyun sahibinin modelleri).
               Yay germe ve nöbetçi vuruşları elle yazıldı (tools/model-uretim/poz.mjs).
+
+ADIM 32 (bu proje için üretildi, hazır model kullanılmadı):
+suikast.glb, barbar.glb, saman.glb (yeni gövdeler)
+            - Kavram görseli, hacim, doku, iskelet: Adım 30 ile aynı yöntem ve lisanslar (SDXL 1.0 + SDXL-Lightning, kendi betiklerimiz).
+            - Hareketler: aynı adlı eski modellerden uyarlandı (oyun sahibinin modelleri).
+              Eski dosyalar silinmedi: src/assets/models-eski/ (pakete girmez).
+ayca.glb    - yan ve arka yüz dokusu yeniden boyandı.
+Silahlar (kurt baltası, kurt hançerleri, kam asası): kodla üretiliyor (src/world/weapons.js).

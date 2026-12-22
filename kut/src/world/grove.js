@@ -250,7 +250,7 @@ export function buildOcclusion(world) {
     g.fillStyle = gr;
     g.fillRect(px - R, pz - R, R * 2, R * 2);
   };
-  for (const { x, z, r } of world.colliders) if (Math.max(Math.abs(x), Math.abs(z)) < 59) blob(x, z, r);
+  for (const { x, z, r } of world.colliders) if (r > 0 && Math.max(Math.abs(x), Math.abs(z)) < 59) blob(x, z, r);
   // Ocak çevresindeki kütükler
   for (let i = 0; i < 3; i++) for (let k = -3; k <= 3; k++) {
     const a = i * 2.1 + 0.6;

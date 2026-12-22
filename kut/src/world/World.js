@@ -1,7 +1,9 @@
 import { buildSteed } from './mounts.js';
 import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
-import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES } from './Terrain.js';
+import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt } from './Terrain.js';
+import { FORMATION } from './cave.js';
+import { rockGeo, rockMaterial, mat4 } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
 import { foliageMaterial, birchBark } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -12,6 +14,7 @@ import { makeGroundTextures, makeHeightTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
 import { buildGrove, buildOcclusion } from './grove.js';
+import { buildWilds } from './wilds.js';
 import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
 
 const CELL = 16;
@@ -94,16 +97,24 @@ export class World {
     this.terrain = buildTerrain(makeGroundTextures(renderer ? renderer.capabilities.getMaxAnisotropy() : 4));
     scene.add(this.terrain);
     this.buildWater();
+    const first = this.scene.children.length; HILL.on = false;
     this.buildCamp();
     this.buildLair();
     this.buildLandmarks();
     this.livingWorld = buildLivingWorld(this);
+    const from = this.colliders.length;
     this.buildTrees();
     this.buildRocks();
+    this.wilds = buildWilds(this, this.treeSpots);
     this.buildShore();
     this.buildGrass();
     // V12 kamp korusu + engellerin altına zemin gölgesi
     this.groveQuality = buildGrove(this);
+    const to = this.colliders.length;
+    HILL.on = true; this.liftHill(first); this.buildMouths();
+    // Mağara ağızlarının kapladığı yere düşen ağaç ve taşlar çizilmez; çarpıştırıcıları da kapanır
+    // (rastgele dizi bozulmasın diye yerleştirmeden sonra elenir: ormanın geri kalanı aynı kalır)
+    for (const c of this.colliders.slice(from, to)) if (mouthZone(c.x, c.z, c.r)) c.r = -9;
     buildOcclusion(this);
     this.buildRoadPebbles();
     this.buildPollen();
@@ -159,6 +170,8 @@ export class World {
     this.addCamBox(cx - hx, cx + hx, bb.min.y, bb.max.y - topCut, cz - hz, cz + hz);
     return { x: cx, z: cz, r: Math.min(hx, hz), y0: bb.min.y, y1: bb.max.y - topCut };
   }
+  /** Kamera engeli: ölçekli kaya (yarı boylarıyla). */
+  camRock(x, y, z, hx, hy, hz) { this.addCamBox(x - hx, x + hx, y - hy, y + hy - 0.4, z - hz, z + hz); }
   /** Kamera engeli: dik silindir (y0..y1 dünya yüksekliği). */
   addCamCyl(x, z, r, y0, y1) {
     this.camBlockers.push({ box: false, x, z, r, y0, y1, cx: x, cz: z, rad: r });
@@ -186,6 +199,7 @@ export class World {
     return true;
   }
   canWalk(x, z) {
+    if (this.cave?.on && this.cave.holds(x, z, -0.3)) return true;
     if (this.free) return Math.hypot(x - this.free.x, z - this.free.z) < this.free.r;
     return Math.hypot(x, z) < WORLD.radius && heightAt(x, z) > WORLD.water - 0.45;
   }
@@ -204,6 +218,7 @@ export class World {
   }
   /** Engel ve su kontrolüyle hareket ettirir; kayarak ilerlemeye izin verir. */
   move(pos, dx, dz, radius) {
+    if (this.cave?.on && pos === this.cave.hero && this.cave.move(pos, dx, dz, radius)) return;
     const nx = pos.x + dx, nz = pos.z + dz;
     if (this.canWalk(nx, nz)) { pos.x = nx; pos.z = nz; }
     else if (this.canWalk(nx, pos.z)) pos.x = nx;
@@ -490,33 +505,29 @@ export class World {
   buildLair() {
     const L = PLACES.lair;
     const toCamp = Math.atan2(PLACES.camp.x - L.x, PLACES.camp.z - L.z);
-    const dark = [M.rockMat('#4d4842'), M.rockMat('#3e3a35'), M.rockMat('#5a544c')];
+    // Adım 32: düz yüzlü taşlar yerine kırık, katmanlı ve dokulu kaya oluşumu (aynı yer, aynı çarpışma)
+    const forms = [[301, { cuts: 13 }], [302, { cuts: 10, strata: 0.1 }], [303, { cuts: 15, strata: 0.09 }], [304, { cuts: 9, soft: 20 }]];
+    const shapes = forms.map(([q, o]) => rockGeo(q, { ...o, detail: 6 })); this.cragFar = forms.map(([q, o]) => rockGeo(q, { ...o, detail: 2 }));
+    const mat = this.cragMat = rockMaterial({ kind: 'kaya', scale: 4.6, moss: 0.55, bump: 1.2 }); mat.userData.keep = true; // mağara ağzı süzgecine takılmaz
+    const put = shapes.map(() => []), tint = shapes.map(() => []), tone = ['#8d857b', '#7d756c', '#99917f', '#857a70'];
+    const add = (k, x, y, z, sx, sy, sz, ry, rx = 0, rz = 0) => { put[k].push(mat4(x, y, z, sx, sy, sz, ry, rx, rz)); tint[k].push(tone[(put[k].length + k) % 4]); };
     const n = 16;
     for (let i = 0; i < n; i++) {
       const a = toCamp + 0.55 + (i / (n - 1)) * (Math.PI * 2 - 1.1);
       const r = 23 + (this.rng() - 0.5) * 3;
       const x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r;
       const s = 2.6 + this.rng() * 2.4;
-      const rock = M.ico(1, dark[i % 3]);
-      rock.scale.set(s * (0.8 + this.rng() * 0.5), s * (1.1 + this.rng() * 0.8), s * (0.8 + this.rng() * 0.5));
-      rock.rotation.set(this.rng(), this.rng() * 6, this.rng());
-      this.place(rock, x, z, rock.rotation.y, 0.8);
+      const sx = s * (0.8 + this.rng() * 0.5), sy = s * (1.1 + this.rng() * 0.8), sz = s * (0.8 + this.rng() * 0.5);
+      const tilt = this.rng(), ry = this.rng() * 6, rz = this.rng();
+      if (mouthZone(x, z, 1)) continue; // mağara ağzının kayaları FORMATION'dan gelir
+      add(i % 4, x, heightAt(x, z) + sy * 0.2, z, sx * 1.2, sy * 1.34, sz * 1.2, ry, (tilt - 0.5) * 0.5, (rz - 0.5) * 0.5);
+      // Dibine düşmüş parçalar: kaya yere tek başına oturmuş durmasın
+      for (let k = 0; k < 3; k++) { const b = i * 2.1 + k * 2.2, q = s * (1 + 0.25 * k), px = x + Math.sin(b) * q, pz = z + Math.cos(b) * q, g = s * (0.2 + 0.09 * k); if (!mouthZone(px, pz, 1)) add((i + k) % 4, px, heightAt(px, pz) + g * 0.3, pz, g * 1.2, g * 0.85, g, b * 3, 0.2 * k); }
       this.addCollider(x, z, s * 0.85).camBox = true;
-      this.addCamBoxOf(rock, 0.8);
+      this.camRock(x, heightAt(x, z) + sy * 0.42, z, sx * 0.8, sy, sz * 0.8);
     }
-    // Mağara ağzı (obanın karşı tarafında)
-    const back = toCamp + Math.PI;
-    const cx = L.x + Math.sin(back) * 16, cz = L.z + Math.cos(back) * 16;
-    const cave = new THREE.Group();
-    const r1 = M.at(M.ico(1, dark[0]), -3.2, 3, 0); r1.scale.set(2, 4, 2.4);
-    const r2 = M.at(M.ico(1, dark[1]), 3.2, 3, 0); r2.scale.set(2, 4.2, 2.4);
-    const top = M.at(M.ico(1, dark[2]), 0, 6.6, 0); top.scale.set(5.2, 1.8, 2.6);
-    // V23: mağara ağzı artık Bölüm II geçidi (src/world/chapter.js · Passage). Ağzı kapatan
-    // çarpıştırıcı `caveLock`; geçit açılınca yarıçapı -1 yapılarak devre dışı bırakılır.
-    cave.add(r1, r2, top);
-    this.place(cave, cx, cz, toCamp, 0.5);
-    this.caveLock = this.addCollider(cx, cz, 2.38);
-    for (const s of [-1, 1]) this.addCollider(cx + Math.cos(toCamp) * s * 3.2, cz - Math.sin(toCamp) * s * 3.2, 1.51);
+    this.cragShapes = shapes;
+    shapes.forEach((g, k) => this.instanced(g, mat, put[k], (i, c) => c.set(tint[k][i]), true, 96, 0, this.cragFar[k], 46));
 
     for (let i = 0; i < 22; i++) {
       const a = this.rng() * Math.PI * 2, r = 3 + this.rng() * 16;
@@ -536,7 +547,37 @@ export class World {
     const light = new THREE.PointLight('#ff5a2a', 70, 45, 1.3);
     light.position.set(L.x, heightAt(L.x, L.z) + 5, L.z);
     this.scene.add(light);
-    this.lairLight = light;
+    this.lairLight = light; this.lairHome = light.position.clone();
+  }
+
+  /** Mağaranın iki ağzı: biri inin arkasında, öbürü Üç Damga yolundaki tepenin yamacında. */
+  buildMouths() {
+    const put = this.cragShapes.map(() => []);
+    MOUTHS.forEach((m, k) => {
+      const y0 = heightAt(m.x, m.z), ang = Math.atan2(m.dx, m.dz);
+      for (const [g, s, c, h, sx, sy, sz, ry] of FORMATION[k ? 'b' : 'a']) {
+        const x = m.x + m.dx * c + m.dz * s, z = m.z + m.dz * c - m.dx * s, y = h > 5 ? y0 + h : Math.min(y0 + 1.5, heightAt(x, z)) + h;
+        put[g].push(mat4(x, y, z, sx, sy, sz, ang, 0, (ry - 2) * 0.05));
+        if (h < 5) this.addCollider(x, z, Math.min(sx, sz) * 0.78).camBox = true;
+        if (sx > 2) this.camRock(x, y, z, sx * 0.72, sy * 0.85, sz * 0.72);
+      }
+    });
+    this.caveLock = this.addCollider(MOUTHS[0].x, MOUTHS[0].z, 2.9);
+    this.caveLockB = this.addCollider(MOUTHS[1].x, MOUTHS[1].z, 2.9);
+    const tone = ['#8d857b', '#7d756c', '#99917f', '#857a70'];
+    this.cragShapes.forEach((g, k) => this.instanced(g, this.cragMat, put[k], (i, q) => q.set(tone[(i + k) % 4]), true, 96, 0, this.cragFar[k], 46));
+  }
+
+  /** B tepesinin üstüne denk gelen her şeyi tepe kadar yükseltir (bkz. Terrain.hillAt). */
+  liftHill(from) {
+    const lift = (o) => {
+      if (!o.isInstancedMesh) { const h = hillAt(o.position.x, o.position.z); if (h) o.position.y += h; return; }
+      let any = false; const a = o.instanceMatrix.array;
+      for (let i = 0; i < o.count; i++) { const h = hillAt(a[i * 16 + 12] + o.position.x, a[i * 16 + 14] + o.position.z); if (h) { a[i * 16 + 13] += h; any = true; } }
+      if (any) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); }
+    };
+    for (const o of this.scene.children.slice(from)) lift(o);
+    for (const c of this.chunks) if (c.im.boundingSphere) c.r = Math.max(c.r, c.im.boundingSphere.radius);
   }
 
   // ------------------------------------------------------ simge yapılar
@@ -590,6 +631,7 @@ export class World {
   instanced(geo, material, list, colors, shadow = true, cell = 64, maxDist = 0, loGeo = undefined, loDist = 110) {
     const cells = new Map();
     list.forEach((m, i) => {
+      if (!material.userData.keep && (mouthZone(m.elements[12], m.elements[14], 0.6) || paved(m.elements[12], m.elements[14]))) return;
       const k = `${Math.floor(m.elements[12] / cell)},${Math.floor(m.elements[14] / cell)}`;
       if (!cells.has(k)) cells.set(k, []);
       cells.get(k).push(i);
@@ -639,6 +681,7 @@ export class World {
     const T = treeTypes();
     const lists = Object.fromEntries(Object.keys(T).map((k) => [k, []]));
     const bushes = [], bushCols = [];
+    this.treeSpots = [];
     const dummy = new THREE.Object3D();
     const L = PLACES.lake;
     for (let i = 0; i < 9000 && Object.values(lists).reduce((a, l) => a + l.length, 0) < 675; i++) {
@@ -661,9 +704,9 @@ export class World {
       let type;
       if (dry > 0.66 && r < 0.45) type = 'dead';
       else if (h > 17) type = r < 0.6 ? 'spruce' : 'pine';
-      else if (nearLake) type = r < 0.55 ? 'birch' : r < 0.85 ? 'broad' : 'pine';
+      else if (nearLake) type = r < 0.5 ? 'birch' : r < 0.68 ? 'poplar' : r < 0.85 ? 'broad' : 'pine';
       else if (lone) type = r < 0.6 ? 'broad' : 'birch';
-      else type = r < 0.45 ? 'pine' : r < 0.65 ? 'spruce' : r < 0.85 ? 'broad' : 'birch';
+      else type = r < 0.4 ? 'pine' : r < 0.62 ? 'spruce' : r < 0.78 ? 'broad' : r < 0.86 ? 'poplar' : 'birch';
       // Boy çeşitliliği: çoğu orta, bazıları fidan, azı ulu
       const q = this.rng();
       const s = q < 0.15 ? 0.45 + this.rng() * 0.25 : q > 0.93 ? 1.45 + this.rng() * 0.4 : 0.8 + this.rng() * 0.55;
@@ -672,6 +715,7 @@ export class World {
       dummy.scale.set(s * (0.9 + this.rng() * 0.2), s * (0.85 + this.rng() * 0.35), s * (0.9 + this.rng() * 0.2));
       dummy.updateMatrix();
       lists[type].push(dummy.matrix.clone());
+      this.treeSpots.push({ x, z, s, type });
       this.addCollider(x, z, (type === 'broad' ? 0.55 : 0.4) * s);
       // Ağaç diplerine çalı
       if (type !== 'dead' && this.rng() < 0.4) {
@@ -781,8 +825,10 @@ export class World {
       pebbles.push(dummy.matrix.clone());
       pebbleCols.push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar(0.9 + this.rng() * 0.25));
     }
+    // Adım 32: üç kaya biçimi de katmanlı, dokulu ve yosunlu (yerleri, boyları ve çarpışmaları aynı)
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
-    shapes.forEach((g, k) => this.instanced(g, rm, lists[k], (i, cc) => cc.copy(cols[k][i])));
+    const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 4 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.6, color: '#d8d2c8' });
+    shapes.forEach((g, k) => this.instanced(W[k]?.[0] || g, wm, lists[k], (i, cc) => cc.copy(cols[k][i]), true, 64, 0, W[k]?.[1], 48));
     this.instanced(pebbleGeo, rm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 40, 60);
   }
 
@@ -917,12 +963,12 @@ export class World {
   /** Çayırlarda oyuncunun çevresinde uçuşan kelebekler: tek InstancedMesh, tek çizim. */
   buildButterflies() {
     const N = 36;
-    // İki kanat: gövde ekseninde birleşen iki dörtgen; kanat çırpma x-ölçeğiyle
-    const w = new THREE.PlaneGeometry(0.24, 0.18);
-    w.rotateX(-Math.PI / 2);
-    const l = w.clone().translate(-0.12, 0, 0), r = w.clone().translate(0.12, 0, 0);
-    const geo = mergeGeometries([l, r]);
-    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#3a3528' });
+    // Adım 32: ön ve arka kanat lobu, koyu kenar ve ince gövde (kanat çırpma x-ölçeğiyle)
+    const pos = [], col = [], idx = [], fan = (pts, sx) => { const o = pos.length / 3; pts.forEach(([x, z, k]) => { pos.push(x * sx, 0, z); col.push(k, k, k); }); for (let i = 1; i < pts.length - 1; i++) idx.push(o, o + i, o + i + 1); };
+    for (const s of [-1, 1]) { fan([[0.004, 0.008, 1], [0.03, 0.062, 0.8], [0.072, 0.074, 0.22], [0.082, 0.045, 0.3], [0.06, 0.012, 0.85], [0.006, -0.004, 0.9]], s); fan([[0.004, 0.004, 0.9], [0.055, 0.01, 0.75], [0.06, -0.022, 0.35], [0.038, -0.05, 0.25], [0.012, -0.034, 0.7]], s); }
+    fan([[-0.005, 0.045, 0.08], [0.005, 0.045, 0.08], [0.006, -0.03, 0.08], [-0.006, -0.03, 0.08]], 1);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true });
     const mesh = new THREE.InstancedMesh(geo, mat, N);
     const cols = ['#fff8e6', '#ffe066', '#ffa94d', '#f4f1ff', '#ffd43b'];
     const c = new THREE.Color();
@@ -963,6 +1009,7 @@ export class World {
 
   setGrassDensity(k) {
     this.meadowDensity = k;
+    this.wilds?.quality(k);
     // Her bölgede örnekler karışık sırada: baştan k oranı kadarını çizmek eşit seyreltir
     for (const im of this.grass) im.count = Math.floor(im.full * k);
   }
@@ -1015,9 +1062,11 @@ export class World {
   }
 
   update(dt, t, focus, camPos) {
-    this.updateHerd(dt, camPos);
+    const buried = this.cave?.deep && this.cave.camDepth > 20;
+    if (!buried) this.updateHerd(dt, camPos);
     this.livingWorld(t, camPos);
-    this.meadow(camPos, this.meadowDensity ?? 1);
+    if (!buried) this.wilds.tick(t, camPos, this.daylight ?? 1);
+    if (!buried) this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;
     if (focus) wind.uTrample.value.set(focus.x, focus.z, this.trampleR ?? 1.1);
     this.terrain.updateLod(camPos);

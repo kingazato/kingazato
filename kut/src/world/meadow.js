@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heightAt, WORLD } from './Terrain.js';
+import { heightAt, WORLD, mouthZone, paved, under } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
 
@@ -132,6 +132,7 @@ export function buildMeadow(scene) {
       const dc = Math.hypot(x, z), dk = Math.hypot(x, z - 8);
       const patch = 0.5 + 0.25 * Math.sin(x * 0.83 + z * 0.57) + 0.25 * Math.cos(z * 1.47 - x * 0.62);
       // Ateş çevresi, yol, Kam'ın yeri ve ateş halkası boş; öbek öbek seyrelir
+      if (mouthZone(x, z) || paved(x, z)) continue;
       if (dc < 4.2 || road < 1.62 + rng() * 0.7 || dk < 0.43 || Math.abs(dc - 11) < 0.38 + rng() * 0.33 || rng() > 0.54 + 0.65 * patch) continue;
       const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix, fx = lx - ix, fz = lz - iz;
       const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(H[b], H[b + 1], fx), THREE.MathUtils.lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
@@ -160,11 +161,12 @@ export function buildMeadow(scene) {
     const d = density < 0.5 ? 0 : density < 1 ? 0.72 : 1;
     if (lastX === cx && lastZ === cz && d === dens) return;
     if (d === 0) { for (const m of meshes) { m.visible = false; m.count = 0; m.userData.key = null; } lastX = cx; lastZ = cz; dens = d; return; }
-    const all = d !== dens;
+    const all = d !== dens, cave = under.f; under.f = null; // ot mağara zeminine değil araziye dikilir
     lastX = cx; lastZ = cz; dens = d;
     for (let j = cz - 3; j <= cz + 3; j++) for (let i = cx - 3; i <= cx + 3; i++) {
       const m = meshes[(((i % GRID) + GRID) % GRID) + GRID * (((j % GRID) + GRID) % GRID)];
       if (all || m.userData.key !== i + ',' + j) fill(m, i, j);
     }
+    under.f = cave;
   };
 }

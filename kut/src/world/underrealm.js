@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from './Terrain.js';
-import { mulberry32 } from '../util/noise.js';
+import { mulberry32, valueNoise } from '../util/noise.js';
+import { rockGeo, rockMaterial, rockTexture } from './rock.js';
+import { buildScape, realmRock } from './realmscape.js';
 
 /**
  * Yeraltının görünüşü: gök kubbesi, kor damarlı çatlak zemin, kaya dişlerinden çember ve ruh ateşleri.
@@ -41,8 +43,8 @@ export class UnderRealm {
   /** Taş kemer ve içinde dönen kara-kızıl girdap. */
   buildGate(x, z, face) {
     const rnd = mulberry32(77), G = new THREE.Group(), stones = [];
-    const rock = new THREE.MeshStandardMaterial({ color: '#3b3840', roughness: 0.85, flatShading: true });
-    const N = 13, im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), rock, N + 2), d = new THREE.Object3D();
+    const rock = rockMaterial({ kind: 'kaya', scale: 1.7, moss: 0.25, color: '#6d6770' });
+    const N = 13, im = new THREE.InstancedMesh(rockGeo(515, { detail: 4, cuts: 12, sx: 0.56, sy: 0.5, sz: 0.56 }), rock, N + 2), d = new THREE.Object3D();
     for (let i = 0; i < N; i++) { const a = Math.PI * (i / (N - 1)) * 1.16 - 0.25; stones.push([Math.cos(a) * 1.75, 1.75 + Math.sin(a) * 1.85, 0]); }
     stones.push([-1.95, 0.35, 0.1], [1.95, 0.35, 0.1]);
     stones.forEach(([sx, sy, sz], i) => { d.position.set(sx, sy, sz + (rnd() - 0.5) * 0.15); d.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6); d.scale.set(0.8 + rnd() * 0.35, 0.75 + rnd() * 0.3, 0.9 + rnd() * 0.3); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
@@ -74,10 +76,10 @@ export class UnderRealm {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const fm = new THREE.MeshStandardMaterial({ color: '#4a464c', roughness: 0.92 });
     fm.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uVein: this.u.uVein, uT: this.u.uT, uBase: this.u.uBase, uK: this.u.uK, uC: { value: new THREE.Vector2(x, z) } });
+      Object.assign(sh.uniforms, { uVein: this.u.uVein, uT: this.u.uT, uBase: this.u.uBase, uK: this.u.uK, uC: { value: new THREE.Vector2(x, z) }, kutRock: { value: rockTexture('kaya') } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vW; uniform vec3 uVein, uBase; uniform float uT; uniform vec2 uC, uK;
+        varying vec3 vW; uniform sampler2D kutRock; uniform vec3 uVein, uBase; uniform float uT; uniform vec2 uC, uK;
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 q = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5); return mix(mix(q.x, q.y, f.x), mix(q.z, q.w, f.x), f.y); }
         vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }
         vec2 crack(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; float id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h2(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; id = o.x; } else if (d < b) b = d; } return vec2(b - a, id); }`)
@@ -85,7 +87,12 @@ export class UnderRealm {
         vec2 ck = crack(vW.xz * uK.x + .35 * sin(vW.zx * .7)); float edge = smoothstep(.0, .16, ck.x);
         float grit = vn(vW.xz * 5.) * .5 + vn(vW.xz * 17.) * .5, big = vn(vW.xz * .21 + 3.);
         diffuseColor.rgb = uBase * mix(.3, .7 + .45 * ck.y, edge) * (.6 + .75 * grit) * (.75 + .5 * big);
+        vec4 kt = texture2D(kutRock, vW.xz * .36), kt2 = texture2D(kutRock, vW.zx * .11 + .3);
+        diffuseColor.rgb *= (.35 + 1.3 * kt.r) * (.7 + .6 * kt2.r);
         float rr = length(vW.xz - uC);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness - .35 * smoothstep(.55, .3, kt.r), .1, 1.);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal - (viewMatrix * vec4((kt.g - .5) * 1.7 + (kt2.g - .5), 0., (kt.b - .5) * 1.7 + (kt2.b - .5), 0.)).xyz);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float pulse = .55 + .45 * sin(uT * 1.3 + ck.y * 6.3 + rr * .5);
         totalEmissiveRadiance += uVein * (exp(-ck.x * 34.) * (.4 + 1.1 * pulse) + .08 * exp(-ck.x * 6.)) * uK.y * smoothstep(.34, .72, big);
@@ -94,23 +101,27 @@ export class UnderRealm {
     fm.customProgramCacheKey = () => 'kut-under';
     const floor = new THREE.Mesh(geo, fm); floor.receiveShadow = true; floor.frustumCulled = false;
     // Kaya dişleri
-    const spire = new THREE.CylinderGeometry(0.05, 1, 1, 6, 5).translate(0, 0.5, 0), sp = spire.attributes.position;
-    for (let i = 0; i < sp.count; i++) { const y = sp.getY(i), a = Math.atan2(sp.getX(i), sp.getZ(i)), q = 1 + 0.3 * Math.sin(a * 2 + y * 7) * (1 - y); sp.setXYZ(i, sp.getX(i) * q + y * y * 0.35, y, sp.getZ(i) * q); }
-    const sg = spire.toNonIndexed(); sg.computeVertexNormals();
-    const N = 64, im = new THREE.InstancedMesh(sg, (this.rockMat = new THREE.MeshStandardMaterial({ color: '#3a363c', roughness: 0.8, flatShading: true })), N), o = new THREE.Object3D(), col = new THREE.Color();
+    const sg = new THREE.CylinderGeometry(0.03, 1, 1, 13, 13).translate(0, 0.5, 0), sp = sg.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      const y = sp.getY(i), a = Math.atan2(sp.getX(i), sp.getZ(i)), n = valueNoise(Math.sin(a) * 1.6 + 5, Math.cos(a) * 1.6 + y * 2.4 + 5, 3), m = valueNoise(Math.sin(a) * 4 + 9, Math.cos(a) * 4 + y * 9 + 9, 4);
+      const q = (1 - 0.22 * Math.sin(y * Math.PI)) * (0.72 + 0.62 * n + 0.22 * (m - 0.5)) * (1 + 0.09 * Math.abs(((y * 6.3 + n) % 1) - 0.5)); sp.setXYZ(i, sp.getX(i) * q + y * y * 0.32, y + (m - 0.5) * 0.03, sp.getZ(i) * q + 0.1 * y * y);
+    }
+    sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sp.count * 3).fill(1), 3)); sg.computeVertexNormals();
+    const N = 64, im = new THREE.InstancedMesh(sg, (this.rockMat = realmRock()), N), o = new THREE.Object3D(), col = new THREE.Color();
     for (let i = 0; i < N; i++) {
-      const far = i % 2, a = (i / N) * Math.PI * 2 + rnd() * 0.08, r = R + (far ? 5 + rnd() * 8 : 2.6 + rnd() * 1.4), h = far ? 6 + rnd() * 11 : 1.6 + rnd() * 3, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      const far = i % 2, a = (i / N) * Math.PI * 2 + rnd() * 0.08, open = Math.abs(a - Math.PI) < 0.62, // kuzey açık: ufukta kale görünür
+         r = R + (far ? 5 + rnd() * 8 : 2.6 + rnd() * 1.4), h = (far ? 6 + rnd() * 11 : 1.6 + rnd() * 3) * (open ? (far ? 0.16 : 0.5) : 1), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
       o.position.set(px, heightAt(px, pz) - 0.6, pz); o.rotation.set((rnd() - 0.5) * 0.25, rnd() * 6.28, (rnd() - 0.5) * 0.25); o.scale.set(h * 0.24 + rnd() * 0.5, h, h * 0.24 + rnd() * 0.5); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, col.setScalar(0.7 + rnd() * 0.5));
     }
     im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
     S.add(sky, floor, im);
-    this.buildProps(S, rnd);
+    this.buildProps(S, rnd); this.scape = buildScape(this, S, rnd);
     // Ruh ateşleri: taş çanak, alev konisi, dolum halkası
-    const bowl = new THREE.CylinderGeometry(0.62, 0.34, 0.8, 9).translate(0, 0.4, 0), flame = new THREE.ConeGeometry(0.42, 1.7, 9, 4, true).translate(0, 1.55, 0);
+    const bowl = new THREE.CylinderGeometry(0.62, 0.34, 0.8, 9).translate(0, 0.4, 0), flame = new THREE.ConeGeometry(0.42, 1.7, 9, 4, true).translate(0, 1.55, 0), bowlM = new THREE.MeshStandardMaterial({ color: '#4a4448', roughness: 0.7, metalness: 0.35 });
     for (let i = 0; i < 3; i++) {
       const G = new THREE.Group(), fl = new THREE.Mesh(flame, new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.65, 48).rotateX(-Math.PI / 2).translate(0, 0.12, 0), new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
-      G.add(new THREE.Mesh(bowl, this.rockMat), fl, ring); G.visible = false; S.add(G);
+      G.add(new THREE.Mesh(bowl, bowlM), fl, ring); G.visible = false; S.add(G);
       this.fires.push({ G, fl, ring, k: 0, done: false });
     }
     // Patlama halkaları
@@ -148,6 +159,8 @@ export class UnderRealm {
     this.far = g.camera.far; g.camera.far = 130; g.camera.updateProjectionMatrix();
     this.group.visible = true; this.on = true;
   }
+  /** Yeraltındayken bozkıra sonradan eklenen nesneyi gizler (dönünce geri açılır). */
+  hideLate(c) { if (this.on && c) c.traverse((o) => { if (!o.isLight && o.layers.mask) { this.saved.push([o, o.layers.mask]); o.layers.mask = 0; } }); }
   exit() {
     const g = this.game;
     for (const [o, m] of this.saved || []) o.layers.mask = m;
@@ -161,7 +174,7 @@ export class UnderRealm {
   theme(F, n) {
     this.F = F;
     for (const [k, m] of Object.entries(this.props)) m.visible = +k === n;
-    this.u.uBase.value.set(F.base); this.u.uK.value.set(...F.crack); this.rockMat.color.set(F.rock);
+    this.u.uBase.value.set(F.base); this.u.uK.value.set(...F.crack); this.rockMat.color.set(F.rock).multiplyScalar(1.5); this.scape.theme(F, n);
     this.u.uTop.value.set(F.sky[0]); this.u.uLow.value.set(F.sky[1]); this.u.uVein.value.set(F.vein); this.u.uEye.value = Math.max(0, (n - 2) / 5);
     for (const p of this.pits) { p.on = false; p.m.visible = false; p.m.material.color.set(F.vein); }
   }
@@ -223,6 +236,7 @@ export class UnderRealm {
   update(dt, t) {
     if (this.gateU) this.gateU.uT.value = t;
     if (!this.on) return;
+    this.scape.tick(t);
     const g = this.game, P = g.player;
     for (const p of this.pits) {
       if (!p.on) continue;

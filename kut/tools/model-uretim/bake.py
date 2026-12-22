@@ -43,6 +43,29 @@ def raster(uv,F,T):
 def pad(img,mask,n=12):
     """ada kenarlarını dışa taşır (mip sızıntısı olmasın)"""
     i=ndi.distance_transform_edt(~mask,return_distances=False,return_indices=True); return img[i[0],i[1]]
+def yansi(name,cfg,h,Ph,Nh,hv,ny):
+    """yan yüzler: ayrı boyama yerine ön/arka görselin silüetten içeri yansıyan devamı (kuşak, kürk, kumaş çizgisi yanda kesilmez, leke olmaz)"""
+    C=np.zeros((len(Ph),3)); W=np.zeros((len(Ph),1)); n=640
+    for v in ('front','back'):
+        im=cv2.cvtColor(cv2.imread(f'views/{name}-{v}.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; im=im**cfg.get('arkagam',1)*np.array(cfg.get('arkakat',[1,1,1]),np.float32) if v=='back' else im; D=depthmap(hv,v,h); u,q,z=proj(Ph,v,h); jy=(np.clip(q,0,.999)*n).astype(int); jx=(np.clip(u,0,.999)*n).astype(int)
+        vis=np.clip(1-(D[jy,jx]-z-0.012*h)/(0.01*h),0,1); k=Nh@AX[v][1]; r=max(3,int(n*.03/1.12)); Z=ndi.maximum_filter(np.where(D<-1e8,-9,D),(3,2*r+1)); Z=cv2.GaussianBlur(np.where(Z<-8,0,Z).astype(np.float32),(0,0),2)
+        # iç yön: silüete uzaklığın artış yönü (kol, bacak ve gövde kendi ortasına doğru)
+        M=ndi.binary_fill_holes(D>-1e8); d=cv2.GaussianBlur(ndi.distance_transform_edt(M).astype(np.float32),(0,0),2.5); gx=cv2.Sobel(d,cv2.CV_32F,1,0,ksize=5); gy=cv2.Sobel(d,cv2.CV_32F,0,1,ksize=5); gl=np.sqrt(gx*gx+gy*gy)+1e-3; gx/=gl; gy/=gl
+        yan=np.clip((.75-k)/.6,0,1); cap=np.where(Ph[:,1]>ny,cfg.get('yanbas',.017),cfg.get('yangovde',.034))*h; s=np.minimum(.7*np.maximum(0,Z[jy,jx]-z),cap)*yan; dm=d[jy,jx]*h*1.12/n; s=np.minimum(s,np.maximum(.55*cap,1.3*dm+.004*h)); ic=.006*h*np.clip((.35-k)/.35,0,1); s=(s+ic)/(h*1.12)
+        S_=sample(im,u+gx[jy,jx]*s,q+gy[jy,jx]*s*.35)
+        if v=='front' and cfg.get('yuz') and os.path.exists(f'views/{name}-yuz.png'):
+            b=cfg['yuz']; fi=cv2.cvtColor(cv2.imread(f'views/{name}-yuz.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; fi=fi*cfg.get('yuzkat',1.); fi=np.where(fi>.62,.62+(fi-.62)*cfg.get('yuzust',1.),fi); a1=(Ph[:,0]/h-b[0])/b[2]; a2=(Ph[:,1]/h-b[1])/b[2]; r_=np.maximum(np.abs(a1),np.abs(a2)); k_=(np.clip((.95-r_)/.2,0,1)*np.clip((k-.15)/.3,0,1))[:,None]; S_=S_*(1-k_)+sample(fi,np.clip(a1*.5+.5,0,1),np.clip(.5-a2*.5,0,1))*k_
+        if v=='back' and cfg.get('kurk'): # düz boyanmış açık renk kürke tel dokusu
+            y0,y1,am=cfg['kurk']; lu=S_@np.array([.3,.59,.11]); sat=S_.max(1)-S_.min(1); w=np.clip((lu-.38)/.15,0,1)*np.clip((.3-sat)/.12,0,1)*np.clip((Ph[:,1]/h-y0)/.02,0,1)*np.clip((y1-Ph[:,1]/h)/.02,0,1)
+            if not hasattr(main,'gur'): rs=np.random.RandomState(4); main.gur=[cv2.GaussianBlur(rs.rand(1024,1024).astype(np.float32),(0,0),sigmaX=a,sigmaY=c_) for a,c_ in ((1.1,9),(3,22),(14,20))]; main.gur=[(g_-g_.mean())/g_.std() for g_ in main.gur]
+            an=np.arctan2(Ph[:,0],-Ph[:,2]+.12*h); yy=Ph[:,1]/h; X=(an*520+18*np.sin(yy*70)).astype(int)%1024; Y=(yy*1500).astype(int)%1024; nz=.5*main.gur[0][Y,X]+.38*main.gur[1][Y,X]+.3*main.gur[2][Y,X]
+            k_=(1+w*(am*nz-.12))[:,None]
+            if cfg.get('tutam'): # üst üste binen kürk tutamları: her sıranın ucu açık, dibi koyu
+                n_t,d_t,sac=cfg['tutam']; fz=yy*n_t+.42*np.abs(((an*7+np.floor(yy*n_t)*.5)%1)*2-1)+.22*main.gur[2][Y,X]; t_=1-(fz%1); k_=k_*(1+w*d_t*(t_-.62)*1.5)[:,None]
+                bs=np.clip((yy-sac[0])/.03,0,1)*np.clip((lu-.38)/.15,0,1)*np.clip((.3-sat)/.12,0,1); k_=k_*(1-bs[:,None]*(1-np.array(sac[1:])))*(1+(bs*.22*main.gur[0][Y,X]))[:,None]
+            S_=S_*np.clip(k_,.25,1.35)
+        kb=np.where(Ph[:,1]>ny,cfg.get('basarka',0.),0.)*(1 if v=='front' else -1); g=np.clip((k-kb+.22)/.44,0,1); g=(g*g*(3-2*g)*(.12+.88*vis)+1e-4)[:,None]; C+=S_*g; W+=g
+    return C,W,['ön','arka','yansıma']
 def main(name):
     cfg=json.load(open('cfg.json'))[name]; h=cfg['height']; T=cfg.get('tex',1024); O=f'out/{name}'; os.makedirs(O,exist_ok=True); t=time.time(); say=lambda *a:print(name,*a,round(time.time()-t),flush=True)
     M=load(name,cfg); hv=np.asarray(M.vertices); hn=np.asarray(M.vertex_normals); say('yüksek',len(M.faces),(hv.min(0)).round(2),hv.max(0).round(2))
@@ -57,15 +80,18 @@ def main(name):
     sub=hv[np.random.default_rng(0).choice(len(hv),min(len(hv),220000),replace=False)]; A=ao(Ph,Nh,sub,h=h); say('ao')
     ej=f'out/eklem-{name}.json'; ny=(json.load(open(ej)) if os.path.exists(ej) else cfg['joints'])['neck'][1]*h
     # görünüşlerden renk
-    C=np.zeros((len(P),3)); W=np.zeros((len(P),1)); have=[v for v in AX if os.path.exists(f'views/{name}-{v}.png')]
-    for v in have:
-        im=cv2.cvtColor(cv2.imread(f'views/{name}-{v}.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; S_=None; D=depthmap(hv,v,h); u,q,z=proj(Ph,v,h); vis=np.clip(1-(D[(np.clip(q,0,.999)*640).astype(int),(np.clip(u,0,.999)*640).astype(int)]-z-0.012*h)/(0.01*h),0,1)
-        k=np.maximum(0,Nh@AX[v][1]); g=(k**(3 if v in('front','back') else 5)*(1.25 if v=='front' else 1.0))*vis; g=g+(1.6*np.clip((Ph[:,1]-ny)/(.03*h),0,1)*np.clip(k*3,0,1)*np.maximum(vis,.4) if v=='front' else 0)+1e-6*np.exp(-2*(1-k)); S_=sample(im,u,q)
-        if v=='front' and cfg.get('yuz') and os.path.exists(f'views/{name}-yuz.png'):
-            b=cfg['yuz']; fi=cv2.cvtColor(cv2.imread(f'views/{name}-yuz.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; a1=(Ph[:,0]/h-b[0])/b[2]; a2=(Ph[:,1]/h-b[1])/b[2]; r=np.maximum(np.abs(a1),np.abs(a2)); k_=np.clip((.95-r)/.2,0,1)[:,None]; S_=S_*(1-k_)+sample(fi,np.clip(a1*.5+.5,0,1),np.clip(.5-a2*.5,0,1))*k_
-        C+=S_*g[:,None]; W+=g[:,None]
+    if cfg.get('yansi'): C,W,have=yansi(name,cfg,h,Ph,Nh,hv,ny)
+    else: C,W,have=None,None,None
+    if C is None:
+     C=np.zeros((len(P),3)); W=np.zeros((len(P),1)); have=[v for v in AX if os.path.exists(f'views/{name}-{v}.png')]
+     for v in have:
+         im=cv2.cvtColor(cv2.imread(f'views/{name}-{v}.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; S_=None; D=depthmap(hv,v,h); u,q,z=proj(Ph,v,h); vis=np.clip(1-(D[(np.clip(q,0,.999)*640).astype(int),(np.clip(u,0,.999)*640).astype(int)]-z-0.012*h)/(0.01*h),0,1)
+         k=np.maximum(0,Nh@AX[v][1]); g=(k**(3 if v in('front','back') else 5)*(1.25 if v=='front' else 1.0))*vis; g=g+(1.6*np.clip((Ph[:,1]-ny)/(.03*h),0,1)*np.clip(k*3,0,1)*np.maximum(vis,.4) if v=='front' else 0)+1e-6*np.exp(-2*(1-k)); S_=sample(im,u,q)
+         if v=='front' and cfg.get('yuz') and os.path.exists(f'views/{name}-yuz.png'):
+             b=cfg['yuz']; fi=cv2.cvtColor(cv2.imread(f'views/{name}-yuz.png'),cv2.COLOR_BGR2RGB).astype(np.float32)/255; a1=(Ph[:,0]/h-b[0])/b[2]; a2=(Ph[:,1]/h-b[1])/b[2]; r=np.maximum(np.abs(a1),np.abs(a2)); k_=np.clip((.95-r)/.2,0,1)[:,None]; S_=S_*(1-k_)+sample(fi,np.clip(a1*.5+.5,0,1),np.clip(.5-a2*.5,0,1))*k_
+         C+=S_*g[:,None]; W+=g[:,None]
     C/=W; w1=W[:,0]; zayif=w1<.14; gucl=np.flatnonzero(w1>.16)
-    if zayif.any() and len(gucl)>5000 and cfg.get('dikis',1): # siluet kenarı: iyi görülen komşuların yumuşak ortalaması (kareli dikiş olmasın)
+    if zayif.any() and len(gucl)>5000 and cfg.get('dikis',1) and not cfg.get('yansi'): # siluet kenarı: iyi görülen komşuların yumuşak ortalaması (kareli dikiş olmasın)
         gucl=np.random.default_rng(1).choice(gucl,min(len(gucl),260000),replace=False); e3=np.array([1,1.9,1]) # boyuna komşuluk dar: kuşak, çizme sınırı korunur
         d_,i_=cKDTree(Ph[gucl]*e3).query(Ph[zayif]*e3,k=48,workers=2); g_=np.exp(-(d_/(d_[:,-1:]*.6+1e-9))**2)[...,None]; yum=(C[gucl][i_]*g_).sum(1)/g_.sum(1)
         t_=np.clip((w1[zayif]-.03)/.10,0,1)[:,None]; C[zayif]=C[zayif]*t_+yum*(1-t_)

@@ -72,9 +72,9 @@ export function foliageAtlas() {
       }
     }
   };
-  for (let i = 0; i < 15; i++) {
-    const t = i / 15, y = 486 - t * 400, L = 172 * Math.sin(0.5 + t * 2.35) + 14;
-    for (const s of [-1, 1]) sprig(cx, y, s * (1.12 - t * 0.35), L * (0.92 + rnd() * 0.16), Math.round(L / 5.5));
+  for (let i = 0; i < 12; i++) {
+    const t = i / 12, y = 486 - t * 400, L = 176 * Math.sin(0.5 + t * 2.35) + 16;
+    for (const s of [-1, 1]) sprig(cx, y + s * 12, s * (1.02 - t * 0.35), L * (0.66 + rnd() * 0.42), Math.round(L / 6.5)); // uçlar düzensiz: dal yaprak gibi durmaz
   }
   sprig(cx, 508, 0, 470, 84);
   // 3) İç dolgu şeritleri (deliksiz)

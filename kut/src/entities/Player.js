@@ -403,8 +403,10 @@ export class Player {
     this.cm?.resetPose();
   }
 
+  /** Yeraltında ya da mağaradayken güvenli yer (girilen kapının önü) kaydedilir. */
+  get savePos() { return this.game.descent?.run?.back || this.game.passage?.savePos || this.pos; }
   serialize() {
-    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: (this.game.descent?.run?.back || this.pos).x, z: (this.game.descent?.run?.back || this.pos).z,
+    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: this.savePos.x, z: this.savePos.z,
       inv: this.inv, eq: this.eq, ore: this.ore, bond: this.bond || {}, title: this.title || '', gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
   }
   load(d) {

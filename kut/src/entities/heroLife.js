@@ -17,7 +17,7 @@ export const LIFE_PROFILE = {
   demir: [1.4, 0.024, 0.042],
 };
 /** Yüz ifadesinin (kaş/yanak) ölçüldüğü baş yüksekliği (model biriminde) */
-const FACE_Y = { barbar: 1.6995, yigit: 1.6872, saman: 1.7049 };
+const FACE_Y = { yigit: 1.6872 };
 /** Hareketleri başka kahramandan aktarılanlar vuruş salınımını da ondan alır */
 const MOVES_LIKE = { ayca: 'suikast', demir: 'barbar' };
 const STRIDE = { barbar: 1.13, saman: 0.68, suikast: 1.04, yigit: 0.91, ayca: 0.98, demir: 1.08 };

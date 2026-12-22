@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fbm } from '../util/noise.js';
 import { smoothstep, lerp } from '../util/math.js';
+import { rockTexture } from './rock.js';
 
 /** Kuzey = -Z yönü (mini haritada yukarı). */
 export const WORLD = { size: 520, radius: 226, water: -1.2 };
@@ -21,7 +22,44 @@ export const PLACES = {
   lair: { x: -150, z: -140, r: 26, h: 14, name: 'Tepegöz İni' },
 };
 
+/**
+ * Mağaranın iki ağzı (Adım 32): A Tepegöz ininin arkasında, B Üç Damga yakınındaki kaya tepesinde.
+ * (dx, dz) içeri bakan birim yön. Ağız önündeki arazi üçgenleri kesilir, ot ve ağaç dikilmez.
+ */
+export const MOUTHS = [
+  (() => { const L = PLACES.lair, l = Math.hypot(L.x, L.z), dx = L.x / l, dz = L.z / l; return { x: L.x + dx * 16, z: L.z + dz * 16, dx, dz }; })(),
+  { x: -42.9, z: 65, dx: 0.6618, dz: -0.7497 },
+];
+/** Ağız eksenine göre [derinlik, yana kayma]. */
+export const mouthLocal = (m, x, z) => [(x - m.x) * m.dx + (z - m.z) * m.dz, (x - m.x) * m.dz - (z - m.z) * m.dx];
+/** Kayalık ve tünelin kapladığı yer: buraya ağaç, taş, ot konmaz. */
+export function mouthZone(x, z, pad = 0) {
+  for (let i = 0; i < 2; i++) { const [c, s] = mouthLocal(MOUTHS[i], x, z); if (c > -7 - pad && c < 13 + pad && Math.abs(s) < (c < 0 ? 5 : 11) + pad) return true; }
+  return false;
+}
+/**
+ * B ağzının açıldığı tepe: tünel yerin altında kalsın diye araziye eklenir. Dünya kurulurken kapalıdır
+ * (`HILL.on`): rastgele yerleştirme dizisi değişmez, sonra her nesne hillAt kadar yükseltilir.
+ */
+export const HILL = { on: true };
+export function hillAt(x, z) {
+  if (x < -72 || x > 6 || z < 4 || z > 74) return 0;
+  const [c, s] = mouthLocal(MOUTHS[1], x, z);
+  if (c < 0.4) return 0;
+  // sırtın ekseni: (14,-1) → (31,20)
+  const t = Math.min(1, Math.max(0, ((c - 14) * 17 + (s + 1) * 21) / 730)), d = Math.hypot(c - 14 - 17 * t, s + 1 - 21 * t);
+  return (10.2 - 2.4 * t) * (0.86 + 0.28 * fbm(x * 0.07 + 9, z * 0.07 + 9, 2, 19)) * smoothstep(23 - 3 * t, 5, d) * smoothstep(1.8, 10, c);
+}
+/** Bölüm II'nin taş döşeli meydanları: ot bitmez. */
+export function paved(x, z) {
+  for (const [p, r] of [[PLACES.gate, 11], [PLACES.tomb, 12.5], [PLACES.court, 14.5]]) if (Math.hypot(x - p.x, z - p.z) < r) return true;
+  return false;
+}
+/** Oyuncu mağaradayken zemin yüksekliğini mağara verir (src/world/cave.js); f(x, z) dışarıda null döner. */
+export const under = { f: null };
+
 export function heightAt(x, z) {
+  if (under.f) { const y = under.f(x, z); if (y !== null) return y; }
   // Vadiler sığ, tepeler belirgin: bozkır dalgası
   let n = fbm(x * 0.006 + 50, z * 0.006 + 50, 5, 3) - 0.5;
   if (n < 0) n *= 0.5;
@@ -60,7 +98,7 @@ export function heightAt(x, z) {
   if (z < -24 && z > -75) {
     h = lerp(h, 6 + 8 * smoothstep(24, 70, -z), smoothstep(12, 3, Math.abs(x)) * smoothstep(24, 42, -z) * smoothstep(75, 60, -z));
   }
-  return h;
+  return HILL.on ? h + hillAt(x, z) : h;
 }
 
 export function slopeAt(x, z) {
@@ -180,12 +218,23 @@ export function buildTerrain(textures) {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.kutActor = actor;
     sh.uniforms.kutOcclusion = occlusion;
-    sh.vertexShader = 'varying float groundY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y;');
-    sh.fragmentShader = 'uniform vec3 kutActor; uniform sampler2D kutOcclusion; varying float groundY;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    sh.uniforms.kutRock = { value: rockTexture('kaya') };
+    sh.vertexShader = 'varying float groundY; varying vec3 groundN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y; groundN = normal;');
+    sh.fragmentShader = 'uniform vec3 kutActor; uniform sampler2D kutOcclusion, kutRock; varying float groundY; varying vec3 groundN; vec3 cragG; float crag;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       diffuseColor *= mix(t1, t2, 0.32);
+      // Adım 32: dik yamaçlarda gerçek kaya yüzü (iki düzlemden, dünya ölçüsünde) + kabartı
+      vec3 gN = normalize(groundN); crag = smoothstep(.93, .8, gN.y + (t2.r - .5) * .16); cragG = vec3(0.);
       vec2 ground = (vMapUv * 3.5 - vec2(${(WORLD.size / 2).toFixed(1)})) * vec2(1., -1.);
+      vec3 gP = vec3(ground.x, groundY, ground.y); vec2 kzy = gP.zy / 9., kxy = gP.xy / 9. + .4, big = vec2(gP.x + gP.z, gP.y * 1.6) / 47.; vec4 gx = vec4(dFdx(kzy), dFdy(kzy)), gz = vec4(dFdx(kxy), dFdy(kxy)), gb = vec4(dFdx(big), dFdy(big));
+      if (crag > .01) {
+        float kx = smoothstep(.35, .65, abs(gN.x) / (abs(gN.x) + abs(gN.z) + 1e-4));
+        vec4 ra = textureGrad(kutRock, kzy, gx.xy, gx.zw), rb = textureGrad(kutRock, kxy, gz.xy, gz.zw), rc = textureGrad(kutRock, big, gb.xy, gb.zw); float rl = mix(rb.r, ra.r, kx);
+        cragG = mix(vec3(rb.g - .5, rb.b - .5, 0.), vec3(0., ra.b - .5, ra.g - .5), kx) * crag;
+        float turf = smoothstep(.5, .68, rl + (gN.y - .72) * 1.1) * .55;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .9 + vec3(.052, .046, .04), diffuseColor.rgb, turf) * (.35 + 1.3 * rl) * (.55 + .9 * rc.r), crag);
+      }
       float offset = abs(ground.x + .65 * sin(ground.y * .17) + .39 * (t2.r - .55));
       float road = smoothstep(1., 7., -ground.y) * (1. - smoothstep(83., 92., -ground.y));
       float dust = road * (1. - smoothstep(1.27, 2.85, offset + t1.r * .82));
@@ -204,8 +253,15 @@ export function buildTerrain(textures) {
       vec3 soil = mix(vec3(.71, .77, .67), vec3(1.14, 1.12, .93), meadowTone);
       diffuseColor.rgb *= mix(soil, vec3(1.06, .94, .87), dust);
       diffuseColor.rgb *= 1. - .15 * road * (1. - smoothstep(.12, .49, abs(offset - .84)));
-    #endif`);
+    #endif`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      #ifdef USE_MAP
+        if (crag > .01) { vec3 gN = normalize(groundN); normal = normalize(normal - (viewMatrix * vec4(cragG - gN * dot(cragG, gN), 0.)).xyz * 2.4 * smoothstep(120., 25., length(vViewPosition))); }
+      #endif`);
   };
+
+  // Tünelin içinden geçen arazi parçası: ağız düzleminin arkasında, tavanın altında kalan üçgenler
+  const mouthY = MOUTHS.map((m) => heightAt(m.x, m.z));
+  const inTunnel = (x, z, h) => MOUTHS.some((m, i) => { const [c, s] = mouthLocal(m, x, z); return c > 0.5 && c < 11 && Math.abs(s) < 4.4 && h < mouthY[i] - c * 0.2 + 7; });
 
   const chunkGeo = (ci, cj, step) => {
     const n = CS / step + 1;
@@ -221,6 +277,7 @@ export function buildTerrain(textures) {
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) push(i0 + a * step, j0 + b * step, 0);
     for (let b = 0; b < n - 1; b++) for (let a = 0; a < n - 1; a++) {
       const v = b * n + a;
+      if (step < 4 && inTunnel(X(i0 + (a + 0.5) * step), X(j0 + (b + 0.5) * step), H[(j0 + b * step) * N + i0 + a * step])) continue; // mağara ağzı
       idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
     }
     // Etekler: dört kenar boyunca aşağı sarkan şerit (seviye geçişlerindeki çatlakları örter)

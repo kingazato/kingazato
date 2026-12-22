@@ -96,17 +96,17 @@ function conifer({ height, radius, start, layers, boughs, droop, seed }) {
 }
 
 /** Geniş yapraklı: topak topak yaprak kümeleri; her topak yumuşak dolgu + dışa açılan yaprak kartları. */
-function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, light = 1.28 }) {
+function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, light = 1.28, farK = 0.6, farLumps = null, sy }) {
   const center = V(0, 0, 0); let w = 0;
   for (const [x, y, z, r] of lumps) { center.addScaledVector(V(x, y, z), r ** 3); w += r ** 3; }
   center.divideScalar(w);
   const R = Math.max(...lumps.map(([x, y, z, r]) => V(x, y, z).distanceTo(center) + r));
   const make = (far) => {
     const c = new Canopy('leaf', seed), shade = crownShade(center, R, lo, hi, dark, light);
-    const list = far ? lumps.slice(0, Math.min(lumps.length, 4)) : lumps;
+    const list = far ? farLumps || lumps.slice(0, Math.min(lumps.length, 4)) : lumps;
     for (const [x, y, z, r] of list) {
       const L = V(x, y, z);
-      c.blob(L, r * (far ? 0.6 : 0.5), { detail: far ? 0 : 1, shade });
+      c.blob(L, r * (far ? farK : farK > 0.6 ? 0.82 : 0.5), { detail: far && !farLumps ? 0 : 1, shade, ...(sy ? { sy: far ? sy * 1.2 : sy, jit: 0.22 } : {}) });
       const n = far ? 11 : Math.round(cards * (r / lumps[0][3]) ** 1.5);
       for (let i = 0; i < n; i++) {
         // Küre üstünde eşit dağılım; alt kısımda seyrek (oradan dallar görünür)
@@ -158,6 +158,13 @@ export function treeTypes() {
     ],
     woodLo: { pts: [[0, -0.2, 0], [0, 4.2, 0]], r: [0.16, 0.1], seg: 4, steps: 1 },
   });
+  // Kavak: dere ve göl boyunda dimdik, dar ve uzun taç
+  const poplar = leafy({
+    lumps: [[0, 4.0, 0, 1.0], [0.1, 5.1, 0.08, 1.0], [-0.08, 6.2, -0.05, 0.86], [0.05, 7.25, 0.04, 0.66], [0.02, 8.15, 0, 0.42], [0.08, 2.9, -0.08, 0.8]], sy: 1.15, farLumps: [[0.04, 3.7, 0, 0.98], [0, 5.3, 0.03, 0.98], [-0.02, 6.9, 0, 0.72]],
+    lo: 1.9, hi: 8.8, cards: 15, size: 1.0, seed: 53, dark: 0.55, farK: 1,
+    wood: [{ pts: [[0, -0.25, 0], [0.05, 2, 0.02], [0, 4.5, -0.02], [0.03, 7.6, 0]], r: [0.2, 0.03], seg: 8, steps: 6, flare: 0.6 }, { pts: [[0, 1.8, 0], [0.32, 2.7, 0.1], [0.45, 3.8, 0.15]], r: [0.06, 0.02], seg: 5, steps: 2 }, { pts: [[0, 2.2, 0], [-0.3, 3.1, -0.12], [-0.42, 4.3, -0.15]], r: [0.055, 0.02], seg: 5, steps: 2 }],
+    woodLo: { pts: [[0, -0.2, 0], [0, 5.5, 0]], r: [0.2, 0.1], seg: 4, steps: 1 },
+  });
   // Kuru ağaç: burkulmuş gövde, çatallanan çıplak dallar, uçlarda birkaç solgun yaprak
   const dead = (() => {
     const rnd = mulberry32(77), wood = [{ pts: [[0, -0.25, 0], [0.16, 1.3, 0.05], [-0.06, 2.7, 0.1], [0.14, 4.1, -0.05]], r: [0.27, 0.07], seg: 8, steps: 6, flare: 0.9 }];
@@ -179,6 +186,7 @@ export function treeTypes() {
     spruce: { ...spruce, trunkColor: '#5b4433', colors: ['#5d8a4e', '#679455', '#567f49', '#709c5a'] },
     broad: { ...broad, trunkColor: '#765a42', colors: ['#7fae4c', '#8ab953', '#97c258', '#78a64a', '#a3c45e', '#bcb653'] },
     birch: { ...birch, trunkColor: '#ffffff', bark: true, colors: ['#a5cc5f', '#b0d566', '#bbda6a', '#e0cd58', '#c4dc6e'] },
+    poplar: { ...poplar, trunkColor: '#a59c86', colors: ['#93bd55', '#a6c95c', '#d6c552', '#88b250'] },
     dead: { ...dead, trunkColor: '#6e5b4b', colors: ['#b3a066', '#a08f5c'] },
   };
 }
