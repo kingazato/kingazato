@@ -215,12 +215,15 @@ export function buildTerrain(textures) {
   const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   white.needsUpdate = true;
   const occlusion = { value: white };
+  // Uzak gölge: xyz güneş yönü, w gölge haritasının yarıçapı; relief: arazi + ağaç yükseklikleri
+  const far = { value: new THREE.Vector4(0, 1, 0, 1e6) }, relief = { value: white };
   material.onBeforeCompile = (sh) => {
     sh.uniforms.kutActor = actor;
-    sh.uniforms.kutOcclusion = occlusion;
+    sh.uniforms.kutOcclusion = occlusion; sh.uniforms.kutFar = far; sh.uniforms.kutRelief = relief;
     sh.uniforms.kutRock = { value: rockTexture('kaya') };
     sh.vertexShader = 'varying float groundY; varying vec3 groundN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y; groundN = normal;');
-    sh.fragmentShader = 'uniform vec3 kutActor; uniform sampler2D kutOcclusion, kutRock; varying float groundY; varying vec3 groundN; vec3 cragG; float crag;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
+    sh.fragmentShader = 'uniform vec3 kutActor; uniform vec4 kutFar; uniform sampler2D kutOcclusion, kutRock, kutRelief; float farLit = 1., puddle = 0.; varying float groundY; varying vec3 groundN; vec3 cragG; float crag;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       diffuseColor *= mix(t1, t2, 0.32);
@@ -253,9 +256,22 @@ export function buildTerrain(textures) {
       vec3 soil = mix(vec3(.71, .77, .67), vec3(1.14, 1.12, .93), meadowTone);
       diffuseColor.rgb *= mix(soil, vec3(1.06, .94, .87), dust);
       diffuseColor.rgb *= 1. - .15 * road * (1. - smoothstep(.12, .49, abs(offset - .84)));
-    #endif`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      // Adım 33: gölge haritasının bittiği yerden sonra tepe ve ağaç gölgesi (yükseklik haritasında güneşe doğru 7 adım)
+      float reach = length(ground - kutActor.xy);
+      if (reach > kutFar.w * .78) {
+        float s = 2.5, k = 0.;
+        for (int i = 0; i < 7; i++) { vec3 q = gP + kutFar.xyz * s; k = max(k, smoothstep(.2, 1.6 + s * .05, texture2D(kutRelief, q.xz / ${WORLD.size.toFixed(1)} + .5).r * 70. - 10. - q.y)); s *= 1.75; }
+        farLit = 1. - k * smoothstep(kutFar.w * .78, kutFar.w * 1.02, reach) * smoothstep(${(WORLD.size * 0.49).toFixed(1)}, ${(WORLD.size * 0.44).toFixed(1)}, max(abs(ground.x), abs(ground.y)));
+      }
+      // Yağmurda düz ve çukur yerlerde su birikintisi
+      if (kutAir.x > .25) puddle = smoothstep(.25, .9, kutAir.x) * smoothstep(.985, .997, gN.y) * smoothstep(.47, .36, t2.r + (t1.r - .5) * .3) * smoothstep(.0, .4, groundY - (${WORLD.water.toFixed(2)}));
+    #endif`)
+    .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= farLit;')
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      diffuseColor.rgb *= 1. - .45 * puddle; roughnessFactor = mix(roughnessFactor, .07, puddle);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef USE_MAP
         if (crag > .01) { vec3 gN = normalize(groundN); normal = normalize(normal - (viewMatrix * vec4(cragG - gN * dot(cragG, gN), 0.)).xyz * 2.4 * smoothstep(120., 25., length(vViewPosition))); }
+        if (puddle > .01) normal = normalize(mix(normal, (viewMatrix * vec4(normalize(groundN), 0.)).xyz, puddle));
       #endif`);
   };
 
@@ -331,6 +347,6 @@ export function buildTerrain(textures) {
       if (L !== ch.level) { ch.lods[ch.level].visible = false; ch.lods[L].visible = true; ch.level = L; }
     }
   };
-  Object.assign(group.userData, { actor, occlusion });
+  Object.assign(group.userData, { actor, occlusion, far, relief, grid: { H, N } });
   return group;
 }

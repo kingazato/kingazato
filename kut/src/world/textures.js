@@ -94,3 +94,58 @@ export function makeHeightTexture(S = 256) {
   t.needsUpdate = true;
   return t;
 }
+
+/**
+ * Kabartı haritası (512², 1 m/örnek): r: arazi + ağaç tepesi yüksekliği ((h+10)/70), g: ağaç mı.
+ * Arazinin hazır yükseklik ızgarasından okunur (gürültü yeniden hesaplanmaz).
+ */
+export function makeReliefTexture({ H, N }, trees, S = 512) {
+  const A = new Float32Array(S * S), G = new Uint8Array(S * S);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = ((i + 0.5) / S) * (N - 1), y = ((j + 0.5) / S) * (N - 1), a = Math.min(N - 2, x | 0), b = Math.min(N - 2, y | 0), u = x - a, v = y - b, k = b * N + a;
+    A[j * S + i] = (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + N] * (1 - u) + H[k + N + 1] * u) * v;
+  }
+  const TOP = { pine: [7.2, 1.9], spruce: [8, 2], broad: [5.4, 2.7], birch: [6.2, 1.9], poplar: [8, 1.5], dead: [3.6, 1] };
+  for (const { x, z, s, type } of trees) {
+    const [h, r] = (TOP[type] || [6, 2]).map((q) => q * s), cx = (x / WORLD.size + 0.5) * S - 0.5, cy = (z / WORLD.size + 0.5) * S - 0.5, R = (r / WORLD.size) * S + 0.5, base = A[Math.round(cy) * S + Math.round(cx)];
+    for (let j = Math.floor(cy - R); j <= cy + R; j++) for (let i = Math.floor(cx - R); i <= cx + R; i++) {
+      const d = Math.hypot(i - cx, j - cy) / R; if (d > 1 || i < 0 || j < 0 || i >= S || j >= S) continue;
+      const y = base + h * (type === 'pine' || type === 'spruce' ? 1 - 0.7 * d : 0.72 + 0.28 * Math.sqrt(1 - d * d)); if (y > A[j * S + i]) { A[j * S + i] = y; G[j * S + i] = 255; }
+    }
+  }
+  const D = new Uint8Array(S * S * 2); for (let k = 0; k < S * S; k++) { D[k * 2] = Math.max(0, Math.min(255, ((A[k] + 10) / 70) * 255)); D[k * 2 + 1] = G[k]; }
+  const t = new THREE.DataTexture(D, S, S, THREE.RGFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
+/** Döşenebilir dalga eğimi dokusu (rg): sivri sırtlı küçük dalgalar. */
+export function makeWaveTexture(S = 256) {
+  const h = new Float32Array(S * S);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    let v = 0, a = 1; for (const P of [5, 9, 17, 34]) { const n = tileNoise((i / S) * P, (j / S) * P, P, P * 3 + 1); v += a * (1 - Math.abs(n * 2 - 1)) ** 1.6; a *= 0.48; } h[j * S + i] = v;
+  }
+  const D = new Uint8Array(S * S * 4), at = (i, j) => h[((j + S) % S) * S + ((i + S) % S)], c = (v) => Math.max(0, Math.min(255, 128 + v * 900));
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const k = (j * S + i) * 4; D[k] = c(at(i - 1, j) - at(i + 1, j)); D[k + 1] = c(at(i, j - 1) - at(i, j + 1)); D[k + 2] = 255; D[k + 3] = 255; }
+  const t = new THREE.DataTexture(D, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+let bark = null;
+/** Ağaç kabuğu: boyuna çatlaklı plakalar (renk + normal), iki yönde döşenir. */
+export function barkTextures(rep = 1) {
+  if (rep !== 1) { const o = {}; for (const [k, t] of Object.entries(barkTextures())) { o[k] = t.clone(); o[k].repeat.set(rep, rep); o[k].needsUpdate = true; } return o; }
+  if (bark) return bark;
+  const S = 256, h = new Float32Array(S * S), wrap = (d, P) => d - P * Math.round(d / P), PX = 7, PY = 3, cells = [];
+  for (let j = 0; j < PY; j++) for (let i = 0; i < PX; i++) cells.push([i + 0.15 + 0.7 * hash(i, j, 5), j + (i % 2) * 0.5 + 0.1 + 0.8 * hash(i, j, 9), hash(i, j, 17)]);
+  const cv = document.createElement('canvas'), cn = document.createElement('canvas'); cv.width = cv.height = cn.width = cn.height = S;
+  const g = cv.getContext('2d'), gn = cn.getContext('2d'), I = g.createImageData(S, S), M = gn.createImageData(S, S);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const wob = tileNoise((i / S) * 8, (j / S) * 8, 8, 71) - 0.5, fine = tileNoise((i / S) * 64, (j / S) * 16, 16, 73) - 0.5, x = (i / S) * PX + wob * 0.9, y = (j / S) * PY + wob * 0.35; let a = 9, b = 9, id = 0;
+    for (const [cx, cy, r] of cells) { const d = Math.hypot(wrap(x - cx, PX), wrap(y - cy, PY) * 1.05); if (d < a) { b = a; a = d; id = r; } else if (d < b) b = d; }
+    const e = Math.min(1, (b - a) * 3.4), v = e * (0.72 + 0.2 * id) + fine * 0.3; h[j * S + i] = v;
+    const k = (j * S + i) * 4, t = Math.max(0.2, Math.min(1, 0.36 + v * 0.66)); I.data[k] = 255 * t; I.data[k + 1] = 255 * t * (0.97 + 0.03 * id); I.data[k + 2] = 255 * t * (0.93 + 0.07 * id); I.data[k + 3] = 255;
+  }
+  const at = (i, j) => h[((j + S) % S) * S + ((i + S) % S)];
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const k = (j * S + i) * 4, dx = (at(i - 1, j) - at(i + 1, j)) * 2.4, dy = (at(i, j + 1) - at(i, j - 1)) * 2.4, l = Math.hypot(dx, dy, 1); M.data[k] = (dx / l * 0.5 + 0.5) * 255; M.data[k + 1] = (-dy / l * 0.5 + 0.5) * 255; M.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; M.data[k + 3] = 255; }
+  g.putImageData(I, 0, 0); gn.putImageData(M, 0, 0);
+  const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return (bark = { map: mk(cv, true), normalMap: mk(cn, false) });
+}

@@ -251,7 +251,7 @@ function yigit(tier = 1) {
   const { parts, add, both } = kit();
   const steel = M('#a9aeb5', { metalness: 0.75, roughness: 0.42 });
   const darkSteel = M('#6d7279', { metalness: 0.8, roughness: 0.4 });
-  const gold = M('#c9a03a', { metalness: 0.8, roughness: 0.4 }, 'accent');
+  const gold = M('#dcae52', { metalness: 0.95, roughness: 0.4 }, 'accent');
   const kaftan = M('#2c4f86', { map: clothTex([4, 4]), roughness: 0.85 }, 'main');
   const trim = M('#c9a03a', { map: trimTex([6, 1]), roughness: 0.6 }, 'accent');
   const leather = M('#4a3222', { map: leatherTex([2, 2]), roughness: 0.7 });
@@ -305,7 +305,7 @@ function yigit(tier = 1) {
   const capeHem = mesh(new THREE.CylinderGeometry(0.312, 0.315, 0.05, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), M('#c9a03a', { map: trimTex([5, 1]), side: THREE.DoubleSide }, 'accent'), 0, 0.765, -0.03);
   capeHem.scale.z = 0.92;
   add(B.chest, swing(group(cape, capeHem), 0, 1.66, -0.2, { k: 0.055, min: -0.04, max: 0.6, side: 0.3, stiff: 30, damp: 7 }));
-  both((s) => add(B.chest, mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 12), M('#c9a03a', { metalness: 0.8, roughness: 0.4 }, 'accent'), s * 0.15, 1.64, 0.07, Math.PI / 2 - 0.4, 0, 0)));
+  both((s) => add(B.chest, mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 12), M('#dcae52', { metalness: 0.95, roughness: 0.4 }, 'accent'), s * 0.15, 1.64, 0.07, Math.PI / 2 - 0.4, 0, 0)));
 
   // Lamel zırh gövdesi
   const lam = M('#ffffff', { map: lamellarTex([10, 3]), metalness: 0.55, roughness: 0.5 });

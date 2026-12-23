@@ -128,7 +128,7 @@ export class Passage {
   leave() {
     const C = this.cave, g = this.g;
     this.setDeep(false); C.on = false; C.depth = 0; this.crossed = false; C.light(0); under.f = null; g.player.pos.y = heightAt(g.player.pos.x, g.player.pos.z);
-    g.world.lairLight.position.copy(g.world.lairHome); g.world.lairLight.distance = 45; g.world.lairLight.color.set('#ff5a2a');
+    g.world.lairLight.position.copy(g.world.lairHome); g.world.lairLight.distance = 45; g.world.lairLight.color.set('#ff5a2a'); g.world.spot = undefined;
     g.raven.pos.set(g.player.pos.x + 2, g.player.pos.y + 7, g.player.pos.z);
   }
   /** Derindeyken bozkır çizilmez ve düşmanları bekler (katman maskesi; görünürlük bayraklarına dokunulmaz). */

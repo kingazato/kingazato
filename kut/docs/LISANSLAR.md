@@ -1,4 +1,4 @@
-# Lisans listesi (Adım 32)
+# Lisans listesi (Adım 33)
 
 | Varlık | Kaynak | Lisans | Yayın notu |
 |---|---|---|---|
@@ -17,6 +17,7 @@
 | Arazi, bina, ağaç, efekt dokuları | Kodla üretiliyor | Projeye ait | Serbest |
 | three.js | npm | MIT | Lisans metni pakette taşınmalı |
 | Vite | npm (yalnız derleme) | MIT | Oyuna girmez |
+| Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 
 Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT).
 

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { heightAt, PLACES } from './Terrain.js';
 import { Mason, pavement, mistField } from './mason.js';
-import { rockMaterial } from './rock.js';
+import { rockMaterial, flameSpots } from './rock.js';
 
 /** Adım 32 · Bölüm II'nin anıtları: Üç Damga, Kül Kapısı, Sis Mezarlığı, Zümrüt Avlu (çarpışma yerleri eskisiyle aynı).
  * Hepsi parça parça kurulur (yield): Chapter.step her karede birkaç ms çalıştırır, oyun donmaz. */
 const { sin, cos, PI, hypot, min } = Math, T = PI * 2;
-const metal = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.82, roughness: 0.42 });
+const metal = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.4 });
 const glow = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
 const sun = (g, r, n = 12) => { g.lineWidth = r * 0.1; g.beginPath(); g.arc(0, 0, r * 0.5, 0, T); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.16, 0, T); g.fill(); for (let i = 0; i < n; i++) { const a = i * T / n; g.beginPath(); g.moveTo(cos(a) * r * 0.62, sin(a) * r * 0.62); g.lineTo(cos(a) * r, sin(a) * r); g.stroke(); } };
 
@@ -142,7 +142,7 @@ export function* emeraldCourt(world) {
     if (r % 2 === 0) { const pts = []; for (let i = 0; i <= 16; i++) { const b = i * 0.62, q = 0.76 - 0.1 * (i * 0.36 / h); pts.push([sin(b) * q, 0.4 + i * min(0.36, (h - 1) / 17), cos(b) * q]); } K.tube(pts, (t) => 0.11 * smooth(t), S2, { seg: 56, radial: 6 }); }
     if (full) { K.lathe([[0.66, h - 0.05], [0.78, h + 0.06], [0.68, h + 0.18], [0.8, h + 0.4], [1.12, h + 0.72], [1.16, h + 0.8], [0, h + 0.8]], B, { kind: 'metal', seg: 24 }); K.block(2.1, 0.36, 2.1, W, { p: [0, h + 0.96, 0] }); tops[r] = [px, gy + h + 1.86, pz]; } else { K.boulder(900 + r, 0.66, 0.34, 0.66, S, { p: [0, h, 0], detail: 5, soft: 14 }); K.at(px * 1.16, gy, pz * 1.16, a + 0.7); K.add('stone', new THREE.CylinderGeometry(0.6, 0.66, 2.2, 24).rotateZ(PI / 2), S, { p: [0, 0.5, 0], r: [0, 0.4, 0.06], wear: 0.05 }); K.block(0.9, 0.5, 0.7, W, { p: [1.8, 0.2, 0.6], r: [0.3, 1, 0.2] }); }
     // Zümrüt fener: iç yüzde, göz hizasının üstünde
-    if (full) { K.at(px * 0.94, gy + 4.3, pz * 0.94, a + PI); K.tube([[0, 0.7, -0.3], [0, 0.8, 0.15], [0, 0.5, 0.35]], 0.045, B, { kind: 'metal', seg: 8, radial: 5 }); K.add('glow', new THREE.OctahedronGeometry(0.24).scale(1, 1.6, 1), '#4dffb8', { p: [0, 0.02, 0.35] }); K.lathe([[0.05, 0.5], [0.26, 0.38], [0.24, 0.32], [0.05, 0.4]], B, { kind: 'metal', p: [0, 0, 0.35], seg: 8 }); K.lathe([[0, -0.52], [0.16, -0.36], [0.05, -0.3]], B, { kind: 'metal', p: [0, 0, 0.35], seg: 8 }); }
+    if (full) { flameSpots.add([px * 0.9 + K.o[0], gy + 3 + K.o[1], pz * 0.9 + K.o[2], '#5dffc0', 0.4]); K.at(px * 0.94, gy + 4.3, pz * 0.94, a + PI); K.tube([[0, 0.7, -0.3], [0, 0.8, 0.15], [0, 0.5, 0.35]], 0.045, B, { kind: 'metal', seg: 8, radial: 5 }); K.add('glow', new THREE.OctahedronGeometry(0.24).scale(1, 1.6, 1), '#4dffb8', { p: [0, 0.02, 0.35] }); K.lathe([[0.05, 0.5], [0.26, 0.38], [0.24, 0.32], [0.05, 0.4]], B, { kind: 'metal', p: [0, 0, 0.35], seg: 8 }); K.lathe([[0, -0.52], [0.16, -0.36], [0.05, -0.3]], B, { kind: 'metal', p: [0, 0, 0.35], seg: 8 }); }
   }
   // Ayakta kalan sütunların arasındaki kirişler
   for (let r = 0; r < N; r++) { const p = tops[r], q = tops[(r + 1) % N]; if (!p || !q) continue; const l = hypot(q[0] - p[0], q[2] - p[2]); K.at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, Math.atan2(q[0] - p[0], q[2] - p[2]) + PI / 2, 0, 0); K.block(l + 1.6, 0.6, 1.3, W, { p: [0, -0.4, 0], b: 0.09 }); K.block(l + 2, 0.34, 1.7, S, { p: [0, 0.08, 0], b: 0.08 }); for (let i = -4; i <= 4; i++) for (const f of [-1, 1]) K.add('metal', new THREE.OctahedronGeometry(0.2).scale(1, 1, 0.4), B, { p: [i * l / 9.4, -0.4, f * 0.67] }); }

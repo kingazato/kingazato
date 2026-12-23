@@ -9,7 +9,7 @@ function staff() {
   // Kam asası: eğri ağaç sap, tepede gök taşı, şeritler ve çıngıraklar
   const g = new THREE.Group();
   const wood = mat('#5b3a1f', { roughness: 0.85 });
-  const gold = mat('#c9a03a', { metalness: 0.6, roughness: 0.4 });
+  const gold = mat('#dcae52', { metalness: 0.95, roughness: 0.4 });
   g.add(at(cyl(0.035, 0.045, 1.55, wood), 0, 0.775, 0));
   g.add(at(cyl(0.05, 0.05, 0.06, gold), 0, 1.5, 0));
   for (const s of [-1, 1]) g.add(at(cyl(0.02, 0.03, 0.32, wood, 6), s * 0.09, 1.66, 0, 0, 0, -s * 0.6)); // çatal
@@ -74,7 +74,7 @@ function kilic() {
   // Türk kılıcı: eğri, ucu genişleyen (yelmanlı) bıçak, altın balçak, deri kabza
   const g = new THREE.Group();
   const steel = mat('#cfd4da', { metalness: 0.9, roughness: 0.22 });
-  const gold = mat('#c9a03a', { metalness: 0.85, roughness: 0.3 });
+  const gold = mat('#dcae52', { metalness: 0.95, roughness: 0.3 });
   const grip = mat('#2a1a12', { roughness: 0.8 });
   const blade = plate(curvedBlade(0.98, 0.034, 0.05, 0.13, 0.25), 0.008, steel, 0.003);
   blade.position.x = -0.012;
@@ -97,7 +97,7 @@ function kalkan() {
   // Yuvarlak Türk kalkanı: koyu kırmızı deri yüz, altın kenar, çelik göbek, kurt başı arması
   const g = new THREE.Group();
   const face = mat('#5a1414', { roughness: 0.7 });
-  const gold = mat('#c9a03a', { metalness: 0.85, roughness: 0.3 });
+  const gold = mat('#dcae52', { metalness: 0.95, roughness: 0.3 });
   const steel = mat('#b8bec6', { metalness: 0.85, roughness: 0.3 });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 10, 0, Math.PI * 2, 0, 0.42), face);
   body.rotation.x = Math.PI / 2;

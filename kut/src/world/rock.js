@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WET_GLSL } from './look.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, valueNoise } from '../util/noise.js';
 import kayaImg from '../assets/doku/kaya.webp?inline';
@@ -79,7 +80,7 @@ export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, ba
       // Mağarada güneş ve gök ışığı ağızdan içeri sönümlenir (vBake.a: açıklık)
       .replace('#include <lights_fragment_begin>', bake ? THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= vBake.a;') : '#include <lights_fragment_begin>')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${bake ? '\n reflectedLight.indirectDiffuse *= .3 + .7 * vBake.a; reflectedLight.indirectSpecular *= .25 + .75 * vBake.a;' : ''}`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(roughness + (.5 - rH) * .35${wet ? ' - rW * (.35 + .5 * rH)' : ''}, .08, 1.);`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(roughness + (.5 - rH) * .35${wet ? ' - rW * (.35 + .5 * rH)' : ''}, .08, 1.);${WET_GLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal - (viewMatrix * vec4(rG - rN * dot(rG, rN), 0.)).xyz * ${f(1.9 * bump)});`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -139,6 +140,7 @@ export function mat4(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) 
 
 // ------------------------------------------------------------------- alevler
 /** Birçok meşale/mangal alevi tek çizimde: her dörtgen kendi merkezinde kameraya döner. list: [x, y, z, boy, renk?] */
+export const flameSpots = new Set();
 export function flameField(list) {
   const p = [], c = [], q = [], col = [], idx = [], k = new THREE.Color();
   list.forEach(([x, y, z, s, hue = '#ff9a3c'], i) => {

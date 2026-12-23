@@ -119,8 +119,8 @@ export function makeHumanoid(o = {}) {
 export function makeAlp() {
   const g = makeHumanoid({ torso: '#2c4f86', legs: '#5a3d26', boots: '#2a1b10', skin: '#d6a274' });
   const P = g.userData.parts, s = P.s;
-  const gold = mat('#c9a03a', { metalness: 0.5, roughness: 0.45 });
-  const steel = mat('#8a9098', { metalness: 0.6, roughness: 0.4 });
+  const gold = mat('#dcae52', { metalness: 0.95, roughness: 0.45 });
+  const steel = mat('#a2a8b0', { metalness: 0.92, roughness: 0.38 });
   P.body.add(at(cyl(0.37, 0.5, 0.55, mat('#2c4f86'), 10), 0, P.hipY - 0.12, 0)); // kaftan eteği
   P.body.add(at(cyl(0.39, 0.39, 0.1, gold, 10), 0, P.hipY + 0.08, 0)); // kemer
   P.body.add(at(box(0.09, 0.72, 0.03, gold), 0.12, P.hipY + 0.45, 0.215)); // kaftan şeridi
@@ -354,8 +354,8 @@ export function addLogEnds(g) {
 export function makeTug() {
   const g = new THREE.Group();
   g.add(at(cyl(0.06, 0.08, 5.6, mat('#5a3b22'), 6), 0, 2.8, 0));
-  g.add(at(cone(0.11, 0.55, mat('#c9a03a', { metalness: 0.6, roughness: 0.4 }), 6), 0, 5.85, 0));
-  g.add(at(sph(0.14, mat('#c9a03a', { metalness: 0.6, roughness: 0.4 })), 0, 5.45, 0));
+  g.add(at(cone(0.11, 0.55, mat('#dcae52', { metalness: 0.95, roughness: 0.4 }), 6), 0, 5.85, 0));
+  g.add(at(sph(0.14, mat('#dcae52', { metalness: 0.95, roughness: 0.4 })), 0, 5.45, 0));
   for (let i = 0; i < 10; i++) { // at kılı
     const a = (i / 10) * Math.PI * 2;
     g.add(at(cone(0.07, 1.4, mat('#17120e'), 5), Math.cos(a) * 0.1, 4.65, Math.sin(a) * 0.1, Math.PI + Math.sin(a) * 0.15, 0, Math.cos(a) * 0.15));

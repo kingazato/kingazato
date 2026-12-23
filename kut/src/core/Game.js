@@ -2,6 +2,7 @@ import { Loot } from '../systems/Loot.js';
 import { CharMenu } from '../ui/CharMenu.js';
 import { DIFFICULTY } from '../data/difficulty.js';
 import * as THREE from 'three';
+import { SH, updateLook } from '../world/look.js';
 import { Input } from './Input.js';
 import { Sfx } from './Sfx.js';
 import { Particles } from './Particles.js';
@@ -565,8 +566,12 @@ export class Game {
     // Arazi: oyuncunun ayak altı temas gölgesi
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
     this.world.trampleR = this.player.riding ? 1.9 : 1.1;
+    this.world.under = this.descent.realm.on || this.passage.k > 0;
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
     this.descent.realm.light(); this.passage.light(rawDt);
+    // Mağarada ve yeraltında yağmur, bulut gölgesi ve güneş pusu olmaz; renk düzeltmesi yere ve saate göre seçilir
+    { const cave = this.passage.k || 0, realm = this.descent.realm.on ? this.descent.realm.F : null, open = realm ? 0 : 1 - cave;
+      SH.kutAir.value.x *= open; SH.kutAir.value.y *= open; SH.kutSun.value.w *= open; updateLook(this.world, this.player.pos, rawDt, cave, realm); }
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
     const hidden = this.hiddenFar || (this.hiddenFar = []);

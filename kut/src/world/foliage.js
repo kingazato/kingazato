@@ -126,8 +126,23 @@ export function foliageMaterial() {
           vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
           if (vMapUv.x < .88) diffuseColor.a *= smoothstep(.08, .34, abs(dot(fn, normalize(vViewPosition)))); }`);
   };
-  mat.customProgramCacheKey = () => 'foliage24';
+  throughLight(mat);
+  mat.customProgramCacheKey = () => 'foliage33';
   return mat;
+}
+
+/** Adım 33: arkadan gelen güneş yaprağın içinden geçer (taç kenarı ışıldar, gölge yüz kapkara kalmaz). up: kart normalini göğe doğru yumuşatır. */
+export function throughLight(mat, up = 0) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    if (up) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize(normal + (viewMatrix * vec4(0., 1., 0., 0.)).xyz * ${up.toFixed(2)});`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+      { vec3 L = directionalLights[0].direction; float thru = .16 * max(0., .35 - dot(normal, L)) + .5 * pow(max(dot(-normalize(vViewPosition), L), 0.), 5.)${up ? ' + .09' : ''};
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.1, .6) * directionalLights[0].color * thru * .32; }
+    #endif`);
+  };
 }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { rockGeo, rockMaterial } from './rock.js';
+import { throughLight } from './foliage.js';
+import { barkTextures } from './textures.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from './Terrain.js';
 import { mulberry32 } from '../util/noise.js';
@@ -64,6 +67,7 @@ export function buildGrove(world) {
   function limb(a, b, r0, r1) {
     const d = b.clone().sub(a);
     const geo = new THREE.CylinderGeometry(r1, r0, d.length(), r0 > 0.1 ? 9 : 5, 1, true);
+    { const uv = geo.attributes.uv, L = d.length() / 1.5, off = barkGeos.length * 0.37; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r0 > 0.1 ? 1 : 0.5), uv.getY(i) * L + off); } // kabuk dokusu gerçek ölçüde
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
     geo.translate(...a.clone().lerp(b, 0.5).toArray());
     barkGeos.push(geo);
@@ -110,16 +114,7 @@ export function buildGrove(world) {
 
   const meshes = [];
   if (barkGeos.length) {
-    const barkMat = new THREE.MeshStandardMaterial({ color: 0x926442, roughness: 1 });
-    barkMat.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      #ifdef USE_FOG
-        vec3 bp = cameraPosition + vFogRel;
-        float groove = sin(dot(bp, vec3(79., 4., 59.)) + sin(bp.y * 7.) + sin(bp.z * 33.));
-        diffuseColor.rgb *= .58 + .18 * groove + .13 * sin(96. * bp.y + groove);
-      #endif`);
-    };
-    barkMat.customProgramCacheKey = () => 'kut-bark';
+    const barkMat = new THREE.MeshStandardMaterial({ ...barkTextures(), color: 0x9a7050, roughness: 0.95 });
     const bark = new THREE.Mesh(mergeGeometries(barkGeos), barkMat);
     for (const g of barkGeos) g.dispose();
     bark.castShadow = bark.receiveShadow = true;
@@ -138,7 +133,7 @@ export function buildGrove(world) {
     return m;
   };
   const leafMat = new THREE.MeshLambertMaterial({ map: leafTexture(), side: THREE.DoubleSide, alphaTest: 0.41, alphaToCoverage: true });
-  addWind(leafMat, 0.071, 1);
+  addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf33';
   // Sıra karışık olsun: düşük kalitede ilk kısmı çizmek tüm ağaçları eşit seyreltir
   for (let i = leaves.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [leaves[i], leaves[j]] = [leaves[j], leaves[i]]; }
   const leafMesh = inst(leaves, new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0.5, 0), leafMat, true);
@@ -184,10 +179,10 @@ export function buildGrove(world) {
       put(s > 0.32 ? rocks : pebbles, v3(px, heightAt(px, pz) + s * 0.09, pz),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 0.5, rnd() * 6, rnd() * 0.38)),
         v3(s, s * (0.53 + 0.56 * rnd()), s * 0.84),
-        [0x726653, 0x928777, 0x65594e, 0x55534c][i % 4]);
+        [0x8f867a, 0x9e968a, 0x857c72, 0x7c7974][i % 4]);
     }
   }
-  const rockMesh = inst(rocks, rockShape(2), rockMat, true);
+  const rockMesh = inst(rocks, rockGeo(41, { detail: 3, rough: 0.025, strata: 0.03 }), rockMaterial({ scale: 1.9, moss: 0.55 }), true);
   inst(pebbles, rockShape(0), rockMat, false);
 
   // Yaban çiçekleri: kamp çevresinde 8'li öbekler (yol ve ocak boş kalır)

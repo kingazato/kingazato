@@ -1,16 +1,18 @@
 import { buildSteed } from './mounts.js';
 import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
+import { SH, GRADE_GLSL } from './look.js';
+import { EnvLight } from './envlight.js';
 import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt } from './Terrain.js';
 import { FORMATION } from './cave.js';
-import { rockGeo, rockMaterial, mat4 } from './rock.js';
+import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
 import { foliageMaterial, birchBark } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
-import { makeGroundTextures, makeHeightTexture } from './textures.js';
+import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture, barkTextures } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
 import { buildGrove, buildOcclusion } from './grove.js';
@@ -28,13 +30,14 @@ let atmosphereDone = false;
 function installAtmosphere(sunDir) {
   if (atmosphereDone) return;
   atmosphereDone = true;
-  const sun = new THREE.Color('#f2d2a4');
   const f = (v) => v.toFixed(4);
   const SC = THREE.ShaderChunk;
   SC.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth;\n varying vec3 vFogRel;\n#endif';
   SC.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogRel = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
   SC.fog_pars_fragment = `#ifdef USE_FOG
     uniform vec3 fogColor;
+    uniform vec4 kutSun, kutAir, kutGain, kutShade;
+    ${GRADE_GLSL}
     varying float vFogDepth;
     varying vec3 vFogRel;
     #ifdef FOG_EXP2
@@ -58,13 +61,13 @@ function installAtmosphere(sunDir) {
       #else
         fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0) * 0.5;
       #endif
-      fogFactor = 1.0 - (1.0 - fogFactor) * exp(- fogDist * (0.0017 + 0.005 * fogSun));
+      fogFactor = 1.0 - (1.0 - fogFactor) * exp(- fogDist * (0.0017 + 0.005 * fogSun * kutSun.w));
       // Bulut gölgeleri: dünyaya sabit, ucuz sinüs örtüsü
       vec2 kutCloudXZ = (vFogRel + cameraPosition).xz;
       float cover = sin(0.119 * kutCloudXZ.x + 0.085 * kutCloudXZ.y) + 0.59 * sin(0.213 * kutCloudXZ.y - 0.047 * kutCloudXZ.x) + 0.33 * cos(0.41 * kutCloudXZ.x + 0.18 * kutCloudXZ.y);
       // linearToOutputTexel: efektsiz (düşük) kalitede sis ekran renk uzayında karışır; renkler de oraya çevrilir
-      gl_FragColor.rgb *= mix(vec3(1.0), linearToOutputTexel(vec4(0.48, 0.59, 0.72, 1.0)).rgb, smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist));
-      vec3 fogCol = mix(fogColor, linearToOutputTexel(vec4(${f(sun.r)}, ${f(sun.g)}, ${f(sun.b)}, 1.0)).rgb, fogSun * 0.88);
+      gl_FragColor.rgb *= mix(vec3(1.0), linearToOutputTexel(vec4(0.48, 0.59, 0.72, 1.0)).rgb, smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist) * kutAir.y);
+      vec3 fogCol = mix(fogColor, linearToOutputTexel(vec4(kutSun.rgb, 1.0)).rgb, clamp(fogSun * 0.88 * kutSun.w, 0.0, 1.0));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
     #else
       float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -96,6 +99,7 @@ export class World {
     this.buildLights();
     this.terrain = buildTerrain(makeGroundTextures(renderer ? renderer.capabilities.getMaxAnisotropy() : 4));
     scene.add(this.terrain);
+    this.relief = this.terrain.userData.relief || { value: null };
     this.buildWater();
     const first = this.scene.children.length; HILL.on = false;
     this.buildCamp();
@@ -116,6 +120,7 @@ export class World {
     // (rastgele dizi bozulmasın diye yerleştirmeden sonra elenir: ormanın geri kalanı aynı kalır)
     for (const c of this.colliders.slice(from, to)) if (mouthZone(c.x, c.z, c.r)) c.r = -9;
     buildOcclusion(this);
+    this.relief.value = makeReliefTexture(this.terrain.userData.grid, this.treeSpots); // uzak gölge ve göl yansıması
     this.buildRoadPebbles();
     this.buildPollen();
     this.buildButterflies();
@@ -335,17 +340,14 @@ export class World {
       return sky;
     };
     this.sky = setup(new Sky(), true, 0.32);
+    // Düşük kalitede gökyüzü de aynı renk düzeltmesinden geçer (efektli kalitede son geçişte yapılır)
+    this.sky.material.defines = { ...this.sky.material.defines, KUT_GRADE: 1 };
+    Object.assign(this.sky.material.uniforms, { kutGain: SH.kutGain, kutShade: SH.kutShade });
+    this.sky.material.fragmentShader = `uniform vec4 kutGain, kutShade; ${GRADE_GLSL}\n` + this.sky.material.fragmentShader;
     this.scene.add(this.sky);
 
-    // Gökyüzünden çevre ışığı (metal ve su yansımaları için)
-    if (this.renderer) {
-      const pm = new THREE.PMREMGenerator(this.renderer);
-      const envScene = new THREE.Scene();
-      envScene.add(setup(new Sky(), false, 0.32));
-      this.scene.environment = pm.fromScene(envScene, 0.02, 1, 2000).texture;
-      this.scene.environmentIntensity = 0.36;
-      pm.dispose();
-    }
+    // Gökyüzünden çevre ışığı: metal ve su yansımaları günün saatiyle birlikte yenilenir
+    if (this.renderer) this.env = new EnvLight(this.renderer, this.scene, this.sky);
     // Atmosferik derinlik: üstel sis, yükseklikle incelir, güneş yönünde sıcak tonlu
     installAtmosphere(this.sunDir);
     this.scene.fog = new THREE.FogExp2('#b4c4d2', 0.005);
@@ -386,9 +388,9 @@ export class World {
   buildWater() {
     const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.05, metalness: 0, envMapIntensity: 1.45 });
-    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water },
-      uGlitter: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color('#fff1d6') } };
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.06, metalness: 0 });
+    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uRelief: this.relief, uWave: { value: makeWaveTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water },
+      uGlitter: { value: 0 }, uMirror: { value: 1 }, uSky: { value: 1 }, uBank: { value: new THREE.Color() }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color('#fff1d6') } };
     this.waterUni = uni;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, uni);
@@ -396,32 +398,51 @@ export class World {
         '#include <begin_vertex>',
         '#include <begin_vertex>\n vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       );
-      sh.fragmentShader = `uniform float uTime; uniform sampler2D uHeight; uniform float uSize; uniform float uWater; uniform float uGlitter; uniform vec3 uSunDir; uniform vec3 uSunCol; varying vec3 vWPos;\n` + sh.fragmentShader
+      sh.fragmentShader = `uniform float uTime, uSize, uWater, uGlitter, uMirror, uSky; uniform sampler2D uHeight, uRelief, uWave; uniform vec3 uSunDir, uSunCol, uBank; varying vec3 vWPos;\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           float th = texture2D(uHeight, vWPos.xz / uSize + 0.5).r * 20.0 - 10.0;
           float depth = max(uWater - th, 0.0);
-          // Derinliğe göre üç ton: kıyıda berrak yeşilimsi, ortada turkuaz, derinde lacivert
-          vec3 shallow = vec3(0.30, 0.52, 0.44);
-          vec3 mid = vec3(0.07, 0.34, 0.38);
-          vec3 deep = vec3(0.012, 0.07, 0.13);
-          vec3 wc = mix(shallow, mid, smoothstep(0.0, 1.4, depth));
-          wc = mix(wc, deep, smoothstep(1.2, 5.5, depth));
+          // Suyun kendi rengi: kıyıda yeşilimsi berrak, derinde koyu petrol; mavilik gökyüzünün yansımasından gelir
+          vec3 wc = mix(vec3(0.17, 0.25, 0.17), vec3(0.03, 0.15, 0.155), smoothstep(0.0, 1.5, depth));
+          wc = mix(wc, vec3(0.008, 0.045, 0.062), smoothstep(1.2, 5.5, depth));
           // Kıyı çizgisi: ince, kesik kesik, yavaşça gidip gelen köpük
           float edge = 0.22 + 0.08 * sin(uTime * 1.3 + vWPos.x * 0.3 + vWPos.z * 0.2);
           float brk = smoothstep(0.35, 0.65, sin(vWPos.x * 1.7 + vWPos.z * 1.1 + uTime * 0.7) * 0.5 + 0.5);
           float foam = (1.0 - smoothstep(0.0, edge, depth)) * (0.45 + 0.55 * brk);
-          wc = mix(wc, vec3(0.86, 0.9, 0.88), foam * 0.6);
+          wc = mix(wc, vec3(0.8, 0.84, 0.82), foam * 0.6);
           diffuseColor.rgb = wc;
           // Kenarda tamamen saydamlaşarak zemine karışır (sert hat yok)
-          diffuseColor.a = smoothstep(0.0, 0.18, depth) * max(mix(0.5, 0.93, smoothstep(0.1, 2.4, depth)), foam * 0.8);`)
+          diffuseColor.a = smoothstep(0.0, 0.18, depth) * max(mix(0.42, 0.95, smoothstep(0.1, 2.2, depth)), foam * 0.8);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          vec2 wp = vWPos.xz;
-          float t = uTime;
-          vec3 wn = normalize(vec3(
-            sin(wp.x * 0.45 + t * 0.9) * 0.045 + sin(wp.x * 1.9 - wp.y * 1.3 + t * 2.0) * 0.03 + sin(wp.x * 4.1 + wp.y * 3.3 + t * 3.4) * 0.018 + sin(wp.x * 9.3 - wp.y * 7.1 + t * 5.0) * 0.01,
-            1.0,
-            cos(wp.y * 0.55 + t * 0.8) * 0.045 + cos(wp.x * 2.4 + wp.y * 1.6 - t * 1.7) * 0.03 + cos(wp.y * 4.7 - t * 2.9) * 0.018 + cos(wp.x * 7.7 + wp.y * 8.9 - t * 4.6) * 0.01));
+          // Üç ölçekte, üç yöne akan dalga dokusu: düzenli şerit oluşmaz; uzakta sakinleşir
+          vec2 wp = vWPos.xz; float t = uTime;
+          vec2 w1 = texture2D(uWave, wp * 0.043 + t * vec2(0.011, 0.006)).rg - 0.5;
+          vec2 w2 = texture2D(uWave, vec2(wp.y, -wp.x) * 0.117 + t * vec2(-0.021, 0.015)).rg - 0.5;
+          vec2 w3 = texture2D(uWave, vec2(wp.x + wp.y, wp.y - wp.x) * 0.24 + t * vec2(0.03, 0.043)).rg - 0.5;
+          float calmK = 1.0 / (1.0 + length(vViewPosition) * 0.012);
+          vec3 wn = normalize(vec3((w1 * 0.075 + w2 * 0.07 * calmK + w3 * 0.085 * calmK) * (0.8 + 1.2 * kutAir.x), 1.0).xzy);
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`)
+        // Yansıma: gökyüzü çevre haritasından; kıyı, tepe ve ağaçlar yükseklik haritasında ışın yürütülerek
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          {
+            reflectedLight.indirectSpecular *= uSky;
+            vec3 eye = normalize(vWPos - cameraPosition), rd = reflect(eye, normalize(mix(vec3(0.0, 1.0, 0.0), wn, 0.4)));
+            rd.y = max(rd.y, 0.015);
+            if (uMirror > 0.5 && rd.y < 0.75) {
+              float hit = 0.0, far = 0.0, leaf = 0.0, s = 2.0;
+              for (int i = 0; i < 12; i++) {
+                vec3 q = vWPos + rd * s; vec2 r = texture2D(uRelief, q.xz / uSize + 0.5).rg;
+                float k = smoothstep(-0.4, 0.5 + s * 0.02, r.r * 70.0 - 10.0 - q.y);
+                if (k > hit) { leaf = r.g; far = s; hit = k; }
+                if (hit > 0.95) break;
+                s *= 1.42;
+              }
+              float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-eye, wn), 0.0, 1.0), 5.0);
+              vec3 bank = mix(vec3(0.17, 0.165, 0.085), vec3(0.045, 0.075, 0.03), leaf) * uBank;
+              bank = mix(bank, fogColor, 1.0 - exp(-far * far * 0.00016) * 0.92);
+              reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, bank * F, hit * 0.92);
+            }
+          }`)
         // Güneş parıltısı (yalnız Yüksek): dalga normaline göre keskin yansıma noktaları, ek nesne yok
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           if (uGlitter > 0.0) {
@@ -430,7 +451,7 @@ export class World {
             float rs = max(dot(reflect(vd, gn), uSunDir), 0.0);
             // Geniş ışık yolu içinde kıpır kıpır yanıp sönen noktalar
             float tw = sin(vWPos.x * 7.3 + uTime * 4.0) * sin(vWPos.z * 6.1 - uTime * 3.3) * sin((vWPos.x + vWPos.z) * 3.7 + uTime * 2.1);
-            float sp = pow(rs, 300.0) * 6.0 + pow(rs, 60.0) * smoothstep(0.35, 0.8, tw) * 5.0;
+            float sp = pow(rs, 300.0) * 5.0 + pow(rs, 60.0) * smoothstep(0.35, 0.8, tw) * 3.5;
             totalEmissiveRadiance += uSunCol * sp * uGlitter * smoothstep(0.2, 0.8, depth);
           }`);
     };
@@ -472,7 +493,7 @@ export class World {
     this.addCollider(-4, -3.5, 0.3);
     {
       const w = makeWishTree();
-      w.mesh(w.trunk, new THREE.MeshStandardMaterial({ ...surfaceTextures('wood'), color: '#8a6a4c', roughness: 0.95 }));
+      w.mesh(w.trunk, new THREE.MeshStandardMaterial({ ...barkTextures(), color: '#a5815f', roughness: 0.95 }));
       w.mesh(w.ropes, new THREE.MeshStandardMaterial({ color: '#a58a5c', roughness: 1 }));
       w.mesh(w.rags, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
       this.place(w.group, -9.5, 7.5, 0.4);
@@ -737,11 +758,10 @@ export class World {
       for (let k = 0; k < n; k++) this.pushBush(bushes, bushCols, x + (this.rng() - 0.5) * 2.5, z + (this.rng() - 0.5) * 2.5, 0.45 + this.rng() * 0.75, dummy);
     }
 
-    this.canopies = [];
+    this.canopies = []; const wood = barkTextures(2);
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      const wood = surfaceTextures('wood');
       this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...wood, ...(t.bark ? { map: birchBark() } : {}), color: t.trunkColor, roughness: 0.95 }), list, null, true, 64, 0, t.lo.trunk);
       // Bütün taçlar ve çalılar tek yaprak malzemesini paylaşır (src/world/foliage.js)
       this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy);
@@ -954,7 +974,9 @@ export class World {
     const leaf = (q.grass ?? 1) < 0.5 ? 0.62 : (q.grass ?? 1) < 0.9 ? 0.7 : 1;
     for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'needle' ? 0.16 : 0)) / 6) * 6);
     this.terrain.lodScale = q.terrLod ?? 1;
-    if (this.waterUni) this.waterUni.uGlitter.value = q.glitter ?? 0;
+    if (this.waterUni) { this.waterUni.uGlitter.value = q.glitter ?? 0; this.waterUni.uMirror.value = (q.grass ?? 1) < 0.5 ? 0 : 1; }
+    // Uzak gölge yalnız efektli kalitede: gölge haritasının bittiği yerden sonra arazi kendi yükseltisiyle gölgelenir
+    if (this.terrain.userData.far) this.terrain.userData.far.value.w = (q.grass ?? 1) < 0.5 ? 1e6 : q.shadowExt;
     if (this.flies) this.flies.mesh.visible = !!q.life;
     this.groveQuality?.(q);
     this.mountainLod?.((q.grass ?? 1) < 0.9); // tam çözünürlüklü sıradağ yalnız yüksekte
@@ -1118,7 +1140,7 @@ export class World {
     this.sun.target.position.copy(snapped);
     this.sun.target.updateMatrixWorld();
     for (const f of this.fires) {
-      f.light.intensity = 34 + Math.sin(t * 13) * 5 + Math.sin(t * 7.3) * 4;
+      f.light.intensity = (34 + Math.sin(t * 13) * 5 + Math.sin(t * 7.3) * 4) * (1 + 1.5 * (1 - this.daylight)); // gecede ateş çevresini belirgin aydınlatır
       f.flames.forEach((fl, i) => {
         const k = 1 + Math.sin(t * (9 + i * 3) + i) * 0.15;
         fl.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
@@ -1137,5 +1159,25 @@ export class World {
     }
     p.needsUpdate = true;
     this.updateButterflies(t, focus);
+    this.lastFocus = focus; this.lastT = t; this.syncLight(dt);
+  }
+
+  /** Ek ışık kaynağı açmadan gece aydınlatması: in ateşinin tek ışığı, oyuncuya en yakın mangala taşınır (sönerek ve yanarak geçer). */
+  roamLight(dt) {
+    const L = this.lairLight, f = this.lastFocus, night = 1 - this.daylight; if (!f) return;
+    let best = null, bd = 34; if (!this.under && Math.hypot(f.x - this.lairHome.x, f.z - this.lairHome.z) > 48) for (const s of flameSpots) { const d = Math.hypot(s[0] - f.x, s[2] - f.z) + (s === this.spot ? -3 : 0); if (d < bd) { bd = d; best = s; } }
+    if (best !== this.spot) { this.spotK = Math.max(0, (this.spotK ?? 1) - dt * 3); if (this.spotK <= 0) { this.spot = best; if (best) { L.position.set(best[0], best[1] + 0.9, best[2]); L.distance = 24; L.color.set(best[3] || '#ff9a3c'); if (L.color.r > L.color.b) L.color.lerp(this.ember ||= new THREE.Color('#ffa648'), 0.55); } else { L.position.copy(this.lairHome); L.distance = 45; L.color.set('#ff5a2a'); } } }
+    else this.spotK = Math.min(1, (this.spotK ?? 1) + dt * 2);
+    L.intensity = this.spot ? (10 + 46 * night) * (this.spot[4] || 1) * this.spotK * (0.9 + 0.1 * Math.sin(this.lastT * 11) + 0.06 * Math.sin(this.lastT * 17.3)) : L.intensity * this.spotK;
+  }
+
+  /** Su ve uzak gölge ışığın o anki rengini ve yönünü izler; çevre haritası gerektiğinde yenilenir. */
+  syncLight(dt) {
+    const w = this.waterUni, s = this.sun, h = this.hemi, E = this.scene.environmentIntensity || 0.01;
+    w.uSky.value = 0.95 / E; w.uSunCol.value.copy(s.color).multiplyScalar(Math.min(1.2, s.intensity * 0.27));
+    w.uBank.value.copy(s.color).multiplyScalar(s.intensity * 0.13); const c = this.tmpCol.copy(h.color).multiplyScalar(h.intensity * 0.32); w.uBank.value.add(c);
+    const f = this.terrain.userData.far?.value; if (f) { f.x = this.sunDir.x; f.y = this.sunDir.y; f.z = this.sunDir.z; }
+    this.roamLight(dt);
+    this.env?.update(this, dt);
   }
 }
