@@ -107,13 +107,15 @@ export class HUD {
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
       <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-ctrl">Kontroller</button><button id="btn-q" class="touch-only"></button><button id="btn-fps" class="touch-only"></button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
-      <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p></div></div>
+      <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p><small>Böyle devam et</small></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
     this.root = root;
     const $ = (s) => root.querySelector(s);
     this.$ = $;
+    // Dikey ekran uyarısı oyunu kilitlemesin: ekran döndürme kapalıysa dokununca geçilir
+    $('#rotate').addEventListener('click', () => document.body.classList.add('dik'));
     this.el = {
       hud: $('#hud'), lvl: $('#lvl span'), hp: $('.bar.hp i'), hpT: $('.bar.hp b'), sta: $('.bar.sta i'),
       kut: $('.bar.kut i'), kutT: $('.bar.kut b'), xp: $('#xp i'), xpT: $('#xp b'), quest: $('#quest'),
@@ -378,6 +380,8 @@ export class HUD {
     d._src = text;
     if (html) d.innerHTML = text; else d.textContent = text;
     this.el.toasts.appendChild(d);
+    // Telefonda aynı anda en çok iki bildirim: üst üste yığılıp oyunu kapatmasın
+    if (this.game.touch) for (const old of [...this.el.toasts.children].slice(0, -2)) old.remove();
     setTimeout(() => d.classList.add('out'), dur * 1000);
     setTimeout(() => d.remove(), dur * 1000 + 400);
   }
@@ -641,7 +645,7 @@ export class HUD {
   project(pos, camera) {
     this.v.copy(pos).project(camera);
     if (this.v.z > 1 || this.v.z < -1) return null;
-    return [(this.v.x * 0.5 + 0.5) * innerWidth, (-this.v.y * 0.5 + 0.5) * innerHeight];
+    return [(this.v.x * 0.5 + 0.5) * this.game.vw, (-this.v.y * 0.5 + 0.5) * this.game.vh]; // innerWidth burada okunursa tarayıcı her yazı için sayfayı yeniden ölçer
   }
 
   updateFloaters(dt, camera) {
@@ -682,7 +686,8 @@ export class HUD {
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
       const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
-      if (!s) { hide(); continue; }
+      // Can çubuğu durum panelinin ve küçük haritanın üstüne binmesin
+      if (!s || (g.touch && !locked && s[1] < 158 && (s[0] < 250 || s[0] > g.vw - 165))) { hide(); continue; }
       if (!b) {
         b = document.createElement('div');
         b.className = 'ebar';

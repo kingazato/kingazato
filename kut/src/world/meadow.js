@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEAF_MATS } from './foliage.js';
 import { heightAt, WORLD, mouthZone, paved, under } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
@@ -94,6 +95,7 @@ const CELL = 6, GRID = 7, PER = 288;
 export function buildMeadow(scene) {
   const meshes = [];
   const { geo, mat } = meadowCard();
+  LEAF_MATS.push(mat);
   addWind(mat, 0.096, 0.52, true);
   const windCompile = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {

@@ -268,7 +268,8 @@ export function buildTerrain(textures) {
     #endif`)
     .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= farLit;')
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      diffuseColor.rgb *= 1. - .45 * puddle; roughnessFactor = mix(roughnessFactor, .07, puddle);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      diffuseColor.rgb *= 1. - .45 * puddle; roughnessFactor = mix(roughnessFactor, .13, puddle);`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+ { float sp = max3(reflectedLight.directSpecular); if (sp > .2) reflectedLight.directSpecular *= (.2 + (sp - .2) * .06) / sp; } // ıslak zeminde ateşin yansıması ekranı beyaza boyamasın`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef USE_MAP
         if (crag > .01) { vec3 gN = normalize(groundN); normal = normalize(normal - (viewMatrix * vec4(cragG - gN * dot(cragG, gN), 0.)).xyz * 2.4 * smoothstep(120., 25., length(vViewPosition))); }
         if (puddle > .01) normal = normalize(mix(normal, (viewMatrix * vec4(normalize(groundN), 0.)).xyz, puddle));

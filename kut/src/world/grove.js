@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rockGeo, rockMaterial } from './rock.js';
-import { throughLight } from './foliage.js';
+import { nearFade, throughLight } from './foliage.js';
 import { barkTextures } from './textures.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from './Terrain.js';
@@ -114,7 +114,7 @@ export function buildGrove(world) {
 
   const meshes = [];
   if (barkGeos.length) {
-    const barkMat = new THREE.MeshStandardMaterial({ ...barkTextures(), color: 0x9a7050, roughness: 0.95 });
+    const barkMat = nearFade(new THREE.MeshStandardMaterial({ ...barkTextures(), color: 0x9a7050, roughness: 0.95 }));
     const bark = new THREE.Mesh(mergeGeometries(barkGeos), barkMat);
     for (const g of barkGeos) g.dispose();
     bark.castShadow = bark.receiveShadow = true;
@@ -133,7 +133,7 @@ export function buildGrove(world) {
     return m;
   };
   const leafMat = new THREE.MeshLambertMaterial({ map: leafTexture(), side: THREE.DoubleSide, alphaTest: 0.41, alphaToCoverage: true });
-  addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf33';
+  addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf34';
   // Sıra karışık olsun: düşük kalitede ilk kısmı çizmek tüm ağaçları eşit seyreltir
   for (let i = leaves.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [leaves[i], leaves[j]] = [leaves[j], leaves[i]]; }
   const leafMesh = inst(leaves, new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0.5, 0), leafMat, true);

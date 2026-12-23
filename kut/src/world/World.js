@@ -7,7 +7,7 @@ import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mo
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
-import { foliageMaterial, birchBark } from './foliage.js';
+import { foliageMaterial, birchBark, nearFade } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -762,7 +762,7 @@ export class World {
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      this.instanced(t.trunk, new THREE.MeshStandardMaterial({ ...wood, ...(t.bark ? { map: birchBark() } : {}), color: t.trunkColor, roughness: 0.95 }), list, null, true, 64, 0, t.lo.trunk);
+      this.instanced(t.trunk, nearFade(new THREE.MeshStandardMaterial({ ...wood, ...(t.bark ? { map: birchBark() } : {}), color: t.trunkColor, roughness: 0.95 })), list, null, true, 64, 0, t.lo.trunk);
       // Bütün taçlar ve çalılar tek yaprak malzemesini paylaşır (src/world/foliage.js)
       this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy);
       this.canopies.push(t.canopy);

@@ -20,7 +20,7 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(),
 const ID = new THREE.Quaternion();
 
 /** Kemiği, çocuğuna giden doğru istenen yöne (karakter uzayı) bakacak şekilde k kadar çevirir. */
-function aim(cm, bone, child, dir, k) {
+export function aim(cm, bone, child, dir, k) {
   bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
   A.setFromMatrixPosition(bone.matrixWorld); B.setFromMatrixPosition(child.matrixWorld).sub(A).normalize();
   D.set(dir[0], dir[1], dir[2]).normalize().applyQuaternion(cm.root.getWorldQuaternion(QR));
@@ -30,7 +30,7 @@ function aim(cm, bone, child, dir, k) {
   bone.quaternion.premultiply(QP.clone().invert().multiply(Q).multiply(QP));
   bone.updateWorldMatrix(false, true);
 }
-function twist(cm, bone, r, k) {
+export function twist(cm, bone, r, k) {
   if (!r || !bone) return;
   Q.setFromEuler(E.set(r[0] * k, r[1] * k, r[2] * k)); cm.root.getWorldQuaternion(QR);
   Q.premultiply(QR).multiply(QR.clone().invert());

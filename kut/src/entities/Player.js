@@ -10,6 +10,7 @@ import { tierFor, TIER_NAMES } from '../world/outfits.js';
 import { sumStats, upCost, meltYield, ensurePower, UP_MAX } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL } from '../data/training.js';
 import { GESTURES } from './gestures.js';
+import { rollAt } from './combatPose.js';
 import { PowerRunner } from '../systems/Powers.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 import { Riding } from './riding.js';
@@ -47,6 +48,9 @@ const STONE = [PLACES.citadel, PLACES.shrine, PLACES.gate, PLACES.court];
 const FOOT = 0.86; // yaya hız ayarı: sınıf değerlerinin tümünü birlikte yavaşlatır
 const HEAVY = { kind: 'heavy', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 };
 const scaleDef = (d, k) => ({ ...d, dur: d.dur * k, hitStart: d.hitStart * k, hitEnd: d.hitEnd * k, lungeAt: d.lungeAt && d.lungeAt.map((t) => t * k) });
+
+/** Kalçanın yerden yüksekliği (takla bunun çevresinde döner). */
+function hipHeight(cm) { let h = null; cm.model.traverse((o) => { if (o.isBone && o.name === 'Hips') h = o; }); return h ? cm.root.worldToLocal(h.getWorldPosition(new THREE.Vector3())).y : 0.95; }
 
 export class Player {
   constructor(game) {
@@ -482,16 +486,14 @@ export class Player {
       if (this.riding && (wantSkill >= 0 || wantDrink)) this.dismount();
       if (this.riding) this.ride.input(wantAtk, wantHeavy, wantDodge);
       else if (this.action) {
-        // Sonraki vuruşu erkenden sıraya al (telefonda art arda dokunmak kolay olsun)
-        if (this.action.type === 'attack' && this.action.t > this.action.def.hitStart * 0.6) {
-          if (wantAtk) this.buffered = 'attack';
-          if (wantHeavy) this.buffered = 'heavy';
-          if (wantDodge) this.buffered = 'dodge';
-        }
+        // Hareket sürerken basılan tuş kaybolmaz: kısa süre sırada bekler, hareket biter bitmez başlar
+        const want = wantDodge ? 'dodge' : wantSkill >= 0 ? 'skill' : wantHeavy ? 'heavy' : wantAtk ? 'attack' : wantDrink ? 'drink' : null, A = this.action;
+        if (want && (A.type !== 'attack' || want !== 'attack' || A.t > A.def.hitStart * 0.6)) { this.buffered = want; this.bufSkill = Math.max(0, wantSkill); this.bufT = g.time; }
       } else {
-        const next = this.buffered || (wantDodge ? 'dodge' : wantAtk ? 'attack' : wantHeavy ? 'heavy' : wantSkill >= 0 ? 'skill' : wantDrink ? 'drink' : null);
+        if (this.buffered && g.time - this.bufT > 0.6) this.buffered = null;
+        const queued = this.buffered, next = queued || (wantDodge ? 'dodge' : wantAtk ? 'attack' : wantHeavy ? 'heavy' : wantSkill >= 0 ? 'skill' : wantDrink ? 'drink' : null);
         this.buffered = null;
-        if (next) this.tryStart(next, moving ? Math.atan2(mx, mz) : this.facing, Math.max(0, wantSkill));
+        if (next) this.tryStart(next, moving ? Math.atan2(mx, mz) : this.facing, queued ? this.bufSkill : Math.max(0, wantSkill));
       }
     }
 
@@ -1190,7 +1192,7 @@ export class Player {
     if (this.gazeT <= 0) { this.gazeT = 0.15; cm.gaze = this.gazeAt(); }
     // Koşarken dönüşe yatma
     const tr = dt > 0 ? angleDiff(this.face1 ?? this.facing, this.facing) / dt : 0; this.face1 = this.facing;
-    this.bank = damp(this.bank || 0, a ? 0 : clamp(-tr * 0.045, -0.2, 0.2) * clamp(this.speedNow / 6, 0, 1), 9, dt);
+    this.bank = damp(this.bank || 0, a ? 0 : clamp(-tr * 0.016, -0.07, 0.07) * clamp(this.speedNow / 6, 0, 1), 9, dt);
     cm.root.rotation.z = this.bank;
     if (a && a !== this.animAction) {
       this.animAction = a;
@@ -1218,6 +1220,13 @@ export class Player {
     cm.root.position.y = J ? J * Math.sin(Math.PI * clamp(a.t / a.def.hitStart, 0, 1)) : 0;
     cm.root.position.z = 0;
     cm.root.rotation.x = 0;
+    // Kaçış: kalça çevresinde öne takla (yerde yuvarlanır, ayaklar bitişik kaymaz)
+    cm.tuck = 0;
+    if (a && a.type === 'dodge') {
+      const R = rollAt(a.t / a.dur), h = (cm.hipH ??= hipHeight(cm)), y = h + (h * 0.56 - h) * R.k;
+      cm.tuck = R.k; cm.root.rotation.x = R.ang;
+      cm.root.position.y = y - h * Math.cos(R.ang); cm.root.position.z = -h * Math.sin(R.ang);
+    }
     if (Y) {
       const d = a.def, s0 = d.hitStart - 0.06, s1 = d.hitEnd + 0.04;
       const k = clamp((a.t - s0) / (s1 - s0), 0, 1), e = k * k * (3 - 2 * k);
@@ -1237,6 +1246,6 @@ export class Player {
     cm.legs = a && a.type !== 'dodge' && !J && !(sk && ['whirl', 'dash', 'leap'].includes(sk.type)) && !(a.type === 'attack' && a.def.anim === 'dodge') ? { v: this.actV || 0, yaw: angleDiff(this.facing, this.actDir || 0) } : null;
     if (sk?.type === 'leap') cm.root.position.y = 1.8 * Math.sin(Math.PI * clamp(a.t / sk.fireAt, 0, 1));
     cm.update(dt);
-    this.mesh.visible = !(this.iframes > 0 && a?.type !== 'dodge' && a?.type !== 'skill' && !a?.def?.iframes && Math.floor(this.iframes * 30) % 2);
+    this.mesh.visible = true;
   }
 }

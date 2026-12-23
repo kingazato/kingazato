@@ -1,3 +1,4 @@
+import { LEAF_MATS } from '../world/foliage.js';
 import { Loot } from '../systems/Loot.js';
 import { CharMenu } from '../ui/CharMenu.js';
 import { DIFFICULTY } from '../data/difficulty.js';
@@ -181,7 +182,9 @@ export class Game {
     this.renderer.setQuality(level, this.world.sun);
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
-    this.world.setGrassDensity(QUALITY[level].grass);
+    const a2c = !this.renderer.post?.lite; // tek örneklemede kenar yumuşatması yaprağa delik açar
+    for (const m of LEAF_MATS) if (m.alphaToCoverage !== a2c) { m.alphaToCoverage = a2c; m.needsUpdate = true; }
+    this.world.setGrassDensity(q.grass);
     this.world.setDetail(q);
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
   }
@@ -497,7 +500,7 @@ export class Game {
       if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
       if (this.state !== 'title') this.player.update(dt);
       const deep = this.passage.deep; // mağaranın derininde bozkır bekler
-      if (!deep) { for (const e of this.enemies) e.update(dt); this.separate(); }
+      if (!deep) { this.updateEnemies(dt); this.separate(); }
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.ownerOf(n.id).markerFor(n.id)); }
       this.projectiles.update(dt);
       this.loot.update(dt);
@@ -585,7 +588,15 @@ export class Game {
     this.camera.updateMatrixWorld();
     frus.setFromProjectionMatrix((this.viewProj || (this.viewProj = new THREE.Matrix4())).multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     const eb = this.enemyBounds || (this.enemyBounds = new THREE.Sphere());
-    const cullD = (this.renderer.q?.shadowExt ?? 40) * 1.55 + 6;
+    // Arkada kalan ancak gölgesi görünecek kadar yakınsa çizilir (telefonda gölgesi de aranmaz)
+    const cullD = this.touch ? 14 : (this.renderer.q?.shadowExt ?? 40) * 1.55 + 6;
+    for (const n of this.npcs) {
+      const d = Math.hypot(n.pos.x - cp.x, n.pos.z - cp.z);
+      eb.center.copy(n.pos); eb.center.y += 1.5; eb.radius = 4;
+      if (n.mesh.visible && (d > 130 || (d > cullD && !frus.intersectsSphere(eb)))) { n.mesh.visible = false; hidden.push(n.mesh); continue; }
+      const near = d < (this.touch ? 15 : 30);
+      if (n.shadowNear !== near) { n.shadowNear = near; n.casters ||= (() => { const L = []; n.mesh.traverse((o) => { if (o.isMesh && o.castShadow) L.push(o); }); return L; })(); for (const o of n.casters) o.castShadow = near; }
+    }
     for (const e of this.enemies) {
       const d = Math.hypot(e.pos.x - cp.x, e.pos.z - cp.z);
       eb.center.copy(e.pos); eb.center.y += 2; eb.radius = e.def?.boss ? 12 : 5;
@@ -604,9 +615,23 @@ export class Game {
     for (const m of hidden) m.visible = true;
     hidden.length = 0;
     this.pace.watch(this, rawDt);
-    if (!this.testMode && this.state === 'play' && !this.pace.cap && this.renderer.adapt(rawDt, this.pace)) this.ui.toast('Telefon ısınmasın diye kare hızı 30\'a sabitlendi (Ün > Kare hızı)', 'info', 4);
+    if (!this.testMode && this.state === 'play' && !this.pace.cap) {
+      const r = this.renderer.adapt(rawDt, this.pace);
+      if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ün > Kare hızı)", 'info', 4);
+      if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); try { localStorage.setItem('kut-quality', this.quality); } catch { /* özel kip */ } this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
+    }
     this.checkPerf(rawDt);
     inp.endFrame();
+  }
+
+  /** Uzakta kendi hâlinde dolaşan düşman dört karede bir güncellenir (süre birikir, hızı değişmez). */
+  updateEnemies(dt) {
+    const P = this.player.pos, n = (this.tick = (this.tick || 0) + 1);
+    this.enemies.slice().forEach((e, i) => {
+      if (e.dead || e.engaged || e.def.boss || e.pos.distanceToSquared(P) < 4900) { e.update(e.lag ? Math.min(e.lag + dt, 0.2) : dt); e.lag = 0; return; }
+      e.lag = (e.lag || 0) + dt;
+      if ((n + i) % 4 === 0) { e.update(Math.min(e.lag, 0.2)); e.lag = 0; }
+    });
   }
 
   /** Fırtınada uzağa düşen yıldırım: ışığı hemen, sesi uzaklığa göre sonra gelir. */

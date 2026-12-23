@@ -19,7 +19,7 @@ export class Atlas {
       this.seen.add(id);
       const xp = 40 + 10 * g.player.level;
       g.player.gainXp(xp); g.sfx.quest();
-      g.ui.toast(`Yeni yer keşfettin: ${p.name} · +${xp} EXP. Artık haritadan yolculuk edebilirsin`, 'quest', 4.5);
+      g.ui.toast(`Yeni yer keşfettin: ${p.name} · +${xp} EXP. Haritadan yolculuk açık`, 'quest', 4.5);
       g.feats?.on('places', this.seen.size);
       g.save();
     }

@@ -22,7 +22,7 @@ export class EnvLight {
   }
   draw() { const t = this.r.getRenderTarget(), n = this.r.shadowMap.needsUpdate; this.target = this.pm.fromScene(this.scene, 0, 1, 2000); this.r.setRenderTarget(t); this.r.shadowMap.needsUpdate = n; this.count = (this.count || 0) + 1; }
   update(world, dt) {
-    if ((this.wait -= dt) > 0) return;
+    if ((this.wait -= dt) > 0 || world.bolt > 0.01) return; // şimşek anında çekilen harita geceyi uzun süre bembeyaz bırakıyordu
     const s = world.daylight + world.storm * 2; if (this.dir.dot(world.sunDir) > 0.9986 && Math.abs(s - this.state) < 0.07) return;
     this.dir.copy(world.sunDir); this.state = s; this.wait = 1.2;
     const sun = world.sun, h = world.hemi, g = this.ground.material.color, k = this.tmp;

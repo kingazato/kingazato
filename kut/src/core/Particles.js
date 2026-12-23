@@ -7,14 +7,15 @@ export class Particles {
     // öznitelikle verilir; ölü parçacıkların boyu sıfırdır.
     this.pool = [];
     this.i = 0;
-    const geo = new THREE.IcosahedronGeometry(1, 0);
+    const geo = new THREE.PlaneGeometry(2.6, 2.6); // hep kameraya bakan yumuşak yuvarlak (20 yerine 2 üçgen)
     this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
     this.alpha.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aAlpha', this.alpha);
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
     mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha;');
-      sh.fragmentShader = 'varying float vAlpha;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vAlpha;');
+      sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha; varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha; vP = position.xy / 1.3;')
+        .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.xy += position.xy * instanceMatrix[0][0]; gl_Position = projectionMatrix * mvPosition;');
+      sh.fragmentShader = 'varying float vAlpha; varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vAlpha * smoothstep(1., .3, length(vP));');
     };
     this.im = new THREE.InstancedMesh(geo, mat, max);
     this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

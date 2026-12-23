@@ -264,6 +264,7 @@ function dayCycle(world, rng) {
     // Fırtına göğü: ufka doğru açılan ağır kurşuni bulut
     gl_FragColor = vec4(mix(min(skyFinal, vec3(4., 3.2, 2.1)), mix(vec3(.06, .075, .1), vec3(.2, .235, .27), low) * (.12 + .88 * dayLight), storm * .92) + bolt * vec3(.34, .42, .6) * (.35 + air), 1.);
   `);
+  sm.needsUpdate = true; // çevre haritası bu göğü daha önce çizmişti: söylenmezse eski gölgelendirici (kısılmamış güneş) kullanılmaya devam eder
   const stars = [], rain = [];
   for (let i = 0; i < 1050; i++) {
     const a = rng() * 6.283, y = rng(), r = Math.sqrt(1 - y * y);
@@ -271,7 +272,7 @@ function dayCycle(world, rng) {
   }
   for (let i = 0; i < 550; i++) {
     const x = rng() * 20 - 10, y = rng() * 16, z = rng() * 20 - 10;
-    rain.push(x, y, z, x - 0.1, y + 0.46, z);
+    rain.push(x, y, z, x - 0.07, y + 0.32, z);
   }
   const geo = (a) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
   const starPts = new THREE.Points(geo(stars), new THREE.PointsMaterial({ color: 0xd1e8ff, size: 1.55, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
@@ -332,14 +333,14 @@ function dayCycle(world, rng) {
     if (u.cloudCoverage) u.cloudCoverage.value = 0.465 + storm * 0.44;
     u.turbidity.value = 3.2 + storm * 7 + 4 * (1 - smoothstep(0, 0.33, sunH));
     if (storm > 0.7 && (boltT -= dt) <= 0) { boltT = 6 + Math.random() * 9; u.bolt.value = 1; world.struck = true; }
-    u.bolt.value = Math.max(0, u.bolt.value - dt * 3.2);
-    world.hemi.intensity = (1.3 + 0.1 * golden + 0.45 * (1 - day)) * (1 + (0.1 + 0.55 * (1 - day)) * storm) + 1.1 * u.bolt.value;
+    world.bolt = u.bolt.value = Math.max(0, u.bolt.value - dt * 3.2);
+    world.hemi.intensity = (1.3 + 0.8 * day * (1 - 0.5 * storm) + 0.1 * golden + 0.45 * (1 - day)) * (1 + (0.1 + 0.55 * (1 - day)) * storm) + 1.1 * u.bolt.value;
     world.hemi.color.set(0x6f97ea).lerp(skyDay, day).lerp(goldSky, golden * 0.6);
     world.hemi.groundColor.copy(nightUp).lerp(grassUp, day);
     // Ay (gece) -> kızıl (ufukta) -> altın -> öğle; fırtınada güneş bulutun arkasında, renksiz ve zayıf
     world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0.08, 0.5, sunH)).lerp(stormSun, storm * 0.85 * day);
     world.sun.intensity = (1.25 * (1 - day) + 4.75 * smoothstep(-0.14, 0.26, sunH)) * (1 - (0.4 + 0.46 * day) * storm); // gece fırtınasında ay bulutun arasından sızar
-    world.scene.environmentIntensity = 0.75 + 0.2 * (1 - day);
+    world.scene.environmentIntensity = 1.1 - 0.15 * (1 - day); // gündüz gölgeleri karanlıkta kalmasın
     world.scene.fog.color.set(0x1b2a45).lerp(skyDay, day).lerp(goldFog, golden * 0.62).lerp(stormFog, storm * 0.6 * day).multiplyScalar(1 - (0.1 + 0.4 * day) * storm);
     // Güneş yönündeki pus: öğlen ölçülü (yapıları beyaza boğmaz), altın saatte derin turuncu, gecede ay ışığı
     const ks = SH.kutSun.value, kc = haze.copy(hazeDay).lerp(hazeGold, golden); ks.x = kc.r; ks.y = kc.g; ks.z = kc.b; ks.w = (0.55 + 0.45 * golden) * day * (1 - storm);
@@ -370,7 +371,7 @@ function dayCycle(world, rng) {
     starPts.material.opacity = (1 - day) * (1 - storm);
     starPts.visible = starPts.material.opacity > 0.015;
     rainLines.visible = storm > 0.01;
-    rainLines.material.opacity = 0.43 * storm;
+    rainLines.material.opacity = (0.13 + 0.15 * day) * storm;
     rainLines.position.copy(camPos);
     rainLines.position.y -= 7;
     if (rainLines.visible) {
@@ -378,7 +379,7 @@ function dayCycle(world, rng) {
       for (let i = 0; i < p.count; i += 2) {
         const y = (((rain[3 * i + 1] - t * 14) % 16) + 16) % 16;
         p.setY(i, y);
-        p.setY(i + 1, y + 0.46);
+        p.setY(i + 1, y + 0.32);
       }
       p.needsUpdate = true;
     }

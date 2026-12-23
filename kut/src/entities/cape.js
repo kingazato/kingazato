@@ -41,13 +41,13 @@ export function addCape(cm, tier, o) {
   geo.setAttribute('position', P); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(idx);
   const m = new THREE.MeshStandardMaterial({ map: cloth(o, tier), side: THREE.DoubleSide, roughness: 0.82, metalness: 0 }); m.name = 'KutPelerin';
   const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'Pelerin'; cm.mats.push(m); cm.root.add(mesh);
-  const X = new Float64Array(N * 3), O = new Float64Array(N * 3); let live = false, acc = 0, T = 0; const Q = new Float64Array(solids.length * 4);
+  const X = new Float64Array(N * 3), O = new Float64Array(N * 3); let live = false, acc = 0, T = 0, topY = 0; const last = new THREE.Vector3(); const Q = new Float64Array(solids.length * 4);
   const pinTo = (c) => _v.copy(pins[c]).applyMatrix4(chest.matrixWorld);
   const settle = () => { for (let c = 0; c < C; c++) { pinTo(c); _a.set((c / (C - 1) * 2 - 1), 0, -0.12).transformDirection(cm.root.matrixWorld); for (let r = 0; r < R; r++) { const i = (r * C + c) * 3, s = r * 0.02; X[i] = O[i] = _v.x + _a.x * s; X[i + 1] = O[i + 1] = _v.y - r * len[c]; X[i + 2] = O[i + 2] = _v.z + _a.z * s; } } live = true; };
   const link = (i, j, L, k) => { i *= 3; j *= 3; const x = X[j] - X[i], y = X[j + 1] - X[i + 1], z = X[j + 2] - X[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, f = ((d - L) / d) * k, a = i < C * 3 ? 0 : j < C * 3 ? 1 : 0.5, b = i < C * 3 ? 1 : 1 - a; X[i] += x * f * a; X[i + 1] += y * f * a; X[i + 2] += z * f * a; X[j] -= x * f * b; X[j + 1] -= y * f * b; X[j + 2] -= z * f * b; };
   const step = (k, sc, ride) => {
     T += STEP; const wind = 0.5 + 0.5 * sin(T * 0.7);
-    for (let i = C; i < N; i++) { const j = i * 3, r = (i / C) | 0; for (let a = 0; a < 3; a++) { const v = (X[j + a] - O[j + a]) * 0.965; O[j + a] = X[j + a]; X[j + a] += max(-0.25, min(0.25, v)); } X[j + 1] -= 9.8 * STEP * STEP; const sx = X[j] - O[j], sz = X[j + 2] - O[j + 2], sp = min(0.12, Math.sqrt(sx * sx + sz * sz)), g = 0.00022 * r * wind, w = sp * 0.011 * r * sin(T * 13 - r * 0.95 + (i % C) * 0.45); X[j] += g * sin(T * 2.1 + i * 0.5); X[j + 1] += w; X[j + 2] += g * cos(T * 1.7 + r * 0.6); }
+    for (let i = C; i < N; i++) { const j = i * 3, r = (i / C) | 0; for (let a = 0; a < 3; a++) { const v = (X[j + a] - O[j + a]) * 0.965; O[j + a] = X[j + a]; X[j + a] += max(-0.25, min(0.25, v)); } X[j + 1] -= 13 * STEP * STEP; const sx = X[j] - O[j], sz = X[j + 2] - O[j + 2], sp = min(0.12, Math.sqrt(sx * sx + sz * sz)), g = 0.00022 * r * wind, w = sp * 0.011 * r * sin(T * 13 - r * 0.95 + (i % C) * 0.45); X[j] += g * sin(T * 2.1 + i * 0.5); X[j + 1] += w; X[j + 2] += g * cos(T * 1.7 + r * 0.6); }
     for (let c = 0; c < C; c++) { const j = c * 3; pinTo(c); O[j] = X[j]; O[j + 1] = X[j + 1]; O[j + 2] = X[j + 2]; const q = k; X[j] += (_v.x - X[j]) * q; X[j + 1] += (_v.y - X[j + 1]) * q; X[j + 2] += (_v.z - X[j + 2]) * q; }
     const e = cm.root.matrixWorld.elements, S = solids.length, hx = Q[0], hy = Q[1], hz = Q[2], i2 = 1 / (sc * sc);
     for (let n = 0; n < 4; n++) {
@@ -58,16 +58,20 @@ export function addCape(cm, tier, o) {
         for (let q = 0; q < S * 4; q += 4) { const x = X[j] - Q[q], y = X[j + 1] - Q[q + 1], z = X[j + 2] - Q[q + 2], d2 = x * x + y * y + z * z, w = Q[q + 3]; if (d2 < w * w) { const f = w / (Math.sqrt(d2) || 1e-6); X[j] = Q[q] + x * f; X[j + 1] = Q[q + 1] + y * f; X[j + 2] = Q[q + 2] + z * f; } }
         const dx = X[j] - hx, dz = X[j + 2] - hz, s = (dx * e[8] + dz * e[10]) * i2 + o.back; // öne geçme
         if (s > 0) { X[j] -= e[8] * s; X[j + 2] -= e[10] * s; }
-        const floor = ride ? hy + 0.02 - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor;
+        const floor = ride ? hy + 0.02 - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor; if (X[j + 1] > topY) { X[j + 1] = topY; O[j + 1] = topY; }
       }
     }
   };
   cm.cape = { mesh, update(dt) {
     mesh.visible = !cm.hideCape; if (!mesh.visible) return;
     cm.root.updateWorldMatrix(true, true); const sc = _a.setFromMatrixScale(cm.root.matrixWorld).x || 1; pinTo(4);
+    // Kumaş gövdeyle birlikte taşınır: savrulma yolun yalnız bir bölümünden doğar (koşuda ve atılışta direk gibi dikilmez)
+    if (live) { const k = 0.7, dx = (_v.x - last.x) * k, dy = (_v.y - last.y) * k, dz = (_v.z - last.z) * k; if (hypot(dx, dy, dz) < 2) for (let j = C * 3; j < N * 3; j += 3) { X[j] += dx; O[j] += dx; X[j + 1] += dy; O[j + 1] += dy; X[j + 2] += dz; O[j + 2] += dz; } }
+    last.copy(_v);
     if (!live || dt > 0.25 || hypot(_v.x - X[12], _v.y - X[13], _v.z - X[14]) > 2.5) settle();
     for (const s of solids) { s[0].getWorldPosition(s[2]); if (s[0] === chest) s[2].addScaledVector(_b.setFromMatrixPosition(chest.matrixWorld).sub(_a.setFromMatrixPosition(hips.matrixWorld)), 0.5); }
     solids.forEach(([, r, p], i) => { Q[i * 4] = p.x; Q[i * 4 + 1] = p.y; Q[i * 4 + 2] = p.z; Q[i * 4 + 3] = r * sc; });
+    pinTo(4); topY = _v.y + 0.06 * sc;
     acc = min(acc + dt, STEP * 3); const n = Math.floor(acc / STEP); for (let i = 0; i < n; i++) step(1 / (n - i), sc, !!cm.pose); acc -= n * STEP;
     _i.copy(cm.root.matrixWorld).invert(); const e = _i.elements, A = P.array;
     for (let j = 0; j < N * 3; j += 3) { const x = X[j], y = X[j + 1], z = X[j + 2]; A[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }

@@ -127,15 +127,30 @@ export function foliageMaterial() {
           if (vMapUv.x < .88) diffuseColor.a *= smoothstep(.08, .34, abs(dot(fn, normalize(vViewPosition)))); }`);
   };
   throughLight(mat);
-  mat.customProgramCacheKey = () => 'foliage33';
+  mat.customProgramCacheKey = () => 'foliage34';
+  return mat;
+}
+
+/** Yaprak malzemeleri; çoklu örnekleme yokken alphaToCoverage kapanır (Game.setQuality). */
+export const LEAF_MATS = [];
+
+/** Kameranın dibindeki gövde ekranı kapatmasın: yaklaştıkça nokta nokta silinir (yapraktaki yöntemin aynısı). */
+export function nearFade(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `{ float nd = length(vViewPosition); if (nd < 3.4 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > (nd - 2.3) / 1.1) discard; }\n#include <alphatest_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'kut-near34';
   return mat;
 }
 
 /** Adım 33: arkadan gelen güneş yaprağın içinden geçer (taç kenarı ışıldar, gölge yüz kapkara kalmaz). up: kart normalini göğe doğru yumuşatır. */
 export function throughLight(mat, up = 0) {
+  LEAF_MATS.push(mat);
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
+    // Kameraya çok yakın yapraklar noktalanarak kaybolur: ekranı dal kaplamaz
+    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `{ float nd = length(vViewPosition); if (nd < 3.9 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > (nd - 2.7) / 1.2) discard; }\n #include <alphatest_fragment>`);
     if (up) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize(normal + (viewMatrix * vec4(0., 1., 0., 0.)).xyz * ${up.toFixed(2)});`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
