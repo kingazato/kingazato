@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "www": "rm -rf www && mkdir -p www/models/chars/Textures www/models/market/Textures && cp ../kaos-market/index.html ../kaos-market/game.js www/ && cp ../kaos-market/models/pack.json www/models/ && cp ../kaos-market/models/chars/License.txt www/models/chars/ && cp ../kaos-market/models/chars/Textures/colormap.png www/models/chars/Textures/ && cp ../kaos-market/models/market/License.txt www/models/market/ && cp ../kaos-market/models/market/Textures/colormap.png www/models/market/Textures/",
+    "www": "rm -rf www && mkdir -p www/models/chars/Textures www/models/market/Textures && cp ../kaos-market/index.html ../kaos-market/game.js www/ && cp ../kaos-market/models/pack.json ../kaos-market/models/home.json ../kaos-market/models/home-LICENSE.txt www/models/ && cp ../kaos-market/models/chars/License.txt www/models/chars/ && cp ../kaos-market/models/chars/Textures/colormap.png www/models/chars/Textures/ && cp ../kaos-market/models/market/License.txt www/models/market/ && cp ../kaos-market/models/market/Textures/colormap.png www/models/market/Textures/",
     "sync": "npm run www && npx cap sync android"
   },
   "dependencies": {
