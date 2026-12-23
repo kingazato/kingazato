@@ -1,7 +1,7 @@
 """ayboya.py: Ayça'nın yüz katmanı (768x768). Kendi yüz resminden: oran düzeltmesi, pürüzsüz ve iki yanı dengeli ten, doğal göz, net dudak ve kaş."""
 import numpy as np, cv2, aywarp
 ss=aywarp.ss; G=lambda a,s:cv2.GaussianBlur(a.astype('f4'),(0,0),s); lum=lambda a:a@np.array([.3,.59,.11],'f4'); S=1024; YY,XX=np.mgrid[0:S,0:S].astype('f4'); rng=np.random.default_rng(7)
-GOZ=((444.5,417,100,4),(638,419,100,4)); KUTU=(537,480,330); UA,LA=.172,.128
+GOZ=((441,418,100,4),(635,418,100,4)); KUTU=(537,480,330); UA,LA=.172,.128
 def mix(a,b,m): return a+(b-a)*(m[...,None] if np.ndim(m)==2 else m)
 def goz(im,e,sol):
     x,y,w,eg=e; h=w/2; di=-1 if sol else 1; a=np.radians(eg)*-di; ca,sa=np.cos(a),np.sin(a); dx,dy=XX-x,YY-y; X=(dx*ca+dy*sa)/h*di; Y=(-dx*sa+dy*ca)/h; px=1.5/h
@@ -27,16 +27,18 @@ def goz(im,e,sol):
     al=ss(.045,.010,abs(Y-l-.010))*ss(1.,.75,abs(X))*(.25+.30*ss(-.2,.9,X)); im=mix(im,np.array([.13,.07,.06],'f4'),al)
     im=im+.10*(ss(.030,.008,abs(Y-l+.030))*ss(.9,.6,abs(X))*iç)[...,None]
     b=G(im,.9); return mix(im,b,ss(1.5,1.2,np.hypot(X,Y*1.6)))
-im=np.clip(aywarp.resim(cv2.imread('m3d/views/ayca-yuz.png')[...,::-1].astype('f4')/255),0,1); ax=np.interp(YY[:,0],[210,418,548,640,765],[539,541,533,535,541]).astype('f4')[:,None]; U=XX-ax
+im=np.clip(aywarp.resim(cv2.imread('m3d/views/ayca-yuz.png')[...,::-1].astype('f4')/255),0,1); ax=np.full((S,1),aywarp.AX,'f4'); U=XX-ax
 flip=lambda q:cv2.remap(q.astype('f4'),2*ax-XX,YY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); l0=lum(im)
 # yüz alanı: ten renkli ve yüz ovalinin içinde
-W=np.interp(YY[:,0],[195,215,260,330,420,500,570,640,690,730,768,790],[60,120,165,190,204,206,200,184,160,125,70,30]).astype('f4')[:,None]; ov=G(((abs(U)<W)&(YY>205)&(YY<778)).astype('f4'),5)
+W=np.interp(YY[:,0],[195,215,260,330,420,500,570,640,690,730,768,790],[60,120,165,190,204,208,210,206,188,148,84,34]).astype('f4')[:,None]; ov=G(((abs(U)<W)&(YY>205)&(YY<778)).astype('f4'),5)
 kas=np.maximum.reduce([np.exp(-(((XX-ax-x*104)/88)**4+((YY-(355+.0*XX)+ .16*(abs(U)-104))/30)**4)) for x in (-1,1)]); dud=np.exp(-((U/104)**4+((YY-640)/46)**4)); gz=np.maximum.reduce([np.exp(-(((XX-e[0])/66)**4+((YY-e[1])/36)**4)) for e in GOZ])
 ten=ov*ss(.12,.20,G(l0,2)); say=ten*(1-np.clip(kas+dud+gz,0,1)); N=lambda a,s:(G(a*(say if a.ndim==2 else say[...,None]),s)+1e-4*G(a,s))/((G(say,s)+1e-4) if a.ndim==2 else (G(say,s)+1e-4)[...,None])
 # ışık: iki yan eşitlenir, geniş gölge açılır; renk: tek ten tonu + hafif allık
-L=N(l0,22); Ls=.5*(L+flip(L)); hed=.40*(Ls/.40)**.62; oran=np.clip(hed/np.maximum(L,.05),.7,1.7); C=im/np.maximum(l0,.03)[...,None]; Cn=N(C,13)
+L=N(l0,22); Ls=.5*(L+flip(L)); hed=.41*(Ls/.41)**.50; oran=np.clip(hed/np.maximum(L,.05),.7,1.7); C=im/np.maximum(l0,.03)[...,None]; Cn=N(C,13)
 al_=sum(np.exp(-(((U-x*128)/62)**2+((YY-520-.18*abs(U))/46)**2)) for x in (-1,1)); bu=np.exp(-((U/40)**2+((YY-540)/30)**2)); hc=np.array([1.245,.945,.800],'f4')*(1+np.array([.040,-.018,-.012],'f4')*(al_+.55*bu)[...,None])
 renk=np.clip(hc/np.maximum(Cn,.2),.6,1.6); g_=(ten*(1-dud*.85)*(1-kas*.75))[...,None]; im=im*(1+(oran[...,None]-1)*ten[...,None]*.9)*(1+(renk-1)*g_*.92)
+# dolgun yanak: elmacıkta yumuşak ışık, yanak çukuru açılır
+is_=sum(np.exp(-(((U-x*112)/52)**2+((YY-492)/36)**2)) for x in (-1,1)); cu_=sum(np.exp(-(((U-x*150)/46)**2+((YY-590)/52)**2)) for x in (-1,1)); im=im*(1+ten*(1-np.clip(kas+dud+gz,0,1))*(.10*is_+.13*cu_))[...,None]
 # burun altı karası yumuşar, burun deliği kalır
 l=G(lum(im),2.2); m=np.exp(-((U/62)**2+((YY-560)/24)**2)**2)*np.clip((.27-l)/.17,0,1)*.55; im=mix(im,np.array([.34,.185,.145],'f4'),m)
 y=cv2.bilateralFilter(im.astype('f4'),11,.06,6); im=mix(im,y,ten*(1-np.clip(kas+dud,0,1))*.8)

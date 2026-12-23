@@ -53,3 +53,8 @@ Yeni dış varlık yok; katmanlar oyunun kendi yüz resimlerinden `tools/model-u
 - Saç: başın yanındaki ten renkli leke silindi (`aysac.py`), kenardaki mavi ışık kısıldı.
 
 **Yakından İncele** tuşu, kamerası ve ona ait kod kaldırıldı. Öbür beş kahramanın modeli ve yüz resmi değişmedi.
+
+## Dördüncü tur: Ayça ("Simetrik gözükmüyor biraz daha şişkin olsun", seçilen yer: yüzü ve yanakları)
+- **Simetri:** orta çizgi eğriydi (burun ve ağız birkaç piksel yana kaçıktı) ve iki yanın gölgesi, göz yüksekliği farklıydı. Orta çizgi düzeltildi, yüzün iki yarısı aynı kaynaktan üretildi; gözler aynı yükseklikte.
+- **Dolgunluk:** elmacık ve yanak altı kabartıldı, yanak kenarı dışa açıldı, çukur gölgesi açıldı, elmacığa yumuşak ışık eklendi.
+- Saç, vücut, kıyafet ve öbür kahramanlar değişmedi. Güneş tek yandan vurduğu için oyunda bir yanağın daha gölgeli görünmesi normaldir.
