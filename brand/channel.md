@@ -1,4 +1,4 @@
-# The Orange Scarf (@TheOrangeScarf)
+# The Orange Scarf (@TheOrangeScarfAnimated)
 
 ## Channel description
 Small steps. Stronger mind.
