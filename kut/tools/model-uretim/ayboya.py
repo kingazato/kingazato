@@ -51,6 +51,7 @@ import yuzboya; st=np.clip(yuzboya.lic((G(rng.standard_normal((S,S)),1.1)/.25).a
 im=im+.55*(im-G(im,2.2))+.22*(im-G(im,6)); im=np.clip(im,0,1.1)
 for e in GOZ: im=mix(im,np.array([.17,.075,.20],'f4'),ss(1.25,.85,np.hypot((XX-e[0])/92,(YY-e[1])/62))) # maskenin göz oyuğundan görünen yer: koyu mor sürme
 for i,e in enumerate(GOZ): im=goz(im,e,i==0)
+gk=np.maximum.reduce([ss(1.5,1.1,np.hypot((XX-e[0])/60,(YY-e[1])/34)) for e in GOZ]); l=lum(im); tn=ss(.10,.22,l)*ss(1.05,1.25,im[...,0]/np.maximum(im[...,2],.02))*(1-gk)*ss(196,212,YY+.0009*U**2)*ss(800,765,YY); im=mix(im,np.array([.235,.075,.265],'f4')*(.55+.9*l)[...,None],tn) # maskenin kenarında kalan ten: mor kumaş
 im=im*1.13; x,y,r=KUTU; T=768; h=T/2; M=cv2.warpAffine(np.clip(im,0,1),np.array([[h/r,0,h-x*h/r],[0,h/r,h-y*h/r]],'f4'),(T,T),flags=cv2.INTER_LINEAR); v,u_=np.mgrid[0:T,0:T]/((T-1)/2)-1; al=ss(.98,.72,(abs(u_)**3+abs(v)**3)**(1/3)).astype('f4')
 A=(np.dstack([M[...,::-1],al]).clip(0,1)*255+.5).astype('u1'); cv2.imwrite('yz/ayca.png',A)
 nn=lambda e:(round((e[0]-x)/r*.5+.5,4),round(.5-(e[1]-y)/r*.5,4)); print('goz',*nn(GOZ[0]),*nn(GOZ[1]),'boy',round(GOZ[0][2]/r*.25,4),round(GOZ[0][2]/r*.25*(UA+LA),4))

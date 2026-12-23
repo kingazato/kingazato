@@ -39,9 +39,10 @@ export function addFace(sh, cm) {
   sh.uniforms.kutGoz = { value: new THREE.Vector4(...y.goz) };
   sh.uniforms.kutGozBoy = { value: new THREE.Vector2(...y.boy) };
   sh.uniforms.kutKapak = cm.lids;
+  sh.uniforms.kutOrtu = { value: cm.def.model.mask ? 1 : 0 }; // maskeli kahramanda başın açıkta kalan teni mor kumaşla örtülür
   sh.vertexShader = 'uniform vec3 kutKutu; varying vec3 vYz;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
  vYz=vec3((position.xy-kutKutu.xy)/kutKutu.z*.5+.5,normal.z*step(0.,position.z));`);
-  sh.fragmentShader = `uniform sampler2D kutYuz; uniform vec4 kutGoz; uniform vec2 kutGozBoy; uniform float kutKapak; varying vec3 vYz; float kYz=0., kGoz=0.;
+  sh.fragmentShader = `uniform sampler2D kutYuz; uniform vec4 kutGoz; uniform vec2 kutGozBoy; uniform float kutKapak; uniform float kutOrtu; varying vec3 vYz; float kYz=0., kGoz=0.;
 void kutKirp(inout vec3 r,vec2 m,vec2 dx,vec2 dy){ // göz kapağı yukarıdan iner; rengi göz altındaki tenden
  vec2 e=(vYz.xy-m)/kutGozBoy; float ic=1.-smoothstep(.8,1.05,e.x*e.x*.86+e.y*e.y*.25);
  kGoz=max(kGoz,(1.-smoothstep(.6,1.,e.x*e.x+e.y*e.y)));
@@ -54,6 +55,8 @@ void kutKirp(inout vec3 r,vec2 m,vec2 dx,vec2 dy){ // göz kapağı yukarıdan i
 }
 ` + sh.fragmentShader
     .replace('#include <map_fragment>', `#include <map_fragment>
+ if(kutOrtu>0.){ vec3 c=diffuseColor.rgb; float l=dot(c,vec3(.3,.59,.11)); vec2 b=abs(vYz.xy-.5);
+  diffuseColor.rgb=mix(c,vec3(.045,.008,.058)*(.5+1.6*l),smoothstep(.03,.09,l)*smoothstep(1.1,1.4,c.r/max(c.b,.004))*step(b.x,.62)*step(b.y,.6)*smoothstep(.07,.12,vYz.y)*smoothstep(.945,.915,vYz.y)); }
  { vec2 dx=dFdx(vYz.xy),dy=dFdy(vYz.xy);
  if(vYz.z>.02&&all(lessThan(abs(vYz.xy-.5),vec2(.5)))){
   vec4 yz=textureGrad(kutYuz,vYz.xy,dx,dy); kutKirp(yz.rgb,kutGoz.xy,dx,dy); kutKirp(yz.rgb,kutGoz.zw,dx,dy);

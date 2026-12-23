@@ -61,7 +61,8 @@ Yeni dış varlık yok; katmanlar oyunun kendi yüz resimlerinden `tools/model-u
 
 ## Ayça'nın maskesi ("en iyisi kadınsı bir maske yap mor renkli kıyafetine uygun")
 - Mor, gümüş işlemeli tam yüz maskesi: alında hilal ve taş, yanaklarda kıvrım dallar, gül rengi dudak, şakaklara kalkan uçlar. İki yanı birebir aynıdır (tek yarı çizilip aynalanır).
-- Ayrı bir parçadır (`maske.glb`, 193 KB, 5.090 üçgen, tek çizim); yüzün ölçüsüne göre üretildi, baş kemiğine bağlıdır (`src/entities/mask.js`). Gözler gerçek gözlerdir, kırpma sürer.
+- Ayrı bir parçadır (`maske.glb`, 199 KB, 5.816 üçgen, tek çizim); yüzün ölçüsüne göre üretildi, baş kemiğine bağlıdır (`src/entities/mask.js`). Gözler gerçek gözlerdir, kırpma sürer.
 - 2. ve 3. kademenin alınlığı ve tacı maskenin üst kenarına oturur; 3. kademede işlemeler altına döner.
 - Kontrolde bulunan hata: baş eğilince çene, dudak ve burun ucu maskeden taşıyordu; maskenin altındaki yüz bütünüyle baş kemiğine bağlandı (`maskebag.mjs`), sekiz harekette yeniden bakıldı.
+- "Maske bütün suratını kaplasın": maske alında saç çizgisine, yanlarda saça, altta çenenin altına kadar genişletildi; kenarda kalan ten (kulak önü, çene altı) aynı mor kumaşla örtülür (`face.js`, `kutOrtu`). Yalnız gözler açıkta.
 - Eski yüz silinmedi: `data/classes.js` içinde Ayça satırındaki `mask: true` kaldırılırsa maskesiz görünür.

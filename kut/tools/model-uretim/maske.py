@@ -9,10 +9,10 @@ AX=538.; os.makedirs('maske',exist_ok=True); GB=lambda a,s:cv2.GaussianBlur(a.as
 def egri(P,n=200,kapali=False): # noktalardan geçen yumuşak eğri
     P=np.array(P,float); t,_=splprep(P.T,s=0,per=kapali,k=3); return np.stack(splev(np.linspace(0,1,n),t),1)
 # --- biçim: dış çizgi (sağ yarı) ve göz oyuğu; u = orta çizgiden uzaklık
-ust=egri([(0,252),(34,243),(84,236),(138,252),(186,268),(236,258),(272,226)],90); yan=egri([(272,226),(262,292),(236,350),(221,420),(213,500),(197,585),(163,665),(112,728),(56,768),(0,782)],150); DIS=np.vstack([ust,yan[1:]])
+ust=egri([(0,206),(34,200),(84,200),(136,224),(184,250),(236,246),(274,214)],90); yan=egri([(274,214),(268,288),(248,350),(236,420),(229,500),(214,588),(180,672),(124,742),(62,784),(0,798)],150); DIS=np.vstack([ust,yan[1:]])
 GOZ=(97,416); th=np.linspace(0,2*np.pi,96,endpoint=False); gx=60*np.cos(th); gy=np.where(np.sin(th)<0,27,19)*np.sin(th)*(1-.10*np.cos(th)); a=np.radians(-9); GZ=np.stack([GOZ[0]+gx*np.cos(a)-gy*np.sin(a)+5*np.clip(np.cos(th),0,1)**6,GOZ[1]+gx*np.sin(a)+gy*np.cos(a)-5*np.clip(np.cos(th),0,1)**6],1)
 # --- doku düzlemi: kutu merkezi (538,506), yarıçap 292
-CX,CY,R=538.,506.,292.; T=2048; k=T/(2*R); uv=lambda P:np.stack([(P[...,0]*k),((P[...,1]-(CY-R))*k)],-1) # u ekseni 0'dan başlar
+CX,CY,R=538.,500.,306.; T=2048; k=T/(2*R); uv=lambda P:np.stack([(P[...,0]*k),((P[...,1]-(CY-R))*k)],-1) # u ekseni 0'dan başlar
 H=T//2; bos=lambda:np.zeros((T,H),np.uint8); q4=lambda P:np.round(uv(np.asarray(P,float))*16).astype(np.int32)
 def dol(P): m=bos(); cv2.fillPoly(m,[q4(P)],255,cv2.LINE_AA,4); return m/255.
 def tel(P,w0,w1=None,n=160,orta=None): # incelip kalınlaşan tel (yarı kalınlık, yüz pikseli)
@@ -29,7 +29,7 @@ def tel_ham(P,w0,w1):
 def nokta(x,y,rx,ry=None): m=bos(); t=np.linspace(0,2*np.pi,60); return dol(np.stack([x+rx*np.cos(t),y+(ry or rx)*np.sin(t)],1))
 def damla(x,y,rx,ry): t=np.linspace(0,2*np.pi,90); return dol(np.stack([x+rx*np.sin(t)*np.sin(t/2)**1.5,y-ry*np.cos(t)],1))
 J=np.maximum
-iç=dol(np.vstack([DIS,[(0,782),(0,252)]])); goz=dol(GZ); disd=ndi.distance_transform_edt(np.pad(iç,((0,0),(H,0)),mode='symmetric')>.5)[:,H:]/k; gzd=ndi.distance_transform_edt(goz<.5)/k
+iç=dol(np.vstack([DIS,[(0,798),(0,206)]])); goz=dol(GZ); disd=ndi.distance_transform_edt(np.pad(iç,((0,0),(H,0)),mode='symmetric')>.5)[:,H:]/k; gzd=ndi.distance_transform_edt(goz<.5)/k
 kenar=ss(7.4,6.2,disd)*(iç>0); gkenar=ss(6.6,5.6,gzd)
 # hilal: iki dairenin farkı, uçları yukarı
 YY,XX=np.mgrid[0:T,0:H]; U=XX/k; V=YY/k+CY-R
@@ -42,6 +42,7 @@ gum=J.reduce([kenar,gkenar,hil,
  tel([(158,398),(172,432),(170,470),(150,506),(122,530)],1.0,orta=3.2),sarmal((124,510),20,1.6,1.45,2.7,1.0,1),    # yanak dalı
  tel([(170,470),(186,502),(186,540),(168,574),(146,590)],1.6,orta=3.0),sarmal((148,574),16,1.7,1.35,2.4,.9,1),
  tel([(168,574),(160,614),(134,656),(104,684)],2.2,.8),sarmal((124,640),13,.9,1.25,2.0,.8,-1),
+ tel([(0,250),(0,236),(0,222)],1.0,1.9),tel([(16,262),(24,244),(26,226)],1.6,.8),tel([(36,268),(52,248),(74,236),(100,236)],2.2,.8),sarmal((102,246),10,-1.6,1.2,1.7,.8,1),
  tel([(0,742),(16,730),(36,728),(52,738)],1.8,.8),tel([(0,716),(8,726),(0,742)],1.5,1.2),
  nokta(97,453,2.7),nokta(78,451,2.1),nokta(116,452,2.1),nokta(62,447,1.5),nokta(134,446,1.5)]+[nokta(192+4*i,404+20*i*.9,1.8-.25*i) for i in range(3)])*iç*(goz<.5)
 tas=J.reduce([damla(0,323,6.5,12),nokta(97,470,4.2,7),nokta(0,753,4.2,5.5)])*iç; yuva=np.clip(ndi.grey_dilation(tas,size=(15,15))-tas,0,1); gum=J(gum*(1-tas),yuva)
@@ -72,7 +73,7 @@ def ag2(cc,o=derin.ag): q=list(o(cc)); q[3]=(bx+((X0+W0/2)/512-1)*br,by+(1-(Y0+W
 derin.ag=ag2; *_,Z,Tt,L=derin.raster('ayca',S); derin.ag=e; Z=Z/br; ok=ndi.binary_erosion(Z>-8,iterations=2); i=ndi.distance_transform_edt(~ok,return_distances=False,return_indices=True); Z=Z[i[0],i[1]]; D=d['D']; Z=np.where(D,d['z'],Z)
 yy,xx=np.mgrid[0:S,0:S]+.5; PX=X0+xx*HP; PY=Y0+yy*HP; al=lambda a,x,y:ndi.map_coordinates(a,[(y-Y0)/HP-.5,(x-X0)/HP-.5],order=1,mode='nearest')
 Zs=np.maximum(Z,al(Z,2*AX-PX,PY)) # iki yanın öndeki olanı: yüzey de simetrik
-ic=GB(ndi.binary_dilation(abs(PX-AX)<196,iterations=1).astype(float),6); sac=GB(ndi.grey_dilation(Zs,size=(7,7)),5)   # saçın üstünden geçer
+ic=GB(ndi.binary_dilation(abs(PX-AX)<206,iterations=1).astype(float),6); sac=GB(ndi.grey_dilation(Zs,size=(7,7)),5)   # saçın üstünden geçer
 goz_=sum(np.exp(-((PX-AX-s*97)/72)**4-((PY-416)/38)**4) for s in(-1,1)); duz=GB(Zs,22/HP); yz=GB(Zs,3.2/HP)*(1-goz_)+np.maximum(duz,GB(Zs,3.2/HP))*goz_
 zm=np.maximum(yz+.030,sac+.004)*ic+np.maximum(yz+.026,sac+.018)*(1-ic); zm=GB(zm,2.0); zm=np.maximum(zm,GB(ndi.grey_dilation(Zs,size=(3,3)),1)+.017); zm=GB(zm,1.2)
 zm+=.040*ss(225,275,abs(PX-AX))*ss(330,250,PY) # şakak kanadı saçtan hafif ayrılır
@@ -80,7 +81,7 @@ zm+=.040*ss(225,275,abs(PX-AX))*ss(330,250,PY) # şakak kanadı saçtan hafif ay
 def adimla(P,st,kap=False):
     P=np.vstack([P,P[:1]]) if kap else P; l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=max(3,int(round(l[-1]/st))); t=np.linspace(0,l[-1],n+1); t=t[:-1] if kap else t; return np.stack([np.interp(t,l,P[:,j]) for j in(0,1)],1)
 o1=adimla(ust,9); o2=adimla(yan,10); dr_=np.vstack([o1,o2[1:]]); g_=adimla(GZ,7,True); tam=np.vstack([dr_,(dr_*[-1,1])[::-1][1:-1]])
-Cg=type('Cg',(),{'__init__':lambda o,P:setattr(o,'P',np.asarray(P,'f4').reshape(-1,1,2)),'contains_point':lambda o,q:cv2.pointPolygonTest(o.P,(float(q[0]),float(q[1])),False)>0}); pd=Cg(tam); pg=Cg(g_); G=[(u,v) for r,v in enumerate(np.arange(240,785,10.)) for u in np.arange(-270,271,10.)]; G=np.array([(u,v) for u,v in G if pd.contains_point((u,v)) and not pg.contains_point((abs(u),v))]); td=np.vstack([adimla(np.vstack([tam,tam[:1]]),2)]); tg=adimla(GZ,2,True); from scipy.spatial import cKDTree
+Cg=type('Cg',(),{'__init__':lambda o,P:setattr(o,'P',np.asarray(P,'f4').reshape(-1,1,2)),'contains_point':lambda o,q:cv2.pointPolygonTest(o.P,(float(q[0]),float(q[1])),False)>0}); pd=Cg(tam); pg=Cg(g_); G=[(u,v) for r,v in enumerate(np.arange(200,800,10.)) for u in np.arange(-270,271,10.)]; G=np.array([(u,v) for u,v in G if pd.contains_point((u,v)) and not pg.contains_point((abs(u),v))]); td=np.vstack([adimla(np.vstack([tam,tam[:1]]),2)]); tg=adimla(GZ,2,True); from scipy.spatial import cKDTree
 G=G[(cKDTree(td).query(G)[0]>5.5)&(cKDTree(np.vstack([tg,tg*[-1,1]])).query(G)[0]>5)]; P=np.vstack([tam,g_,g_*[-1,1],G]); F=Delaunay(P).simplices; m=P[F].mean(1); F=F[[pd.contains_point(q) and not pg.contains_point((abs(q[0]),q[1])) for q in m]]
 z=al(zm,P[:,0]+AX,P[:,1]); z=(z+al(zm,AX-P[:,0],P[:,1]))/2; e_=2.; dzx=(al(zm,P[:,0]+AX+e_,P[:,1])-al(zm,P[:,0]+AX-e_,P[:,1]))*512/(2*e_); dzy=(al(zm,P[:,0]+AX,P[:,1]+e_)-al(zm,P[:,0]+AX,P[:,1]-e_))*512/(2*e_); Nn=np.stack([-dzx,dzy,np.ones(len(P))],1); Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)
 cr=(lambda a,b:a[:,0]*b[:,1]-a[:,1]*b[:,0])(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); F[cr>0]=F[cr>0][:,::-1]  # y aşağı baktığı için ön yüz saat yönü tersine
