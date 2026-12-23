@@ -58,3 +58,10 @@ Yeni dış varlık yok; katmanlar oyunun kendi yüz resimlerinden `tools/model-u
 - **Simetri:** orta çizgi eğriydi (burun ve ağız birkaç piksel yana kaçıktı) ve iki yanın gölgesi, göz yüksekliği farklıydı. Orta çizgi düzeltildi, yüzün iki yarısı aynı kaynaktan üretildi; gözler aynı yükseklikte.
 - **Dolgunluk:** elmacık ve yanak altı kabartıldı, yanak kenarı dışa açıldı, çukur gölgesi açıldı, elmacığa yumuşak ışık eklendi.
 - Saç, vücut, kıyafet ve öbür kahramanlar değişmedi. Güneş tek yandan vurduğu için oyunda bir yanağın daha gölgeli görünmesi normaldir.
+
+## Ayça'nın maskesi ("en iyisi kadınsı bir maske yap mor renkli kıyafetine uygun")
+- Mor, gümüş işlemeli tam yüz maskesi: alında hilal ve taş, yanaklarda kıvrım dallar, gül rengi dudak, şakaklara kalkan uçlar. İki yanı birebir aynıdır (tek yarı çizilip aynalanır).
+- Ayrı bir parçadır (`maske.glb`, 193 KB, 5.090 üçgen, tek çizim); yüzün ölçüsüne göre üretildi, baş kemiğine bağlıdır (`src/entities/mask.js`). Gözler gerçek gözlerdir, kırpma sürer.
+- 2. ve 3. kademenin alınlığı ve tacı maskenin üst kenarına oturur; 3. kademede işlemeler altına döner.
+- Kontrolde bulunan hata: baş eğilince çene, dudak ve burun ucu maskeden taşıyordu; maskenin altındaki yüz bütünüyle baş kemiğine bağlandı (`maskebag.mjs`), sekiz harekette yeniden bakıldı.
+- Eski yüz silinmedi: `data/classes.js` içinde Ayça satırındaki `mask: true` kaldırılırsa maskesiz görünür.

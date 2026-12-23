@@ -35,3 +35,4 @@ suikast.glb, barbar.glb, saman.glb (yeni gövdeler)
               Eski dosyalar silinmedi: src/assets/models-eski/ (pakete girmez).
 ayca.glb    - yan ve arka yüz dokusu yeniden boyandı.
 Silahlar (kurt baltası, kurt hançerleri, kam asası): kodla üretiliyor (src/world/weapons.js).
+maske.glb   - Ayça'nın mor maskesi: biçimi, deseni ve dokusu kendi betiğimizle üretildi (tools/model-uretim/maske.py); hazır model ya da görsel kullanılmadı.

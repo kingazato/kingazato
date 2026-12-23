@@ -7,7 +7,7 @@ def goz(im,e,sol):
     x,y,w,eg=e; h=w/2; di=-1 if sol else 1; a=np.radians(eg)*-di; ca,sa=np.cos(a),np.sin(a); dx,dy=XX-x,YY-y; X=(dx*ca+dy*sa)/h*di; Y=(-dx*sa+dy*ca)/h; px=1.5/h
     t=np.clip(X,-1,1); u=-2*UA*(1-np.abs((t+.10)/1.10)**2.2)*(1-.10*t); l=2*LA*(1-np.abs((t-.14)/1.14)**2.2); iç=abs(X)<1
     # eski gözün yeri tenle dolar, far tonu kalır
-    m=G(ss(1.12,.80,np.sqrt((X/1.10)**2+((Y+.02)/.46)**2)),3); far=np.array([.47,.30,.25],'f4')*(1-.20*ss(.1,-.45,Y)+.10*ss(.2,.6,Y))[...,None]; im=mix(im,far,m)
+    m=G(ss(1.12,.80,np.sqrt((X/1.10)**2+((Y+.02)/.46)**2)),3); far=np.array([.21,.095,.24],'f4')*(1-.20*ss(.1,-.45,Y)+.10*ss(.2,.6,Y))[...,None]; im=mix(im,far,m)
     im=im*(1-.34*np.exp(-((Y-u+.17)/.050)**2)*ss(1.06,.65,abs(X)))[...,None]                   # kapak kıvrımı
     im=im*(1+.13*np.exp(-((Y-u+.085)/.040)**2)*ss(.95,.3,abs(X)))[...,None]                      # kapağın ışığı
     im=im*(1-.13*np.exp(-((Y-l-.13)/.07)**2)*ss(1.,.4,abs(X)))[...,None]                         # göz altı
@@ -49,6 +49,7 @@ dm=G(ss(.05,.13,(im[...,0]-im[...,1])/np.maximum(lum(im),.05)-.33)*dud,2); im=mi
 g=lum(im); gx,gy=cv2.Sobel(G(g,2),5,1,0),cv2.Sobel(G(g,2),5,0,1); Jx,Jy,Jq=G(gx*gx,9),G(gy*gy,9),G(gx*gy,9); an=.5*np.arctan2(2*Jq,Jx-Jy)+np.pi/2
 import yuzboya; st=np.clip(yuzboya.lic((G(rng.standard_normal((S,S)),1.1)/.25).astype('f4'),an.astype('f4'),14),-2,2); sac=G(ss(.24,.12,G(g,3))*(1-ov),3); kk=ss(.26,.14,G(g,2))*kas*ov; im=im*(1+(.09*sac+.10*kk)*st)[...,None]
 im=im+.55*(im-G(im,2.2))+.22*(im-G(im,6)); im=np.clip(im,0,1.1)
+for e in GOZ: im=mix(im,np.array([.17,.075,.20],'f4'),ss(1.25,.85,np.hypot((XX-e[0])/92,(YY-e[1])/62))) # maskenin göz oyuğundan görünen yer: koyu mor sürme
 for i,e in enumerate(GOZ): im=goz(im,e,i==0)
 im=im*1.13; x,y,r=KUTU; T=768; h=T/2; M=cv2.warpAffine(np.clip(im,0,1),np.array([[h/r,0,h-x*h/r],[0,h/r,h-y*h/r]],'f4'),(T,T),flags=cv2.INTER_LINEAR); v,u_=np.mgrid[0:T,0:T]/((T-1)/2)-1; al=ss(.98,.72,(abs(u_)**3+abs(v)**3)**(1/3)).astype('f4')
 A=(np.dstack([M[...,::-1],al]).clip(0,1)*255+.5).astype('u1'); cv2.imwrite('yz/ayca.png',A)
