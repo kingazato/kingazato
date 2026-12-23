@@ -15,33 +15,41 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  const tap=(t,v=1)=>{osc('triangle',1250,t,.001,.09,.2*v,.35);osc('sine',2110,t,.001,.12,.1*v,.35);noise('highpass',3000,.7,t,.001,.03,.2*v)};
  const crack=(t,v=1)=>{for(let i=0;i<4;i++)noise('bandpass',900+i*700,1,t+i*.022,.001,.08,.7*v,.2);osc('sawtooth',180,t,.001,.12,.25*v,.1,60)};
  const thunder=(t,v=1)=>{noise('highpass',1200,.5,t,.001,.18,.9*v,.5);noise('lowpass',420,.6,t+.02,.02,2,1.3*v,.4,70);osc('sine',62,t,.005,1.1,.9*v,0,28)};
- const pluck=(m,t,v,d=.5)=>{osc('triangle',n(m),t,.004,d,v,.4);osc('sine',n(m+12),t,.004,d*.5,v*.35,.4)};
- const pad=(ms,t,d,v)=>ms.forEach((m,i)=>{for(const k of[-4,4]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.value=750;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+Math.min(.5,d*.3));e.gain.setValueAtTime(v,t+d*.75);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(BUS);const w=C.createGain();w.gain.value=.4;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d)}});
+ let pluck=(m,t,v,d=.5)=>{osc('triangle',n(m),t,.004,d,v,.4);osc('sine',n(m+12),t,.004,d*.5,v*.35,.4)};
+ let pad=(ms,t,d,v)=>ms.forEach((m,i)=>{for(const k of[-4,4]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.value=750;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+Math.min(.5,d*.3));e.gain.setValueAtTime(v,t+d*.75);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(BUS);const w=C.createGain();w.gain.value=.4;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d)}});
  // ---- music: phonk: cowbell riff, driven 808, four on the floor, 16 steps per 2 s bar ----
  const DUCK=C.createGain(),DR=C.createGain(),SH=C.createWaveShaper(),B8=C.createGain();const SAT=C.createWaveShaper(),SG=C.createGain();{const c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=Math.tanh((i/1024-1)*3.2);SAT.curve=c}SAT.oversample='2x';SG.gain.value=.62;DUCK.connect(SAT);DR.connect(SAT);SAT.connect(SG);SG.connect(M);DR.gain.value=.75;
  {const c=new Float32Array(1024);for(let i=0;i<1024;i++)c[i]=Math.tanh((i/512-1)*7);SH.curve=c;B8.connect(SH);const g8=C.createGain();g8.gain.value=.3;SH.connect(g8);g8.connect(DUCK);
   const G=C.createWaveShaper(),k=new Float32Array(2048),bp=C.createBiquadFilter(),gg=C.createGain();for(let i=0;i<2048;i++){const x=(i/1024-1)*26;k[i]=Math.max(-1,Math.min(1,x+.25))}G.curve=k;G.oversample='4x';bp.type='bandpass';bp.frequency.value=850;bp.Q.value=.35;gg.gain.value=.42;B8.connect(G);G.connect(bp);bp.connect(gg);gg.connect(DUCK)}
  const on=(bus,f)=>{BUS=bus;f();BUS=M};
- const kick=(t,v=1)=>{on(DR,()=>{osc('sine',340,t,.0005,.05,1.1*v,0,70);osc('sine',150,t,.0005,.22,1.25*v,0,46);osc('square',1800,t,.0005,.012,.5*v,0,300);noise('highpass',3200,.7,t,.0005,.014,1.1*v)});DUCK.gain.setValueAtTime(.18,t);DUCK.gain.linearRampToValueAtTime(1,t+.13)};
- const clap=(t,v=1)=>on(DR,()=>{for(const k of[0,.009,.019])noise('bandpass',2300,.7,t+k,.0005,k===.019?.15:.018,1.9*v,.18);noise('highpass',5200,.6,t,.0005,.11,1.1*v,.1);osc('triangle',330,t,.0005,.07,.9*v,0,170)});
- const hat=(t,v=1,o=0)=>on(DR,()=>{noise('highpass',7600,.8,t,.0005,o?.15:.035,1.35*v);noise('bandpass',10500,2,t,.0005,o?.1:.025,.8*v)});
- const bass=(m,t,d,v=1,to)=>on(B8,()=>{osc('sine',n(m),t,.004,d,.8*v,0,to&&n(to));osc('triangle',n(m+12),t,.004,d*.6,.2*v,0,to&&n(to+12))});
+ let kick=(t,v=1)=>{on(DR,()=>{osc('sine',340,t,.0005,.05,1.1*v,0,70);osc('sine',150,t,.0005,.22,1.25*v,0,46);osc('square',1800,t,.0005,.012,.5*v,0,300);noise('highpass',3200,.7,t,.0005,.014,1.1*v)});DUCK.gain.setValueAtTime(.18,t);DUCK.gain.linearRampToValueAtTime(1,t+.13)};
+ let clap=(t,v=1)=>on(DR,()=>{for(const k of[0,.009,.019])noise('bandpass',2300,.7,t+k,.0005,k===.019?.15:.018,1.9*v,.18);noise('highpass',5200,.6,t,.0005,.11,1.1*v,.1);osc('triangle',330,t,.0005,.07,.9*v,0,170)});
+ let hat=(t,v=1,o=0)=>on(DR,()=>{noise('highpass',7600,.8,t,.0005,o?.15:.035,1.35*v);noise('bandpass',10500,2,t,.0005,o?.1:.025,.8*v)});
+ let bass=(m,t,d,v=1,to)=>on(B8,()=>{osc('sine',n(m),t,.004,d,.8*v,0,to&&n(to));osc('triangle',n(m+12),t,.004,d*.6,.2*v,0,to&&n(to+12))});
  const CBF=C.createBiquadFilter();CBF.type='bandpass';CBF.frequency.value=2700;CBF.Q.value=.45;{const D=C.createWaveShaper(),c=new Float32Array(2048),o=C.createGain();for(let i=0;i<2048;i++)c[i]=Math.tanh((i/1024-1)*6);D.curve=c;D.oversample='4x';o.gain.value=.5;CBF.connect(D);D.connect(o);o.connect(DUCK)}{const w=C.createGain();w.gain.value=.12;CBF.connect(w);w.connect(rv)}
- const bell=(m,t,v,d=.3)=>{v*=2.6;for(const[q,k]of[[1,1],[1.482,.8]]){const o=C.createOscillator(),e=C.createGain();o.type='square';o.frequency.value=n(m)*q;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*k,t+.001);e.gain.exponentialRampToValueAtTime(v*k*.32,t+.035);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(CBF);o.start(t);o.stop(t+d+.02)}};
- const lead=(m,t,d,v)=>{v*=2;for(const k of[-7,7]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(1100,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.008);e.gain.setValueAtTime(v,t+d*.6);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(DUCK);const w=C.createGain();w.gain.value=.35;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d+.02)}};
- const riser=(a,b,v)=>on(M,()=>{const s=C.createBufferSource(),f=C.createBiquadFilter(),e=C.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(300,a);f.frequency.exponentialRampToValueAtTime(7000,b);e.gain.setValueAtTime(.001,a);e.gain.exponentialRampToValueAtTime(v,b);e.gain.linearRampToValueAtTime(0,b+.02);s.connect(f);f.connect(e);e.connect(M);s.start(a);s.stop(b+.05);
+ let bell=(m,t,v,d=.3)=>{v*=2.6;for(const[q,k]of[[1,1],[1.482,.8]]){const o=C.createOscillator(),e=C.createGain();o.type='square';o.frequency.value=n(m)*q;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*k,t+.001);e.gain.exponentialRampToValueAtTime(v*k*.32,t+.035);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(CBF);o.start(t);o.stop(t+d+.02)}};
+ let lead=(m,t,d,v)=>{v*=2;for(const k of[-7,7]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=n(m);o.detune.value=k;f.type='lowpass';f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(1100,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+.008);e.gain.setValueAtTime(v,t+d*.6);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(DUCK);const w=C.createGain();w.gain.value=.35;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d+.02)}};
+ let riser=(a,b,v)=>on(M,()=>{const s=C.createBufferSource(),f=C.createBiquadFilter(),e=C.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(300,a);f.frequency.exponentialRampToValueAtTime(7000,b);e.gain.setValueAtTime(.001,a);e.gain.exponentialRampToValueAtTime(v,b);e.gain.linearRampToValueAtTime(0,b+.02);s.connect(f);f.connect(e);e.connect(M);s.start(a);s.stop(b+.05);
    const o=C.createOscillator(),g2=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,a);o.frequency.exponentialRampToValueAtTime(880,b);g2.gain.setValueAtTime(.001,a);g2.gain.exponentialRampToValueAtTime(v*.16,b);g2.gain.linearRampToValueAtTime(0,b+.02);o.connect(g2);g2.connect(M);o.start(a);o.stop(b+.05)});
  const ROOT=[28,28,36,35],CH=[[52,55,59],[52,55,59],[48,55,60],[47,51,54]];
  const HOOK=[76,0,76,0,0,79,0,76, 0,75,0,76,0,72,0,71, 76,0,76,0,0,79,0,81, 0,79,0,76,0,75,0,72,
   72,0,72,0,0,76,0,79, 0,76,0,72,0,71,0,69, 71,0,71,0,0,75,0,78, 0,76,0,75,0,71,72,75];     // 16ths over four bars
+ const NM=window.SFX_ONLY;                                                  // true: effects only, room for a library song
+ // slowed electro lead: wide detuned saws that glide in and sag like tape, driven, long tail
+ const EB=C.createGain(),ES=C.createWaveShaper(),EG=C.createGain(),EW=C.createGain();{const c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=Math.tanh((i/1024-1)*4);ES.curve=c}ES.oversample='4x';EG.gain.value=.3;EW.gain.value=.16;EB.connect(ES);ES.connect(EG);EG.connect(DUCK);ES.connect(EW);EW.connect(rv);
+ let LAST=0;let syn=(m,t,d,v=1)=>{const f=C.createBiquadFilter(),e=C.createGain(),from=LAST||m;LAST=m;f.type='lowpass';f.Q.value=3;f.frequency.setValueAtTime(7500,t);f.frequency.exponentialRampToValueAtTime(2200,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.17*v,t+.004);e.gain.setValueAtTime(.15*v,t+d*.7);e.gain.linearRampToValueAtTime(0,t+d);
+   for(const[k,c,ty]of[[0,-16,'sawtooth'],[0,0,'square'],[0,16,'sawtooth'],[-12,5,'sawtooth']]){const o=C.createOscillator();o.type=ty;o.detune.setValueAtTime(c,t);o.detune.linearRampToValueAtTime(c-28,t+d);o.frequency.setValueAtTime(n(from+k),t);o.frequency.exponentialRampToValueAtTime(n(m+k),t+.035);o.connect(f);o.start(t);o.stop(t+d+.02)}f.connect(e);e.connect(EB)};
+ // chopped voice-like stab: a saw through two vowel formants
+ let chop=(m,t,d=.11,v=1,ah=1)=>{for(const[fr,g0]of ah?[[760,1],[1250,.8],[2700,.4]]:[[430,1],[2050,.7],[2800,.4]]){const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(n(m)*1.06,t);o.frequency.exponentialRampToValueAtTime(n(m),t+.03);f.type='bandpass';f.frequency.value=fr;f.Q.value=7;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1.1*v*g0,t+.004);e.gain.setValueAtTime(.9*v*g0,t+d*.6);e.gain.linearRampToValueAtTime(0,t+d);o.connect(f);f.connect(e);e.connect(DUCK);const w=C.createGain();w.gain.value=.25;e.connect(w);w.connect(rv);o.start(t);o.stop(t+d+.02)}};
+ if(NM)kick=clap=hat=bass=bell=lead=riser=pad=pluck=syn=chop=()=>{};
+ const HK2=[[76,2],0,0,[76,1],[77,1],0,[76,2],0,0,0,[71,2],0,[74,2],0,[75,1],0, [76,2],0,0,[79,1],[77,1],0,[76,2],0,0,0,[83,2],0,[81,2],0,[77,1],0, [72,2],0,0,[72,1],[76,1],0,[79,2],0,0,0,[77,2],0,[76,2],0,[72,1],0, [71,2],0,0,[75,1],[78,1],0,[77,2],0,0,0,[75,2],0,[71,1],[71,1],[72,1],[75,1]];     // [note, length in 16ths] over four bars
  const groove=(a,b,o={})=>{for(let k=Math.round(a*8);k<Math.round(b*8);k++){const t=k/8,st=k%16,bar=Math.floor(k/16)%4,R=ROOT[bar];
-   if(st%4===0||st===14||(o.busy&&(st===7||st===10)))kick(t,st%4?.8:1);
-   if(st===4||st===12)clap(t,1.1);if(o.busy&&st===15)clap(t,.45);
-   hat(t,st%4===2?1:.5,st%4===2);if(o.busy&&(st===6||st===13))hat(t+.0625,.6);
-   if(st===0)bass(R,t,.34);if(st===3)bass(R,t,.3,.95);if(st===6)bass(R,t,.2,.9);if(st===8)bass(R,t,.3);if(st===11)bass(R+12,t,.16,.8,R);if(st===14)bass(R+7,t,.24,.9,ROOT[(bar+1)%4]);
-   const h=HOOK[k%64];if(h){bell(h,t,o.hv||.25);if(o.big){bell(h-12,t,.16);lead(h-12,t,.12,.05)}}
-   if(o.big&&(st===0||st===6))CH[bar].forEach(m=>lead(m,t,.3,.03));
-   if(bar%2&&st>=12)for(const q of[.0417,.0833])hat(t+q,.7);if(st===0||st===8){lead(R+24,t,.22,.07);lead(R+31,t,.22,.05)}}};
+   if(st%4===0)kick(t,1.1);if(o.busy&&st===14)kick(t,.8);                      // four on the floor
+   if([3,6,11,14].includes(st))clap(t,st===6||st===14?1.05:.75);              // funk clave against it
+   hat(t,st%4===2?1.1:.45,st%4===2);if(bar%2&&st>=12)for(const q of[.0417,.0833])hat(t+q,.7);
+   if([0,3,6,10,12].includes(st))bass(st===10?R+12:R,t,st===12?.42:.3,1,st===12?ROOT[(bar+(st===12?1:0))%4]:R);
+   const h=HK2[k%64];if(h){syn(h[0],t,h[1]*.125*1.35,o.big?1.15:.9);if(o.big)bell(h[0],t,.2)}
+   if(st===2||st===10||(o.busy&&st===13))chop(R+36,t,.1,.55,st!==10);if(o.busy&&bar===3&&st>=12)chop(R+36+(st-12),t+.0625,.055,.6)}};
  const pulse=(a,b,r,v=1)=>{for(let t=a;t<b-.05;t+=.5){kick(t,.7*v);kick(t+.19,.45*v);bass(r,t,.42,.85*v);hat(t+.25,.5*v)}};
  kick(0,1.1);groove(0,5,{busy:1,hv:.28});                                                  // hook from the first frame
  for(let k=0;k<6;k++){kick(5+k*.5,.55);hat(5.25+k*.5,.8);if(k%2)bell(76,5+k*.5,.13,.4)}pulse(5,6.5,28,.8);pulse(6.5,8.3,27,.9);riser(7.2,8.5,.3);   // FEAR freezes
@@ -49,9 +57,9 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  // the jump: silence, wind, then the grab
  noise('bandpass',700,1.2,12.5,.5,1.6,.2,.2,2200);for(const t of[12.75,12.97,13.75,13.97,14.3])osc('sine',58,t,.005,.17,.5,0,40);riser(13.4,14.56,.3);
  pulse(12.75,14.4,28,.8);
- osc('sine',110,GRAB,.001,.9,2.2,.2,36);noise('lowpass',2600,.6,GRAB,.001,.3,2,.4);[40,52,55,59,64].forEach(m=>osc('sawtooth',n(m),GRAB,.003,.6,.24,.5));
+ osc('sine',110,GRAB,.001,.9,2.2,.2,36);noise('lowpass',2600,.6,GRAB,.001,.3,2,.4);[40,52,55,59,64].forEach(m=>NM||osc('sawtooth',n(m),GRAB,.003,.6,.24,.5));
  groove(15.5,19.5,{hv:.24});
- for(let k=0;k<7;k++){hat(19.75+k*.25,.7);if(k%2===0)kick(19.5+k*.25,.5)}pulse(20,21.2,28,.9);osc('sawtooth',n(40),19.6,.8,1,.1,.4);riser(20.2,CUT,.35);
+ for(let k=0;k<7;k++){hat(19.75+k*.25,.7);if(k%2===0)kick(19.5+k*.25,.5)}pulse(20,21.2,28,.9);NM||osc('sawtooth',n(40),19.6,.8,1,.1,.4);riser(20.2,CUT,.35);
  osc('sine',600,CUT+.05,.02,1.3,.13,.5,60);osc('sine',70,22.95,.004,1.2,.9,.5,26);
  groove(23.5,24.75,{busy:1,hv:.28});for(let k=0;k<14;k++){const t=25.25+k*.125;if(k%2===0){kick(t,.5+k*.03);bass(28+Math.floor(k/4),t,.2,.8)}hat(t,.6);bell([76,79,76,75][k%4]+(k>7?3:0),t,.1+k*.012,.16)}riser(25.2,SNAP,.55);
  // the snap: everything stops
