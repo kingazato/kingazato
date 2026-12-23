@@ -28,7 +28,7 @@
 
 ## Değişen dosyalar
 Yeni: `src/core/Post.js`, `src/world/look.js`, `src/world/envlight.js`.
-Değişen: `Renderer.js`, `Game.js`, `Passage.js`, `World.js`, `living.js`, `Terrain.js`, `textures.js`, `grove.js`, `foliage.js`, `rock.js`, `mason.js`, `monuments.js`, `models.js`, `weapons.js`, `outfits.js`, `mounts.js`.
+Değişen: `Renderer.js`, `Game.js`, `Passage.js`, `World.js`, `living.js`, `Terrain.js`, `textures.js`, `grove.js`, `foliage.js`, `rock.js`, `mason.js`, `monuments.js`, `models.js`, `weapons.js`, `outfits.js`.
 Görev, dövüş, kayıt, harita ve arayüz koduna dokunulmadı.
 
 ## Yapılamayanlar
