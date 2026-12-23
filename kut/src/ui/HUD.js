@@ -106,7 +106,7 @@ export class HUD {
         <button type="button" id="inspect-hero" aria-pressed="false">Yakından İncele</button>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-ctrl">Kontroller</button><button id="btn-q" class="touch-only"></button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner"><h2>Duraklatıldı</h2><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-ctrl">Kontroller</button><button id="btn-q" class="touch-only"></button><button id="btn-fps" class="touch-only"></button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><p>Devam etmek için tıkla</p></div></div>
       <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p></div></div>
       <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
     `;
@@ -248,6 +248,8 @@ export class HUD {
       this.$('#btn-ctrl').onclick = (ev) => { ev.stopPropagation(); g.controls.open(); };
       const bq = this.$('#btn-q'), ql = () => { bq.textContent = `Grafik: ${QUALITY[g.quality].name}`; }; ql();
       bq.onclick = (ev) => { ev.stopPropagation(); g.cycleQuality(); ql(); };
+      const bf = this.$('#btn-fps'), fl = () => { bf.textContent = `Kare hızı: ${g.pace.name}`; }; fl();
+      bf.onclick = (ev) => { ev.stopPropagation(); g.pace.cycle(); g.renderer.settle(); fl(); };
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
       this.$('#btn-code').onclick = (ev) => { ev.stopPropagation(); openTransfer(g, false); };
       this.$('#btn-photo').onclick = (ev) => { ev.stopPropagation(); g.photo.enter(); };
@@ -671,9 +673,10 @@ export class HUD {
   }
 
   updateEnemyBars(camera) {
-    const g = this.game, P = g.player;
+    const g = this.game, P = g.player, n = this.barN = (this.barN || 0) + 1;
     for (const e of g.enemies) {
       let b = this.bars.get(e);
+      if (b) b._n = n;
       const locked = g.lockTarget === e;
       const show = !e.dead && (locked || (!e.def.boss && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
@@ -685,7 +688,7 @@ export class HUD {
         b.className = 'ebar';
         b.innerHTML = `<span></span><div><i></i></div>`;
         this.el.floaters.appendChild(b);
-        this.bars.set(e, b);
+        this.bars.set(e, b); b._n = n;
       }
       const title = e.title || e.def.name;
       if (b._title !== title) { b._title = title; b.querySelector('span').textContent = title; b.classList.toggle('elite', !!e.elite); }
@@ -697,5 +700,7 @@ export class HUD {
       const w = Math.round((e.hp / e.maxHp) * 1000) / 10;
       if (b._w !== w) { b._w = w; (b._i || (b._i = b.querySelector('i'))).style.width = w + '%'; }
     }
+    // Listeden silinen düşmanın (baskın geçilince, yeraltına inince, çağrılan yardımcı kül olunca) çubuğu ekranda kalmasın
+    for (const [e, b] of this.bars) if (b._n !== n) { b.remove(); this.bars.delete(e); }
   }
 }

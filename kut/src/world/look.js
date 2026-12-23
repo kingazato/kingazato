@@ -95,7 +95,7 @@ export function updateLook(world, pos, dt, cave = 0, realm = null) {
   const gun = open;
   mix3(gain, [1.1, 0.985, 0.86], golden * 0.75); mix3(shade, [0.99, 0.95, 1.09], golden * 0.8); sat += 0.1 * golden; ex += 0.17 * golden;
   const night = (1 - day) * gun; mix3(gain, [0.95, 1.0, 1.1], night); mix3(shade, [0.84, 0.96, 1.2], night); sat -= 0.3 * night; ex += 0.5 * night;
-  const st = storm * gun; mix3(gain, [0.965, 1.0, 1.035], st); mix3(shade, [0.9, 1.0, 1.1], st); sat -= 0.17 * st; con -= 0.02 * st; ex += 0.3 * st;
+  const st = storm * gun; mix3(gain, [0.965, 1.0, 1.035], st); mix3(shade, [0.9, 1.0, 1.1], st); sat -= 0.17 * st; con -= 0.02 * st; ex += 0.3 * st + 0.4 * st * night; con -= 0.05 * st * night; // fırtınalı gecede düşman seçilsin
   if (cave > 0) { mix3(gain, [1.05, 1, 0.94], cave); mix3(shade, [0.86, 0.98, 1.16], cave); con = lerp(con, 1.02, cave); ex = lerp(ex, 1.1, cave); }
   if (realm) { gain[0] = 1.02; gain[1] = 1; gain[2] = 0.99; shade[0] = 0.95; shade[1] = 0.97; shade[2] = 1.06; sat = 0.93; con = 1.03; ex = 1.16; }
   mul3(gain, R.gain, gun); mul3(shade, R.shade, gun); sat *= lerp(1, R.sat, gun); con *= lerp(1, R.con, gun); ex *= lerp(1, R.ex, gun);

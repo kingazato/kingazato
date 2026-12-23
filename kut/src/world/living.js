@@ -333,14 +333,14 @@ function dayCycle(world, rng) {
     u.turbidity.value = 3.2 + storm * 7 + 4 * (1 - smoothstep(0, 0.33, sunH));
     if (storm > 0.7 && (boltT -= dt) <= 0) { boltT = 6 + Math.random() * 9; u.bolt.value = 1; world.struck = true; }
     u.bolt.value = Math.max(0, u.bolt.value - dt * 3.2);
-    world.hemi.intensity = (1.3 + 0.1 * golden + 0.45 * (1 - day)) * (1 + 0.1 * storm) + 1.1 * u.bolt.value;
+    world.hemi.intensity = (1.3 + 0.1 * golden + 0.45 * (1 - day)) * (1 + (0.1 + 0.55 * (1 - day)) * storm) + 1.1 * u.bolt.value;
     world.hemi.color.set(0x6f97ea).lerp(skyDay, day).lerp(goldSky, golden * 0.6);
     world.hemi.groundColor.copy(nightUp).lerp(grassUp, day);
     // Ay (gece) -> kızıl (ufukta) -> altın -> öğle; fırtınada güneş bulutun arkasında, renksiz ve zayıf
     world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0.08, 0.5, sunH)).lerp(stormSun, storm * 0.85 * day);
-    world.sun.intensity = (1.25 * (1 - day) + 4.75 * smoothstep(-0.14, 0.26, sunH)) * (1 - 0.86 * storm);
+    world.sun.intensity = (1.25 * (1 - day) + 4.75 * smoothstep(-0.14, 0.26, sunH)) * (1 - (0.4 + 0.46 * day) * storm); // gece fırtınasında ay bulutun arasından sızar
     world.scene.environmentIntensity = 0.75 + 0.2 * (1 - day);
-    world.scene.fog.color.set(0x1b2a45).lerp(skyDay, day).lerp(goldFog, golden * 0.62).lerp(stormFog, storm * 0.6 * day).multiplyScalar(1 - 0.5 * storm);
+    world.scene.fog.color.set(0x1b2a45).lerp(skyDay, day).lerp(goldFog, golden * 0.62).lerp(stormFog, storm * 0.6 * day).multiplyScalar(1 - (0.1 + 0.4 * day) * storm);
     // Güneş yönündeki pus: öğlen ölçülü (yapıları beyaza boğmaz), altın saatte derin turuncu, gecede ay ışığı
     const ks = SH.kutSun.value, kc = haze.copy(hazeDay).lerp(hazeGold, golden); ks.x = kc.r; ks.y = kc.g; ks.z = kc.b; ks.w = (0.55 + 0.45 * golden) * day * (1 - storm);
     // Yağmur yüzeyleri yavaşça ıslatır, dindikten sonra yaklaşık 40 saniyede kurur

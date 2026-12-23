@@ -2,6 +2,7 @@ import { Loot } from '../systems/Loot.js';
 import { CharMenu } from '../ui/CharMenu.js';
 import { DIFFICULTY } from '../data/difficulty.js';
 import * as THREE from 'three';
+import { Pace } from './Pace.js';
 import { SH, updateLook } from '../world/look.js';
 import { Input } from './Input.js';
 import { Sfx } from './Sfx.js';
@@ -76,9 +77,11 @@ export class Game {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
-    const renderer = new Renderer(container, this.scene, this.camera);
-    this.renderer = renderer;
     this.touch = isTouchDevice();
+    let q0 = params.get('q'); try { q0 = q0 || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
+    const renderer = new Renderer(container, this.scene, this.camera, this.touch, q0);
+    this.renderer = renderer;
+    this.pace = new Pace(this.touch && (!this.testMode || params.has('kare')), params.get('kare')); // telefonda kare hızı sınırı (ısınma)
     renderer.mobile = this.touch;
     this.cam = { yaw: Math.PI, pitch: 0.255, dist: 5.35, shake: 0, target: new THREE.Vector3() };
 
@@ -158,7 +161,8 @@ export class Game {
       if (lv > 1) { this.player.level = lv; this.player.recalc(); this.player.loadModel(); }
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
-    renderer.r.setAnimationLoop(() => {
+    renderer.r.setAnimationLoop((t) => {
+      if (!this.pace.due(t)) return;
       try { this.frame(); } catch (err) { reportError(err); try { this.renderer.render(); } catch { /* sonraki kare */ } }
     });
     const cv = renderer.r.domElement;
@@ -198,8 +202,8 @@ export class Game {
     const fps = p.frames / p.t;
     p.t = 0; p.frames = 0;
     const i = LEVELS.indexOf(this.quality);
-    if (fps < 32 && i > 0) this.setQuality(LEVELS[i - 1]);
-    else if (fps >= 32) this.autoQuality = false; // akıcı: ayarı sabitle
+    if (fps < Math.min(32, this.pace.target * 0.85) && i > 0) this.setQuality(LEVELS[i - 1]);
+    else this.autoQuality = false; // akıcı: ayarı sabitle
   }
 
   /** Zorluğu seçer (null: kayıtlıyı ya da Normal'i kullanır) ve düşmanları yeniden ölçekler. */
@@ -599,7 +603,8 @@ export class Game {
     this.renderer.render();
     for (const m of hidden) m.visible = true;
     hidden.length = 0;
-    if (!this.testMode) this.renderer.adapt(rawDt);
+    this.pace.watch(this, rawDt);
+    if (!this.testMode && this.state === 'play' && !this.pace.cap && this.renderer.adapt(rawDt, this.pace)) this.ui.toast('Telefon ısınmasın diye kare hızı 30\'a sabitlendi (Ün > Kare hızı)', 'info', 4);
     this.checkPerf(rawDt);
     inp.endFrame();
   }

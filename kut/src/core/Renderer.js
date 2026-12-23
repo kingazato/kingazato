@@ -14,8 +14,9 @@ export const QUALITY = {
 export const LEVELS = ['low', 'mid', 'high'];
 
 export class Renderer {
-  constructor(container, scene, camera) {
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  constructor(container, scene, camera, mobile = false, level = null) {
+    // Orta/Yüksekte kenar yumuşatma zaten efekt hedefinde yapılıyor; telefonda tuvalin kendi yumuşatması boşa iş olur (ısı)
+    const r = new THREE.WebGLRenderer({ antialias: !(mobile && (level === 'mid' || level === 'high')), powerPreference: mobile ? 'default' : 'high-performance' });
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
@@ -61,7 +62,7 @@ export class Renderer {
     this.q = q;
     this.basePr = Math.min(devicePixelRatio, q.pr);
     this.scale = 1;
-    this.goodWindows = 0;
+    this.settle();
     this.r.setPixelRatio(this.basePr);
     if (sun && sun.shadow.mapSize.x !== q.shadow) {
       sun.shadow.mapSize.set(q.shadow, q.shadow);
@@ -78,23 +79,33 @@ export class Renderer {
     if (this.post) { const p = this.r.getPixelRatio(); this.post.setSize(innerWidth * p, innerHeight * p); }
   }
 
-  /** Her karede çağrılır: 2 saniyelik pencerelerde kare hızını ölçer, çözünürlüğü ayarlar. */
-  adapt(dt) {
+  /** Ölçümü sıfırlar (kalite, kare hızı değişince ya da açılışta ilk saniyeler sayılmaz). */
+  settle(wait = 6) { this.adaptT = -wait; this.adaptN = 0; this.goodWindows = this.badWindows = 0; }
+
+  /**
+   * Oyun oynanırken çağrılır: 2 saniyelik pencerelerde kare hızını ölçer, hedefe yetişemezse çözünürlüğü azaltır.
+   * Telefonda hedefin %90'ının altı "ekran kartı tam yükte" demektir; o yüzden pay kalana dek azaltır, yine olmazsa
+   * dengeli kipte 30 kareye sabitler (45 ile 55 arasında dalgalanmaktan hem akıcı hem serin). Sabitlediyse true döner.
+   */
+  adapt(dt, pace) {
     this.adaptT += dt;
+    if (this.adaptT < 0) return false;
     this.adaptN++;
-    if (this.adaptT < 2) return;
-    const fps = this.adaptN / this.adaptT;
-    this.adaptT = 0;
-    this.adaptN = 0;
+    this.holdT = Math.max(0, (this.holdT || 0) - dt);
+    if (this.adaptT < 2) return false;
+    const fps = this.adaptN / this.adaptT, goal = pace.on ? pace.target : 60, low = pace.on ? goal * 0.9 : 40, min = pace.on ? 0.7 : 0.6;
+    this.adaptT = 0; this.adaptN = 0;
     let next = this.scale;
-    if (fps < 40 && this.scale > 0.6) { next = Math.max(0.6, this.scale - 0.1); this.goodWindows = 0; }
-    else if (fps > 56 && this.scale < 1) { if (++this.goodWindows >= 3) { next = Math.min(1, this.scale + 0.1); this.goodWindows = 0; } }
-    else this.goodWindows = 0;
-    if (next === this.scale) return;
-    this.scale = next;
-    const pr = Math.max(0.75, this.basePr * next);
-    this.r.setPixelRatio(pr);
-    this.resize();
+    if (fps < low) {
+      this.goodWindows = 0;
+      if (this.scale > min + 0.01) { next = Math.max(min, this.scale - 0.1); this.holdT = 60; } // bir dakika yeniden yükseltmeyi deneme
+      else if (pace.on && pace.mode === 'dengeli' && !pace.locked && goal > 32 && ++this.badWindows >= 3) { pace.locked = true; next = 1; this.settle(3); }
+    } else {
+      this.badWindows = 0;
+      if (fps > goal * 0.94 && this.scale < 1 && !this.holdT) { if (++this.goodWindows >= 3) { next = Math.min(1, this.scale + 0.1); this.goodWindows = 0; } } else this.goodWindows = 0;
+    }
+    if (next !== this.scale) { this.scale = next; this.r.setPixelRatio(Math.max(0.75, this.basePr * next)); this.resize(); }
+    return pace.locked && this.adaptT < 0 && !this.told && (this.told = true);
   }
 
   /**

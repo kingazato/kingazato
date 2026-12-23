@@ -195,8 +195,8 @@ body.touch .bar.kut { width: 120px; height: 11px; }
 body.touch .bar.xp { width: 150px; height: 12px; } body.touch .bar.xp b { font-size: 9px; line-height: 12px; } body.touch .bar.kut b { font-size: 9px; line-height: 10px; }
 body.touch #mapwrap { right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); width: 112px; height: 112px; }
 body.touch #minimap { width: 108px; height: 108px; }
-body.touch #place { font-size: 11px; bottom: -20px; }
-body.touch #quest { top: calc(80px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); right: auto; width: 200px; padding: 6px 10px; text-align: left; background: linear-gradient(270deg, transparent, var(--panel) 30%); }
+body.touch #place { font-size: 11px; bottom: -20px; left: auto; right: 0; transform: none; letter-spacing: .5px; } /* uzun yer adı ekrandan taşmasın */
+body.touch #quest { top: calc(86px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); right: auto; width: 200px; padding: 6px 10px; text-align: left; background: linear-gradient(270deg, transparent, var(--panel) 30%); }
 body.touch #quest .qn { font-size: 14px; } body.touch #quest .qp { font-size: 12px; } body.touch #quest .qh { font-size: 10px; }
 body.touch #boss { top: calc(46px + env(safe-area-inset-top)); }
 body.touch .bar.boss { width: min(420px, 50vw); }
