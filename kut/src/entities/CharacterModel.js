@@ -133,7 +133,7 @@ function findBone(root, side) {
  */
 function bossMaterial(m, cm) {
   const hero = HERO.test(cm.def.model.url);
-  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
+  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutFlash = flash; sh.uniforms.kutGlow = glow; sh.uniforms.kutRim = rim; sh.uniforms.kutTrim = trim;

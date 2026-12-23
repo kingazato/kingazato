@@ -28,7 +28,7 @@
 | Ayça | 17.000 -> 21.001 | 1020 -> 1087 |
 | Demir | 17.000 -> 21.860 | 1216 -> 1297 |
 
-**Yakından İncele:** kamera yüze yaklaştı; yüz ekranda eskisinden belirgin biçimde büyük.
+**Yakından İncele:** kamera yüze yaklaşmıştı; üçüncü turda tuş oyuncunun isteğiyle kaldırıldı.
 
 Araçlar: `tools/model-uretim/yont.py` (biçim), `yamala.py` ve `yama.mjs` (modele yerleştirme), `kil.py` (dokusuz görünüm).
 
@@ -42,3 +42,14 @@ Yeni dış varlık yok; katmanlar oyunun kendi yüz resimlerinden `tools/model-u
 - Kare süresi, yazılımsal çizici, Orta: Barbar 714,0 -> 683,5 ms, Şaman 695,1 -> 713,1 ms. Fark iki yöne de oynuyor; ölçülebilir yavaşlama görülmedi. Gerçek telefonda ölçülmedi.
 - Oyun, mobil, savaş/çizim ve bütün hikâye (Bölüm I-II) testleri, tek dosyalık sürüm (Düşük, Orta, Yüksek), gece görünümü, göz kırpma, alınlıklar: hatasız.
 - Altı kahramanla rastgele oynama testi, son küçük kamera değişikliğinden bir önceki derlemede hatasız geçti.
+
+## Üçüncü tur: Ayça (oyuncunun ekran görüntüsü: "Sadece bunu düzelt ve yakından incele tuşunu kaldır")
+**Neden kötü duruyordu:** gözler birbirinden fazla ayrıktı (aralık yaklaşık 1,35 göz eni), burun geniş ve ucu kütdü, çene köşeliydi, yüzün yanları geriye dönmüyordu, ten ve allık lekeliydi, gözler sert çizgiliydi, saç kenarında mavi bir ışık bandı vardı.
+
+**Yapılan (yalnız Ayça):**
+- Oran: gözler yaklaştırıldı, burun ve çene inceltildi, kaşlar biraz kaldırıldı (`aywarp.py`).
+- Biçim: yüz kendi yan görünüş eğrisiyle, daha sık ağla yeniden yontuldu (`yont.py`, 17.000 -> 24.991 üçgen; önceki tur 21.001).
+- Boya: pürüzsüz, iki yanı dengeli ten; doğal göz, tek tek kirpik; 768x768 katman (`ayboya.py`, 48 KB).
+- Saç: başın yanındaki ten renkli leke silindi (`aysac.py`), kenardaki mavi ışık kısıldı.
+
+**Yakından İncele** tuşu, kamerası ve ona ait kod kaldırıldı. Öbür beş kahramanın modeli ve yüz resmi değişmedi.

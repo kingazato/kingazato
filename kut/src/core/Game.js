@@ -278,7 +278,6 @@ export class Game {
     P.respawn();
     const sel = { cls: P.cls, look: { ...P.look }, name: P.name };
     this.ui.showSelect(sel, {
-      inspect: (on) => { this.detailView = on; const q = this.renderer.q || this.renderer.quality; if (q?.shadow) this.world.setShadowQuality(q.shadow, on ? 9 : q.shadowExt, q.shadowSoft); }, // yakında ince gölge
       pick: (id, look) => { P.setClass(id, look); P.respawn(); },
       look: (look) => P.setLook(look),
       start: (name) => { P.name = name; this.start(true); },
@@ -318,7 +317,7 @@ export class Game {
     this.ui.hideTitle();
     this.ui.setName(this.player.name); this.ui.setTitle(titleOf(this));
     this.cam.yaw = this.player.facing;
-    this.state = 'play'; this.detailView = false;
+    this.state = 'play';
     const raid = fresh && (!this.testMode || this.raidInTest);
     if (raid) this.prologue.start();
     if ((!this.testMode || this.featsInTest) && !raid) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
@@ -717,23 +716,10 @@ export class Game {
       this.camera.lookAt(c.target);
       return;
     }
-    const yakin = this.state === 'select' && this.detailView ? 2.1 : 1; // Yakından İncele: yüz ekranı doldursun
-    if (this.camera.zoom !== yakin) { this.camera.zoom = yakin; this.camera.updateProjectionMatrix(); }
     if (this.state === 'select') {
       // Karakterin önünden, hafif aşağıdan bakan vitrin kamerası
       const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
       const portrait = innerHeight > innerWidth;
-      if (P.cm) P.cm.portre = !!this.detailView; // yüz incelenirken kahraman kameraya bakar
-      if (this.detailView) {
-        // Yakından İncele: omuzdan yukarısı görünen büst çekimi (baş yüksekliği modelin kendi kemiğinden)
-        let hb = P.cm?.headBone; if (P.cm && !hb) P.cm.model.traverse((o) => { if (!hb && o.isBone && /head$/i.test(o.name)) hb = P.cm.headBone = o; });
-        if (P.cm && this.bustOf !== P.cm) { this.bustOf = P.cm; this.bustY = hb ? hb.getWorldPosition(new THREE.Vector3()).y - P.pos.y : 1.6; }
-        const head = P.cm ? this.bustY : 1.6, dd = portrait ? 1.25 : 1;
-        c.target.set(P.pos.x, P.pos.y + head + 0.08, P.pos.z);
-        this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.1, P.pos.z - dd), 1 - Math.exp(-10 * dt));
-        this.camera.lookAt(c.target);
-        return;
-      }
       const d = portrait ? 6.2 : P.cls === 'suikast' ? 2.84 : 3.06; // yatayda daha yakın vitrin
       c.target.set(P.pos.x, P.pos.y + 1.05, P.pos.z);
       const want = new THREE.Vector3(P.pos.x + Math.sin(a) * d, P.pos.y + 1.25, P.pos.z + Math.cos(a) * d);

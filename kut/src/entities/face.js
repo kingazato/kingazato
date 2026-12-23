@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Kahraman yüzü: gövde dokusunda yüze az piksel düşüyordu. Kahramanın kendi yüz resmi ayrı bir katman (512x512) olarak
+ * Kahraman yüzü: gövde dokusunda yüze az piksel düşüyordu. Kahramanın kendi yüz resmi ayrı bir katman (512x512; Ayça 768x768, ayboya.py) olarak
  * dinlenme duruşundaki konuma göre önden yansıtılır; model, iskelet ve gövde dokusu aynı kalır. Göz kırpma da burada yapılır.
  * Resimler tools/model-uretim/yuzboya.py ile üretilir; aşağıdaki sayılar da onun çıktısıdır.
  */
@@ -13,7 +13,7 @@ const IMG = {
 const YER = {
   barbar: { kutu: [-0.008, 0.8141, 0.1328], goz: [0.36, 0.6863, 0.63, 0.6925], boy: [0.0625, 0.0144] },
   saman: { kutu: [0.0307, 0.6321, 0.1501], goz: [0.4204, 0.7732, 0.6416, 0.7732], boy: [0.0487, 0.0129] },
-  ayca: { kutu: [0.0196, 0.8598, 0.1005], goz: [0.3394, 0.597, 0.6742, 0.5909], boy: [0.0712, 0.0231] },
+  ayca: { kutu: [0.0196, 0.8598, 0.1005], goz: [0.3598, 0.5955, 0.653, 0.5924], boy: [0.0758, 0.0227] },
   demir: { kutu: [0.0379, 0.8141, 0.1306], goz: [0.3579, 0.6974, 0.6026, 0.6934], boy: [0.0553, 0.0138] },
   suikast: { kutu: [0.0227, 0.8172, 0.1096], goz: [0.3303, 0.5515, 0.6788, 0.5515], boy: [0.0758, 0.0152] },
   yigit: { kutu: [0, 1.645, 0.105], goz: [0.3145, 0.707, 0.6855, 0.707], boy: [0.0664, 0.0196] },
