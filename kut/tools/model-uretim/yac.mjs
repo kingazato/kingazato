@@ -1,0 +1,5 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const d = await io.read('/home/user/kingazato/kut/src/assets/models/yigit.glb');
+for (const n of d.getRoot().listNodes()) { const m = n.getMesh(); if (!m) continue; for (const p of m.listPrimitives()) { const M = p.getMaterial().getName(); if (!/Bozkir|Kurt|OtuKen|KutDetail/.test(M)) continue; for (const [k, s] of [['p', 'POSITION'], ['n', 'NORMAL'], ['u', 'TEXCOORD_0'], ['c', 'COLOR_0']]) { const a = p.getAttribute(s); if (!a) continue; const N = a.getCount(), e = a.getElementSize(), f = new Float32Array(N * e), t = []; for (let i = 0; i < N; i++) { a.getElement(i, t); f.set(t.slice(0, e), i * e); } fs.writeFileSync(`${process.argv[2]}/${M}.${k}${e}.bin`, f); } fs.writeFileSync(`${process.argv[2]}/${M}.i.bin`, new Uint32Array(p.getIndices().getArray())); } }
+console.log(d.getRoot().listMeshes().map(m=>m.getExtras()));

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addFace, trimFaceParts } from './face.js';
 
 // Kahraman modellerine "canlılık" (Kut-Bozkir-V12): göz kırpma, nefes, yürüyüşte gövde salınımı,
 // vuruşta gövdenin işe katılması, saç/kumaş lifi yaylanması, baltayı/asayı tutan el düzeltmesi
@@ -142,7 +143,7 @@ export function patchHeroMaterial(m, name, cm) {
   if (name === 'face') m.roughness = 0.73;
   // Yiğit'in resimli dokularında kabartma yoktu: zırh pulu, kürk ve işlemeler rengin kendisinden kabarır
   if (cm.heroKind === 'yigit' && (name === 'Kurt' || name === 'Bozkir') && m.map) { m.bumpMap = m.map; m.bumpScale = name === 'Kurt' ? 4 : 2; m.envMapIntensity = 1.5; }
-  const detail = name === 'KutDetail', yigit = cm.heroKind === 'yigit';
+  const detail = name === 'KutDetail', yigit = cm.heroKind === 'yigit', yuz = yigit && name === 'Kurt';
   const skin = cm.lifeProfile && ['face', 'Kurt', 'old'].includes(name) ? 1 : 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutSkin = { value: skin };
@@ -243,8 +244,9 @@ export function patchHeroMaterial(m, name, cm) {
               #include <opaque_fragment>
             `);
     if (yigit) heroLight(sh);
+    if (yuz) { addFace(sh, cm); sh.fragmentShader = sh.fragmentShader.replace('float localSkin=kutSkin*', 'float localSkin=(1.-kYz)*kutSkin*'); }
   };
-  if (yigit) m.customProgramCacheKey = () => 'kutyigit';
+  if (yigit) m.customProgramCacheKey = () => (yuz ? 'kutyigityuz' : 'kutyigit');
 }
 
 /** Kahraman modeli mi? (model adı) Canlılık alanlarını kurar. */
@@ -260,6 +262,7 @@ export function initLife(cm, def) {
 /** KutDetail ağı: gölge atmaz, uzakta çizim aralığı kısaltılabilsin diye kendi geometri kabını alır. */
 export function prepareDetailMesh(cm, mesh) {
   mesh.castShadow = false;
+  if (cm.heroKind === 'yigit') { trimFaceParts(mesh); return; }
   const far = mesh.geometry.userData.kutFar;
   if (!far) return;
   cm.trimMesh = mesh;
@@ -303,17 +306,17 @@ export function updateLife(cm, dt) {
   const rw = (cm.restWeight = THREE.MathUtils.damp(cm.restWeight || 0, resting ? 1 : 0, resting ? 5 : 17, dt));
   if (rw > 0.001) {
     const b = Math.sin(t * breath - 0.58) * sway * rw;
-    const look = (Math.sin(1.12 * t) + 0.47 * Math.sin(0.62 * t + 0.25)) * headSway * rw;
+    const look = (Math.sin(1.12 * t) + 0.47 * Math.sin(0.62 * t + 0.25)) * headSway * rw * (cm.portre ? 0.4 : 1);
     pose(cm, cm.bones.Chest, -b, 0.29 * look, 0.19 * b);
     pose(cm, cm.bones.Head, 0.72 * b + 0.012 * rw * Math.sin(t * 1.9), look, -0.17 * look);
   }
   // Bakış: ilgilendiği şeye başını (biraz da göğsünü) çevirir
-  const gz = (cm.gazeNow = THREE.MathUtils.damp(cm.gazeNow || 0, cm.gaze && !(shot && shot.role !== 'cast') ? cm.gaze : 0, 6, dt));
+  const gz = (cm.gazeNow = THREE.MathUtils.damp(cm.gazeNow || 0, cm.gaze && !cm.portre && !(shot && shot.role !== 'cast') ? cm.gaze : 0, 6, dt));
   if (Math.abs(gz) > 0.01) { pose(cm, cm.bones.Chest, 0, 0.22 * gz, 0); pose(cm, cm.bones.Head, 0, 0.6 * gz, 0); }
   // Uzun duruşta küçük hareketler: çevreye bakınma, boyun esnetme, derin soluk (sırayla)
   cm.restT = resting ? (cm.restT || 0) + dt : 0;
   const fid = cm.restT - 7, cyc = fid % 9;
-  if (fid > 0 && cyc < 3.2 && !cm.gaze) {
+  if (fid > 0 && cyc < 3.2 && !cm.gaze && !cm.portre) {
     const k = Math.sin((Math.PI * cyc) / 3.2) ** 2 * rw, w = Math.floor(fid / 9) % 3;
     if (w === 0) { const s = Math.sin((Math.PI * 2 * cyc) / 3.2); pose(cm, cm.bones.Head, 0, 0.75 * s * k, 0); pose(cm, cm.bones.Chest, 0, 0.2 * s * k, 0); }
     else if (w === 1) pose(cm, cm.bones.Head, 0.12 * k, 0, 0.38 * Math.sin((Math.PI * 2 * cyc) / 3.2) * k);

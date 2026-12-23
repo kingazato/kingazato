@@ -1,4 +1,5 @@
 import { forgedMaterial } from '../world/forge.js';
+import { addFace, faceReady } from './face.js';
 import { addFur } from './fur.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
@@ -141,7 +142,7 @@ function bossMaterial(m, cm) {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.35+.65*kf); }`);
-    if (hero) heroLight(sh);
+    if (hero) { heroLight(sh); addFace(sh, cm); }
   };
   m.customProgramCacheKey = () => (hero ? 'kuthero' : 'kutboss');
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
@@ -214,7 +215,7 @@ async function clipsFor(def, gltf) {
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
   static async create(def, look, tier = 1) {
-    const gltf = await loadGltf(def.model.url);
+    const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url)]);
     const clips = await clipsFor(def, gltf);
     const cm = new CharacterModel(gltf, def, clips);
     cm.attachOutfit(def.outfit, tier);

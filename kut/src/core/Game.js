@@ -721,12 +721,13 @@ export class Game {
       // Karakterin önünden, hafif aşağıdan bakan vitrin kamerası
       const P = this.player, a = Math.PI; // dünyaya sabit açı: karakter döndükçe kamera yerinde kalır
       const portrait = innerHeight > innerWidth;
+      if (P.cm) P.cm.portre = !!this.detailView; // yüz incelenirken kahraman kameraya bakar
       if (this.detailView) {
         // Yakından İncele: omuzdan yukarısı görünen büst çekimi (baş yüksekliği modelin kendi kemiğinden)
         let hb = P.cm?.headBone; if (P.cm && !hb) P.cm.model.traverse((o) => { if (!hb && o.isBone && /head$/i.test(o.name)) hb = P.cm.headBone = o; });
         if (P.cm && this.bustOf !== P.cm) { this.bustOf = P.cm; this.bustY = hb ? hb.getWorldPosition(new THREE.Vector3()).y - P.pos.y : 1.6; }
-        const head = P.cm ? this.bustY : 1.6, dd = portrait ? 1.62 : 1.28;
-        c.target.set(P.pos.x, P.pos.y + head - 0.03, P.pos.z);
+        const head = P.cm ? this.bustY : 1.6, dd = portrait ? 1.15 : 0.8;
+        c.target.set(P.pos.x, P.pos.y + head + 0.03, P.pos.z);
         this.camera.position.lerp(new THREE.Vector3(P.pos.x, P.pos.y + head + 0.06, P.pos.z - dd), 1 - Math.exp(-10 * dt));
         this.camera.lookAt(c.target);
         return;
