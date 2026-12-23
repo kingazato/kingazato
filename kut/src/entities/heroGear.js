@@ -73,6 +73,7 @@ const BUILD = {
 
 /** cfg: { yer: { Chest: [x,y,z], Head: [...], omuz: [x,y,z,r] } } model ölçüsünde (metre), dinlenme duruşunda. */
 export const heroGear = (id, yer, gem, base) => (cm, tier) => {
+  cm.gearYer = { ...yer, omuz: tier > 1 ? yer.omuz : null };
   if (yer.pelerin) addCape(cm, tier, { id, ...yer.pelerin });
   if (tier < 2) return;
   const bones = {}; cm.model.traverse((o) => { if (o.isBone) bones[o.name.replace(/[._]/g, '')] = o; });

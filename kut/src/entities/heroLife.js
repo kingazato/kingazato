@@ -113,6 +113,23 @@ const VERT_HEAD = 'uniform vec2 kutFocus; uniform vec3 kutMotion; uniform float 
 const FRAG_HEAD = 'uniform vec2 kutFocus;uniform float kutSkin;uniform float kutPortrait;uniform float kutFiber;varying vec3 restPos;\n';
 
 /**
+ * Kahraman ışığı: gölgede kalan yüz ve kıyafet kendi rengini korur (ortam ışığının kendisiyle ölçeklenir, gece parlamaz);
+ * ten ışık sınırında ısınır, kürk ve kumaşın kenarı tüylenir.
+ */
+export function heroLight(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
+ float nv=saturate(dot(normal,normalize(vViewPosition))), tuy=smoothstep(.72,.95,roughnessFactor)*(1.-metalnessFactor);
+ vec3 ort=irradiance+iblIrradiance, kr=diffuseColor.rgb;
+ float ten=smoothstep(.03,.12,kr.r-kr.g)*smoothstep(.0,.05,kr.g-kr.b)*smoothstep(.12,.3,kr.r)*(1.-tuy)*(1.-metalnessFactor);
+ float acik=1.-.75*smoothstep(.12,.55,dot(kr,vec3(.3,.59,.11))); // zaten açık renk patlamasın
+ outgoingLight+=kr*ort*acik*(.3*(.55+.45*nv)+tuy*.5*pow(1.-nv,2.5)+metalnessFactor*.22);
+ outgoingLight+=kr*ort*vec3(.2,.075,.04)*ten*acik;
+ outgoingLight-=reflectedLight.directSpecular*(1.-metalnessFactor)*(.6+.3*smoothstep(.7,.85,roughnessFactor)); // kıl, kumaş ve ten plastik gibi parlamasın
+}
+#include <opaque_fragment>`);
+}
+
+/**
  * Karakter malzemesine yakın plan ayrıntısı: kumaş/deri/metal dokusu, aşınma kabartısı, yüzde gözenek
  * ve hafif ışık, kenar parlaması; KutDetail ağında göz kapağı, kaş/yanak ve lif hareketi.
  */
@@ -123,7 +140,9 @@ export function patchHeroMaterial(m, name, cm) {
   if (cloth) m.roughness = 0.86;
   if (leather) m.roughness = 0.63;
   if (name === 'face') m.roughness = 0.73;
-  const detail = name === 'KutDetail';
+  // Yiğit'in resimli dokularında kabartma yoktu: zırh pulu, kürk ve işlemeler rengin kendisinden kabarır
+  if (cm.heroKind === 'yigit' && (name === 'Kurt' || name === 'Bozkir') && m.map) { m.bumpMap = m.map; m.bumpScale = name === 'Kurt' ? 4 : 2; m.envMapIntensity = 1.5; }
+  const detail = name === 'KutDetail', yigit = cm.heroKind === 'yigit';
   const skin = cm.lifeProfile && ['face', 'Kurt', 'old'].includes(name) ? 1 : 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutSkin = { value: skin };
@@ -223,7 +242,9 @@ export function patchHeroMaterial(m, name, cm) {
               outgoingLight+=rim*(.045+.24*metalnessFactor)*vec3(.76,.86,1.)*min(1.,length(reflectedLight.indirectDiffuse)*5.+.19);
               #include <opaque_fragment>
             `);
+    if (yigit) heroLight(sh);
   };
+  if (yigit) m.customProgramCacheKey = () => 'kutyigit';
 }
 
 /** Kahraman modeli mi? (model adı) Canlılık alanlarını kurar. */

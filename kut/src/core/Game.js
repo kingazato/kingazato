@@ -179,7 +179,7 @@ export class Game {
 
   setQuality(level, announce = true) {
     this.quality = level;
-    this.renderer.setQuality(level, this.world.sun);
+    this.renderer.setQuality(level, this.world.sun); this.player?.cm?.fur?.set(level);
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
     const a2c = !this.renderer.post?.lite; // tek örneklemede kenar yumuşatması yaprağa delik açar

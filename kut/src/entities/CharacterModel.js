@@ -1,4 +1,5 @@
 import { forgedMaterial } from '../world/forge.js';
+import { addFur } from './fur.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
-import { initLife, patchHeroMaterial, prepareDetailMesh, updateLife } from './heroLife.js';
+import { initLife, patchHeroMaterial, prepareDetailMesh, updateLife, heroLight } from './heroLife.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
 
@@ -130,6 +131,7 @@ function findBone(root, side) {
  * cm.bossGlow: kendi ışığının gücü (aşamaya göre bossLooks.js değiştirir), cm.bossRim: kenar ışığı rengi.
  */
 function bossMaterial(m, cm) {
+  const hero = HERO.test(cm.def.model.url);
   const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
@@ -139,8 +141,9 @@ function bossMaterial(m, cm) {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.35+.65*kf); }`);
+    if (hero) heroLight(sh);
   };
-  m.customProgramCacheKey = () => 'kutboss';
+  m.customProgramCacheKey = () => (hero ? 'kuthero' : 'kutboss');
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
@@ -223,6 +226,7 @@ export class CharacterModel {
     await cm.attachWeapons(def.weapons || []);
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     cm.enableCulling();
+    addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     return cm;
   }
 
@@ -233,6 +237,7 @@ export class CharacterModel {
   static async warm(cm, game) {
     const r = game?.renderer?.r;
     if (cm.bossGlow && game?.quality === 'low') cm.halveTextures();
+    cm.fur?.set(game?.quality);
     if (!r?.compileAsync) return;
     try {
       await Promise.race([r.compileAsync(cm.root, game.camera, game.scene), new Promise((res) => setTimeout(res, 4000))]);
@@ -669,7 +674,7 @@ export class CharacterModel {
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
-    this.cape?.update(dt);
+    this.cape?.update(dt); this.fur?.update(dt);
   }
 
   /**
@@ -708,7 +713,7 @@ export class CharacterModel {
     this.mountLOD?.forEach((g) => g.dispose());
     this.mixer.stopAllAction();
     this.root.removeFromParent();
-    this.cape?.mesh.geometry.dispose();
+    this.cape?.mesh.geometry.dispose(); this.fur?.mesh.geometry.dispose();
     for (const m of this.mats) m.dispose();
   }
 }

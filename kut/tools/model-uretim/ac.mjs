@@ -1,0 +1,6 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+for (const c of ['barbar', 'suikast', 'saman', 'ayca', 'demir']) { const d = await io.read(`/home/user/kingazato/kut/src/assets/models/${c}.glb`), O = `${process.argv[2]}/${c}`;
+  for (const n of d.getRoot().listNodes()) { const m = n.getMesh(); if (!m) continue; const p = m.listPrimitives()[0]; console.log(c, n.getName(), m.listPrimitives().length, n.getScale(), n.getTranslation(), p.getMaterial().getName());
+    for (const [k, s] of [['p', 'POSITION'], ['n', 'NORMAL'], ['u', 'TEXCOORD_0'], ['w', 'WEIGHTS_0'], ['j', 'JOINTS_0']]) { const a = p.getAttribute(s), N = a.getCount(), e = a.getElementSize(), f = new Float32Array(N * e), t = []; for (let i = 0; i < N; i++) { a.getElement(i, t); f.set(t.slice(0, e), i * e); } fs.writeFileSync(`${O}.${k}.bin`, f); }
+    fs.writeFileSync(`${O}.i.bin`, new Uint32Array(p.getIndices().getArray())); const sk = n.getSkin(); console.log(' ', sk.listJoints().map((j) => j.getName()).join(' ')); } }

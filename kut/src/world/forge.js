@@ -191,7 +191,8 @@ export function forgedMaterial(e) {
    float metal=vColor.a;
    vec3 grain=texture2D(kutGrain,bp.xy*1.8+bp.z*vec2(.85,.31)).rgb-.5;
    vec3 patina=texture2D(kutGrain,bp.zy*.7+bp.x*vec2(.46,.09)).rgb-.5;
-   diffuseColor.rgb*=vColor.rgb*max(.28,1.+grain.r*.76+grain.g*.38+patina.r*.91+grain.b*.11);
+   float duz=1.-.6*smoothstep(.35,.7,metal); // dövme metal taş gibi benekli görünmesin
+   diffuseColor.rgb*=vColor.rgb*max(.28,1.+(grain.r*.76+grain.g*.38+patina.r*.91+grain.b*.11)*duz);
    `,
             )
             .replace(`#include <metalnessmap_fragment>`, `float metalnessFactor=min(.85,metal*.85);`)
@@ -203,7 +204,7 @@ export function forgedMaterial(e) {
               `#include <normal_fragment_maps>`,
               `#include <normal_fragment_maps>
    { // Yüzey kabartısı: tahıl dokusunun ekran türevinden (deri gözeneği, dövme izi)
-     float bh=(grain.r*.6+patina.r*.6)*.0055;
+     float bh=(grain.r*.6+patina.r*.6)*.0055*duz*duz;
      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
      float det=dot(sx,r1);
      vec3 gr=sign(det)*(dFdx(bh)*r1+dFdy(bh)*r2);
