@@ -40,7 +40,7 @@ export class TouchControls {
     root.innerHTML = `
       <div id="joyzone"><div id="joy"><div class="knob"></div></div></div>
       <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><span>${b.label}</span>${b.id.startsWith('skill') ? '<i class="cd"></i>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
-      <div id="tmenu"><button data-m="pause">Ün</button><button data-m="bag">Çanta</button><button data-m="train">Eğitim</button><button data-m="gest">Selam</button><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>`;
+      <div id="tmenu"><button data-m="pause">Ayarlar</button><button data-m="bag">Çanta</button><button data-m="train">Eğitim</button><button data-m="gest">Selam</button><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>`;
     document.getElementById('ui').appendChild(root);
     this.root = root;
     this.joy = root.querySelector('#joy');
@@ -59,7 +59,7 @@ export class TouchControls {
       if (m === 'train') game.menu.toggle('train');
       if (m === 'gest') game.gestures.toggle();
       if (m === 'full') this.fullscreen();
-      if (m === 'pause' && game.state === 'play' && !game.player.dead) game.pause(true); // duraklat: ün, günlük sınavlar, paylaş, müzik
+      if (m === 'pause' && game.state === 'play' && !game.player.dead) game.pause(true); // duraklat: ayarlar, günlük sınavlar, ün, paylaş
     });
   }
 

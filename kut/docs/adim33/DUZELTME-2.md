@@ -56,3 +56,9 @@ Aynı sahne, aynı bilgisayar, telefon ayarı. Ekran kartı olmadığı için s�
 ## Bilinen eksik
 - Dar ekranda yetenek düğmesi yer adına değebiliyor.
 - Savaş sistemi yenilemesi (blok, silah izi, ağır saldırılar) başladı ama oyuna bağlanmadı: `combatPose.js` içindeki gard duruşları şu an kullanılmıyor, yalnız takla kullanılıyor.
+
+## Sonradan: üst düğmeler (oyuncunun isteği)
+- "Ün" düğmesinin adı "Ayarlar" oldu. "Tam ekran" üst sıradan kalktı, Ayarlar'ın içine girdi.
+- Ayarlar açılınca Grafik, Kare hızı, Tam ekran, Müzik ve Titreşim en üstte tek satırda.
+- Çanta, Eğitim, Selam yerinde. Üstte 5 yerine 4 düğme var.
+- Sınama: beş ayar düğmesi 850×392, 667×320 ve 393×780 ekranda gerçek dokunuşla çalıştı.

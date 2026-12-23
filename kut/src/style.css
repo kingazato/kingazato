@@ -475,6 +475,10 @@ body.touch #pause .pause-feats ul { max-height: 34vh; }
 body.touch #pause .daily li { font-size: 12px; padding: 3px 6px; }
 body.touch #pause .feats li { font-size: 11px; }
 body.touch #pause .buttons button { padding: 6px 14px; font-size: 14px; }
+#pause { z-index: 5; } body.touch #pause { background: rgba(10,6,2,.78); }
+body.touch #pause .set-row { gap: 7px; margin: 2px 0 6px; }
+body.touch #pause .set-row button { padding: 8px 11px; font-size: 13px; letter-spacing: .3px; min-height: 36px; }
+@media (max-width: 760px) and (orientation: landscape) { body.touch #pause .set-row { gap: 5px; } body.touch #pause .set-row button { padding: 7px 8px; font-size: 12px; letter-spacing: 0; } body.touch #pause .pause-feats ul { max-height: 17vh; } }
 body.touch #pause .pause-stats { margin: 4px 0 0; font-size: 12px; }
 #pause .pause-feats { background: rgba(12,7,3,.72); border: 1px solid rgba(227,185,92,.35); padding: 10px 14px; cursor: default; }
 /* Destan kartı */
@@ -571,7 +575,7 @@ body:has(#title:not(.hidden)) #tmenu button:is([data-m="pause"], [data-m="bag"],
 
 /* Yeraltı: harita ve görev paneli kapanır, kat bilgisi üstte kalır */
 body.descent #mapwrap, body.descent #quest { display: none; }
-body:not(:has(#title:not(.hidden))) #tmenu button[data-m="quality"] { display: none; }
+body:not(:has(#title:not(.hidden))) #tmenu button:is([data-m="quality"], [data-m="full"]) { display: none; } /* oyunda ikisi de Ayarlar içinde */
 body:has(#title:not(.hidden)) #tmenu button[data-m="gest"] { display: none; }
 body.touch.descent .arena-hud { font-size: 12px; padding: 6px 10px; }
 body.descent .arena-hud { left: auto; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); transform: none; padding: 8px 14px; font-size: 15px; letter-spacing: .04em; }

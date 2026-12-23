@@ -617,7 +617,7 @@ export class Game {
     this.pace.watch(this, rawDt);
     if (!this.testMode && this.state === 'play' && !this.pace.cap) {
       const r = this.renderer.adapt(rawDt, this.pace);
-      if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ün > Kare hızı)", 'info', 4);
+      if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ayarlar > Kare hızı)", 'info', 4);
       if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); try { localStorage.setItem('kut-quality', this.quality); } catch { /* özel kip */ } this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
     }
     this.checkPerf(rawDt);
