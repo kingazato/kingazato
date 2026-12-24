@@ -7,6 +7,7 @@ Testler bulut bilgisayarında, Chromium'da ve **ekran kartı olmadan** yapıldı
 |---|---|
 | Derleme (web ve tek dosya) | Hatasız |
 | Hareketlerin birbirini kesmesi (hemen in-bin, inerken saldır/kaç, içerken vurul, 7 ayrı durumda ölüm ve dirilme) | 6 kahraman × 36 denetim, hepsi tamam |
+| Seçim ekranı, 6 kahraman | Silahlar elde, Adım 34 ile aynı görünüm |
 | Savaş kuralları, 6 kahraman | 127 denetimin hepsi tamam |
 | Vururken, bloktayken, yuvarlanırken ölme | Duruş kapanıyor |
 | Rastgele oynama, 6 kahraman | Takılan hareket yok, konsol temiz |
@@ -43,7 +44,6 @@ Kalan yüzdenin bir bölümü ölçümün kendisinden: yerden yeni kalkan ayak d
 - Düşman darbe alınca elin bir karede sıçraması: Abası 31 → 11 cm, Tepegöz 23 → 8 cm, Nöbetçi 19 → 7 cm.
 - Yiğit koşarken baş ve kalça kareler arasında en çok 1,4 cm oynuyor; titreme yok.
 - Bacak ve kollarda kare başına değişim **eskisinden büyük** (koşuda 3 → 8 cm). Bu titreme değil: eskiden ayaklar neredeyse hiç kalkmıyordu, şimdi gerçekten adım atılıyor.
-- En hızlı tek karelik hareket silah çekerken Demir'in ve Barbar'ın dirseğinde: 22–36 cm. Çekiş 0,46 saniyede bittiği için hızlı.
 
 ## Yük
 - Çizim çağrısı ve üçgen sayısı birebir aynı.
@@ -64,7 +64,7 @@ Kalan yüzdenin bir bölümü ölçümün kendisinden: yerden yeni kalkan ayak d
 | Saldırı | iyi | iyi |
 | Hasar alma | orta | iyi |
 | Ölüm | kötü | çok iyi |
-| Silah çekme | yok | iyi |
+| Silah çekme | yok | yok (kaldırıldı) |
 | Büyü kullanma | iyi | iyi |
 | Binme ve inme | kötü | iyi |
 
@@ -72,5 +72,4 @@ Hiçbiri "üst düzey" değil: hareketler kodla üretiliyor, hareket yakalama (m
 
 ## Bilinen eksikler
 - Dik yokuşta büyük adımda dizler biraz fazla bükülebilir.
-- Sırttaki kalkan ve silah, sert dönüşlerde pelerine hafifçe değebilir.
 - Model ve hareketlerin bir kısmının lisans belgesi hâlâ yok (LISANSLAR.md).

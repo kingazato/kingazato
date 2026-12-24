@@ -13,13 +13,12 @@
 - Ayaklar artık bitişik değil; omuz genişliğinde durur, dövüşte açılır.
 - Yerinde dönerken ayaklar kaymaz, küçük adımlarla döner.
 
-## Silah kuşanma ve çekme (yeni)
-- Savaş yokken silah **kuşanılır**: Yiğit'in kılıcı belde, kalkanı sırtta; Barbar'ın baltası ve Demir'in çekici sırtta; hançerler belde. Şaman'ın asası elinde kalır.
-- Düşman yaklaşınca el silaha uzanıp çeker. Saldırı ya da blok beklemez: silah hemen ele gelir.
-- Silah kuşanılıyken kollar adıma karşı serbest sallanır.
+## Silah kuşanma ve çekme: KALDIRILDI
+- İlk sürümde savaş yokken silah bele ya da sırta asılıyordu. Kullanıcı beğenmedi, tamamen çıkarıldı.
+- Silahlar eskisi gibi her zaman elde: seçim ekranında, gezerken ve dövüşte.
 
 ## Kımız içme (yeni)
-- Eskiden hiç hareket yoktu. Artık sol elde tulum belirir, ağza götürülür, baş geriye yatar.
+- Eskiden hiç hareket yoktu. Artık sol elde tulum belirir, ağza götürülür, baş geriye yatar. Yalnız sol eli boş olanlarda: Barbar, Şaman, Demir. Yiğit (kalkan), Suikastçı ve Ayça'da (ikinci hançer) yok.
 
 ## Bineğe binme ve inme (yeni)
 - Eskiden kahraman bir karede eyerde beliriyordu. Artık yanından sıçrayıp oturur, inerken yana atlar, dizleri yaylanır.
@@ -33,7 +32,6 @@
 ## Düzeltilen hatalar (testlerin yakaladığı)
 - Biner binmez inince kahraman 1 metre yanda kalıyordu (bu adımda oluşmuştu, düzeldi).
 - İnerken ölünce iniş duruşu bedende kalıyordu (aynı şekilde).
-- Silah çekerken el göğsün içinden geçiyordu.
 
 ## Değişen dosyalar
 Yeni: `src/entities/gait.js`, `src/entities/acts.js`, `docs/adim35/`.
@@ -45,4 +43,5 @@ Kayıt biçimi, görevler, harita, hasar değerleri değişmedi. Yeni model, kli
 - Kaçınma, saldırı ve büyü duruşları Adım 34'te yenilenmişti; bu adımda yalnız bacakları yere bağlandı.
 - Düşmanların saldırı klipleri aynı. Albastı ve Şahmeran'ın ayak kemiği olmadığı için yeni yürüyüş ve düşüş onlarda yok.
 - Börü, Kara Kam gibi iskeletsiz düşmanlar ve köylüler eski hareketleriyle kaldı.
+- Silah çekme hareketi yok (istek üzerine kaldırıldı).
 - Bineklerin kendi yürüyüşü sıradaki adımda.
