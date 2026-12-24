@@ -1,4 +1,6 @@
 
+import { icon, skillIcon, WEAPON_ICON, rankRing } from './icons.js';
+
 /** Dokunmatik ekranlı cihaz mı (telefon/tablet)? */
 export function isTouchDevice() {
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -8,17 +10,17 @@ export function isTouchDevice() {
 
 // Düğme → girdi eşlemesi: tap = fare tıkı, key = klavye tuşu
 const BUTTONS = [
-  { id: 'atk', label: 'Saldır', cls: 'big', tap: 0, hold: true },
-  { id: 'heavy', label: 'Ağır', tap: 2 },
-  { id: 'dodge', label: 'Kaçış', key: 'Space' },
-  { id: 'skill', label: 'Şimşek', key: 'KeyQ' },
-  { id: 'pot', label: 'Kımız', key: 'KeyR' },
-  { id: 'talk', label: 'Konuş', key: 'KeyE', cls: 'talk' },
-  { id: 'lock', label: 'Kilit', key: 'KeyT' },
-  { id: 'mount', label: 'Binek', key: 'KeyF' },
+  { id: 'atk', label: 'Saldır', cls: 'big', tap: 0, hold: true, ic: 'kilic' },
+  { id: 'heavy', label: 'Ağır', tap: 2, ic: 'agir' },
+  { id: 'dodge', label: 'Kaçış', key: 'Space', ic: 'kacis' },
+  { id: 'skill', label: 'Şimşek', key: 'KeyQ', ic: 'lightning' },
+  { id: 'pot', label: 'Kımız', key: 'KeyR', ic: 'kimiz' },
+  { id: 'talk', label: 'Konuş', key: 'KeyE', cls: 'talk', ic: 'konus' },
+  { id: 'lock', label: 'Kilit', key: 'KeyT', ic: 'hedef' },
+  { id: 'mount', label: 'Binek', key: 'KeyF', ic: 'at' },
   { id: 'skill2', label: '', key: 'KeyZ', cls: 'sk2' },
   { id: 'skill3', label: '', key: 'KeyX', cls: 'sk2' },
-  { id: 'cosku', label: 'Coşku', key: 'KeyC', cls: 'hidden' },
+  { id: 'cosku', label: 'Coşku', key: 'KeyC', cls: 'hidden', ic: 'cosku' },
 ];
 
 /**
@@ -39,14 +41,14 @@ export class TouchControls {
     root.className = 'off';
     root.innerHTML = `
       <div id="joyzone"><div id="joy"><div class="knob"></div></div></div>
-      <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><span>${b.label}</span>${b.id.startsWith('skill') ? '<i class="cd"></i>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
-      <div id="tmenu"><button data-m="pause">Ayarlar</button><button data-m="bag">Çanta</button><button data-m="train">Eğitim</button><button data-m="gest">Selam</button><button data-m="quality">Grafik</button>${document.fullscreenEnabled ? '<button data-m="full">Tam ekran</button>' : ''}</div>`;
+      <div id="tbtns">${BUTTONS.map((b) => `<button class="tb ${b.cls || ''}${b.id === 'talk' ? ' hidden' : ''}" data-id="${b.id}"><q>${icon(b.ic || '')}</q><span>${b.label}</span>${b.id.startsWith('skill') ? '<i class="cd"></i><strong></strong>' : ''}${b.id === 'pot' ? '<em>3</em>' : ''}</button>`).join('')}</div>
+      <div id="tmenu">${[['pause', 'ayar', 'Ayarlar'], ['bag', 'canta', 'Çanta'], ['train', 'egitim', 'Eğitim'], ['gest', 'selam', 'Selam'], ['quality', 'resim', 'Grafik'], ...(document.fullscreenEnabled ? [['full', 'ekran', 'Tam ekran']] : [])].map(([m, ic, n]) => `<button data-m="${m}">${icon(ic)}<span>${n}</span></button>`).join('')}</div>`;
     document.getElementById('ui').appendChild(root);
     this.root = root;
     this.joy = root.querySelector('#joy');
     this.knob = root.querySelector('.knob');
     this.btn = Object.fromEntries([...root.querySelectorAll('.tb')].map((b) => [b.dataset.id, b]));
-    this.cd = this.btn.skill.querySelector('.cd');
+    this.dot = { train: root.querySelector('[data-m="train"]'), bag: root.querySelector('[data-m="bag"]') };
     this.pot = root.querySelector('.tb em');
 
     this.bindJoystick(root.querySelector('#joyzone'));
@@ -168,6 +170,16 @@ export class TouchControls {
     p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
   }
 
+  face(id, ic) { this.btn[id].querySelector('q').innerHTML = icon(ic); }
+  /** Yetenek düğmesi: ad, simge, dolan bekleme halkası ve kalan saniye. Yalnız değişen değer yazılır. */
+  cool(b, sk, cd, P) {
+    if (b._sk !== P.cls + sk.short) { b._sk = P.cls + sk.short; b.querySelector('span').textContent = sk.short; b.querySelector('q').innerHTML = icon(skillIcon(sk, P.cls)); b.style.setProperty('--sc', sk.color || '#e3b95c'); }
+    const k = Math.round((cd / sk.cooldown) * 60), n = cd > 0 ? String(Math.ceil(cd)) : '', dim = P.kut < sk.cost;
+    if (b._k !== k) { b._k = k; b.style.setProperty('--cd', `${k * 6}deg`); }
+    if (b._n !== n) { b._n = n; b.querySelector('strong').textContent = n; b.classList.toggle('wait', !!n); }
+    if (b._d !== dim) { b._d = dim; b.classList.toggle('dim', dim); }
+  }
+
   /** Her karenin başında: basılı tutulan Saldır düğmesi kombo devam ettirir. */
   beforeFrame() {
     for (const b of this.held) if (b.tap !== undefined) this.input.mousePressed[b.tap] = true;
@@ -178,9 +190,12 @@ export class TouchControls {
     const active = g.state === 'play' && !g.ui.dialogOpen && !P.dead;
     this.root.classList.toggle('off', !active);
     this.btn.talk.classList.toggle('hidden', !g.nearestNpc());
-    this.cd.style.height = `${(P.skillCd / P.skill.cooldown) * 100}%`;
-    if (this.skillName !== P.skill.short) { this.skillName = P.skill.short; this.btn.skill.querySelector('span').textContent = P.skill.short; }
-    this.btn.skill.classList.toggle('dim', P.skillCd > 0 || P.kut < P.skill.cost);
+    const rk = P.train.rank || 0;
+    if (this.cls !== P.cls || this.rk !== rk) { this.cls = P.cls; this.rk = rk; this.face('atk', WEAPON_ICON[P.cls] || 'kilic'); this.btn.atk.querySelector('.rk')?.remove(); if (rk) this.btn.atk.insertAdjacentHTML('afterbegin', rankRing(rk)); }
+    this.cool(this.btn.skill, P.skill, P.skillCd, P);
+    if ((this.dotT = (this.dotT || 0) - 1) < 0) { // harcanacak puan ya da kuşanılacak daha iyi eşya varsa üst düğmede nokta
+      this.dotT = 45; this.dot.train.classList.toggle('dot', P.tp > 0 || P.canRank); this.dot.bag.classList.toggle('dot', g.menu.bestGear().length > 0);
+    }
     this.btn.pot.classList.toggle('dim', P.potions <= 0);
     this.pot.textContent = P.potions;
     this.btn.cosku.classList.toggle('hidden', !g.surge.ready);
@@ -191,18 +206,16 @@ export class TouchControls {
       const show = sk && P.level >= (sk.unlock || 1);
       b.classList.toggle('hidden', !show);
       if (!show) continue;
-      if (b.dataset.n !== sk.short) { b.dataset.n = sk.short; b.querySelector('span').textContent = sk.short; }
-      b.querySelector('.cd').style.height = `${(P.skillCds[i] / sk.cooldown) * 100}%`;
-      b.classList.toggle('dim', P.skillCds[i] > 0 || P.kut < sk.cost);
+      this.cool(b, sk, P.skillCds[i], P);
     }
     const slot = P.riding ? 'İn' : P.canGuard || P.guard ? 'Blok' : 'Binek'; // savaşta binek düğmesi blok olur
     if (slot === 'Blok') this.btn.mount.classList.remove('hidden');
-    if (this.slotLbl !== slot) { this.slotLbl = slot; this.btn.mount.querySelector('span').textContent = slot; this.btn.mount.classList.toggle('guard', slot === 'Blok'); }
+    if (this.slotLbl !== slot) { this.slotLbl = slot; this.btn.mount.querySelector('span').textContent = slot; this.face('mount', slot === 'Blok' ? 'kalkan' : slot === 'İn' ? 'in' : 'at'); this.btn.mount.classList.toggle('guard', slot === 'Blok'); }
     this.btn.mount.classList.toggle('on', !!P.riding || !!P.guard);
     if (this.rideLbl !== !!P.riding) { // binekte düğmeler binek becerilerini gösterir
       this.rideLbl = !!P.riding;
-      this.btn.heavy.querySelector('span').textContent = P.riding ? 'Şahlan' : 'Ağır';
-      this.btn.dodge.querySelector('span').textContent = P.riding ? 'Sıçra' : 'Kaçış';
+      this.btn.heavy.querySelector('span').textContent = P.riding ? 'Şahlan' : 'Ağır'; this.face('heavy', P.riding ? 'sahlan' : 'agir');
+      this.btn.dodge.querySelector('span').textContent = P.riding ? 'Sıçra' : 'Kaçış'; this.face('dodge', P.riding ? 'sicra' : 'kacis');
     }
   }
 }

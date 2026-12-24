@@ -64,7 +64,7 @@ export function drawMap(menu) {
     }
     const v = ctx.createRadialGradient(S / 2, S / 2, S * 0.4, S / 2, S / 2, S / 2); v.addColorStop(0, 'rgba(30,16,6,0)'); v.addColorStop(1, 'rgba(30,16,6,.5)'); ctx.fillStyle = v; ctx.fillRect(0, 0, S, S);
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    const text = (t, x, y, size, col) => { ctx.font = `600 ${size}px Georgia, serif`; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,11,4,.9)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+    const text = (t, x, y, size, col) => { ctx.font = `700 ${size}px "Alegreya Sans", sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,11,4,.9)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
     for (const m of A.marks()) {
       const [x, y] = to(m.x, m.z);
       if (m.kind === 'goal') { ctx.setLineDash([9, 7]); ctx.lineWidth = 4; ctx.strokeStyle = m.color; ctx.beginPath(); ctx.arc(x, y, Math.max(15, m.r * k), 0, 7); ctx.stroke(); ctx.setLineDash([]); }

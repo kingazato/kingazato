@@ -14,6 +14,7 @@ import { rollAt, jolt } from './combatPose.js';
 import { startFall } from './acts.js';
 import { strikeFor, driveStrike } from './strikes.js';
 import { PowerRunner } from '../systems/Powers.js';
+import { RANKS, RANK_REQ, RANK_MAX } from '../data/ranks.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 import { Riding } from './riding.js';
 
@@ -158,6 +159,7 @@ export class Player {
     const G = this.gear = sumStats(this.eq || {});
     const A = this.attrFx = attrTotals(this.train?.attr, this.train?.epic);
     for (const [k, v] of Object.entries(this.game.descent?.fx() || {})) A[k] = (A[k] || 0) + v; // yeraltı kutları
+    for (const [k, v] of Object.entries(RANKS[this.cls]?.fx || {})) A[k] = (A[k] || 0) + v * (this.train?.rank || 0); // derece
     this.fx.collect();
     this.critMul = 1.8 + (A.critDmg || 0) / 100;
     this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100));
@@ -225,6 +227,19 @@ export class Player {
     if (this.level < EPIC_LEVEL || r >= (EPICS[id].max || Infinity) || !this.pay({ tp: 1, gold: 0 })) return;
     this.train.epic = { ...(this.train.epic || {}), [id]: r + 1 };
     this.afterTrain();
+  }
+  /** Sıradaki derecenin şartı; son derecedeyse undefined. */
+  get nextRank() { return RANK_REQ[this.train.rank || 0]; }
+  get canRank() { const R = this.nextRank; return !!R && this.level >= R.lv && this.gold >= R.gold; }
+  rankUp() {
+    const R = this.nextRank, g = this.game;
+    if (!R) return false;
+    if (this.level < R.lv) { g.ui.toast(`${R.lv}. seviyede açılır`, 'warn', 1.5); return false; }
+    if (!this.pay({ tp: 0, gold: R.gold })) return false;
+    this.train.rank = Math.min(RANK_MAX, (this.train.rank || 0) + 1);
+    this.afterTrain();
+    g.ui.rankUp(this.cls, this.train.rank);
+    return true;
   }
   /** Demirci: eşyayı bir derece güçlendirir. */
   upgrade(it) {
@@ -1239,6 +1254,7 @@ export class Player {
         this.loadModel();
       } else g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.5), { count: 40, color: '#ffd76a', speed: 4, up: 5, gravity: -2, size: 0.12, life: 1.3, spread: 1.5 });
+      if (this.nextRank?.lv === this.level) setTimeout(() => g.ui.toast(`Yeni derece açıldı: ${RANKS[this.cls].names[(this.train.rank || 0) + 1]} (Eğitim, Derece)`, 'quest', 4), 5200);
       g.save();
     }
   }

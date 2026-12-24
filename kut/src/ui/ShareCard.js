@@ -1,3 +1,4 @@
+import { RANKS } from '../data/ranks.js';
 import { titleOf } from './MapView.js';
 import { CLASSES } from '../data/classes.js';
 import { FEATS } from '../systems/Feats.js';
@@ -49,9 +50,9 @@ export function drawCard(g) {
   // 3) çerçeve ve süs
   x.strokeStyle = '#c9a03a'; x.lineWidth = 6; x.strokeRect(24, 24, W - 48, H - 48);
   x.strokeStyle = 'rgba(227,185,92,.45)'; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
-  const serif = 'Georgia, "Times New Roman", serif';
+  const serif = '"Alegreya Sans", sans-serif', head = 'Almendra, Georgia, serif';
   x.textAlign = 'center';
-  x.fillStyle = '#ffdf9a'; x.font = `bold 92px ${serif}`;
+  x.fillStyle = '#ffdf9a'; x.font = `104px ${head}`;
   x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 14;
   x.fillText('KUT', W / 2, 150);
   x.font = `38px ${serif}`; x.fillStyle = '#f1e2bd';
@@ -59,11 +60,11 @@ export function drawCard(g) {
   x.shadowBlur = 0;
   // 4) kahraman
   const P = g.player, A = g.arena, F = g.feats;
-  x.font = `bold 64px ${serif}`; x.fillStyle = '#ffe9b8';
+  x.font = `72px ${head}`; x.fillStyle = '#ffe9b8';
   x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 10;
   x.fillText(P.name || CLASSES[P.cls]?.name || 'Alp', W / 2, 800);
   x.font = `34px ${serif}`; x.fillStyle = '#e3b95c';
-  x.fillText(`${titleOf(g) ? titleOf(g) + ' · ' : ''}${CLASSES[P.cls]?.name || ''} · ${P.level}. seviye`, W / 2, 852);
+  x.fillText(`${titleOf(g) ? titleOf(g) + ' · ' : ''}${CLASSES[P.cls]?.name || ''} · ${P.level}. seviye${P.train.rank ? ` · ${RANKS[P.cls].names[P.train.rank]}` : ''}`, W / 2, 852);
   x.shadowBlur = 0;
   // 5) değerler kutuları
   const stats = [['Ün', `${F.count}/${FEATS.length}`], ['Er Meydanı', A.best ? `${A.best}. dalga` : '—'], ['Tamga', `${A.tamgas.length}/12`],
@@ -78,11 +79,11 @@ export function drawCard(g) {
   });
   // 6) son ünler
   const got = FEATS.filter((f) => F.got.has(f.id)).slice(-3).map((f) => f.name);
-  x.font = `italic 30px ${serif}`; x.fillStyle = '#f1e2bd';
+  x.font = `500 32px ${serif}`; x.fillStyle = '#f1e2bd';
   const line = got.length ? `★ ${got.join('  ★ ')}` : 'Destanın daha yeni başlıyor…';
   wrapText(x, line, W - 160).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 1090 + i * 40));
   // 7) çağrı ve adres
-  x.font = `bold 36px ${serif}`; x.fillStyle = '#ffdf9a';
+  x.font = `42px ${head}`; x.fillStyle = '#ffdf9a';
   x.fillText('Sen ne kadar dayanabilirsin?', W / 2, 1200);
   x.font = `26px ${serif}`; x.fillStyle = '#b8a47a';
   x.fillText(URL_TXT, W / 2, 1262);

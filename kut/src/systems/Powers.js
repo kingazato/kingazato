@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RankRunner } from './Ranks.js';
 
 /**
  * Kudretler: vuruş, öldürme, kaçış, karşılama gibi anlarda kendiliğinden işleyen güçler.
@@ -24,7 +25,7 @@ export const POWER_IDS = Object.keys(POWERS);
 const at = new THREE.Vector3();
 
 export class PowerRunner {
-  constructor(player) { this.P = player; this.set = {}; this.hits = 0; this.shadowT = 0; this.umayT = 0; this.wolf = 0; }
+  constructor(player) { this.P = player; this.set = {}; this.hits = 0; this.shadowT = 0; this.umayT = 0; this.wolf = 0; this.rank = new RankRunner(this); }
 
   /** Kuşanılan efsaneler + yeraltı kutları. */
   collect() {
@@ -35,7 +36,7 @@ export class PowerRunner {
   }
   n(id) { return this.set[id] || 0; }
   /** Anlık hasar çarpanı (P.power içinde). */
-  mul() { return this.shadowT > 0 ? 1 + 0.6 * this.n('golge') : 1; }
+  mul() { return (this.shadowT > 0 ? 1 + 0.6 * this.n('golge') : 1) * this.rank.mul(); }
 
   /** Yetenek/kudret hasarı: zincire ve yeni kudrete yol açmaz (sonsuz döngü olmaz). */
   strike(e, k, color, kb = 1) {
@@ -56,6 +57,7 @@ export class PowerRunner {
       this.around(P.pos, 3.4, 0.5 * this.n('yersarsan'), POWERS.yersarsan.color, 3, e);
     }
     if (!e) return;
+    this.rank.hit(e);
     if ((o.big || o.heavy) && this.n('alev') && !e.dead) e.poison?.(P.dmg * 0.4 * this.n('alev'), 3, '#ff8a3a');
     if (this.n('yildirim') && ++this.hits % 6 === 0) {
       at.copy(e.pos);
@@ -65,6 +67,7 @@ export class PowerRunner {
     }
   }
   heavy(target) {
+    this.rank.heavy();
     const P = this.P, g = P.game, n = this.n('kartal');
     if (!n) return;
     for (let i = -1; i <= 1; i++) {
@@ -77,9 +80,10 @@ export class PowerRunner {
     if (this.n('kimiz')) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.04 * this.n('kimiz'));
     if (this.n('kurt')) { this.wolf = P.buffs.kurt ? Math.min(5, this.wolf + 1) : 1; P.addBuff('kurt', { t: 6, dmg: 0.07 * this.n('kurt') * this.wolf }); }
   }
-  dodge() { if (this.n('golge')) this.shadowT = 1.6; }
-  perfect() { if (this.n('celik')) { const P = this.P; P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.08 * this.n('celik')); } }
+  dodge() { this.rank.dodge(); if (this.n('golge')) this.shadowT = 1.6; }
+  perfect() { this.rank.perfect(); if (this.n('celik')) { const P = this.P; P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.08 * this.n('celik')); } }
   skill(si) {
+    this.rank.skill();
     const n = this.n('davul'), P = this.P;
     if (!n) return;
     P.skillCds = P.skillCds.map((c, i) => (i === si ? c : Math.max(0, c - 2.5 * n)));
@@ -99,5 +103,5 @@ export class PowerRunner {
     g.slowMo(0.8, 0.25); g.sfx.levelUp();
     return true;
   }
-  update(dt) { if (this.shadowT > 0) this.shadowT -= dt; if (this.umayT > 0) this.umayT -= dt; }
+  update(dt) { this.rank.update(dt); if (this.shadowT > 0) this.shadowT -= dt; if (this.umayT > 0) this.umayT -= dt; }
 }

@@ -5,6 +5,10 @@ import { BONDS } from '../entities/riding.js';
 import { SPECS, SPEC_RANK } from '../data/specs.js';
 import { ATTRS, ATTR_IDS, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL, skillCost, attrCost, mountCost, rankSkill } from '../data/training.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
+import { icon, skillIcon, SLOT_ICON, badge } from './icons.js';
+import { RANKS, RANK_REQ, RANK_MAX, ROMAN, giftLevel, giftText, rankText } from '../data/ranks.js';
+
+const TAB_ICON = { bag: 'canta', train: 'egitim', smith: 'ors', map: 'harita', codex: 'defter' };
 
 const bondText = (P) => { const B = P.ride.bondInfo(); return `Dostluk ${B.lv}/10${B.next ? ` · sonraki: ${B.next} adım` : ''} · ${BONDS.map(([l, t]) => (B.lv >= l ? `<u>${t}</u>` : `${l}: ${t}`)).join(' · ')}`; };
 
@@ -21,7 +25,7 @@ export class CharMenu {
     const el = document.createElement('div');
     el.id = 'cmenu';
     el.className = 'hidden';
-    el.innerHTML = `<div class="cm-box"><div class="cm-head"><div class="cm-tabs"></div><div class="cm-gold"></div><button class="cm-x">✕</button></div><div class="cm-body"></div></div>`;
+    el.innerHTML = `<div class="cm-box frame"><div class="cm-head"><div class="cm-tabs"></div><div class="cm-gold"></div><button class="cm-x" aria-label="Kapat">${icon('kapat')}</button></div><div class="cm-body"></div></div>`;
     document.getElementById('ui').appendChild(el);
     this.el = el;
     this.body = el.querySelector('.cm-body');
@@ -62,11 +66,11 @@ export class CharMenu {
   show(id) {
     if (this.isOpen && id !== this.cur) this.game.sfx.ui?.();
     this.cur = id;
-    this.el.querySelector('.cm-tabs').innerHTML = this.tabs.map((t) => `<button data-t="${t.id}" class="${t.id === id ? 'on' : ''}">${t.name}</button>`).join('');
+    this.el.querySelector('.cm-tabs').innerHTML = this.tabs.map((t) => `<button data-t="${t.id}" class="${t.id === id ? 'on' : ''}">${icon(TAB_ICON[t.id])}<span>${t.name}</span></button>`).join('');
     this.refresh();
   }
   refresh() {
-    this.el.querySelector('.cm-gold').textContent = `${this.game.player.gold} akçe`;
+    this.el.querySelector('.cm-gold').innerHTML = `${icon('akce')}<b>${this.game.player.gold}</b><span> akçe</span>`; this.body.dataset.tab = this.cur;
     this.tabs.find((t) => t.id === this.cur)?.draw(this.body);
   }
 
@@ -74,7 +78,7 @@ export class CharMenu {
   cell(it, key, extra = '') {
     if (!it) return `<div class="cm-cell empty" data-k="${key}">${extra}</div>`;
     const R = RARITY[it.rarity];
-    return `<div class="cm-cell${this.sel === key ? ' sel' : ''}" data-k="${key}" style="--rc:${R.color}"><i>${SLOTS[it.slot].icon}</i><small>${it.lvl}</small>${it.up ? `<b class="upn">+${it.up}</b>` : ''}${it.power ? '<b class="pwr"></b>' : ''}</div>`;
+    return `<div class="cm-cell${this.sel === key ? ' sel' : ''}" data-k="${key}" style="--rc:${R.color}">${icon(SLOT_ICON[it.slot])}<small>${it.lvl}</small>${it.up ? `<b class="upn">+${it.up}</b>` : ''}${it.power ? '<b class="pwr"></b>' : ''}</div>`;
   }
 
   /** Her yuva için çantada kuşanılandan güçlü en iyi eşya. Efsanevi kudret taşıyan eşya kendiliğinden çıkarılmaz. */
@@ -86,17 +90,18 @@ export class CharMenu {
 
   drawBag() {
     const P = this.game.player, b = this.body;
-    const eqHtml = SLOT_IDS.map((s) => `<div class="cm-eq"><span>${SLOTS[s].name}</span>${this.cell(P.eq[s], 'eq:' + s, `<i class="ghost">${SLOTS[s].icon}</i>`)}</div>`).join('');
+    const eqHtml = SLOT_IDS.map((s) => `<div class="cm-eq"><span>${SLOTS[s].name}</span>${this.cell(P.eq[s], 'eq:' + s, icon(SLOT_ICON[s], 'ghost'))}</div>`).join('');
     const bag = [];
     for (let i = 0; i < INV_MAX; i++) bag.push(this.cell(P.inv[i], P.inv[i]?.id ?? 'x' + i));
     const st = (n, v) => `<div><span>${n}</span><b>${v}</b></div>`;
     b.innerHTML = `<div class="cm-bag">
       <div class="cm-left"><div class="cm-eqs">${eqHtml}</div>
         <div class="cm-stats">${st('Can', P.maxHp)}${st('Hasar', P.dmg)}${st('Zırh', '%' + Math.round(P.armor * 100))}${st('Kritik', '%' + Math.round(P.critChance * 100))}
-        ${st('Saldırı hızı', '%' + Math.round((P.gear.atkSpd || 0) + (P.attrFx.atkSpd || 0)))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div></div>
+        ${st('Saldırı hızı', '%' + Math.round((P.gear.atkSpd || 0) + (P.attrFx.atkSpd || 0)))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div>
+        <button class="cm-best"${this.bestGear().length ? '' : ' disabled'}>En iyileri kuşan</button></div>
       <div class="cm-right"><div class="cm-grid">${bag.join('')}</div>
-        <div class="cm-detail">${this.detail()}</div>
-        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-best"${this.bestGear().length ? '' : ' disabled'}>En iyileri kuşan</button><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div></div>`;
+        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div>
+      <div class="cm-detail">${this.detail()}</div></div>`;
     b.querySelectorAll('.cm-cell').forEach((c) => { c.onclick = () => { if (!c.classList.contains('empty')) { this.sel = c.dataset.k; this.refresh(); } }; });
     b.querySelector('.cm-best').onclick = () => {
       const L = this.bestGear(), a = [P.maxHp, P.dmg];
@@ -130,7 +135,7 @@ export class CharMenu {
 
   detail() {
     const P = this.game.player, it = this.selItem();
-    if (!it) return '<div class="cm-hint">Bir eşyaya dokun</div>';
+    if (!it) return `<div class="cm-hint">${icon('canta')}Özelliklerini görmek için bir eşyaya dokun</div>`;
     const R = RARITY[it.rarity], worn = this.sel.startsWith('eq:');
     const cur = worn ? null : P.eq[it.slot];
     const keys = new Set([...Object.keys(it.stats), ...Object.keys(cur?.stats || {})]);
@@ -154,7 +159,7 @@ export class CharMenu {
     const P = this.game.player, b = this.body, M = P.ore, it = this.selItem();
     const eq = SLOT_IDS.filter((s) => P.eq[s]).map((s) => this.cell(P.eq[s], 'eq:' + s)).join('');
     const bag = P.inv.map((x) => this.cell(x, x.id)).join('');
-    let side = '<div class="cm-hint">Güçlendirmek ya da eritmek için bir eşyaya dokun</div>';
+    let side = `<div class="cm-hint">${icon('ors')}Güçlendirmek ya da eritmek için bir eşyaya dokun</div>`;
     if (it) {
       const R = RARITY[it.rarity], worn = this.sel.startsWith('eq:'), full = (it.up || 0) >= UP_MAX, c = upCost(it), nx = { ...it, up: (it.up || 0) + 1 }, y = meltYield(it);
       const lines = Object.keys(it.stats).map((k) => `<div>${STATS[k].name} <b>${STATS[k].fmt(statOf(it, k))}</b>${full ? '' : `<em class="up">→ ${STATS[k].fmt(statOf(nx, k))}</em>`}</div>`).join('');
@@ -164,7 +169,7 @@ export class CharMenu {
         <div class="cm-btns">${full ? '' : `<button data-f="up" class="pri"${P.gold >= c.gold && M.demir >= c.demir && M.kor >= c.kor ? '' : ' disabled'}>Döv</button>`}${worn ? '' : `<button data-f="melt">Erit (+${y.demir} demir${y.kor ? `, +${y.kor} kor` : ''})</button>`}</div>`;
     }
     b.innerHTML = `<div class="sm-mats"><span><i class="m-iron"></i><b>${M.demir}</b> demir</span><span><i class="m-kor"></i><b>${M.kor}</b> Erlik koru</span><small>+7 ve sonrası kor ister. Kor, yeraltının 4. katından sonra çıkar.</small></div>
-      <div class="cm-bag"><div class="cm-right"><div class="tr-sec">KUŞANDIKLARIN</div><div class="cm-grid">${eq || '<small>Henüz bir şey kuşanmadın</small>'}</div><div class="tr-sec">ÇANTA</div><div class="cm-grid">${bag || '<small>Çantan boş</small>'}</div>
+      <div class="cm-bag"><div class="cm-right"><div class="tr-sec">Kuşandıkların</div><div class="cm-grid">${eq || '<small>Henüz bir şey kuşanmadın</small>'}</div><div class="tr-sec">Çanta</div><div class="cm-grid">${bag || '<small>Çantan boş</small>'}</div>
         <div class="cm-row"><span></span><button class="sm-all">Sıradan ve İyi'leri erit</button></div></div><div class="cm-detail sm-side">${side}</div></div>`;
     b.querySelectorAll('.cm-cell').forEach((c) => { c.onclick = () => { this.sel = c.dataset.k; this.refresh(); }; });
     b.querySelector('[data-f="up"]')?.addEventListener('click', () => { if (P.upgrade(it)) { this.refresh(); this.body.querySelector('.sm-side')?.classList.add('flash'); } });
@@ -173,6 +178,18 @@ export class CharMenu {
   }
 
   // ---------------------------------------------------------------- eğitim
+  /** Derece: kahramanın kendi silahında yükseldiği beş basamak. */
+  rankPanel() {
+    const P = this.game.player, R = RANKS[P.cls], r = P.train.rank || 0, N = P.nextRank, G = R.gift, gl = giftLevel(r);
+    const steps = RANK_REQ.map((q, i) => { const n = i + 1; return `<li class="${n <= r ? 'got' : n === r + 1 ? 'next' : ''}">${badge(P.cls, n)}<b>${R.names[n]}</b><small>${n <= r ? 'Kazanıldı' : `${q.lv}. seviye`}</small></li>`; }).join('');
+    const why = !N ? '' : P.level < N.lv ? `${N.lv}. seviyede açılır` : P.gold < N.gold ? 'akçen yetmiyor' : '';
+    return `<div class="rank"><div class="rank-me">${badge(P.cls, r, 'big')}<b>${R.names[r]}</b><small>${R.arm}${r ? ` · ${ROMAN[r]}. derece` : ''}</small></div>
+      <div class="rank-r"><ol class="rank-steps">${steps}</ol>
+        <p class="rank-g${gl ? ' on' : ''}" style="--gc:${G.color}"><b>${G.name}</b> <em>${gl === 2 ? 'Güçlü' : gl ? 'Açık · IV. derecede güçlenir' : 'II. derecede açılır'}</em><br>${giftText(P.cls, r)}</p>
+        <p class="rank-n">${r ? `Şu an: ${rankText(P.cls, r)}` : 'Her derece silahını güçlendirir.'}${N ? `<br>Sonraki derece: <u>${rankText(P.cls)}</u>` : ''}</p>
+        ${N ? `<button data-rank class="${why ? '' : 'pri'}"${why ? ' disabled' : ''}><b>Derece yükselt</b> <small>${N.gold} akçe${why ? ` · ${why}` : ''}</small></button>` : `<p class="lk">${RANK_MAX}. ve son derece: ${R.names[r]}</p>`}</div></div>`;
+  }
+
   drawTrain() {
     const P = this.game.player, b = this.body;
     const pips = (r, max) => `<span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -181,24 +198,17 @@ export class CharMenu {
     // Eğit düğmesi: bedel yetmiyorsa kapalı ve neyin eksik olduğunu söyler
     const btn = (attr, c, label = 'Eğit') => {
       const miss = P.tp < c.tp ? 'Eğitim puanı yok' : P.gold < c.gold ? `${c.gold - P.gold} akçe eksik` : '';
-      return `<button ${attr}${miss ? ' disabled' : ' class="pri"'}>${miss ? `${label} (${price(c)}) — ${miss}` : `${label} (${price(c)})`}</button>`;
+      return `<button ${attr}${miss ? ' disabled' : ' class="pri"'}><b>${label}</b> <small>${price(c)}${miss ? ` · ${miss}` : ''}</small></button>`;
     };
-    const cards = P.skills.map((sk, i) => {
-      const r = P.train.skills[i] || 0, locked = P.level < (sk.unlock || 1);
-      const nx = r < SKILL_MAX ? rankSkill(this.baseSkill(i), r + 1) : null;
-      const now = [sk.mult ? `güç x${sk.mult}` : '', `${sk.cooldown} sn`, `${sk.cost} kut`].filter(Boolean).join(' · ');
-      const next = nx ? [nx.mult ? `x${nx.mult}` : '', `${nx.cooldown} sn`, `${nx.cost} kut`].filter(Boolean).join(' · ') : 'En üst derece';
-      return `<div class="tr-card${locked ? ' locked' : ''}" style="--sc:${sk.color}">
-        <div class="n"><span>${sk.name}</span><kbd>${this.game.touch ? sk.short : keys[i]}</kbd></div>
-        ${pips(r, SKILL_MAX)}<p>${sk.desc}</p><p>${now}</p>
-        ${locked ? `<p>🔒 ${sk.unlock}. seviyede açılır</p>` : r < SKILL_MAX ? `<p class="nx">Sonraki: ${next}</p>${btn(`data-s="${i}"`, skillCost(r))}` : `<p class="nx">${next}</p>`}</div>`;
-    }).join('');
-    // Uzmanlık: 2. dereceden sonra iki yoldan biri
-    const specs = P.skills.map((sk, i) => {
-      const L = SPECS[sk.type], r = P.train.skills[i] || 0, on = P.train.spec?.[i], open = r >= SPEC_RANK;
-      if (!L) return '';
-      return `<div class="sp-row${open ? '' : ' locked'}" style="--sc:${sk.color}"><div class="sp-n">${sk.name}<small>${open ? on == null ? 'Birini seç (bedava)' : 'Değiştirmek 60 akçe' : `${SPEC_RANK}. derecede açılır`}</small></div>
-        ${L.map((S, k) => `<button data-sp="${i},${k}" aria-pressed="${on === k}"${open ? '' : ' disabled'}><b>${S.name}</b><small>${S.desc}</small></button>`).join('')}</div>`;
+    // Yetenek ağacı: her dal bir yetenek (gövde) ve 2. dereceden sonra iki uzmanlık yolundan biri (uçlar)
+    const tree = P.skills.map((sk, i) => {
+      const r = P.train.skills[i] || 0, locked = P.level < (sk.unlock || 1), L = SPECS[sk.type], on = P.train.spec?.[i], open = r >= SPEC_RANK;
+      const nx = r < SKILL_MAX ? rankSkill(this.baseSkill(i), r + 1) : null, to = (a, b) => (nx && b !== a ? `${a}<u>→${b}</u>` : a), num = (v) => String(v).replace('.', ',');
+      const line = [sk.mult ? `Güç ${to(num(sk.mult), num(nx?.mult))}` : '', `${to(num(sk.cooldown), num(nx?.cooldown))} sn`, `${to(sk.cost, nx?.cost)} kut`].filter(Boolean).join(' · ');
+      const foot = locked ? `<p class="lk">${sk.unlock}. seviyede açılır</p>` : nx ? btn(`data-s="${i}"`, skillCost(r), 'Geliştir') : '<p class="lk">En üst derece</p>';
+      const ends = L ? `<div class="tw-n">${open ? on == null ? 'Yolunu seç (bedava)' : 'Yol değiştirmek 60 akçe' : `Uzmanlık: ${SPEC_RANK}. derecede açılır`}</div><div class="tw-ends${open ? '' : ' locked'}">${L.map((S, k) => `<button data-sp="${i},${k}" aria-pressed="${on === k}"${open ? '' : ' disabled'}><b>${S.name}</b><small>${S.desc}</small></button>`).join('')}</div>` : '';
+      return `<section class="tw${locked ? ' locked' : ''}${open ? ' open' : ''}" style="--sc:${sk.color}"><header><q>${icon(skillIcon(sk, P.cls))}</q><div><b>${sk.name}</b>${pips(r, SKILL_MAX)}</div>${this.game.touch ? '' : `<kbd>${keys[i]}</kbd>`}</header>
+        <p>${sk.desc}</p><p class="now">${line}</p>${foot}${ends}</section>`;
     }).join('');
     const attrs = ATTR_IDS.map((id) => {
       const r = P.train.attr[id] || 0;
@@ -216,12 +226,14 @@ export class CharMenu {
       .map(([id, n]) => `<button data-steed="${id}" aria-pressed="${id === (P.steed || '')}">${n}</button>`).join('')}</div>`;
     const mountRow = `<div class="tr-row"><div class="t"><b>${STEEDS[P.steed] || M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small><small>${bondText(P)}</small></div>
       ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
-    b.innerHTML = `<div class="tr-head"><span>Eğitim puanı: <b>${P.tp}</b></span><small>Her seviyede 2 puan kazanırsın</small></div>
-      <div class="tr-sec">YETENEKLER</div><div class="tr-skills">${cards}</div>
-      <div class="tr-sec">UZMANLIK</div><div class="sp-list">${specs}</div>
-      <div class="tr-sec">BECERİLER</div><div class="tr-attrs">${attrs}</div>
-      <div class="tr-sec">DESTAN USTALIĞI</div>${epics}
-      <div class="tr-sec">BİNEK SEÇ</div>${stable}${mountRow}`;
+    const part = (this.tpart ||= 'agac'), tab = (id, n) => `<button data-tp="${id}" class="${part === id ? 'on' : ''}">${n}</button>`;
+    const inner = part === 'agac' ? `<div class="tree">${tree}</div>`
+      : part === 'derece' ? this.rankPanel()
+      : part === 'beceri' ? `<div class="tr-attrs">${attrs}</div><div class="tr-sec">Destan ustalığı</div>${epics}`
+        : `<p class="tr-note">Sınıfının kendi bineği ya da obadaki atlardan biri.</p>${stable}${mountRow}`;
+    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
+    b.querySelector('[data-rank]')?.addEventListener('click', () => { P.rankUp(); this.refresh(); });
+    b.querySelectorAll('[data-tp]').forEach((x) => { x.onclick = () => { this.tpart = x.dataset.tp; this.refresh(); b.scrollTop = 0; }; });
     b.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => { P.trainSkill(+x.dataset.s); this.refresh(); }; });
     b.querySelectorAll('[data-a]').forEach((x) => { x.onclick = () => { P.trainAttr(x.dataset.a); this.refresh(); }; });
     b.querySelectorAll('[data-e]').forEach((x) => { x.onclick = () => { P.trainEpic(x.dataset.e); this.refresh(); }; });

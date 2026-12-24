@@ -144,7 +144,7 @@ export class PhotoMode {
       v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)');
       x.fillStyle = v; x.fillRect(0, 0, W, H);
       x.strokeStyle = 'rgba(227,185,92,.85)'; x.lineWidth = 4; x.strokeRect(18, 18, W - 36, H - 36);
-      x.font = 'bold 30px Georgia, serif'; x.textAlign = 'right'; x.fillStyle = '#ffdf9a';
+      x.font = '36px Almendra, Georgia, serif'; x.textAlign = 'right'; x.fillStyle = '#ffdf9a';
       x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 8;
       x.fillText('KUT · Bozkır Efsanesi', W - 42, H - 42);
     }

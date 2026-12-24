@@ -5,6 +5,11 @@ import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { QUALITY } from '../core/Renderer.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
+import { icon, skillIcon, WEAPON_ICON, badge } from './icons.js';
+import { RANKS, ROMAN, giftLevel, giftText, rankText } from '../data/ranks.js';
+
+/** Ayar satırı: simge, ad ve şimdiki değer. */
+const setRow = (el, ic, name, val) => { el.innerHTML = `${icon(ic)}<span>${name}</span><u>: </u><b>${val}</b>`; };
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
 const FIXED_NOTE = {
@@ -30,7 +35,7 @@ export class HUD {
       <div id="vignette"></div><div id="flash"></div>
       <div id="hud" class="hidden">
         <div id="stats">
-          <div id="lvl"><small>SEVİYE</small><span>1</span></div>
+          <div id="lvl"><span>1</span><small>SV</small></div>
           <div id="pname"></div><div id="ptitle"></div>
           <div class="bars">
             <div class="bar hp"><i></i><b></b></div>
@@ -39,18 +44,18 @@ export class HUD {
             <div id="xp" class="bar xp"><i></i><b></b></div>
           </div>
         </div>
-        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bar boss"><b class="ghost"></b><i></i><s class="t50"></s><s class="t25"></s></div><div class="bar poise"><i></i></div><div class="bphase"></div></div>
+        <div id="boss" class="hidden"><div class="bname">TEPEGÖZ</div><div class="bframe"><div class="bar boss"><b class="ghost"></b><i></i><s class="t50"></s><s class="t25"></s><em></em></div></div><div class="bar poise"><i></i></div><div class="bphase"></div></div>
         <div id="mapwrap"><canvas id="minimap" width="180" height="180"></canvas><div class="n">K</div><div id="place"></div></div>
         <div id="quest"></div>
         <div id="skills">
-          <div class="slot"><kbd>Sol Tık</kbd><span class="aname">Kılıç</span></div>
-          <div class="slot"><kbd>Sağ Tık</kbd><span class="hname">Ağır Vuruş</span></div>
-          <div class="slot"><kbd>Boşluk</kbd><span>Kaçış</span></div>
-          <div class="slot" id="s-skill"><kbd>Q</kbd><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
-          <div class="slot sk2" id="s-skill2"><kbd>Z</kbd><span class="sname2"></span><div class="cd"></div><b class="lk"></b></div>
-          <div class="slot sk2" id="s-skill3"><kbd>X</kbd><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
-          <div class="slot hidden" id="s-cosku"><kbd>C</kbd><span>Coşku</span></div>
-          <div class="slot" id="s-pot"><kbd>R</kbd><span>Kımız <em>3</em></span></div>
+          <div class="slot"><kbd>Sol Tık</kbd><q class="w-ic"></q><span class="aname">Kılıç</span></div>
+          <div class="slot"><kbd>Sağ Tık</kbd>${icon('agir')}<span class="hname">Ağır Vuruş</span></div>
+          <div class="slot"><kbd>Boşluk</kbd>${icon('kacis')}<span>Kaçış</span></div>
+          <div class="slot" id="s-skill"><kbd>Q</kbd><q class="s-ic"></q><span class="sname">Tengri Şimşeği</span><div class="cd"></div></div>
+          <div class="slot sk2" id="s-skill2"><kbd>Z</kbd><q class="s-ic2"></q><span class="sname2"></span><div class="cd"></div><b class="lk"></b></div>
+          <div class="slot sk2" id="s-skill3"><kbd>X</kbd><q class="s-ic3"></q><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
+          <div class="slot hidden" id="s-cosku"><kbd>C</kbd>${icon('cosku')}<span>Coşku</span></div>
+          <div class="slot" id="s-pot"><kbd>R</kbd>${icon('kimiz')}<span>Kımız <em>3</em></span></div>
         </div>
         <div id="prompt" class="hidden"></div>
         <div id="toasts"></div>
@@ -76,12 +81,11 @@ export class HUD {
       <div id="title" class="screen">
         <div class="inner">
           <div class="presents"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 22c8-2 14-8 22-9 4-5 9-7 14-6l6 2-5 2c2 2 3 5 2 8 6 2 12 6 21 12-9-1-15-2-20-4l-6 5-2-4c-6 2-13 1-20-2l6-1C14 25 8 24 2 22z"/></svg><span>Kuzgun Defteri sunar</span></div>
-          <div class="orn">✦ ✦ ✦</div>
           <h1>KUT</h1>
-          <h2>Bozkır Efsanesi</h2>
+          <h2>Bozkır Efsanesi</h2><div class="frieze"></div>
           <p class="lore">Erlik Han yeraltının kapılarını araladı.<br/>Tengri'nin kutunu taşıyan son Alp sensin.</p>
           <div class="buttons">
-            <button id="btn-continue" class="hidden">Devam Et</button>
+            <button id="btn-continue" class="pri hidden">Devam Et</button>
             <button id="btn-new">Yeni Oyun</button>
             <button id="btn-move">Kaydı Taşı</button>
           </div>
@@ -90,24 +94,32 @@ export class HUD {
       </div>
       <div id="select" class="screen hidden">
         <div class="sel-col sel-left">
-          <h3>Sınıfını Seç</h3>
+          <h3>Kahramanını Seç</h3>
           <div class="cls-list"></div>
         </div>
         <div class="sel-col sel-right">
-          <h3>Görünüş</h3>
-          <label class="sel-name">Adın <input id="in-name" maxlength="14" autocomplete="off" spellcheck="false" /></label>
-          <div class="sel-fixed hidden">Bu karakterin kendine özel zırhı ve renkleri var.</div>
-          <div class="sw-title">Giysi</div><div class="sw-row" data-slot="main"></div>
-          <div class="sw-title">Süs / Zırh</div><div class="sw-row" data-slot="accent"></div>
+          <div class="sel-head"></div>
+          <div class="sel-stats"></div>
           <div class="sel-skill"></div>
-          <div class="sw-title">Zorluk</div><div class="diff-row"></div>
-          <div class="buttons"><button id="btn-back">Geri</button><button id="btn-start">Bozkıra Çık</button></div>
+          <div class="sel-fixed hidden">Bu karakterin kendine özel zırhı ve renkleri var.</div>
+          <div class="sw-title">Giysi rengi</div><div class="sw-row" data-slot="main"></div>
+          <div class="sw-title">Süs rengi</div><div class="sw-row" data-slot="accent"></div>
+          <label class="sel-name"><span>Adın</span><input id="in-name" maxlength="14" autocomplete="off" spellcheck="false" /></label>
+          <div class="sel-diff"><span>Zorluk</span><div class="diff-row"></div></div>
+          <div class="buttons"><button id="btn-back" aria-label="Geri">${icon('geri')}</button><button id="btn-start" class="pri">Bozkıra Çık</button></div>
         </div>
         <div class="sel-hint">Karakteri döndürmek için sürükle</div>
       </div>
-      <div id="pause" class="screen hidden"><div class="inner"><h2>Ayarlar</h2><div class="buttons set-row"><button id="btn-q" class="touch-only"></button><button id="btn-fps" class="touch-only"></button><button id="btn-full" class="touch-only"></button><button id="btn-music">Müzik: Açık</button><button id="btn-buzz" class="touch-only">Titreşim: Açık</button></div><div class="sw-title">Zorluk</div><div class="diff-row"></div><div class="vol-row"><label>Efekt sesi <input id="vol-sfx" type="range" min="0" max="100" step="5"></label><label>Müzik sesi <input id="vol-music" type="range" min="0" max="100" step="5"></label></div><div class="pause-stats"></div><div class="pause-feats"></div><div class="buttons"><button id="btn-up" class="hidden">Yeraltından Çık</button><button id="btn-share">Destanını Paylaş</button><button id="btn-photo">Fotoğraf Modu</button><button id="btn-code">Kaydı Taşı</button><button id="btn-ctrl">Kontroller</button></div><p>Devam etmek için tıkla</p></div></div>
+      <div id="pause" class="screen hidden"><div class="inner frame">
+        <div class="set-top"><h2>Ayarlar</h2><p>Oyun duraklatıldı</p><button id="btn-resume" class="pri">${icon('oyna')}Oyuna Dön</button></div>
+        <div class="set-grid">
+          <section class="touch-only"><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-ctrl" class="set">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button></section>
+          <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
+          <section><h4>Oyun</h4><div class="diff-row"></div><button id="btn-up" class="set hidden">${icon('geri')}<span>Yeraltından Çık</span></button><button id="btn-photo" class="set">${icon('foto')}<span>Fotoğraf Modu</span></button><button id="btn-share" class="set">${icon('paylas')}<span>Destanını Paylaş</span></button><button id="btn-code" class="set">${icon('tasi')}<span>Kaydı Taşı</span></button></section>
+        </div>
+        <div class="pause-stats"></div><div class="pause-feats"></div></div></div>
       <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p><small>Böyle devam et</small></div></div>
-      <div id="death" class="screen hidden"><div class="inner"><h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn">Obada Yeniden Doğ</button></div></div></div>
+      <div id="death" class="screen hidden"><div class="inner">${icon('zorluk', 'skull')}<h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn" class="pri">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
     this.root = root;
@@ -146,12 +158,7 @@ export class HUD {
     el.classList.remove('hidden');
     const list = el.querySelector('.cls-list');
     const bar = (label, v, max) => `<div class="st"><span>${label}</span><i><b style="width:${Math.round(Math.min(1, v / max) * 100)}%"></b></i></div>`;
-    list.innerHTML = CLASS_IDS.map((id) => {
-      const c = CLASSES[id], s = c.stats;
-      return `<button class="cls" data-id="${id}"><div class="cn">${c.name} <small>${c.title}</small></div>
-        <div class="cd">${c.desc}</div>
-        ${bar('Can', s.hp, 160)}${bar('Güç', s.dmg / s.atkSpeed, 18)}${bar('Hız', s.speed, 7.5)}${bar('Kut', s.kut, 120)}</button>`;
-    }).join('');
+    list.innerHTML = CLASS_IDS.map((id) => `<button class="cls" data-id="${id}"><q>${icon(WEAPON_ICON[id] || 'kilic')}</q><div><b class="cn">${CLASSES[id].name}</b><small>${CLASSES[id].title}</small></div></button>`).join('');
     const name = el.querySelector('#in-name');
     name.value = state.name || '';
     const refresh = () => {
@@ -168,11 +175,16 @@ export class HUD {
       note.classList.toggle('hidden', !fixed);
       note.textContent = FIXED_NOTE[state.cls] || 'Bu karakterin kendine özel zırhı ve renkleri var.';
       el.dataset.hero = state.cls; // sınıfa özel vurgu renkleri (style.css)
-      el.querySelector('.sel-right').scrollTop = 0;
-      const sk = CLASSES[state.cls].skill;
-      const combo = (CLASSES[state.cls].combo || []).map((c) => c.name).join(' → ');
-      el.querySelector('.sel-skill').innerHTML = `<b>Q · ${sk.name}</b><br/><small>${sk.desc || ''}</small><br/><small>${sk.cost} kut · ${sk.cooldown} sn bekleme</small>`
-        + (combo ? `<br/><b class="sel-combo">Kombo</b><br/><small>${combo}</small>` : '');
+      const D = CLASSES[state.cls], T = D.stats, combo = (D.combo || []).map((c) => c.name).join(' → ');
+      el.querySelector('.sel-head').innerHTML = `<h3>${D.name}</h3><small>${D.title}</small><p>${D.desc}</p>`;
+      el.querySelector('.sel-stats').innerHTML = bar('Can', T.hp, 160) + bar('Güç', T.dmg / T.atkSpeed, 18) + bar('Hız', T.speed, 7.5) + bar('Kut', T.kut, 120);
+      const all = [D.skill, ...(D.extra || [])];
+      if (this.selCls !== state.cls) { this.selCls = state.cls; this.selSk = 0; }
+      const box = el.querySelector('.sel-skill'), sk = all[this.selSk], lv = sk?.unlock || 1;
+      const chip = (i, col, ic, t) => `<button data-i="${i}" class="${i === this.selSk ? 'on' : ''}" style="--sc:${col}">${icon(ic)}<span>${t}</span></button>`;
+      box.innerHTML = `<div class="sk-row">${all.map((x, i) => chip(i, x.color, skillIcon(x, state.cls), x.short)).join('')}${combo ? chip(all.length, '#e8bd62', WEAPON_ICON[state.cls], 'Kombo') : ''}</div>`
+        + (sk ? `<p><b>${sk.name}</b>${lv > 1 ? ` <em>${lv}. seviyede açılır.</em>` : ''} ${sk.desc || ''}</p>` : `<p><b>Kombo</b> ${combo}</p>`);
+      box.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) { this.selSk = +b.dataset.i; refresh(); } };
     };
     list.onclick = (e) => {
       const b = e.target.closest('.cls');
@@ -181,7 +193,7 @@ export class HUD {
       state.look = { ...CLASSES[state.cls].look };
       if (!name.value.trim() || CLASS_IDS.some((id) => CLASSES[id].name === name.value.trim())) name.value = CLASSES[state.cls].name;
       cb.pick(state.cls, state.look);
-      refresh();
+      refresh(); el.querySelector('.sel-right').scrollTop = 0;
     };
     for (const row of el.querySelectorAll('.sw-row')) {
       row.onclick = (e) => {
@@ -205,6 +217,9 @@ export class HUD {
     (def.extra || []).forEach((sk, i) => { for (const e of this.root.querySelectorAll('.sname' + (i + 2))) e.textContent = sk.name; });
     for (const e of this.root.querySelectorAll('.aname')) e.textContent = def.attackName || 'Saldırı';
     for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavy?.name || 'Ağır Vuruş';
+    const put = (q, id) => { for (const e of this.root.querySelectorAll(q)) e.innerHTML = icon(id); };
+    const cls = CLASS_IDS.find((id) => CLASSES[id] === def);
+    put('.w-ic', WEAPON_ICON[cls] || 'kilic'); put('.s-ic', skillIcon(def.skill, cls)); (def.extra || []).forEach((sk, i) => put('.s-ic' + (i + 2), skillIcon(sk, cls)));
     const names = (def.combo || []).map((c) => c.name).join(' → ');
     for (const e of this.root.querySelectorAll('.cname')) e.textContent = names || '4\'lü kombo';
   }
@@ -230,38 +245,39 @@ export class HUD {
     if (on) {
       this.renderDiff();
       const g = this.game, A = g.arena, mb = this.$('#btn-music');
-      this.$('.pause-stats').textContent = `Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12`;
+      this.$('.pause-stats').innerHTML = `<span>Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12</span><span>Günlük sınavlar ve ünlerin aşağıda ▾</span>`;
       this.$('.pause-feats').innerHTML = g.feats?.html() || '';
       this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
-      mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`;
+      setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı');
       const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run);
       up.onclick = (ev) => { ev.stopPropagation(); onResume(); g.descent.leave('cik'); };
       this.$('#btn-ctrl').onclick = (ev) => { ev.stopPropagation(); g.controls.open(); };
-      const bq = this.$('#btn-q'), ql = () => { bq.textContent = `Grafik: ${QUALITY[g.quality].name}`; }; ql();
+      const bq = this.$('#btn-q'), ql = () => { setRow(bq, 'resim', 'Grafik', QUALITY[g.quality].name); }; ql();
       bq.onclick = (ev) => { ev.stopPropagation(); g.cycleQuality(); ql(); };
-      const bf = this.$('#btn-fps'), fl = () => { bf.textContent = `Kare hızı: ${g.pace.name}`; }; fl();
+      const bf = this.$('#btn-fps'), fl = () => { setRow(bf, 'hiz', 'Kare hızı', g.pace.name); }; fl();
       bf.onclick = (ev) => { ev.stopPropagation(); g.pace.cycle(); g.renderer.settle(); fl(); };
-      const bt = this.$('#btn-full'), tl = () => { bt.textContent = `Tam ekran: ${document.fullscreenElement ? 'Açık' : 'Kapalı'}`; }; tl();
+      const bt = this.$('#btn-full'), tl = () => { setRow(bt, 'ekran', 'Tam ekran', document.fullscreenElement ? 'Açık' : 'Kapalı'); }; tl();
       if (!document.fullscreenEnabled) bt.style.display = 'none';
       else { bt.onclick = (ev) => { ev.stopPropagation(); g.touchUI?.fullscreen(); }; document.onfullscreenchange = tl; }
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
       this.$('#btn-code').onclick = (ev) => { ev.stopPropagation(); openTransfer(g, false); };
       this.$('#btn-photo').onclick = (ev) => { ev.stopPropagation(); g.photo.enter(); };
-      mb.onclick = (ev) => { ev.stopPropagation(); g.music.toggle(); mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`; this.$('#vol-music').value = g.music.on ? g.music.vol : 0; };
+      mb.onclick = (ev) => { ev.stopPropagation(); g.music.toggle(); setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı'); this.$('#vol-music').value = g.music.on ? g.music.vol : 0; };
       // Ses düzeyleri: sürgüler (oyunu sürdürmeden ayarlanır)
       const vr = this.$('.vol-row');
       vr.onclick = (ev) => ev.stopPropagation();
       for (const [id, o] of [['#vol-sfx', g.sfx], ['#vol-music', g.music]]) {
         const r = this.$(id); r.value = o === g.music && !g.music.on ? 0 : o.vol;
-        r.oninput = () => { o.setVol(+r.value); mb.textContent = `Müzik: ${g.music.on ? 'Açık' : 'Kapalı'}`; };
+        r.oninput = () => { o.setVol(+r.value); setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı'); };
         r.onchange = () => { if (o === g.sfx) g.sfx.coin(); };
       }
       const bb = this.$('#btn-buzz'), bzOn = () => localStorage.getItem('kut-buzz') !== '0';
-      bb.textContent = `Titreşim: ${bzOn() ? 'Açık' : 'Kapalı'}`;
-      bb.onclick = (ev) => { ev.stopPropagation(); localStorage.setItem('kut-buzz', bzOn() ? '0' : '1'); bb.textContent = `Titreşim: ${bzOn() ? 'Açık' : 'Kapalı'}`; g.buzz(30); };
+      setRow(bb, 'titre', 'Titreşim', bzOn() ? 'Açık' : 'Kapalı');
+      bb.onclick = (ev) => { ev.stopPropagation(); localStorage.setItem('kut-buzz', bzOn() ? '0' : '1'); setRow(bb, 'titre', 'Titreşim', bzOn() ? 'Açık' : 'Kapalı'); g.buzz(30); };
     }
     this.el.pause.classList.toggle('hidden', !on);
-    this.el.pause.onclick = onResume;
+    // Yalnız "Oyuna Dön" düğmesi ve çerçevenin dışı oyunu sürdürür: ayarlarken yanlış dokunuş oyunu başlatmasın
+    this.el.pause.onclick = (e) => { if (e.target === this.el.pause || e.target.closest?.('#btn-resume')) onResume(); };
   }
   showDeath(on, onRespawn) {
     this.el.death.classList.toggle('hidden', !on);
@@ -279,7 +295,6 @@ export class HUD {
   setTouch(on) {
     if (!on) return;
     this.$('#title .controls').textContent = 'Sol taraf: hareket (sonuna kadar it: koş) · Sağ taraf: kamera · Düğmeler: savaş';
-    this.$('#pause p').textContent = 'Devam etmek için dokun';
     this.$('#dialog .next').textContent = 'Devam için dokun ▸';
   }
 
@@ -376,6 +391,17 @@ export class HUD {
     if (this.game.touch) for (const old of [...this.el.toasts.children].slice(0, -2)) old.remove();
     setTimeout(() => d.classList.add('out'), dur * 1000);
     setTimeout(() => d.remove(), dur * 1000 + 400);
+  }
+  /** Derece töreni: nişan yeni süsüyle belirir. Dokununca ya da birkaç saniye sonra kapanır. */
+  rankUp(cls, r) {
+    const R = RANKS[cls], el = document.createElement('div'), up = giftLevel(r) > giftLevel(r - 1);
+    document.querySelector('.rankup')?.remove();
+    el.className = 'rankup'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="ru-in"><i class="ru-ray"></i>${badge(cls, r, 'huge')}<small>${R.arm} · ${ROMAN[r]}. derece</small><h2>${R.names[r]}</h2><p>${rankText(cls, r)}</p>${up ? `<p class="ru-g"><b>${R.gift.name}${giftLevel(r) === 2 ? ' güçlendi' : ''}:</b> ${giftText(cls, r)}</p>` : ''}</div>`;
+    const off = () => el.remove();
+    el.onclick = off; setTimeout(off, up ? 5000 : 3200);
+    document.querySelector('#app').append(el);
+    this.game.sfx.quest?.(); this.game.buzz?.([20, 40, 60]);
   }
   banner(title, sub) {
     const b = this.el.banner;
@@ -528,7 +554,7 @@ export class HUD {
     for (const n of g.npcs) {
       const [nx, nz] = toMap(n.pos.x, n.pos.z);
       ctx.fillStyle = '#ffd75a';
-      ctx.font = 'bold 13px Georgia';
+      ctx.font = 'bold 14px "Alegreya Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(g.ownerOf(n.id).markerFor(n.id) || '•', nx, nz + 4);
     }
@@ -615,6 +641,7 @@ export class HUD {
     if (boss) {
       if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
       bar(el.bossBar, boss.hp / boss.maxHp);
+      txt(el.bossPct ||= el.boss.querySelector('.bar em'), `%${Math.max(1, Math.ceil((boss.hp / boss.maxHp) * 100))}`);
       // Hasar izi: açık renkli çubuk kısa bir gecikmeyle asıl canın peşinden iner
       const f = boss.hp / boss.maxHp;
       if (this.lastBoss !== this.ghostBoss || f > (this.ghostF ?? 1)) { this.ghostBoss = this.lastBoss; this.ghostF = f; this.ghostWait = 0; }
