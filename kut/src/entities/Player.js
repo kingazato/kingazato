@@ -1181,8 +1181,8 @@ export class Player {
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.2), amount, 'player');
     g.sfx.hurt();
     g.cam.shake = Math.max(g.cam.shake, 0.35);
-    if (this.cm && this.hp > 0 && !this.riding) jolt(this.cm, from ? this.blowAng(from) : Math.PI, clamp(0.14 + 0.9 * (amount / this.maxHp), 0.14, 0.4));
-    if (this.cm && !this.action && !this.guard && this.hp > 0 && this.cm.once('hit', 0.4, 0.05)) this.hitAnim = 0.4;
+    if (this.cm && this.hp > 0 && !this.riding) jolt(this.cm, from ? this.blowAng(from) : Math.PI, clamp(0.24 + 1.1 * (amount / this.maxHp), 0.24, 0.55));
+    if (this.cm && !this.action && !this.guard && this.hp > 0 && this.cm.once('hit', 0.45, 0.09)) this.hitAnim = 0.45;
     if (this.hp <= 0) {
       this.dismount();
       this.hp = 0;

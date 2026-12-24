@@ -77,7 +77,7 @@ const place = (it, stowed, instant) => {
   (stowed ? it.body : it.hand).attach(it.obj);
   it.from = [it.obj.position.clone(), it.obj.quaternion.clone(), it.obj.scale.clone()]; it.t = 0; it.dur = instant ? 0.07 : 0.12;
 };
-const DRAW = 0.4, PUT = 0.62;
+const DRAW = 0.46, PUT = 0.7, HA = new THREE.Vector3(), HB = new THREE.Vector3();
 
 /** cm.want = { stow: silah kuşanılsın mı, now: hemen (saldırı, blok), left: sol el boşalsın (içme) } */
 function carryUpdate(cm, dt) {
@@ -103,8 +103,8 @@ function settle(C) {
 
 /** Silah kuşanılıyken kollar: durunca gevşek, yürüyüşte ve koşuda adıma karşı sallanır. */
 const WIDE = { barbar: 0.2, demir: 0.2, yigit: 0.13, suikast: 0.06, ayca: 0.06 };
-function freeArms(cm, k) {
-  const b = cm.bones, G = cm.gait, mv = G?.moving ? c01(G.vn / 1.2) : 0, run = G ? sm((G.vn - 2.2) / 3) * mv : 0, w = WIDE[cm.heroKind] || 0.1;
+function freeArms(cm, k, dt) {
+  const b = cm.bones, G = cm.gait, C = cm.carry, mv = (C.mv = damp(C.mv || 0, G?.moving ? c01(G.vn / 1.2) : 0, 7, dt)), run = (C.run = damp(C.run || 0, G?.moving ? sm((G.vn - 2.2) / 3) : 0, 7, dt)), w = WIDE[cm.heroKind] || 0.1;
   const amp = mv * lerp(0.36, 0.72, run), elbow = lerp(0.2, 1.45, run), t = cm.mixer.time;
   for (const s of ['R', 'L']) {
     const sg = s === 'R' ? -1 : 1, a = sg * Math.cos((G?.ph || 0) * TAU) * amp + 0.02 * Math.sin(t * 1.7) - run * 0.12, e = a + elbow + Math.max(0, a) * 0.35;
@@ -119,8 +119,14 @@ function reach(cm) {
   for (const it of C.items) {
     const s = it.side, back = it.body === b.Chest;
     it.body.updateWorldMatrix(true, false); W.copy(it.grab).applyMatrix4(it.body.matrixWorld);
-    V.set((s === 'R' ? -1 : 1) * (back ? 0.75 : 0.5), back ? 0.75 : -0.1, back ? 0.2 : -0.85).applyQuaternion(cm.root.getWorldQuaternion(QA));
-    if (!(s === 'L' && it.obj.isBone)) solve(cm, b['UpperArm' + s], b['Forearm' + s], b['Hand' + s], W.clone(), k, V.x, V.y, V.z);
+    const sg = s === 'R' ? -1 : 1, h = (cm.def.model.height || 1.9) / 1.9; cm.root.getWorldQuaternion(QA);
+    // El gövdenin içinden değil, omzun (ya da kalçanın) yanından dolanır
+    if (!(s === 'L' && it.obj.isBone)) {
+      HA.setFromMatrixPosition(b['Hand' + s].matrixWorld); HB.set(sg * (back ? 0.72 : 0.3), back ? 0.3 : -0.28, back ? 0.42 : 0.1).multiplyScalar(h).applyQuaternion(QA).add(V.setFromMatrixPosition(b['UpperArm' + s].matrixWorld));
+      const q = 1 - k; W.multiplyScalar(k * k).addScaledVector(HB, 2 * k * q).addScaledVector(HA, q * q);
+    }
+    V.set(sg * (back ? 0.95 : 0.7), back ? 0.55 * k - 0.35 : -0.1, back ? 0.1 : -0.7).applyQuaternion(QA);
+    if (!(s === 'L' && it.obj.isBone)) solve(cm, b['UpperArm' + s], b['Forearm' + s], b['Hand' + s], W.clone(), sm(k * 1.25), V.x, V.y, V.z);
     else { aim(cm, b.UpperArmL, b.ForearmL, [0.85, -0.1, -0.35], k); aim(cm, b.ForearmL, b.HandL, [-0.3, 0.3, -0.9], k); } // kalkan sırta
   }
   if (C.items.some((it) => it.body === b.Chest)) twist(cm, b.Chest, [-0.06, 0.16, 0], k);
@@ -182,7 +188,7 @@ export function startFall(cm, ang = 0, hard = false, done = false) {
   if (!cm.rig || !cm.bones?.UpperArmR || !cm.bones.Chest) return false;
   const pushed = Math.cos(ang) < 0.1, u = cm.gait?.u || 1; // önden vuruldu: geriye itiliyor
   const kind = pushed && (hard || Math.random() < 0.55) ? 'back' : 'front';
-  cm.fall = { K: FALLS[kind], t: done ? 99 : 0, rate: 1 / Math.sqrt(Math.max(0.8, u)), yaw: (Math.random() - 0.5) * 0.9 - (kind === 'back' ? Math.sin(ang) * 0.5 : 0), roll: (Math.random() - 0.5) * 0.24, m: Math.random() < 0.5, y: null };
+  cm.fall = { K: FALLS[kind], t: done ? 99 : 0, rate: Math.max(0.76, 1 / Math.sqrt(Math.max(0.8, u))), yaw: (Math.random() - 0.5) * 0.9 - (kind === 'back' ? Math.sin(ang) * 0.5 : 0), roll: (Math.random() - 0.5) * 0.24, m: Math.random() < 0.5, y: null };
   cm.strike = cm.guard = cm.jolt = cm.gesture = null; cm.guardK = cm.tuck = 0; if (cm.move) cm.move.on = false;
   // Bekleme klibi donar; düşüş duruşu bunun üstüne yazılır (kliple aynı 'hold' sözleşmesi)
   const a = cm.actions.idle; cm.play('idle', 0.12, 0); cm.oneShot = { action: a, role: 'death', hold: true }; cm.current = null;
@@ -227,7 +233,7 @@ export function applyActs(cm, dt) {
   const act = C?.act && !riding, k = C && !riding && !cm.gesture ? C.free : 0;
   if (k < 0.02 && !act && !D) return false;
   cm.posed ??= []; cm.root.updateWorldMatrix(true, true);
-  if (k > 0.02) freeArms(cm, k * (cm.strike ? 1 - c01(cm.strike.k) : 1));
+  if (k > 0.02) freeArms(cm, k * (cm.strike ? 1 - c01(cm.strike.k) : 1), dt);
   if (act) reach(cm);
   if (D && !riding) drinkPose(cm, D);
   return false;

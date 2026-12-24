@@ -150,7 +150,7 @@ export function gaitPose(cm, dt) {
         const ex = r.x - px + dirX * land, ez = r.z - pz + dirZ * land, m = -(1 - d) * G.L * lerp(0.3, 0.36, run) * (1 - f.q0);
         const h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = -2 * t3 + 3 * t2, h3 = t3 - t2;
         f.x = X = px + h0 * f.lx + h2 * ex + (h1 + h3) * m * dirX; f.z = Z = pz + h0 * f.lz + h2 * ez + (h1 + h3) * m * dirZ;
-        const fwd = Math.max(0, Math.cos(G.rel)), top = lerp(0.05 + 0.016 * G.vn, 0.25 + 0.022 * G.vn, run) * u * lerp(0.6, 1, fwd);
+        const fwd = Math.max(0, Math.cos(G.rel)), top = lerp(0.062 + 0.018 * G.vn, 0.25 + 0.022 * G.vn, run) * u * lerp(0.6, 1, fwd);
         up = f.ly * (1 - sm(t * 1.25)) + top * Math.sin(Math.PI * Math.pow(t, 0.82)) ** 1.25; f.up = up;
         pitch = f.lp * (1 - sm(t)) + lerp(0.18, 0.95, run) * fwd * Math.sin(Math.PI * c01(t * 1.25)) - 0.22 * (1 - run) * fwd * sm((t - 0.7) / 0.3); f.pitch = pitch;
         f.yaw = f.lyaw + wrap(face + out - f.lyaw) * sm(t * 1.3);
