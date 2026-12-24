@@ -3,6 +3,7 @@ import { Forge, forgedMaterial, partCache } from '../world/forge.js';
 import { HAND_DATA } from '../data/hands.js';
 import { solve } from './gait.js';
 import { aimElbows, initElbows } from './elbows.js';
+import { CUFF_END, aimWrists, bendWrists, initWrists, slimWrist } from './wrists.js';
 
 /**
  * Silahı kavrayan eller. Kahraman gövdelerindeki açık ya da bozuk eller bilekte kapatılır; yerine parmakları sapı saran
@@ -32,6 +33,7 @@ function handGeo(id) {
     for (let j = 0; j < 3; j++) { P[i * 3 + j] = (p[i * 3 + j] / 32767) * d.q; N[i * 3 + j] = n[i * 3 + j] / 127; }
     col.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace); C.set([col.r, col.g, col.b, 0.05], i * 4);
   }
+  slimWrist(id, P, d.w);
   g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(d.i)), 1)); g.computeBoundingSphere();
@@ -89,7 +91,7 @@ export function initHands(cm) {
     });
     const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(body.skeleton.boneInverses[i]); B.HandL.add(o); return;
   }
-  const elbow = initElbows(cm, id, body, B, add, part, (f, L) => cuff(f, { ...c.cuff, a: c.cuff.a + L, b: c.cuff.b + L }));
+  const elbow = initElbows(cm, id, body, B, add, part, (f, L) => cuff(f, { ...c.cuff, a: c.cuff.a + L, b: CUFF_END + L }));
   cutHands(body, c.cut, c.cuff);
   const H = (cm.hands = { cfg: c, k: 0, s: 0, elbow });
   for (const s of ['R', 'L']) {
@@ -99,7 +101,7 @@ export function initHands(cm) {
     const X = F.clone().addScaledVector(Y, -F.dot(Y)).normalize(), Z = new THREE.Vector3().crossVectors(X, Y); if (s === 'L') Z.negate();
     const key = holder ? id : id + 'B', w = HAND_DATA[key].w, m = new THREE.Matrix4().makeBasis(X, Y, Z);
     const center = at.clone().addScaledVector(X, -w[0]).addScaledVector(Y, -w[1]).addScaledVector(Z, -w[2]);
-    const o = add(handGeo(key), hand, m.clone().setPosition(center));
+    const o = add(handGeo(key), hand, m.clone().setPosition(center)); (H.o ||= {})[s] = o;
     if (holder) { hand.worldToLocal(holder.position.copy(center).addScaledVector(Y, -c.slide)); }
     if (s === 'L') {
       H.free = o; H.palm = hand.worldToLocal(center.clone());
@@ -114,6 +116,7 @@ export function initHands(cm) {
     const cu = c.cuff, side = V.crossVectors(F, W.set(0, 0, 1)).normalize().clone();
     if (!elbow) add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
   }
+  H.wrist = initWrists(cm, id, B, H.o, HAND_DATA[id].w, mat);
 }
 
 const O = new THREE.Vector3(), Y = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(), C = new THREE.Vector3();
@@ -141,8 +144,9 @@ function twist(cm, u, f, a) {
 /** Her karede en son: iki elli silahta sol el sapı tutar. Selam, içme, binek, ölüm ve göğe çağrıda sap bırakılır. */
 export function holdWeapon(cm, dt) {
   const H = cm.hands; if (!H || !cm.bones?.UpperArmL) return;
-  if (!cm.pose) { cm.posed ??= []; softWrist(cm, cm.bones); }
+  if (H.wrist) bendWrists(cm, H.wrist, dt); else if (!cm.pose) { cm.posed ??= []; softWrist(cm, cm.bones); }
   if (H.elbow) aimElbows(cm, H.elbow);
+  if (H.wrist) aimWrists(H.wrist);
   if (!H.hold) return;
   const b = cm.bones, h = cm.weaponHolders?.[0]; if (!h || !b?.UpperArmL) return;
   const free = cm.pose || cm.gesture || cm.drink || cm.fall || cm.freeHand || cm.oneShot?.hold;

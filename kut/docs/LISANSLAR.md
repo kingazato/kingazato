@@ -10,6 +10,7 @@
 | Kahramanların elleri ve bileklikleri (`src/data/hands.js`) | Bu proje için kodla üretildi (`tools/eller/uret.py`) | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
 | Suikastçı ve Ayça'nın dirsek, kol kumaşı ve kollukları (`src/entities/elbows.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
 | Suikastçı ve Ayça'nın çizmeleri (`src/entities/feet.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
+| Suikastçı ve Ayça'nın bilek sargıları (`src/entities/wrists.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
 | Zümrüt Engerek, pelerinler, yay, ok, sadak, kahraman takıları, ay hançerleri, dağ çekici, kor kılıç ve kalkan | Kodla üretiliyor (Adım 31) | Projeye ait | Serbest |
 | Kaya, mağara, oyma taş ve zemin dokuları (`src/assets/doku/*.webp`) | Bu proje için kodla üretildi (`tools/model-uretim/doku.py`, Adım 32) | Projeye ait | Serbest |
 | Mağara, anıtlar, dikili taşlar, yeraltı manzarası, kavak, eğrelti, kütük, mantar, kurt baltası, kurt hançerleri, kam asası | Kodla üretiliyor (Adım 32) | Projeye ait | Serbest |
