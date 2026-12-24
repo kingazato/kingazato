@@ -842,7 +842,7 @@ export class Enemy {
       const mw = (cm.move ||= {}), ox = m.position.x - (this.ox ?? m.position.x), oz = m.position.z - (this.oz ?? m.position.z); this.ox = m.position.x; this.oz = m.position.z;
       if (ox * ox + oz * oz > (0.25 * dt) ** 2 && sp > 0.25) mw.dir = dampAngle(mw.dir ?? this.facing, Math.atan2(ox, oz), 12, dt); else if (sp < 0.25) mw.dir = this.facing;
       mw.dir ??= this.facing; mw.v = sp; mw.stance = this.engaged ? 1 : 0;
-      mw.on = !this.dead && !jy && this.pos.distanceToSquared(this.game.camera.position) < 1000 && !(cm.oneShot && this.state !== 'hurt' && this.state !== 'stun');
+      mw.on = !this.dead && !jy && this.pos.distanceToSquared(this.game.camera.position) < 600 * Math.max(1, this.scale) && !(cm.oneShot && this.state !== 'hurt' && this.state !== 'stun');
     }
     if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; cm.gear?.(this); }
   }

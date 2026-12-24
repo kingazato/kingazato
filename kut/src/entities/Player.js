@@ -389,7 +389,7 @@ export class Player {
     if (this.cm) {
       // Adım 35: eyerden yana iner; ölürken ya da test dışı sıfırlamada doğrudan yere
       this.hop = this.dead || this.hp <= 0 ? null : { t: 0, y: Math.max(0, this.cm.root.position.y), x: this.cm.root.position.x, side: Math.random() < 0.5 ? -1 : 1 };
-      this.cm.pose = null; this.cm.poseK = 1; this.cm.root.position.y = 0;
+      this.cm.pose = null; this.cm.poseK = 1; this.cm.root.position.set(0, 0, 0); this.cm.root.rotation.set(0, 0, 0);
     }
     if (this.body && !this.cm) this.body.position.y = 0;
     const g = this.game;
@@ -1187,7 +1187,7 @@ export class Player {
       this.dismount();
       this.hp = 0;
       this.dead = true;
-      this.action = null; this.clearStance();
+      this.action = null; this.hop = null; if (this.cm) { this.cm.pose = null; this.cm.poseK = 1; } this.clearStance();
       if (this.cm && !startFall(this.cm, from ? this.blowAng(from) : 0, amount > this.maxHp * 0.2)) this.cm.once('death', null, 0.1, { hold: true });
       // Ölüm cezası zorluğa bağlı: Kolay %15, Normal %30, Zor'da seviyenin başına döner (seviye düşmez)
       const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.3; // yeraltında ve meydanda ölen yitirmez
@@ -1434,8 +1434,8 @@ export class Player {
       const k0 = H.t; H.t = Math.min(1, H.t + dt / (a ? 0.2 : 0.46)); const k = H.t;
       if (k < 0.9) this.game.world.move(this.pos, Math.cos(this.facing) * H.side * 1.15 * (k - k0), -Math.sin(this.facing) * H.side * 1.15 * (k - k0), this.radius);
       cm.pose = k < 0.62 ? this.def.model.ridePose || RIDE_POSE : null; cm.poseK = 1 - smooth(k / 0.6);
-      cm.root.position.y += H.y * (1 - k * k) + 0.25 * Math.sin(Math.PI * k); cm.root.rotation.z = -H.side * 0.3 * Math.sin(Math.PI * k);
-      if (k >= 1) { this.hop = null; cm.pose = null; cm.poseK = 1; cm.root.rotation.z = 0; if (!a && cm.gait) cm.gait.dip = 0.16; }
+      cm.root.position.x = H.x * (1 - smooth(k)); cm.root.position.y += H.y * (1 - k * k) + 0.25 * Math.sin(Math.PI * k); cm.root.rotation.z = -H.side * 0.3 * Math.sin(Math.PI * k);
+      if (k >= 1) { this.hop = null; cm.pose = null; cm.poseK = 1; cm.root.rotation.z = 0; cm.root.position.x = 0; if (!a && cm.gait) cm.gait.dip = 0.16; }
     }
     mv.on = !air && !Gs && !this.hop; mv.stance = slow || this.combatT < 5 ? 1 : 0; mv.free = false;
     // Silah: savaş yoksa kuşanılır, düşman yaklaşınca çekilir; saldırı ve blok beklemeden eline alır

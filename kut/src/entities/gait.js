@@ -191,7 +191,7 @@ export function gaitPose(cm, dt) {
   if (Math.abs(lean) + Math.abs(sw) + Math.abs(G.hy) > 0.002) {
     twist(cm, b.Hips, [lean * 0.45, G.hy * G.w + sw * 0.8, 0], 1); twist(cm, b.Chest, [lean * 0.55, -G.hy * G.w - sw * 1.7, 0], 1); twist(cm, b.Head, [-lean * 0.75, sw * 0.9, 0], 1);
   }
-  cm.root.updateWorldMatrix(false, true);
+  cm.root.updateWorldMatrix(false, false); chainUp(b.ThighL.parent, cm.root); // yalnız kalçaya giden zincir (bütün iskelet değil)
   for (const s of SIDES) {
     const f = G.f[s], kx = Math.sin(lerp(face, f.yaw, 0.5)), kz = Math.cos(lerp(face, f.yaw, 0.5));
     T.set(f.X, f.Y, f.Z);
@@ -202,6 +202,8 @@ export function gaitPose(cm, dt) {
     F.quaternion.slerp(QP.invert().multiply(QF), G.w); F.updateWorldMatrix(false, true);
   }
 }
+
+const chainUp = (o, top) => { if (o !== top) { chainUp(o.parent, top); o.updateWorldMatrix(false, false); } };
 
 /** Ayak yere değdi: yüksekliği ve tabanın eğimi bir kez ölçülür. */
 function plant(f, ground, u) {
