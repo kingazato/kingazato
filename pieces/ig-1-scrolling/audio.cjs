@@ -1,0 +1,2 @@
+// renders the score -> renders/audio.wav; "node audio.cjs sfx" renders effects only -> renders/sfx.wav
+const {chromium}=require('playwright'),fs=require('fs'),sfx=process.argv[2]==='sfx';(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));if(sfx)await p.addInitScript(()=>{window.SFX_ONLY=true});await p.goto('file://'+__dirname+'/index.html?export=1');fs.writeFileSync(__dirname+'/renders/'+(sfx?'sfx':'audio')+'.wav',Buffer.from(await p.evaluate(()=>renderAudioWav()),'base64'));await b.close()})()

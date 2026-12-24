@@ -46,3 +46,10 @@ Same shovel. Same 365 days.
 You might be one try away.
 👉 Go back to the thing you quit. Try once more today.
 #motivation #nevergiveup #discipline #mindset #animation
+
+## ONE MORE series (made for Instagram, 15 s)
+### IG 1 You've Been Scrolling (cover ig-1-scrolling)
+This video wants you to leave.
+Pick one thing. Two minutes is enough. Start it now.
+👉 Come back and comment DONE.
+#motivation #discipline #focus #screentime #animation
