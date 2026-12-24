@@ -31,3 +31,22 @@ Yüzler, zırhlar, silah modelleri, hasar, menzil ve vuruş zamanları.
 | Çizim maliyeti | Kare başına +1-2 çizim, yaklaşık +3 bin üçgen |
 
 **Yapılmadı:** gerçek Android telefonda deneme, FPS ve ısınma ölçümü.
+
+---
+
+# Dirsekler: Suikastçı ve Ayça (sonraki düzeltme)
+
+## Sorun
+- Dirsek kemiği kolun ortasında değil, 2-4 cm önünde ve yanındaydı. Kol eklemden değil yanından bükülüyor, hortum gibi kıvrılıyordu.
+- Ayça'nın sol dirseği yumruluydu ve sağ koluna benzemiyordu. İki karakterde de kolun arka yüzü lekeliydi.
+- Gövdeye ait 1000'den fazla köşe yanlışlıkla kola bağlıydı; blokta gövdeden diken gibi parçalar çıkıyordu.
+
+## Yapılan (`src/entities/elbows.js`)
+- Eklem kolun ortasına alındı. Animasyonlar aynı, yalnız dönme noktası değişti.
+- Üst kolun yarısından bileğe kadar kol yenilendi: kumaş kol, yuvarlak dirsek, arkasında dirseklik, üç levhalı kolluk. İki kol birbirinin aynısı.
+- Dirseklik her harekette dirseğin dışına döner.
+- Kola yanlış bağlanan köşeler gövdeye geri bağlandı.
+- Eski kol yüzeyi kalkınca Ayça'nın koltuk altında küçük bir delik açılıyordu; deliklerin kenarı kapatıldı.
+
+## Değişmeyen
+Öteki dört kahraman, eller, yüzler, gövde zırhı, silahlar, hasar ve vuruş zamanları.

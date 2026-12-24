@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Forge, forgedMaterial, partCache } from '../world/forge.js';
 import { HAND_DATA } from '../data/hands.js';
 import { solve } from './gait.js';
+import { aimElbows, initElbows } from './elbows.js';
 
 /**
  * Silahı kavrayan eller. Kahraman gövdelerindeki açık ya da bozuk eller bilekte kapatılır; yerine parmakları sapı saran
@@ -15,8 +16,8 @@ const CFG = {
   barbar: { cut: 0.0, slide: -0.17, two: [0.2, 0.3, 0.34], cuff: { r0: 0.062, r1: 0.041, a: -0.075, b: 0.03, main: 0x3b2417, trim: 0x9a7a4a } },
   demir: { cut: 0.0, slide: -0.2, two: [0.2, 0.31, 0.36], cuff: { r0: 0.058, r1: 0.041, a: -0.07, b: 0.03, main: 0x4a3422, trim: 0xb98a4a } },
   saman: { cut: 0.02, slide: -0.12, cuff: { r0: 0.066, r1: 0.044, a: -0.03, b: 0.035, main: 0x8d8478, trim: 0x5d3a24, fur: 1, lim: 0.088 } },
-  suikast: { cut: 0.0, slide: 0.0, cuff: { r0: 0.057, r1: 0.034, a: -0.076, b: 0.03, main: 0x33241c, trim: 0x9a7a48 } },
-  ayca: { cut: -0.01, slide: 0.01, cuff: { r0: 0.05, r1: 0.031, a: -0.075, b: 0.028, main: 0x3d2a4c, trim: 0xa88a5a } },
+  suikast: { cut: 0.0, slide: 0.0, cuff: { r0: 0.048, r1: 0.034, a: -0.076, b: 0.03, main: 0x33241c, trim: 0x9a7a48 } },
+  ayca: { cut: -0.01, slide: 0.01, cuff: { r0: 0.043, r1: 0.0335, a: -0.075, b: 0.028, main: 0x3d2a4c, trim: 0xa88a5a } },
 };
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -88,8 +89,9 @@ export function initHands(cm) {
     });
     const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(body.skeleton.boneInverses[i]); B.HandL.add(o); return;
   }
+  const elbow = initElbows(cm, id, body, B, add, part, (f, L) => cuff(f, { ...c.cuff, a: c.cuff.a + L, b: c.cuff.b + L }));
   cutHands(body, c.cut, c.cuff);
-  const H = (cm.hands = { cfg: c, k: 0, s: 0 });
+  const H = (cm.hands = { cfg: c, k: 0, s: 0, elbow });
   for (const s of ['R', 'L']) {
     const hand = B['Hand' + s], fore = B['Forearm' + s], holder = (cm.weaponHolders || []).find((h) => h.parent === hand);
     const at = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld), F = at.clone().sub(V.setFromMatrixPosition(fore.matrixWorld)).normalize();
@@ -110,7 +112,7 @@ export function initHands(cm) {
     }
     (H.fs ||= {})[s] = F.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()); // düz bilek yönü, kemik uzayında
     const cu = c.cuff, side = V.crossVectors(F, W.set(0, 0, 1)).normalize().clone();
-    add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
+    if (!elbow) add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
   }
 }
 
@@ -140,6 +142,7 @@ function twist(cm, u, f, a) {
 export function holdWeapon(cm, dt) {
   const H = cm.hands; if (!H || !cm.bones?.UpperArmL) return;
   if (!cm.pose) { cm.posed ??= []; softWrist(cm, cm.bones); }
+  if (H.elbow) aimElbows(cm, H.elbow);
   if (!H.hold) return;
   const b = cm.bones, h = cm.weaponHolders?.[0]; if (!h || !b?.UpperArmL) return;
   const free = cm.pose || cm.gesture || cm.drink || cm.fall || cm.freeHand || cm.oneShot?.hold;
