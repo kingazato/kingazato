@@ -22,11 +22,12 @@ Yüzler, zırhlar, silah modelleri, hasar, menzil ve vuruş zamanları.
 |---|---|
 | Yakın çekim, 6 kahraman, 4 açı | Bakıldı |
 | Durma, koşu, vuruş, ağır vuruş, blok, içme, selam, binek (6 kahraman) | Bakıldı |
-| Seçim ekranı | Yiğit, Barbar, Suikastçı, Şaman bakıldı; Ayça ve Demir bu ekranda çekilmedi, aynı duruşları yakından bakıldı |
+| Seçim ekranı, 6 kahraman | Bakıldı |
 | Hareketler birbirini keserken duruş | 6 × 36 tamam |
 | Savaş kuralları ve isabet sayıları | 127 tamam, değişmedi |
 | Rastgele oyuncu, karakter başına 4000 kare | 6'sı da hatasız |
 | Tek dosya, düşük/orta/yüksek kalite | Hata 0 |
+| Baştan sona oynanış, mobil ekran, hikâye bölüm 2 (q4-q9) | Hatasız, bütün görevler bitti |
 | Çizim maliyeti | Kare başına +1-2 çizim, yaklaşık +3 bin üçgen |
 
 **Yapılmadı:** gerçek Android telefonda deneme, FPS ve ısınma ölçümü.
