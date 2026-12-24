@@ -4,6 +4,8 @@ import { addMask, maskUrl } from './mask.js';
 import { addFur } from './fur.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
+import { gaitPhase, gaitPose, initGait } from './gait.js';
+import { applyActs, initFlask } from './acts.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -228,6 +230,7 @@ export class CharacterModel {
     await cm.attachWeapons(def.weapons || []);
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     if (def.model.mask) await addMask(cm);
+    initGait(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
     addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     return cm;
@@ -608,6 +611,7 @@ export class CharacterModel {
     this.mixer.stopAllAction();
     this.oneShot = null;
     this.current = null;
+    if (this.fall) { this.fall = null; this.root.position.set(0, 0, 0); }
     this.play('idle', 0);
   }
 
@@ -652,9 +656,10 @@ export class CharacterModel {
       this.posed = null;
     }
     this.grip?.restore();
+    const walks = gaitPhase(this, dt);
     this.mixer.update(dt);
     updateLife(this, dt);
-    this.stepLegs(dt);
+    if (walks) gaitPose(this, dt); else this.stepLegs(dt);
     // Animasyonun üstüne elle duruş (ör. binekte oturma): { kemikAdı: [x, y, z] } yerel dönüşler
     if (this.pose) {
       if (!this.bones) { this.bones = {}; this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; }); }
@@ -667,12 +672,12 @@ export class CharacterModel {
         const b = this.bones[name];
         if (!b) continue;
         this.posed.push([b, b.quaternion.clone()]);
-        b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0], r[1], r[2])));
+        const pk = this.poseK ?? 1; b.quaternion.multiply(_q5.setFromEuler(_e.set(r[0] * pk, r[1] * pk, r[2] * pk)));
       }
     }
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
     if (this.gesture && !this.pose) applyGesture(this, dt);
-    if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
+    if (applyActs(this, dt)); else if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
     // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
