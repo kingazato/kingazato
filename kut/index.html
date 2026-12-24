@@ -12,15 +12,16 @@
 <body>
   <div id="boot">
     <style>
-      #boot { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 38%, #3a2410, #0c0906 70%); color: #e3b95c; font-family: Georgia, serif; text-align: center; }
-      #boot b { font-size: 64px; letter-spacing: 14px; padding-left: 14px; }
+      #boot { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 38%, #3a2410, #0c0906 70%); color: #e3b95c; font-family: 'Alegreya Sans', 'Segoe UI', Roboto, sans-serif; font-weight: 500; text-align: center; }
+      #boot b { font: 400 72px/1 Almendra, Georgia, serif; letter-spacing: 12px; padding-left: 12px; }
+      #boot s { position: absolute; visibility: hidden; font-weight: 700; } #boot s em { font-weight: 500; font-style: normal; } #boot s u { font: 400 16px Almendra; }
       #boot i { width: 170px; height: 3px; background: rgba(227,185,92,.2); overflow: hidden; }
       #boot i::after { content: ''; display: block; width: 40%; height: 100%; background: #e3b95c; animation: boot 1.3s ease-in-out infinite; }
-      #boot p { margin: 0; min-height: 40px; font-size: 15px; color: #cdb98e; max-width: 300px; }
+      #boot p { margin: 0; min-height: 40px; font-size: 15px; color: #cdb98e; max-width: 300px; font-size: 16px; }
       @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
       @media (prefers-reduced-motion: reduce) { #boot i::after { animation: none; width: 100%; } }
     </style>
-    <b>KUT</b><i></i><p id="boot-msg">Bozkır hazırlanıyor…</p>
+    <!-- Gizli satır: yazı tipleri dünya kurulmadan, en başta yüklensin --><s aria-hidden="true">Aığş<em>Aığş</em><u>Aığş</u></s><b>KUT</b><i></i><p id="boot-msg">Bozkır hazırlanıyor…</p>
   </div>
   <script>
     // Yavaş bağlantıda ve yüklenme hatasında boş ekran kalmasın
