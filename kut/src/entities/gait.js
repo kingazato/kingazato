@@ -79,7 +79,7 @@ export function solve(cm, th, sh, ft, target, k, fx, fy, fz) {
   th.updateWorldMatrix(false, false); sh.updateWorldMatrix(false, false); ft.updateWorldMatrix(false, false);
   H.setFromMatrixPosition(th.matrixWorld); K.setFromMatrixPosition(sh.matrixWorld); A.setFromMatrixPosition(ft.matrixWorld);
   if (k < 1) T.lerpVectors(A, T, k);
-  const a = H.distanceTo(K), c = K.distanceTo(A), d = Math.min((a + c) * 0.998, Math.max(Math.abs(a - c) * 1.05, D.subVectors(T, H).length()));
+  const a = H.distanceTo(K), c = K.distanceTo(A), S = a + c, r0 = D.subVectors(T, H).length(), d = Math.max(Math.abs(a - c) * 1.05, r0 > S * 0.94 ? S * (1 - 0.06 * Math.exp((0.94 - r0 / S) / 0.06)) : r0); // uzarken yumuşar: diz bir karede kilitlenip açılmaz
   D.normalize();
   const m = (a * a - c * c + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - m * m));
   P.set(fx, fy, fz); P.addScaledVector(D, -P.dot(D)).normalize();
@@ -147,9 +147,9 @@ export function gaitPose(cm, dt) {
         if (f.sw !== 1) { f.sw = 1; f.q0 = q; f.lx = (f.X ?? f.x) - px + bx; f.lz = (f.Z ?? f.z) - pz + bz; f.ly = f.up || 0; f.lp = f.pitch; f.lyaw = f.yaw; f.gy = f.y; }
         else { f.lx += bx; f.lz += bz; }
         const t = c01((q - f.q0) / Math.max(0.05, 1 - f.q0)), t2 = t * t, t3 = t2 * t, r = rest(s), land = 0.45 * sweep;
-        const ex = r.x - px + dirX * land, ez = r.z - pz + dirZ * land, m = -(1 - d) * G.L * lerp(0.3, 0.36, run) * (1 - f.q0);
+        const ex = r.x - px + dirX * land, ez = r.z - pz + dirZ * land, m0 = -(1 - d) * G.L * lerp(0.42, 0.62, run) * (1 - f.q0), m = -(1 - d) * G.L * lerp(0.3, 0.36, run) * (1 - f.q0); // kalkış ve iniş hızı: ayak yerle aynı hızda başlar, karede sıçramaz
         const h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = -2 * t3 + 3 * t2, h3 = t3 - t2;
-        f.x = X = px + h0 * f.lx + h2 * ex + (h1 + h3) * m * dirX; f.z = Z = pz + h0 * f.lz + h2 * ez + (h1 + h3) * m * dirZ;
+        f.x = X = px + h0 * f.lx + h2 * ex + (h1 * m0 + h3 * m) * dirX; f.z = Z = pz + h0 * f.lz + h2 * ez + (h1 * m0 + h3 * m) * dirZ;
         const fwd = Math.max(0, Math.cos(G.rel)), top = lerp(0.062 + 0.018 * G.vn, 0.25 + 0.022 * G.vn, run) * u * lerp(0.6, 1, fwd);
         up = f.ly * (1 - sm(t * 1.25)) + top * Math.sin(Math.PI * Math.pow(t, 0.82)) ** 1.25; f.up = up;
         pitch = f.lp * (1 - sm(t)) + lerp(0.18, 0.95, run) * fwd * Math.sin(Math.PI * c01(t * 1.25)) - 0.22 * (1 - run) * fwd * sm((t - 0.7) / 0.3); f.pitch = pitch;
