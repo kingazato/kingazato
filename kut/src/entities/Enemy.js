@@ -7,6 +7,7 @@ import { CharacterModel } from './CharacterModel.js';
 import { MODELS } from '../data/classes.js';
 import { dressBoss } from '../world/bossLooks.js';
 import { jolt } from './combatPose.js';
+import { startFall } from './acts.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -124,7 +125,7 @@ export class Enemy {
         this.mesh.rotation.x = 0;
         this.animState = null;
         this.look = dressBoss(this);
-        if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
+        if (this.dead && !startFall(cm, 0, false, true)) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
       }).catch((err) => { this.body.visible = true; console.warn('Düşman modeli yüklenemedi, basit model kalıyor:', err); });
     }
     this.scale = this.def.scale;
@@ -768,7 +769,8 @@ export class Enemy {
       count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * Math.min(this.scale, 1.3), life: 1.4, spread: this.scale,
     });
     g.onEnemyKilled(this);
-    if (this.cm) this.cm.once('death', 1.3, 0.1, { hold: true });
+    const kb = this.knock.length();
+    if (this.cm && !startFall(this.cm, kb > 0.2 ? Math.atan2(this.knock.x, this.knock.y) - this.facing : 0, kb >= 7 && !this.def.boss)) this.cm.once('death', 1.3, 0.1, { hold: true });
   }
 
   /** İskeletli model: duruma göre animasyon seç. */
@@ -812,7 +814,7 @@ export class Enemy {
         if (m?.strikeAnim) cm.once(cm.has(role) ? role : 'idle', this.windupDur + 0.2, 0.1);
         else cm.once(cm.has(role) ? role : 'attack', this.windupDur / (m?.hitAt ?? 0.5), 0.12);
       } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
-      else if (this.state === 'hurt') cm.once('hit', 0.42, 0.05);
+      else if (this.state === 'hurt') cm.once('hit', 0.5, 0.13);
       else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', STUN_T, 0.1);
       else if (this.state === 'intro') cm.once(cm.has('intro') ? 'intro' : cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
     }
@@ -835,6 +837,13 @@ export class Enemy {
     // Uzaktaki düşmanların animasyonunu seyrek güncelle (telefonda işlemciyi korur)
     const far = this.pos.distanceToSquared(this.game.player.pos) > 55 * 55;
     this.animAcc = (this.animAcc || 0) + dt;
+    // Adım 35: ayakları yere basan yürüyüş (gait.js); saldırı ve sahneye çıkış klipleri kendi bacaklarını oynar
+    if (cm.rig) {
+      const mw = (cm.move ||= {}), ox = m.position.x - (this.ox ?? m.position.x), oz = m.position.z - (this.oz ?? m.position.z); this.ox = m.position.x; this.oz = m.position.z;
+      if (ox * ox + oz * oz > (0.25 * dt) ** 2 && sp > 0.25) mw.dir = dampAngle(mw.dir ?? this.facing, Math.atan2(ox, oz), 12, dt); else if (sp < 0.25) mw.dir = this.facing;
+      mw.dir ??= this.facing; mw.v = sp; mw.stance = this.engaged ? 1 : 0;
+      mw.on = !this.dead && !jy && this.pos.distanceToSquared(this.game.camera.position) < 1000 && !(cm.oneShot && this.state !== 'hurt' && this.state !== 'stun');
+    }
     if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; cm.gear?.(this); }
   }
 

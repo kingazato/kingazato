@@ -11,12 +11,14 @@ import { sumStats, upCost, meltYield, ensurePower, UP_MAX } from '../data/items.
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL } from '../data/training.js';
 import { GESTURES } from './gestures.js';
 import { rollAt, jolt } from './combatPose.js';
+import { startFall } from './acts.js';
 import { strikeFor, driveStrike } from './strikes.js';
 import { PowerRunner } from '../systems/Powers.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
 import { Riding } from './riding.js';
 
 const hipW = new THREE.Vector3();
+const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 const buildMountName = (cls) => MOUNTS[cls]?.name || 'At';
 export const MOUNT_LEVEL = 2; // binek bu seviyede açılır
@@ -124,7 +126,7 @@ export class Player {
       this.parts = null;
       this.mesh.add(cm.root);
       this.modelReady = true;
-      if (this.dead) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
+      if (this.dead && !startFall(cm, 0, false, true)) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
     }).catch((err) => {
       console.warn('Karakter modeli yüklenemedi:', err);
       if (token === this.modelToken && !this.cm) { this.useFallbackModel(); }
@@ -371,7 +373,7 @@ export class Player {
     g.world.departed = this.steed || ''; // binilen at obadaki sürüden ayrılır
     this.mesh.add(this.mount.root);
     this.clearStance();
-    this.riding = true;
+    this.riding = true; this.saddleT = 0; this.hop = null;
     g.sfx.mount?.(); g.sfx.neigh?.(this.mount.def.kind);
     g.particles.burst(this.pos.clone().setY(this.pos.y + 0.6), { count: 22, color: '#c8b58a', speed: 3, up: 1.5, gravity: -4, size: 0.2, life: 0.7, spread: 1.2 });
   }
@@ -384,7 +386,11 @@ export class Player {
     this.ride.reset();
     if (this.game.state === 'play' && !this.dead && this.hp > 0 && (!this.game.testMode || this.game.callInTest)) this.ride.sendOff();
     this.cm?.ride?.off();
-    if (this.cm) { this.cm.pose = null; this.cm.root.position.y = 0; }
+    if (this.cm) {
+      // Adım 35: eyerden yana iner; ölürken ya da test dışı sıfırlamada doğrudan yere
+      this.hop = this.dead || this.hp <= 0 ? null : { t: 0, y: Math.max(0, this.cm.root.position.y), x: this.cm.root.position.x, side: Math.random() < 0.5 ? -1 : 1 };
+      this.cm.pose = null; this.cm.poseK = 1; this.cm.root.position.y = 0;
+    }
     if (this.body && !this.cm) this.body.position.y = 0;
     const g = this.game;
     g.particles.burst(this.pos.clone().setY(this.pos.y + 0.6), { count: 16, color: '#c8b58a', speed: 3, up: 1.2, gravity: -4, size: 0.18, life: 0.6, spread: 1 });
@@ -392,7 +398,7 @@ export class Player {
   }
 
   respawn() {
-    this.dismount();
+    this.dismount(); this.hop = null;
     this.pos.set(0, 0, 8);
     this.pos.y = heightAt(this.pos.x, this.pos.z);
     this.facing = Math.PI;
@@ -631,7 +637,8 @@ export class Player {
         speed = this.footV;
       }
       g.world.move(this.pos, mx * speed * dt, mz * speed * dt, this.radius);
-      this.facing = dampAngle(this.facing, Math.atan2(mx, mz), this.riding ? 6 : 14, dt);
+      this.moveDir = Math.atan2(mx, mz);
+      this.facing = dampAngle(this.facing, this.moveDir, this.riding ? 6 : 14, dt);
       if (this.riding && speed > 10 && Math.random() < dt * 12) g.particles.burst(this.pos.clone().setY(this.pos.y + 0.1), { count: 1, color: '#b8a47a', speed: 1, up: 0.8, gravity: -1, size: 0.22, life: 0.6, spread: 0.6 });
     }
     if (!moving || a) this.footV = a ? this.actV || 0 : 0;
@@ -1181,7 +1188,7 @@ export class Player {
       this.hp = 0;
       this.dead = true;
       this.action = null; this.clearStance();
-      this.cm?.once('death', null, 0.1, { hold: true });
+      if (this.cm && !startFall(this.cm, from ? this.blowAng(from) : 0, amount > this.maxHp * 0.2)) this.cm.once('death', null, 0.1, { hold: true });
       // Ölüm cezası zorluğa bağlı: Kolay %15, Normal %30, Zor'da seviyenin başına döner (seviye düşmez)
       const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.3; // yeraltında ve meydanda ölen yitirmez
       this.lastXpLoss = Math.min(this.xp, Math.ceil(this.xpToNext() * rate));
@@ -1331,11 +1338,20 @@ export class Player {
     if (!swing) { cm.oneShot = null; cm.play('idle', 0.2, 1); }
     cm.root.rotation.set(M.body.rotation.x * 0.8 + clamp(this.speedNow / 30, 0, 0.18), 0, 0); // koşarken öne eğil
     cm.root.position.set(0, 0, 0);
+    // Adım 35: yanından sıçrayıp eyere oturur (oyun kuralı anında 'binili'dir, bu yalnız görüntü)
+    const up = (this.saddleT = Math.min(1, (this.saddleT ?? 1) + dt / 0.62)), wt = (cm.want ||= {});
+    cm.poseK = up >= 1 ? 1 : smooth((up - 0.3) / 0.5); cm.drink = null; if (cm.move) cm.move.on = false;
+    wt.stow = !swing && this.combatT > 3; wt.now = swing; wt.left = false;
     cm.update(dt);
     // Eyere otur: kalça kemiği eyerin tam üstüne gelsin (her modelin boyu/duruşu farklı)
     if (cm.bones?.Hips) { cm.bones.Hips.getWorldPosition(hipW); this.mesh.worldToLocal(hipW); }
     else hipW.set(0, (this.def.model.height || 1.9) * 0.47, 0).applyQuaternion(cm.root.quaternion);
     cm.root.position.set(0, M.saddleY + M.body.position.y + 0.055 - hipW.y, -hipW.z);
+    if (up < 1) {
+      const r = cm.root, k = smooth((up - 0.12) / 0.7), y = r.position.y;
+      r.position.set(1.05 * (1 - k), y * k + 0.42 * Math.sin(Math.PI * clamp((up - 0.12) / 0.8, 0, 1)) - 0.1 * Math.sin(Math.PI * clamp(up / 0.2, 0, 1)), r.position.z * k);
+      r.rotation.z += 0.34 * Math.sin(Math.PI * k); r.rotation.y = -0.9 * (1 - k);
+    }
     // V23: dizgin, kol IK'sı ve sırta asılan silah (kahraman modeli ve iskeletli binek gerekir)
     if (cm.trimMesh && M.cm) {
       if (cm.ride?.m !== M) { cm.ride?.dispose(); cm.ride = new Reins(cm, M, this.mesh); }
@@ -1408,7 +1424,25 @@ export class Player {
       if (a || v0 > 0.6 || this.dead || this.combatT < 0.4) Gs.off = true;
       cm.root.position.y -= Gs.drop || 0; if (Gs.spin) cm.root.rotation.y = (Gs.sp = (Gs.sp || 0) + dt * 3.6 * Gs.spin); 
     }
-    cm.legs = this.guard && !a ? { v: this.actV || 0, yaw: angleDiff(this.facing, this.actDir || 0) } : a && a.type !== 'dodge' && a.type !== 'stagger' && !J && !(sk && ['whirl', 'dash', 'leap'].includes(sk.type)) && !(a.type === 'attack' && a.def.anim === 'dodge') ? { v: this.actV || 0, yaw: angleDiff(this.facing, this.actDir || 0) } : null;
+    // Adım 35: bacakları gait.js yürütür; takla, havada kalma, kasırga ve oturma sırasında klip ya da duruş geçerlidir
+    const air = a && (a.type === 'dodge' || rollD || J || sk && ['whirl', 'leap'].includes(sk.type)) || Math.abs(cm.root.rotation.y) > 0.9;
+    const slow = a || this.guard, mv = (cm.move ||= {});
+    mv.v = slow ? this.actV || 0 : v0; mv.dir = slow ? this.actDir ?? this.facing : v0 > 0.4 ? this.moveDir ?? this.facing : this.facing;
+    // Eyerden iniş: yana kayarak yere atlar, dizleri yaylanır
+    const H = this.hop;
+    if (H) {
+      const k0 = H.t; H.t = Math.min(1, H.t + dt / (a ? 0.2 : 0.46)); const k = H.t;
+      if (k < 0.9) this.game.world.move(this.pos, Math.cos(this.facing) * H.side * 1.15 * (k - k0), -Math.sin(this.facing) * H.side * 1.15 * (k - k0), this.radius);
+      cm.pose = k < 0.62 ? this.def.model.ridePose || RIDE_POSE : null; cm.poseK = 1 - smooth(k / 0.6);
+      cm.root.position.y += H.y * (1 - k * k) + 0.25 * Math.sin(Math.PI * k); cm.root.rotation.z = -H.side * 0.3 * Math.sin(Math.PI * k);
+      if (k >= 1) { this.hop = null; cm.pose = null; cm.poseK = 1; cm.root.rotation.z = 0; if (!a && cm.gait) cm.gait.dip = 0.16; }
+    }
+    mv.on = !air && !Gs && !this.hop; mv.stance = slow || this.combatT < 5 ? 1 : 0; mv.free = false;
+    // Silah: savaş yoksa kuşanılır, düşman yaklaşınca çekilir; saldırı ve blok beklemeden eline alır
+    const use = a && a.type !== 'dodge' && a.type !== 'drink' && a.type !== 'stagger' || !!this.guard, wt = (cm.want ||= {});
+    wt.stow = !use && !this.fight && this.combatT > 4.5; wt.now = use; wt.left = a?.type === 'drink' && a.t < a.dur * 0.86;
+    cm.drink = a?.type === 'drink' ? a : null;
+    cm.legW = damp(cm.legW || 0, a && mv.on && mv.v > 0.7 ? 1 : 0, 14, dt);
     if (sk?.type === 'leap') cm.root.position.y = 1.8 * Math.sin(Math.PI * clamp(a.t / sk.fireAt, 0, 1));
     cm.update(dt);
     this.mesh.visible = true;
