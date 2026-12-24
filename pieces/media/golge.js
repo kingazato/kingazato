@@ -21,21 +21,23 @@ const gHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const gMix = (a, b, u) => { const p = gHex(a), q = gHex(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * clamp(u)).toString(16).padStart(2, '0')).join(''); };
 // ---- the lit cloth
 const GPAL = {
-  warm: ['#fffbe6', '#ffe6a6', '#ffb950', '#c8641f', '#4a180b'], red: ['#ffe2b4', '#ff9a50', '#ea3f20', '#8c1410', '#24060a'],
+  warm: ['#fffdf0', '#ffeab4', '#ffc65e', '#e67c22', '#6e220c'], red: ['#ffe2b4', '#ff9a50', '#ea3f20', '#8c1410', '#24060a'],
   blue: ['#f6fbff', '#bfdcf2', '#78a6d2', '#335a92', '#0a1430'], gold: ['#fffde0', '#f8e79c', '#d9bb52', '#7d7a30', '#1c2414'], ash: ['#c9cfd6', '#8d99a8', '#566378', '#29344a', '#0b101c'],
 };
 const gPal = (a, b, u) => GPAL[a].map((c, i) => gMix(c, GPAL[b][i], u));
 let GTX = null;
 function gTex() {
   if (GTX) return GTX; const mk = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); return cv; };
-  const weave = mk(720, 1280, (c, w, h) => { const R = RNG('weave'); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { c.fillStyle = `rgba(90,40,10,${R.r(0.03, 0.15).toFixed(3)})`; c.fillRect(x, 0, 1.3, h); } for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(90,40,10,${R.r(0.03, 0.15).toFixed(3)})`; c.fillRect(0, y, w, 1.3); } for (let i = 0; i < 260; i++) { const hz = R.f() < 0.5, x = R.r(0, w), y = R.r(0, h), l = R.r(20, 120); c.fillStyle = `rgba(80,30,5,${R.r(0.08, 0.2).toFixed(3)})`; hz ? c.fillRect(x, y, l, 1.6) : c.fillRect(x, y, 1.6, l); } });
-  const fold = mk(360, 640, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = oN(x * 0.012 + y * 0.004, y * 0.0035) * 0.6 + oN(x * 0.035 + 9, y * 0.01) * 0.4, st = oN(x * 0.02 + 40, y * 0.02), v = 255 - 70 * Math.pow(Math.abs(f - 0.5) * 2, 0.8) * (f > 0.5 ? 1 : 0.15) - 26 * oS(0.55, 0.8, st), i = (y * w + x) * 4; im.data[i] = v; im.data[i + 1] = v * 0.98; im.data[i + 2] = v * 0.95; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); });
+  const weave = mk(720, 1280, (c, w, h) => { const R = RNG('weave'); c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { c.fillStyle = `rgba(90,40,10,${R.r(0.02, 0.1).toFixed(3)})`; c.fillRect(x, 0, 1.3, h); } for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(90,40,10,${R.r(0.02, 0.1).toFixed(3)})`; c.fillRect(0, y, w, 1.3); } for (let i = 0; i < 260; i++) { const hz = R.f() < 0.5, x = R.r(0, w), y = R.r(0, h), l = R.r(20, 120); c.fillStyle = `rgba(80,30,5,${R.r(0.08, 0.2).toFixed(3)})`; hz ? c.fillRect(x, y, l, 1.6) : c.fillRect(x, y, 1.6, l); } });
+  const fold = mk(360, 640, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const f = oN(x * 0.012 + y * 0.004, y * 0.0035) * 0.6 + oN(x * 0.035 + 9, y * 0.01) * 0.4, st = oN(x * 0.02 + 40, y * 0.02), v = 255 - 30 * Math.pow(Math.abs(f - 0.5) * 2, 0.8) * (f > 0.5 ? 1 : 0.15) - 12 * oS(0.55, 0.8, st), i = (y * w + x) * 4; im.data[i] = v; im.data[i + 1] = 255 - (255 - v) * 1.25; im.data[i + 2] = 255 - (255 - v) * 1.7; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); });
   const grain = [0, 1, 2].map((k) => mk(W, H, (c) => { const R = RNG('ggr', k); for (let i = 0; i < 7000; i++) { c.fillStyle = R.f() < 0.5 ? `rgba(255,240,200,${R.r(0.02, 0.09).toFixed(3)})` : `rgba(20,5,0,${R.r(0.05, 0.18).toFixed(3)})`; const r = R.r(0.5, 1.6); c.fillRect(R.r(0, W), R.r(0, H), r, r); } }));
   return (GTX = { weave, fold, grain });
 }
 const gFlick = (s = 1) => 1 + s * (0.07 * (oN(TT * 6.3, 3) - 0.5) + 0.05 * (oN(TT * 15, 8) - 0.5));
 // o: { x, y lamp, pal: 5 colours, k: strength 0..1, r: reach, box }
+let GKC = '#ffe0a0', GKM = null;   // the light behind a puppet held in front of a set
 function gScreen(o = {}) {
+  GKC = gMix('#000000', (o.pal ?? GPAL.warm)[1], 0.25 + 0.75 * (o.k ?? 1));
   const [x0, y0, x1, y1] = o.box ?? [-420, -420, 1500, 2340], x = o.x ?? 540, y = o.y ?? 900, p = o.pal ?? GPAL.warm, f = gFlick(o.fl ?? 1), k = o.k ?? 1, r = (o.r ?? 1500) * f * (0.35 + 0.65 * k);
   ctx.fillStyle = p[4]; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); const g = ctx.createRadialGradient(x, y, 0, x, y, r); [[0, 0], [0.13, 1], [0.38, 2], [0.72, 3], [1, 4]].forEach(([s, i]) => g.addColorStop(s, p[i])); ctx.globalAlpha = clamp(k * 1.05); ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.globalAlpha = 1;
   const T = gTex(); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(T.fold, x0, y0, x1 - x0, y1 - y0); const ww = 1080; for (let a = x0; a < x1; a += ww) for (let b = y0; b < y1; b += 1920) ctx.drawImage(T.weave, a, b, ww, 1920); ctx.restore();
@@ -47,7 +49,8 @@ function gSpr(key, box, fn, R = 1.6) {
   if (GSP[key]) return GSP[key]; const [x0, y0, x1, y1] = box, cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) * R); cv.height = Math.ceil((y1 - y0) * R);
   const keep = ctx; ctx = cv.getContext('2d'); ctx.scale(R, R); ctx.translate(-x0, -y0); ctx.lineJoin = ctx.lineCap = 'round'; LK = key; LN = 0; fn(); ctx = keep; return (GSP[key] = { cv, x0, y0, w: x1 - x0, h: y1 - y0 });
 }
-const gS = (s) => ctx.drawImage(s.cv, s.x0, s.y0, s.w, s.h);
+// overlapping hides darken, but only partly (the lamp is strong)
+const gS = (s) => { ctx.drawImage(s.cv, s.x0, s.y0, s.w, s.h); if (ctx.globalCompositeOperation === 'multiply') { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.68; ctx.drawImage(s.cv, s.x0, s.y0, s.w, s.h); ctx.restore(); } };
 let LK = '', LN = 0;
 // a hide: dye, mottling, darker cut edge, ink outline
 function lHide(P, col, o = {}) {
@@ -73,6 +76,8 @@ function gPup(fn, o = {}) {
   if (!GLAY) { GLAY = document.createElement('canvas'); GLAY.width = W; GLAY.height = H; } const L = GLAY.getContext('2d'), M = ctx.getTransform(), keep = ctx; L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, W, H); L.setTransform(M); L.globalCompositeOperation = o.flat ? 'source-over' : 'multiply'; L.globalAlpha = 1; L.filter = 'none';
   ctx = L; fn(); ctx = keep; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; const off = clamp(o.off ?? 0), z = 1 + off * 0.16;
   const put = (dx, dy, a, b) => { ctx.globalAlpha = a; ctx.filter = b > 0.4 ? `blur(${b.toFixed(1)}px)` : 'none'; ctx.drawImage(GLAY, W / 2 - W / 2 * z + dx, H / 2 - H / 2 * z + dy, W * z, H * z); };
+  // ko: the set behind is faded out where this puppet stands, so its colours stay readable
+  if (o.ko) { if (!GKM) { GKM = document.createElement('canvas'); GKM.width = W; GKM.height = H; } const m = GKM.getContext('2d'); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.drawImage(GLAY, 0, 0); m.globalCompositeOperation = 'source-in'; m.fillStyle = GKC; m.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = o.ko * (o.a ?? 1); ctx.drawImage(GKM, 0, 0); ctx.globalCompositeOperation = 'multiply'; }
   if (o.ghost !== 0) put(9 + off * 40 + 3 * Math.sin(TT * 9), 7 + off * 30, 0.2 * (1 - off * 0.5), 5 + off * 26); put(0, 0, (o.a ?? 1) * (1 - off * 0.35), off * 34); ctx.restore();
 }
 const gAt = (x, y, r, s, fn, fx = 1) => { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (s !== 1 || fx !== 1) ctx.scale(s * fx, s); fn(); ctx.restore(); };
