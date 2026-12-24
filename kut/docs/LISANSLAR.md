@@ -7,6 +7,7 @@
 | ayca ve demir modellerinin hareketleri | Oyun sahibinin suikast.glb ve barbar.glb dosyalarından uyarlandı | Belge elimde yok | **Doğrulanmadı.** Hareketlerin hakkı o iki dosyanınkine bağlı |
 | Yeni suikast, barbar ve saman modellerinin hareketleri | Oyun sahibinin aynı adlı eski GLB dosyalarından uyarlandı (`src/assets/models-eski`, oyuna girmez) | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
 | okcu ve nobetci modellerinin yürüme, koşma, düşme hareketleri | Oyun sahibinin abasi.glb dosyasından uyarlandı | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
+| Kahramanların elleri ve bileklikleri (`src/data/hands.js`) | Bu proje için kodla üretildi (`tools/eller/uret.py`) | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
 | Zümrüt Engerek, pelerinler, yay, ok, sadak, kahraman takıları, ay hançerleri, dağ çekici, kor kılıç ve kalkan | Kodla üretiliyor (Adım 31) | Projeye ait | Serbest |
 | Kaya, mağara, oyma taş ve zemin dokuları (`src/assets/doku/*.webp`) | Bu proje için kodla üretildi (`tools/model-uretim/doku.py`, Adım 32) | Projeye ait | Serbest |
 | Mağara, anıtlar, dikili taşlar, yeraltı manzarası, kavak, eğrelti, kütük, mantar, kurt baltası, kurt hançerleri, kam asası | Kodla üretiliyor (Adım 32) | Projeye ait | Serbest |

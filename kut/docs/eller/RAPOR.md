@@ -16,3 +16,17 @@ Yüzler, zırhlar, silah modelleri, hasar, menzil ve vuruş zamanları.
 
 ## Bilinen
 - Kollar yukarı kalkınca Barbar'ın belinden, Demir'in ve Şaman'ın kolundan uzanan gergin kumaş parçaları eski sürümde de vardı; bu adımda dokunulmadı.
+
+## Testler
+| Test | Sonuç |
+|---|---|
+| Yakın çekim, 6 kahraman, 4 açı | Bakıldı |
+| Durma, koşu, vuruş, ağır vuruş, blok, içme, selam, binek (6 kahraman) | Bakıldı |
+| Seçim ekranı | Yiğit, Barbar, Suikastçı, Şaman bakıldı; Ayça ve Demir bu ekranda çekilmedi, aynı duruşları yakından bakıldı |
+| Hareketler birbirini keserken duruş | 6 × 36 tamam |
+| Savaş kuralları ve isabet sayıları | 127 tamam, değişmedi |
+| Rastgele oyuncu, karakter başına 4000 kare | 6'sı da hatasız |
+| Tek dosya, düşük/orta/yüksek kalite | Hata 0 |
+| Çizim maliyeti | Kare başına +1-2 çizim, yaklaşık +3 bin üçgen |
+
+**Yapılmadı:** gerçek Android telefonda deneme, FPS ve ısınma ölçümü.
