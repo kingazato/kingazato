@@ -6,6 +6,7 @@ import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
 import { gaitPhase, gaitPose, initGait } from './gait.js';
 import { holdWeapon, initHands } from './hands.js';
+import { aimFeet, initFeet } from './feet.js';
 import { applyActs, initFlask } from './acts.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -231,7 +232,7 @@ export class CharacterModel {
     await cm.attachWeapons(def.weapons || []);
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     if (def.model.mask) await addMask(cm);
-    initHands(cm); initGait(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
+    initHands(cm); initGait(cm); initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
     addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     return cm;
@@ -681,7 +682,7 @@ export class CharacterModel {
     if (applyActs(this, dt)); else if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
     // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
-    holdWeapon(this, dt);
+    holdWeapon(this, dt); if (this.feet) aimFeet(this);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
     this.cape?.update(dt); this.fur?.update(dt);

@@ -49,6 +49,8 @@ export function initGait(cm) {
   cm.rig = R;
 }
 
+/** Tabanı ölçülü ayakta (feet.js) topuk ya da burun kalkınca bilek, yere değen noktanın çevresinde döner: [yukarı, ileri]. */
+const roll = (S, p) => { const z = p > 0 ? -S.z : S.h, c = Math.cos(p), s = Math.sin(p); return [S.y * (c - 1) - z * s, z * (c - 1) + S.y * s]; };
 const foot = () => ({ x: 0, y: 0, z: 0, yaw: 0, sw: 0, lx: 0, ly: 0, lz: 0, lyaw: 0, lp: 0, q0: 0, tilt: 0, pitch: 0, t: 0 });
 
 /** mixer'dan önce: adım evresini ilerletir, yürüyüş kliplerini bu evreye getirir. */
@@ -140,8 +142,9 @@ export function gaitPose(cm, dt) {
         if (f.sw) { f.sw = 0; f.res = f.up || 0; plant(f, ground, u); }
         const e = p / d, heel = sm((e - 0.5) / 0.5) * lerp(0.62, 0.85, run) * Math.max(0.2, Math.cos(G.rel));
         pitch = heel - 0.24 * (1 - run) * sm(1 - e / 0.16) * Math.max(0, Math.cos(G.rel));
-        up = fl * Math.sin(Math.max(0, heel)) + (f.res = damp(f.res || 0, 0, 18, dt)); f.up = up; f.pitch = pitch;
-        const fw = fl * (1 - Math.cos(heel)); X = f.x + Math.sin(f.yaw) * fw; Z = f.z + Math.cos(f.yaw) * fw;
+        const rl = R.sole ? roll(R.sole, pitch) : null;
+        up = (rl ? rl[0] * sc : fl * Math.sin(Math.max(0, heel))) + (f.res = damp(f.res || 0, 0, 18, dt)); f.up = up; f.pitch = pitch;
+        const fw = rl ? rl[1] * sc : fl * (1 - Math.cos(heel)); X = f.x + Math.sin(f.yaw) * fw; Z = f.z + Math.cos(f.yaw) * fw;
       } else {
         const q = (p - d) / (1 - d);
         if (f.sw !== 1) { f.sw = 1; f.q0 = q; f.lx = (f.X ?? f.x) - px + bx; f.lz = (f.Z ?? f.z) - pz + bz; f.ly = f.up || 0; f.lp = f.pitch; f.lyaw = f.yaw; f.gy = f.y; }
@@ -154,6 +157,7 @@ export function gaitPose(cm, dt) {
         up = f.ly * (1 - sm(t * 1.25)) + top * Math.sin(Math.PI * Math.pow(t, 0.82)) ** 1.25; f.up = up;
         pitch = f.lp * (1 - sm(t)) + lerp(0.18, 0.95, run) * fwd * Math.sin(Math.PI * c01(t * 1.25)) - 0.22 * (1 - run) * fwd * sm((t - 0.7) / 0.3); f.pitch = pitch;
         f.yaw = f.lyaw + wrap(face + out - f.lyaw) * sm(t * 1.3);
+        if (R.sole && pitch < 0) { const rl = roll(R.sole, pitch); up += rl[0] * sc; X += Math.sin(f.yaw) * rl[1] * sc; Z += Math.cos(f.yaw) * rl[1] * sc; } // topukla iniş
         f.y = lerp(f.gy, ground(X, Z), sm(t * 1.4)); f.tilt = lerp(f.tilt, 0, t);
       }
     } else { // duruyor: yerinden ayrılan ayak küçük adımla döner
@@ -193,7 +197,8 @@ export function gaitPose(cm, dt) {
   }
   cm.root.updateWorldMatrix(false, false); chainUp(b.ThighL.parent, cm.root); // yalnız kalçaya giden zincir (bütün iskelet değil)
   for (const s of SIDES) {
-    const f = G.f[s], kx = Math.sin(lerp(face, f.yaw, 0.5)), kz = Math.cos(lerp(face, f.yaw, 0.5));
+    const f = G.f[s]; if (R.sole) f.yaw = face + Math.max(-1.05, Math.min(1.05, wrap(f.yaw - face))); // ani dönüşte ayak geriye bakmaz
+    const kx = Math.sin(lerp(face, f.yaw, 0.5)), kz = Math.cos(lerp(face, f.yaw, 0.5));
     T.set(f.X, f.Y, f.Z);
     solve(cm, b['Thigh' + s], b['Shin' + s], b['Foot' + s], T, G.w, Math.abs(wrap(face - f.yaw)) > 1 ? sinF : kx, 0.15, Math.abs(wrap(face - f.yaw)) > 1 ? cosF : kz);
     const F = b['Foot' + s];
