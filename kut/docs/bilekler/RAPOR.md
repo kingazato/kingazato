@@ -22,3 +22,14 @@
 ## Değişmeyen
 Öteki dört kahraman, düşmanlar, yüzler, ayaklar, dirsekler, silah modelleri, hasar, hız ve vuruş zamanları.
 İki elinde hançer olan bu iki karakter kımız içerken tulum kaldırmaz; bu önceden de böyleydi.
+
+## Testler
+Yapılan (telefon boyutunda ekran, bilgisayarda yazılımla çizim):
+- Dur, yürü, koş, zıpla, kaç, blok, hızlı ve ağır vuruş, yetenek, kımız, binek, ölüm ve hareketler arası 36 geçiş: iki karakterde de hata yok.
+- Vuruş kuralları: Suikastçı 21, Ayça 22 denetim temiz; hasar ve süreler aynı.
+- 4000 rastgele hareketlik uzun oyun: iki karakterde de bozuk değer yok.
+- Oyunun tamamı: açılış, ilk görevler, ilerleme, ikinci ve üçüncü bölüm sonuna kadar hatasız bitti.
+- Tek dosyalı HTML düşük, orta ve yüksek kalitede açılıp yürüdü.
+- Yük: karakter başına 1 parça ve yaklaşık 3 bin üçgen arttı; kare süresinde ölçülebilir fark yok.
+
+Yapılamayan: gerçek telefonda ısınma ve saniyedeki kare sayısı ölçülmedi.
