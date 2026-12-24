@@ -196,8 +196,7 @@ export class TouchControls {
     if ((this.dotT = (this.dotT || 0) - 1) < 0) { // harcanacak puan ya da kuşanılacak daha iyi eşya varsa üst düğmede nokta
       this.dotT = 45; this.dot.train.classList.toggle('dot', P.tp > 0 || P.canRank); this.dot.bag.classList.toggle('dot', g.menu.bestGear().length > 0);
     }
-    this.btn.pot.classList.toggle('dim', P.potions <= 0);
-    this.pot.textContent = P.potions;
+    if (this.potN !== P.potions) { this.potN = P.potions; this.pot.textContent = P.potions; this.btn.pot.classList.toggle('dim', P.potions <= 0); } // her kare yazmak sayfa düzenini yeniden hesaplatır
     this.btn.cosku.classList.toggle('hidden', !g.surge.ready);
     this.btn.lock.classList.toggle('on', !!g.lockTarget);
     this.btn.mount.classList.toggle('hidden', P.level < 2);

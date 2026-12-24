@@ -21,6 +21,9 @@
 | Arazi, bina, ağaç, efekt dokuları | Kodla üretiliyor | Projeye ait | Serbest |
 | three.js | npm | MIT | Lisans metni pakette taşınmalı |
 | Vite | npm (yalnız derleme) | MIT | Oyuna girmez |
+| Almendra yazı tipi (başlıklar) | Google Fonts, Ana Sanfelippo | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/Almendra-OFL.txt` |
+| Alegreya Sans yazı tipi (metinler) | Google Fonts, Juan Pablo del Peral (Huerta Tipográfica) | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/AlegreyaSans-OFL.txt` |
+| Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 
 Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT).
