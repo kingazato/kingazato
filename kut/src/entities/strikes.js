@@ -135,12 +135,13 @@ export function strikeFor(cls, A) {
   if (T === 'volley') return K.v && { S: K.v, a: f, b: f + 0.12, dur: A.dur };
   if (T === 'quake' || T === 'leap') return K.l && { S: K.l, a: f, b: f + 0.08, dur: A.dur };
   if (T === 'stealth') return null;
-  return { S: RAISE, a: Math.max(0.12, f - 0.12), b: f + 0.05, dur: A.dur };
+  return { S: RAISE, free: 1, a: Math.max(0.12, f - 0.12), b: f + 0.05, dur: A.dur };
 }
 
 /** Oyuncudan her karede: hareketin t anındaki pozunu cm.strike'a yazar (st = null: yumuşakça bırakır). */
 export function driveStrike(cm, st, act, dt) {
   const s = cm.strike || (st ? (cm.strike = { cur: new Float32Array(N), from: new Float32Array(N), k: 0, act: null, legs: 1 }) : null);
+  cm.freeHand = !!st?.free; // göğe çağrıda sol el sapı bırakır (hands.js)
   if (!s) return;
   if (!st) { s.k -= dt * 6.5; s.act = null; if (s.k <= 0) cm.strike = null; return; }
   const P = st.S.map(pack), t = act.t;

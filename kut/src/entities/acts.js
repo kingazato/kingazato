@@ -22,7 +22,7 @@ function flask(cm) {
     flaskGeo.setAttribute('color', new THREE.BufferAttribute(c, 3));
   }
   const m = new THREE.Mesh(flaskGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })), h = cm.bones.HandL;
-  const s = 1.0 / (h.getWorldScale(V).x || 1); m.scale.setScalar(s); m.position.copy(findPalm(cm, h)); m.visible = false; h.add(m);
+  const s = 1.0 / (h.getWorldScale(V).x || 1); m.scale.setScalar(s); m.position.copy(cm.hands?.palm || findPalm(cm, h)); m.visible = false; h.add(m);
   return (cm.flask = m);
 }
 const findPalm = (cm, h) => { const f = h.children.find((o) => o.isBone); return f ? f.position.clone().multiplyScalar(0.9) : new THREE.Vector3(0, 0.09 / (h.getWorldScale(V).x || 1), 0); };
