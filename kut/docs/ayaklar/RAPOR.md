@@ -22,3 +22,12 @@
 
 ## Değişmeyen
 Öteki dört kahraman, düşmanlar, eller, dirsekler, yüzler, gövde zırhı, silahlar, hasar, hız ve vuruş zamanları.
+
+## Testler
+- Hareket geçişleri: iki karakterde 36'şar geçiş temiz. Savaş kuralları: Suikastçı 21, Ayça 22, hepsi temiz.
+- Rastgele oyuncu: karakter başına 4000 hareket, hata yok.
+- Bütün oyun: ilk bölüm, telefon ekranı, ön derleme ve ikinci bölümün bütün görevleri temiz.
+  Telefon ekranı ve ikinci bölüm ilk koşuda süre sınırına takıldı (test makinesi yavaştı); süre uzatılınca ikisi de geçti.
+- Tek dosya sürümü düşük, orta ve yüksek kalitede açıldı, yürüdü, hata vermedi (Barbar ile).
+- Ek yük: kahraman başına 1 çizim ve yaklaşık 11 bin üçgen. Test makinesinde kare süresi önceki sürümle aynı düzeyde.
+- Yapılmadı: gerçek telefonda deneme ve FPS ölçümü.
