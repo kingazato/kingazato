@@ -1,0 +1,48 @@
+# Instagram kit
+
+Username: theorangescarfanimated
+Backups: the.orangescarf / theorangescarf.daily / orangescarfstories
+Name: The Orange Scarf | Motivation
+Category: Digital creator
+
+## Bio
+One stick figure. One orange scarf.
+Short stories that get you moving.
+👇 Do one small thing today
+
+## Captions
+### 1 Speed vs Patience (cover 1)
+Speed got there first. The bridge didn't hold.
+Build it slow. Build it once.
+👉 What are you rushing right now? Slow down on one thing today.
+#motivation #discipline #patience #mindset #animation
+
+### 2 Who Lets Go (cover 2)
+Three people. One rope. It won't hold them all.
+Sometimes you move up by letting something go.
+👉 Name one thing you'll let go of today.
+#motivation #mindset #ego #fear #animation
+
+### 3 The Last Match (cover 3)
+They laughed at the one who prepared.
+Then the lights went out.
+👉 Prepare one thing for tomorrow before you sleep tonight.
+#motivation #discipline #fear #mindset #animation
+
+### 4 Who Reaches the Top (cover 4)
+Ego won. Patience lived.
+Getting there first means nothing if you can't come back.
+👉 Send this to someone who never slows down.
+#motivation #ego #mindset #success #animation
+
+### 5 365 Days of Digging (cover 5)
+Doubt started over again and again. Patience kept digging.
+Same shovel. Same 365 days.
+👉 Pick one thing. Write "DAY 1" in the comments.
+#motivation #consistency #discipline #mindset #animation
+
+### 6 The Door (cover 6)
+99 attempts. One bolt left. Nobody inside could see it.
+You might be one try away.
+👉 Go back to the thing you quit. Try once more today.
+#motivation #nevergiveup #discipline #mindset #animation

@@ -1,0 +1,10 @@
+// Reels covers: one clean frame per piece plus a two-line hook inside the 3:4 grid crop. node covers.cjs
+const {chromium}=require('playwright'),fs=require('fs');
+const L=[['1-speed-vs-patience','speed-vs-patience-dark',18,560,1085,1.3,'ONE WAS','TOO FAST.','#ff9a3c'],['2-who-lets-go','rope-holds-one',12,330,1010,1.35,'3 PEOPLE.','1 ROPE.','#ff9a3c'],['3-the-last-match','the-last-match',1.72,430,1120,1.45,'THE LAST','MATCH.','#ff5a45'],['4-who-reaches-the-top','who-reaches-the-top-peak',26.9,560,1090,1.4,'EGO','WON.','#8fd8ff'],['5-365-days','365-days-of-digging',1,540,1010,1.35,'BURIED ON','DAY 200.','#ff9a3c'],['6-the-door','the-door',18.7,560,1130,1.4,'ATTEMPT','99.','#ff5a45']];
+(async()=>{const b=await chromium.launch();await Promise.all(L.map(async([o,dir,t,cx,cy,z,a,h,col])=>{const p=await b.newPage();p.on('pageerror',e=>console.log(o,e.message));await p.goto('file://'+__dirname+'/../../pieces/'+dir+'/index.html?export=1');
+const d=await p.evaluate(([t,cx,cy,z,a,h,col])=>{const q=document.getElementById('c'),x0=q.getContext('2d');x0.fillText=x0.strokeText=()=>{};renderFrame(t);
+const k=document.createElement('canvas');k.width=1080;k.height=1920;const x=k.getContext('2d');x.imageSmoothingQuality='high';
+const X=Math.min(0,Math.max(1080-1080*z,540-cx*z)),Y=Math.min(0,Math.max(1920-1920*z,1190-cy*z));x.filter='brightness(1.18) saturate(1.12)';x.drawImage(q,X,Y,1080*z,1920*z);x.filter='none';
+const G=x.createLinearGradient(0,0,0,900);G.addColorStop(0,'rgba(5,5,16,1)');G.addColorStop(.62,'rgba(5,5,16,.88)');G.addColorStop(1,'rgba(5,5,16,0)');x.fillStyle=G;x.fillRect(0,0,1080,900);
+x.textAlign='center';x.lineJoin='round';const T=(s,y,c,m)=>{let f=m;x.font='900 '+f+'px Inter,sans-serif';f*=Math.min(1,940/x.measureText(s).width);x.font='900 '+f+'px Inter,sans-serif';x.lineWidth=26;x.strokeStyle='#080a18';x.strokeText(s,540,y);x.fillStyle=c;x.fillText(s,540,y)};T(a,455,'#ffffff',150);T(h,640,col,200);
+return k.toDataURL('image/png')},[t,cx,cy,z,a,h,col]);fs.writeFileSync(__dirname+'/'+o+'.png',Buffer.from(d.split(',')[1],'base64'))}));await b.close()})()
