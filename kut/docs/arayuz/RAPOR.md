@@ -45,6 +45,12 @@ Eski kayıtlar açılır; derece sıfırdan başlar.
 - Yeni yazı tipleri ilk denemede sayfanın yüklenmesini uzatıyordu; en başa alındı, açılış eskisiyle aynı.
 
 ## Testler
-TESTLER_BURAYA
+Yapılan (telefon boyutunda ekran, bilgisayarda yazılımla çizim):
+- Gerçek dokunuşla bütün menüler: 47 denetim temiz (sekmeler, yetenek geliştirme, uzmanlık, derece, beceri, binek, kuşanma, satış, demirci, ayarların her düğmesi, solak düzen, kayıt kodu, selam, savaş düğmeleri, ölüm ve yeniden doğuş).
+- Derece: altı kahramanda da kurallar, bonuslar, özel güç, kayıt ve eski kaydın açılması temiz.
+- 4000 rastgele hareketlik uzun oyun: altı kahramanda da hata ve bozuk değer yok.
+- Oyunun tamamı: ilk bölümden üçüncü bölümün sonuna kadar hatasız bitti.
+- Tek dosyalı HTML düşük, orta ve yüksek kalitede açılıp yürüdü.
+- Açılış süresi eskisiyle aynı. Arayüzün işlemci yükü (kare başına): dururken 0,26 ms'den 0,02 ms'ye indi; can, dayanıklılık ve kut aynı anda değişirken 0,59 ms'den 0,77 ms'ye çıktı.
 
 Yapılamayan: gerçek telefonda ısınma ve saniyedeki kare sayısı ölçülmedi.
