@@ -23,9 +23,11 @@
 //   range/arc: menzil ve yay açısı; sta: dayanıklılık; kb: geri itme; lunge: ileri atılma hızı
 //   lungeAt: [başla, bitir] atılma zamanı; yaw: [baş, son] gövde dönüşü; jump: zıplama yüksekliği (m)
 //   hits: vuruş penceresindeki darbe sayısı; wave: yere şok dalgası yarıçapı; iframes: dokunulmazlık
+// heavy       : sınıfa özel ağır vuruş (kombo adımlarıyla aynı alanlar; poison: { k, t } zehir, brace: hazırlıkta hasar azaltma)
+// block       : blok gücü { k: karşılanan hasar oranı, cost: dayanıklılık bedeli çarpanı }
 //   bolts/spread: uzak saldırıda mermi sayısı ve aralık açısı; fx: kılıç izi; finisher: kombo sonu
 // ranged      : varsa normal/ağır saldırı yakın dövüş yerine mermi fırlatır (hız, menzil, boyut,
-//               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName/heavyName: arayüz adları
+//               renk, hedefe yönelme, ağır saldırının patlama yarıçapı). attackName: arayüz adı
 
 import { heroGear } from '../entities/heroGear.js';
 
@@ -100,6 +102,8 @@ export const CLASSES = {
     stats: { hp: 120, sta: 105, kut: 60, dmg: 14, speed: 6, sprint: 10, atkSpeed: 1, dodgeCost: 20, crit: 0.1 },
     model: MODELS.yigit,
     outfit: null,
+    block: { k: 0.86, cost: 0.75 },
+    heavy: { name: 'Kalkan Yaran', dur: 0.95, hitStart: 0.48, hitEnd: 0.62, mult: 2.35, range: 3.7, arc: 2.2, sta: 25, kb: 10, lunge: 6 },
     extra: [
       { type: 'buff', name: 'Savaş Narası', short: 'Nara', unlock: 3, desc: 'Haykırır: 8 sn hasarı %30, zırhı %20 artar; yakındaki düşmanları sendeletir.',
         cost: 25, cooldown: 16, dur: 0.6, fireAt: 0.25, color: '#ff9a4a', anim: 'cast', radius: 4, mult: 0.4, kb: 7, buff: { t: 8, dmg: 0.3, armor: 0.2 } },
@@ -128,6 +132,8 @@ export const CLASSES = {
     stats: { hp: 150, sta: 110, kut: 45, dmg: 19, speed: 5.3, sprint: 8.8, atkSpeed: 1.25, dodgeCost: 26, crit: 0.12 },
     model: MODELS.barbar,
     outfit: null,
+    block: { k: 0.76, cost: 0.95 },
+    heavy: { name: 'Kafa Yaran', dur: 0.98, hitStart: 0.54, hitEnd: 0.65, mult: 2.55, range: 3.9, arc: 2.1, sta: 28, kb: 13, lunge: 5, wave: 2.6 },
     extra: [
       { type: 'buff', name: 'Kan Öfkesi', short: 'Öfke', unlock: 3, desc: '8 sn boyunca saldırı hızın %35 artar, vurduğun hasarın %12\'si can olarak döner.',
         cost: 25, cooldown: 18, dur: 0.5, fireAt: 0.2, color: '#ff4a2a', anim: 'cast', buff: { t: 8, atkSpd: 0.35, leech: 0.12 } },
@@ -156,6 +162,8 @@ export const CLASSES = {
     stats: { hp: 80, sta: 125, kut: 65, dmg: 12, speed: 7, sprint: 11.8, atkSpeed: 0.75, dodgeCost: 12, crit: 0.3, backstab: 1.8 },
     model: MODELS.suikast,
     outfit: null,
+    block: { k: 0.66, cost: 1.15 },
+    heavy: { name: 'Gölge Makası', dur: 0.88, hitStart: 0.44, hitEnd: 0.64, hits: 2, mult: 1.2, range: 3.1, arc: 2.0, sta: 20, kb: 5, lunge: 10, trail: '#6a4a9a', fx: { a0: -1.3, a1: 1.3, tilt: -0.7 } },
     extra: [
       { type: 'stealth', name: 'Gölgeye Karış', short: 'Gizlen', unlock: 3, desc: '6 sn görünmez olur: düşmanlar seni kaybeder, ilk vuruşun 2,5 kat kritik.',
         cost: 30, cooldown: 18, dur: 0.4, fireAt: 0.1, color: '#9a7ac8', anim: 'cast', buff: { t: 6, stealth: true } },
@@ -171,7 +179,7 @@ export const CLASSES = {
         fx: { a0: -1.2, a1: 1.2, tilt: -0.9, color: '#d9c8ff' } },
       { name: 'Gölge Taklası', anim: 'dodge', dur: 0.55, hitStart: 0.12, hitEnd: 0.42, mult: 1.0, range: 2.4, arc: Math.PI * 2, sta: 8, kb: 2, lunge: 11,
         lungeAt: [0.04, 0.42], iframes: 0.4, trail: '#6a4a9a' },
-      { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.9, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
+      { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.78, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
         yaw: [0, Math.PI * 4], finisher: true, fx: { a0: 0, a1: Math.PI * 2, r: 2.1, w: 0.8, dur: 0.3, reveal: 0.1 } },
     ],
     weapons: ['R', 'L'].map((hand) => ({ build: 'kurtHancer', hand, length: 0.47, grip: 0.14, handleX: 0, aim: [0, -0.25, 1], edge: [0, 1, 0], at: [0, -0.07, 0.02] })),
@@ -185,9 +193,11 @@ export const CLASSES = {
     desc: 'Asasından uzağa ışık topları fırlatır. Kutu bol, bedeni zayıf.',
     stats: { hp: 85, sta: 105, kut: 110, dmg: 11, speed: 6, sprint: 9.5, atkSpeed: 1.05, dodgeCost: 16, crit: 0.08, kutRegen: 4.5 },
     ranged: { speed: 26, range: 20, size: 0.16, color: '#7fd4ff', homing: 5, heavySpeed: 17, heavySize: 0.32, blast: 3, anim: 'cast' },
-    attackName: 'Kam Serisi', heavyName: 'Büyük Top',
+    attackName: 'Kam Serisi',
     model: MODELS.saman,
     outfit: null,
+    block: { k: 0.68, cost: 1.0 },
+    heavy: { name: 'Büyük Top', dur: 0.95, hitStart: 0.5, hitEnd: 0.62, mult: 2.5, range: 3.6, arc: 2.4, sta: 25, kb: 10 },
     extra: [
       { type: 'heal', name: 'Umay\'ın Şifası', short: 'Şifa', unlock: 3, desc: 'Canının %35\'ini hemen, %25\'ini de 6 sn içinde yeniler.',
         cost: 35, cooldown: 15, dur: 0.7, fireAt: 0.35, color: '#9fffb0', anim: 'cast', heal: 0.35, hot: { t: 6, frac: 0.25 } },
@@ -223,6 +233,8 @@ export const CLASSES = {
       ...S.extra[1], unlock: 1, name: 'Hilal Yağmuru', short: 'Hilal', desc: 'Yedi hançeri yay biçiminde fırlatır. Zehir dört saniye sürer.',
       count: 7, spread: 0.125, mult: 0.73, range: 21, cost: 26, cooldown: 6, color: '#ff91c2',
     },
+    heavy: { name: 'Hilal Dönüşü', dur: 0.92, hitStart: 0.44, hitEnd: 0.68, hits: 2, mult: 0.95, range: 3.2, arc: Math.PI * 2, sta: 22, kb: 6, lunge: 4, yaw: [0, Math.PI * 4], trail: '#ff91c2',
+      poison: { k: 0.3, t: 3 }, fx: { a0: 0, a1: Math.PI * 2, r: 2.3, w: 0.8, dur: 0.3, reveal: 0.12 } },
     extra: [S.extra[0], K.extra[1]],
   };
   CLASSES.demir = {
@@ -238,6 +250,8 @@ export const CLASSES = {
       range: 8, cost: 29, cooldown: 7, mult: 2.35, color: '#87ffdc',
     },
     combo: B.combo.map((c, i) => ({ ...c, name: ['Çekiç İnişi', 'Örs Savuruşu', 'Demir Fırtına', 'Dağ Yaran'][i] })),
+    block: { k: 0.82, cost: 0.8 },
+    heavy: { name: 'Örs Darbesi', dur: 1.0, hitStart: 0.56, hitEnd: 0.66, mult: 2.75, range: 4.1, arc: Math.PI * 2, sta: 26, kb: 12, lunge: 3, wave: 4, brace: 0.35 },
     extra: [Y.extra[0], { ...B.skill, unlock: 5, desc: 'Çekicini yere indirerek çevresine şok dalgası yayar.' }],
   };
 }

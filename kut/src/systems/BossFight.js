@@ -178,7 +178,7 @@ export class BossFight {
       if (!w.hit && !P.dead && Math.abs(d - w.r) < 0.55 + P.radius * 0.5) {
         const a = Math.atan2(dz, dx);
         const inGap = w.gaps.some((gp) => Math.abs(Math.atan2(Math.sin(a - gp), Math.cos(a - gp))) < w.gapW * 0.5 - 0.05);
-        if (!inGap && P.takeDamage(Math.round(w.dmg))) { w.hit = true; g.cam.shake = Math.max(g.cam.shake, 0.5); }
+        if (!inGap && P.takeDamage(Math.round(w.dmg), null, { from: w.c, wave: true })) { w.hit = true; g.cam.shake = Math.max(g.cam.shake, 0.5); }
         else if (!inGap) w.hit = true; // kaçışla atlandı
       }
     }

@@ -127,18 +127,12 @@ export class Projectiles {
       const dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz), a = P.action;
       const swinging = a && (a.type === 'attack' || a.type === 'heavy') && a.t >= a.def.hitStart - 0.08 && a.t <= a.def.hitEnd + 0.08;
       if (swinging && !P.dead && d < 2.7 && Math.abs(angleDiff(P.facing, Math.atan2(dx, dz))) < 1.3) {
-        const o = p.foe;
-        p.foe = null; p.target = o; p.homing = 9; p.speed *= 1.9; p.dist = 0; p.range = 30; p.color = '#ffe39a';
-        p.mesh.material = this.matFor(p.color);
-        p.dmg = Math.round(P.power * 1.6 + p.dmg); p.crit = true;
-        p.vel.set(o.pos.x - pos.x, o.pos.y + 1.2 - pos.y, o.pos.z - pos.z).setLength(p.speed);
-        g.ui.damageNumber(pos.clone().setY(pos.y + 0.8), 'GERİ GÖNDERDİN', 'emove', '#ffe39a');
-        g.sfx.perfect?.(); g.hitStop = 0.06; g.buzz?.(20);
-        g.particles.shockwave(pos.clone(), 1.6, '#ffe39a');
+        this.reflect(p);
         return false;
       }
       if (!P.dead && d < P.radius + p.size + 0.2 && pos.y > P.pos.y && pos.y < P.pos.y + 2.3) {
-        P.takeDamage(p.dmg);
+        if (P.guardPerfect(pos)) { P.perfectBlock(null, pos); this.reflect(p); return false; } // kusursuz blok mermiyi geri yollar
+        P.takeDamage(p.dmg, null, { from: { x: pos.x - p.vel.x, z: pos.z - p.vel.z } });
         g.particles.burst(pos, { count: 14, color: p.color, speed: 4, up: 2, gravity: -4, size: p.size * 0.7, life: 0.5 });
         return true;
       }
@@ -148,6 +142,18 @@ export class Projectiles {
       }
     }
     return false;
+  }
+
+  /** Mermi atana geri döner (iki kat hasar). */
+  reflect(p) {
+    const g = this.game, P = g.player, pos = p.mesh.position, o = p.foe;
+    p.foe = null; p.target = o; p.homing = 9; p.speed *= 1.9; p.dist = 0; p.range = 30; p.color = '#ffe39a';
+    p.mesh.material = this.matFor(p.color);
+    p.dmg = Math.round(P.power * 1.6 + p.dmg); p.crit = true;
+    p.vel.set(o.pos.x - pos.x, o.pos.y + 1.2 - pos.y, o.pos.z - pos.z).setLength(p.speed);
+    g.ui.damageNumber(pos.clone().setY(pos.y + 0.8), 'GERİ GÖNDERDİN', 'emove', '#ffe39a');
+    g.sfx.perfect?.(); g.hitStop = 0.06; g.buzz?.(20);
+    g.particles.shockwave(pos.clone(), 1.6, '#ffe39a');
   }
 
   collide(pos, size) {

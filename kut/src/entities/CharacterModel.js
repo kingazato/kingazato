@@ -672,7 +672,7 @@ export class CharacterModel {
     }
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
     if (this.gesture && !this.pose) applyGesture(this, dt);
-    if ((this.jolt || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
+    if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
     // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));

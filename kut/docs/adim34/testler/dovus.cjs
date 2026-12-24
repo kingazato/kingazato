@@ -1,0 +1,16 @@
+// dovus.cjs <kapı> <ön ek> <sınıflar>: oyun kamerasından, düşman karşısında vuruş kareleri
+const { chromium } = require('playwright'); const fs = require('fs'); const [,, port, pre, list] = process.argv;
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 420, height: 260 } }); p.on('pageerror', e => console.log('ERR', e.message)); const L = list.split(',');
+await p.goto(`http://127.0.0.1:${port}/?test=1&q=mid&cls=${L[0]}&lvl=9`, { waitUntil: 'commit' }); await p.waitForFunction(() => window.__game?.state === 'play' && window.__game.player.cm, null, { timeout: 60000 });
+await p.evaluate(() => { const g = window.__game; g.renderer.r.setAnimationLoop(null); window.requestAnimationFrame = () => 0; window.__R = g.renderer.render.bind(g.renderer); g.renderer.render = () => {}; let now = performance.now(); performance.now = () => now; window.__T = (d) => { now += d; g.frame(); }; });
+for (const cls of L) { const url = await p.evaluate(async (c) => { const g = window.__game, P = g.player; if (P.cls !== c) { const old = P.cm; P.setClass(c); for (let i = 0; i < 300 && (P.cm === old || !P.cm); i++) await new Promise(r => setTimeout(r, 40)); }
+  const E = g.enemies.filter(e => e.type === 'abasi').slice(0, 2); for (const e of g.enemies) if (!E.includes(e)) e.pos.set(230, 0, 230), e.home.copy(e.pos); for (const e of E) { for (let i = 0; i < 200 && !e.cm; i++) await new Promise(r => setTimeout(r, 40)); }
+  const W = 420, H = 260, cols = 4, cv = document.createElement('canvas'); const seq = ['attack', 'attack', 'attack', 'attack', 'heavy', 'hit']; cv.width = W * cols; cv.height = H * seq.length; const x = cv.getContext('2d');
+  const shot = (r, i, t) => { window.__R(); x.drawImage(g.renderer.r.domElement, i * W, r * H, W, H); x.fillStyle = '#fff'; x.font = '13px sans-serif'; x.fillText(t, i * W + 6, r * H + 16); };
+  const put = () => { P.pos.set(30, 0, 62); P.facing = 0.3; g.cam.yaw = 0.3 + 0.5; g.cam.vyaw = undefined; g.cam.pitch = .22; E.forEach((e, k) => { e.dead = false; e.hp = e.maxHp = 9e5; e.home.set(30, 0, 64); e.pos.set(P.pos.x + Math.sin(.3 + (k ? .5 : -.35)) * 2.3, 0, P.pos.z + Math.cos(.3 + (k ? .5 : -.35)) * 2.3); e.knock.set(0, 0); e.setState('chase'); e.stateT = -9; e.mesh.visible = true; }); };
+  for (let r = 0; r < seq.length; r++) { P.action = null; P.hp = P.maxHp; P.sta = P.maxSta; put(); for (let i = 0; i < 12; i++) { put(); window.__T(33); } P.combo = r % 4; P.comboWindow = 1; 
+   if (seq[r] === 'hit') { P.takeDamage(20, E[0]); for (let i = 0; i < 4; i++) { window.__T(33); window.__T(33); shot(r, i, 'darbe yedi'); } continue; }
+   P.tryStart(seq[r], .3); const A = P.action, d = A.def, T = [d.hitStart * .8, d.hitStart + (d.hitEnd - d.hitStart) * .3, d.hitEnd, d.hitEnd + .1]; for (let i = 0; i < 4; i++) { let n = 0; while (P.action === A && A.t < T[i] && n++ < 200) window.__T(16); shot(r, i, i ? '' : d.name || seq[r]); } }
+  return cv.toDataURL('image/jpeg', 0.9); }, cls); fs.writeFileSync(`${__dirname}/shots/${pre}-${cls}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log(cls, 'ok'); }
+await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 600)); process.exit(1); });

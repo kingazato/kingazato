@@ -6,7 +6,7 @@ import * as THREE from 'three';
  */
 const FULL = 90; // yalnız vurarak dolması için gereken hasar (oyuncu gücünün katı)
 const RATE = 2.9; // vuruşla saniyede en çok bu kadar dolar: hızlı sınıf da en az ~35 sn dövüşür
-const BONUS = { perfect: 14, parry: 16, exec: 10, kill: 3 };
+const BONUS = { perfect: 14, parry: 16, block: 10, exec: 10, kill: 3 };
 
 /** run(S, P): hamlenin kendisi. Tek hedefe toplam hasar bütün sınıflarda 9-11 kat civarındadır. */
 export const SURGES = {

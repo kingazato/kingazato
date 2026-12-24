@@ -66,9 +66,9 @@ export class HUD {
         <ul>
           <li><kbd>W A S D</kbd> Hareket</li><li><kbd>Fare</kbd> Kamera (yoksa <kbd>← →</kbd>)</li>
           <li><kbd>Shift</kbd> Koş</li><li><kbd>Sol Tık</kbd> <span class="aname">Saldırı</span> (art arda bas: <span class="cname"></span>)</li>
-          <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span> (kombonun 2. vuruşundan sonra: kombo bitirici)</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li>
+          <li><kbd>Sağ Tık</kbd> <span class="hname">Ağır vuruş</span> (kombonun 2. vuruşundan sonra: kombo bitirici)</li><li><kbd>Boşluk</kbd> Kaçış (dokunulmaz)</li><li><kbd>F</kbd> Savaşta basılı tut: blok (tam darbe anında: kusursuz blok)</li>
           <li><kbd>Q</kbd> <span class="sname">Sınıf yeteneği</span></li><li><kbd>R</kbd> Kımız iç (can)</li>
-          <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
+          <li><kbd>E</kbd> Konuş</li><li><kbd>I</kbd> Çanta</li><li><kbd>K</kbd> Eğitim</li><li><kbd>Z</kbd> <kbd>X</kbd> Ek yetenekler</li><li><kbd>F</kbd> Savaş dışında binek (2. seviye)</li><li><kbd>Tekerlek</kbd> Yakınlaştır</li>
           <li><kbd>Esc</kbd> Duraklat</li><li><kbd>H</kbd> Bu pencere</li>
           <li><kbd>G</kbd> Grafik kalitesi</li><li><kbd>T</kbd> Hedefe kilitlen</li><li><kbd>M</kbd> Harita</li><li><kbd>J</kbd> Destan Defteri</li><li><kbd>V</kbd> El hareketleri</li><li><kbd>C</kbd> Kut Coşkusu (halka dolunca)</li>
         </ul>
@@ -204,7 +204,7 @@ export class HUD {
     for (const e of this.root.querySelectorAll('.sname')) e.textContent = def.skill.name;
     (def.extra || []).forEach((sk, i) => { for (const e of this.root.querySelectorAll('.sname' + (i + 2))) e.textContent = sk.name; });
     for (const e of this.root.querySelectorAll('.aname')) e.textContent = def.attackName || 'Saldırı';
-    for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavyName || 'Ağır Vuruş';
+    for (const e of this.root.querySelectorAll('.hname')) e.textContent = def.heavy?.name || 'Ağır Vuruş';
     const names = (def.combo || []).map((c) => c.name).join(' → ');
     for (const e of this.root.querySelectorAll('.cname')) e.textContent = names || '4\'lü kombo';
   }

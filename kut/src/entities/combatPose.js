@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { aim, twist } from './gestures.js';
+import { applyStrike } from './strikes.js';
 
 /**
  * Adım 34 · Savaş duruşları: animasyon klibinin üstüne konur, hiçbir klip değişmez.
@@ -45,7 +46,7 @@ export function findBlades(cm) {
 }
 
 /** Silahı istenen yöne çevirir (yalnız el kemiği döner). */
-function aimBlade(cm, b, dir, k) {
+export function aimBlade(cm, b, dir, k) {
   b.bone.updateWorldMatrix(true, false);
   V.copy(b.tip).applyMatrix4(b.bone.matrixWorld).sub(W.copy(b.base).applyMatrix4(b.bone.matrixWorld)).normalize();
   W.set(dir[0], dir[1], dir[2]).normalize().applyQuaternion(cm.root.getWorldQuaternion(QR));
@@ -87,12 +88,13 @@ export function applyCombat(cm, dt) {
   const want = cm.guard ? 1 : 0;
   cm.guardK = (cm.guardK || 0) + (want - (cm.guardK || 0)) * (1 - Math.exp(-(want ? 26 : 13) * dt));
   if (cm.guardK < 0.01) cm.guardK = 0;
-  if (!on && !cm.guardK && !cm.tuck) return;
+  if (!on && !cm.guardK && !cm.tuck && !cm.strike) return;
   if (!cm.bones) { cm.bones = {}; cm.model.traverse((o) => { if (o.isBone) cm.bones[o.name] = o; }); }
   const b = cm.bones;
   if (!b.Chest) return;
   cm.posed ??= [];
   cm.root.updateWorldMatrix(true, true);
+  if (cm.strike && b.UpperArmR && b.ThighR) applyStrike(cm, b);
   if (cm.guardK && b.UpperArmR) {
     const G = GUARDS[cm.guard] || GUARDS[cm.guardOf] || AXE, k = cm.guardK; if (cm.guard) cm.guardOf = cm.guard;
     twist(cm, b.Chest, G.chest, k); twist(cm, b.Head, G.head, k);

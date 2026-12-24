@@ -184,6 +184,9 @@ export class Sfx {
   forge() { this.tone(1480, 0.5, 'triangle', 0.18, 1420); this.tone(2230, 0.35, 'sine', 0.1, 2180); this.tone(120, 0.12, 'square', 0.22, 60); this.noise(0.5, 3800, 'highpass', 0.12); }
   /** Karşılama: çeliğin çeliği durdurduğu keskin çınlama. */
   parry() { this.tone(2350, 0.55, 'triangle', 0.16, 2210); this.tone(3520, 0.4, 'sine', 0.09, 3390); this.tone(180, 0.18, 'square', 0.2, 70); this.noise(0.1, 5400, 'highpass', 0.45); }
+  /** Blok kalkışı ve bloklanan darbe (k: metal çınlamasının gücü). */
+  guard() { this.noise(0.07, 1500, 'bandpass', 0.14, 2); this.tone(420, 0.06, 'triangle', 0.05, 300); }
+  block(k = 1) { this.tone(190, 0.14, 'square', 0.16, 80); this.tone(1240, 0.22, 'triangle', 0.1 * k, 1130); this.noise(0.07, 3000, 'highpass', 0.28); }
   /** Karşılama anı uyarısı: kısa, tiz kıvılcım. */
   cue() { this.tone(2900, 0.09, 'sine', 0.07, 3500); }
   /** Yay: kirişin gerilişi ve salınışı. */

@@ -6,6 +6,7 @@ import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CharacterModel } from './CharacterModel.js';
 import { MODELS } from '../data/classes.js';
 import { dressBoss } from '../world/bossLooks.js';
+import { jolt } from './combatPose.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -103,6 +104,7 @@ export class Enemy {
     this.body = this.def.make();
     this.mesh.add(this.body);
     this.mesh.scale.setScalar(this.def.scale);
+    this.mesh.rotation.order = 'YXZ'; // darbe eğilmesi ve devrilme baktığı yöne göre
     this.parts = this.body.userData.parts;
     // V23: dövme gövdeli düşmanlar (Gölge, Gulyabani, Engerek, Şahmeran) kendi malzemelerini taşır
     if (this.body.userData.act) { this.mats = []; this.body.traverse((o) => { if (o.isMesh) this.mats.push(o.material); }); }
@@ -503,7 +505,7 @@ export class Enemy {
       g.particles.burst(c.clone().setY(c.y + 0.3), { count: d.boss ? 40 : 18, color: '#8a7a5a', speed: d.boss ? 10 : 6, up: 3, size: d.boss ? 0.3 : 0.15, life: 0.9, spread: d.boss ? 4 : 1.5 });
       g.sfx.at(this.pos, () => g.sfx.slam());
       g.cam.shake = Math.max(g.cam.shake, d.boss ? 0.9 : 0.35);
-      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult));
+      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult), null, { from: this.pos, wave: true });
     }
     if (m.rock) this.throwRock(m);
     if (m.bolt) this.castBolts(m);
@@ -597,15 +599,15 @@ export class Enemy {
     this.aim.material.opacity = left < 0.28 ? 0.95 : 0.15 + 0.4 * k;
   }
 
-  /** Darbesi karşılandı: sıradan düşman uzun sendeler, bossun dengesi sarsılır. */
-  parried() {
+  /** Darbesi karşılandı (k: 1) ya da kusursuz bloklandı (k: 0,65): sıradan düşman uzun sendeler, bossun dengesi sarsılır. */
+  parried(k = 1) {
     const g = this.game;
     this.pattern = null; this.move = null; this.guardT = 3;
     if (this.ring) this.ring.visible = false;
     if (this.def.boss) {
-      if (this.poiseMax && this.state !== 'stun') { this.poiseIdle = 0; this.poise = Math.min(this.poiseMax, this.poise + this.poiseMax * 0.3); if (this.poise >= this.poiseMax && g.bossFight) { g.bossFight.stun(this); return; } }
+      if (this.poiseMax && this.state !== 'stun') { this.poiseIdle = 0; this.poise = Math.min(this.poiseMax, this.poise + this.poiseMax * 0.3 * k); if (this.poise >= this.poiseMax && g.bossFight) { g.bossFight.stun(this); return; } }
       this.recoverDur = 0.9; this.setState('recover');
-    } else { this.hurtDur = 1.6; this.setState('hurt'); this.knock.set(-Math.sin(this.facing) * 4, -Math.cos(this.facing) * 4); }
+    } else { this.hurtDur = 1.6 * k; this.setState('hurt'); this.knock.set(-Math.sin(this.facing) * 4, -Math.cos(this.facing) * 4); }
   }
 
   /** Kalkan önden gelen hafif vuruşu karşılıyor mu? */
@@ -619,13 +621,13 @@ export class Enemy {
       g.sfx.at(this.pos, () => g.sfx.slam());
       g.cam.shake = 0.9;
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.3), { count: 40, color: '#8a7a5a', speed: 10, up: 3, size: 0.3, life: 0.9, spread: 4 });
-      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < d.slamRadius) P.takeDamage(Math.round(this.dmg * 1.4));
+      if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < d.slamRadius) P.takeDamage(Math.round(this.dmg * 1.4), null, { from: this.pos, wave: true });
       return;
     }
     const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z;
     const dist = Math.hypot(dx, dz);
     if (dist < d.range + P.radius + 0.4 && Math.abs(angleDiff(this.facing, Math.atan2(dx, dz))) < 1.1) {
-      if (P.takeDamage(Math.round(this.dmg * (0.9 + Math.random() * 0.2))) && d.boss) g.cam.shake = 0.6;
+      if (P.takeDamage(Math.round(this.dmg * (0.9 + Math.random() * 0.2)), this) && d.boss) g.cam.shake = 0.6;
     }
   }
 
@@ -716,6 +718,8 @@ export class Enemy {
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.4 * this.scale), amount, crit ? 'crit' : 'hit', color);
     const k = this.def.boss ? kb * 0.12 : kb;
     this.knock.set(Math.sin(dir) * k, Math.cos(dir) * k);
+    // Darbe tepkisi: gövde vurulduğu yöne yaylanır (bosslar da sarsılır, saldırıları bozulmaz)
+    if (kb > 0) this.recoil(dir, clamp(0.1 + kb * 0.024 + (crit ? 0.06 : 0), 0.08, 0.42) * (this.def.boss ? 0.5 : 1) * (tick ? 0.5 : 1));
     if (this.hp <= 0) { this.die(); return; }
     if (!tick && !this.def.boss && Math.random() < 0.35) g.sfx.voice?.(this, 'hurt');
     if (this.def.boss && !this.enraged && this.hp < this.maxHp * 0.5) {
@@ -734,8 +738,17 @@ export class Enemy {
     if (!this.def.boss && this.state !== 'strike' && !armored && !tick) {
       if (this.ring) this.ring.visible = false;
       this.pattern = null; this.move = null; // vurulan düşmanın kombosu bozulur
+      if (kb >= 8 && !(this.hurtDur > 0.55)) this.hurtDur = 0.55; // ağır darbe daha uzun sendeletir
       this.setState('hurt');
     }
+  }
+
+  /** Darbeyle sarsılma: iskeletli modelde omurga (combatPose), dövme gövdede bütün beden yaylanır. */
+  recoil(dir, k) {
+    const a = dir - this.facing;
+    if (this.cm) { if (this.pos.distanceToSquared(this.game.player.pos) < 900) jolt(this.cm, a, k); return; }
+    const J = this.tiltJ || (this.tiltJ = { x: 0, z: 0, vx: 0, vz: 0 });
+    J.vx += Math.cos(a) * k * 7; J.vz -= Math.sin(a) * k * 7; J.x += Math.cos(a) * k * 0.3; J.z -= Math.sin(a) * k * 0.3;
   }
 
   die() {
@@ -748,7 +761,7 @@ export class Enemy {
     this.respawnT = this.def.respawn;
     if (this.ring) this.ring.visible = false;
     if (this.aim) this.aim.visible = false;
-    this.pattern = null; this.move = null;
+    this.pattern = null; this.move = null; this.tiltJ = null;
     if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
     g.sfx.at(this.pos, () => g.sfx.enemyDie()); g.sfx.voice(this, 'die');
     g.particles.burst(this.pos.clone().setY(this.pos.y + 1 * this.scale), {
@@ -768,6 +781,13 @@ export class Enemy {
     if (coarse !== this.coarse) { this.coarse = coarse; this.body.traverse((o) => o.switchDistance?.(coarse)); }
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.facing;
+    const J = this.tiltJ;
+    if (J) {
+      const h = Math.min(dt, 0.05);
+      J.vx += (-170 * J.x - 15 * J.vx) * h; J.vz += (-170 * J.z - 15 * J.vz) * h; J.x += J.vx * h; J.z += J.vz * h;
+      if (Math.abs(J.x) + Math.abs(J.z) < 0.003 && Math.abs(J.vx) + Math.abs(J.vz) < 0.05) { this.tiltJ = null; J.x = J.z = 0; }
+      this.mesh.rotation.x = clamp(J.x, -0.45, 0.45); this.mesh.rotation.z = clamp(J.z, -0.45, 0.45);
+    }
     if (this.pos.distanceToSquared(g.player.pos) >= 3600) return;
     if (this.glideV) { this.speedNow = damp(this.speedNow, this.glideV, 10, dt); this.glideV = 0; }
     this.walkPhase += dt * (1 + this.speedNow * 0.26);

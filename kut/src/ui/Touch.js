@@ -195,12 +195,14 @@ export class TouchControls {
       b.querySelector('.cd').style.height = `${(P.skillCds[i] / sk.cooldown) * 100}%`;
       b.classList.toggle('dim', P.skillCds[i] > 0 || P.kut < sk.cost);
     }
-    this.btn.mount.classList.toggle('on', !!P.riding);
+    const slot = P.riding ? 'İn' : P.canGuard || P.guard ? 'Blok' : 'Binek'; // savaşta binek düğmesi blok olur
+    if (slot === 'Blok') this.btn.mount.classList.remove('hidden');
+    if (this.slotLbl !== slot) { this.slotLbl = slot; this.btn.mount.querySelector('span').textContent = slot; this.btn.mount.classList.toggle('guard', slot === 'Blok'); }
+    this.btn.mount.classList.toggle('on', !!P.riding || !!P.guard);
     if (this.rideLbl !== !!P.riding) { // binekte düğmeler binek becerilerini gösterir
       this.rideLbl = !!P.riding;
       this.btn.heavy.querySelector('span').textContent = P.riding ? 'Şahlan' : 'Ağır';
       this.btn.dodge.querySelector('span').textContent = P.riding ? 'Sıçra' : 'Kaçış';
-      this.btn.mount.querySelector('span').textContent = P.riding ? 'İn' : 'Binek';
     }
   }
 }

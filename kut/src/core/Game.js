@@ -7,6 +7,7 @@ import { Pace } from './Pace.js';
 import { SH, updateLook } from '../world/look.js';
 import { Input } from './Input.js';
 import { Sfx } from './Sfx.js';
+import { Trails } from './Trails.js';
 import { Particles } from './Particles.js';
 import { Renderer, QUALITY, LEVELS } from './Renderer.js';
 import { World } from '../world/World.js';
@@ -90,6 +91,7 @@ export class Game {
     this.sfx = new Sfx();
     this.world = new World(this.scene, renderer.r);
     this.particles = new Particles(this.scene);
+    this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
     this.projectiles = new Projectiles(this);
     this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff'))]);
     this.setDifficulty(null);
@@ -501,6 +503,7 @@ export class Game {
       const deep = this.passage.deep; // mağaranın derininde bozkır bekler
       if (!deep) { this.updateEnemies(dt); this.separate(); }
       for (const n of this.npcs) { n.update(dt); n.setMarker(this.ownerOf(n.id).markerFor(n.id)); }
+      this.safe('silah izi', () => this.trails.update(dt));
       this.projectiles.update(dt);
       this.loot.update(dt);
       this.particles.update(dt);
@@ -702,6 +705,20 @@ export class Game {
     else this.ui.toast('Yakında kilitlenecek düşman yok', 'warn', 1.5);
   }
 
+  /** Kilit için sıradaki düşman. side: ekranda kaydırılan yan (1 sağ, -1 sol); yoksa en yakın savaşan düşman. */
+  lockNext(from, side = 0) {
+    const P = this.player, base = Math.atan2(from.pos.x - P.pos.x, from.pos.z - P.pos.z);
+    let best = null, bs = Infinity;
+    for (const e of this.enemies) {
+      if (e.dead || e === from || (!side && !e.engaged)) continue;
+      const d = e.pos.distanceTo(P.pos), a = angleDiff(base, Math.atan2(e.pos.x - P.pos.x, e.pos.z - P.pos.z));
+      if (d > (side ? 20 : 13) || (side && (-a * side < 0.06 || Math.abs(a) > 2.2))) continue;
+      const s = side ? Math.abs(a) * 8 + d * 0.3 : d + Math.abs(a) * 2;
+      if (s < bs) { bs = s; best = e; }
+    }
+    return best;
+  }
+
   /** Kamerayı karakterin arkasına hızla getir (telefonda çift dokunuş). */
   recenterCamera() { this.cam.recenter = true; }
 
@@ -741,7 +758,17 @@ export class Game {
 
       // Kilitli hedef geçersizse bırak
       const L = this.lockTarget;
-      if (L && (L.dead || L.pos.distanceTo(P.pos) > 30 || P.dead)) this.lockTarget = null;
+      if (L && (L.dead || L.pos.distanceTo(P.pos) > 30 || P.dead)) {
+        // Kilitli düşman düşünce kilit yakındaki savaşan düşmana geçer
+        this.lockTarget = L.dead && !P.dead ? this.lockNext(L) : null;
+      }
+      // Kilitliyken kamerayı hızla yana kaydırmak o yandaki düşmana geçirir
+      c.flick = (c.flick || 0) * Math.exp(-7 * dt) + inp.dx; c.flickT = Math.max(0, (c.flickT || 0) - dt);
+      if (this.lockTarget && !c.flickT && Math.abs(c.flick) > 150) {
+        const n = this.lockNext(this.lockTarget, Math.sign(c.flick));
+        c.flick = 0;
+        if (n) { this.lockTarget = n; c.flickT = 0.45; this.sfx.ui?.(true); this.buzz?.(12); }
+      }
       const manual = Math.abs(inp.dx) + Math.abs(inp.dy) > 0;
       if (manual) { c.manualT = 0; c.recenter = false; } else c.manualT = (c.manualT || 0) + dt;
 
@@ -764,8 +791,14 @@ export class Game {
     c.curDist = damp(c.curDist || dist, dist, 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
     const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
-    if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = damp(this.camera.fov, fov, 3, dt); this.camera.updateProjectionMatrix(); }
-    const tx = P.pos.x, ty = P.mesh.position.y + 1.7, tz = P.pos.z;
+    // Darbe tekmesi görüşü kısa süre daraltır (telefonda ucuz: yalnız görüş açısı)
+    c.fov = damp(c.fov ?? this.camera.fov, fov, 3, dt); if (Math.abs(c.fov - fov) < 0.05) c.fov = fov;
+    c.kick = (c.kick || 0) < 0.02 ? 0 : damp(c.kick, 0, 9, dt);
+    if (Math.abs(this.camera.fov - (c.fov - c.kick)) > 0.01) { this.camera.fov = c.fov - c.kick; this.camera.updateProjectionMatrix(); }
+    // Kilitliyken kadraj, oyuncu ile hedefin arasına hafifçe kayar
+    const LK = this.state === 'play' ? this.lockTarget : null, lx = LK ? LK.pos.x - P.pos.x : 0, lz = LK ? LK.pos.z - P.pos.z : 0, lk = LK ? Math.min(0.22, 1.3 / (Math.hypot(lx, lz) || 1)) : 0;
+    c.ox = damp(c.ox || 0, lx * lk, 4, dt); c.oz = damp(c.oz || 0, lz * lk, 4, dt);
+    const tx = P.pos.x + c.ox, ty = P.mesh.position.y + 1.7, tz = P.pos.z + c.oz;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır
