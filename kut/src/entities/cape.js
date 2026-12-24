@@ -75,7 +75,7 @@ export function addCape(cm, tier, o) {
       for (let j = C * 3; j < N * 3; j += 3) {
         for (let q = 0; q < S * 4; q += 4) { const x = X[j] - Q[q], y = X[j + 1] - Q[q + 1], z = X[j + 2] - Q[q + 2], d2 = x * x + y * y + z * z, w = Q[q + 3]; if (d2 < w * w) { const f = w / (Math.sqrt(d2) || 1e-6); X[j] = Q[q] + x * f; X[j + 1] = Q[q + 1] + y * f; X[j + 2] = Q[q + 2] + z * f; } }
         const dx = X[j] - hx, dz = X[j + 2] - hz, s = (dx * e[8] + dz * e[10]) * i2 + o.back; // öne geçme
-        if (s > 0 && !cm.fall) { X[j] -= e[8] * s; X[j + 2] -= e[10] * s; }
+        if (s > 0) { X[j] -= e[8] * s; X[j + 2] -= e[10] * s; }
         const floor = ride ? hy + 0.02 - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor; if (X[j + 1] > topY) { X[j + 1] = topY; O[j + 1] = topY; }
       }
     }
