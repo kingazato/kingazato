@@ -81,7 +81,8 @@ window.renderAudioWav=async()=>{const SR=48000,C=new OfflineAudioContext(2,DUR*S
  noise('bandpass',5200,.4,0,.1,25.6,.05,.1);for(let t=0;t<DAY;t+=1.7)noise('bandpass',620,.5,t,.7,1.3,.24,.2);
  roll(CUT,.9);roll(6.6,.5);roll(BRK,1);roll(15.9,.7);roll(WAVE-.3,1.2);roll(21,.5);
  for(const q of[3.7,4.95])splash(q,.4);for(let i=0;i<5;i++)tap(4+i*.13,1.1);noise('highpass',2500,.6,GIVE,.02,.2,.7,.2);
- ST.forEach((q,i)=>thud(q,1.1+i*.4));crack(BRK,1.8);for(let i=0;i<5;i++)wood(BRK+i*.05,1.4);noise('bandpass',1000,.5,BRK,.05,2.7,.5,.2);
+ ST.forEach((q,i)=>thud(q,1+i*.22));crack(BRK,1.8);for(let i=0;i<5;i++)wood(BRK+i*.05,1.4);noise('bandpass',1000,.5,BRK,.05,2.7,.5,.2);
+ for(let i=0;i<5;i++)thud(2.25+i*.42,.5);for(let i=0;i<4;i++)thud(19.9+i*.39,.6);for(const q of[3.15,8.7,10.1,20.05]){osc('sawtooth',210,q,.01,.32,.5,.3,95);noise('bandpass',900,.8,q,.01,.3,.7,.2,420)}
  for(let i=0;i<8;i++){const q=12.7+i*.29;osc('sawtooth',150-i*7,q,.004,.13,.25,.3,95);wood(q,.6)}crack(14.4,1);
  splash(14.95,1.3);splash(15.15,1);splash(15.25,1.1);splash(15.45,.8);for(let i=0;i<6;i++)blub(15.6+i*.45,.8);for(let i=0;i<7;i++)tap(15.5+i*.17,.7);
  noise('bandpass',1800,.8,TH-.12,.05,.2,1.1,.2,4200);for(let i=0;i<3;i++)splash(17.75+i*.38,.45);splash(18.55,.7);
