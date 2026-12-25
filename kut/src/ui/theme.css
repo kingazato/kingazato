@@ -295,6 +295,7 @@ body.touch #pause .daily li, body.touch #pause .feats li { font-size: 14px; } bo
 @media (prefers-reduced-motion: reduce) { .tb.learnhint, .rankup, .ru-in .bdg, .ru-ray { animation: none; } }
 
 @media (max-height: 380px) { body.touch #pause .set { margin-top: 3px; } body.touch #pause .set-grid section { padding: 2px 8px 5px; } body.touch #pause .set-grid h4 { line-height: 1.15; } body.touch #pause .set-top { margin-bottom: 2px; } body.touch #pause .pause-stats { margin-top: 3px; line-height: 1.2; } }
+@media (max-width: 600px) and (orientation: landscape) { body.touch #pause .set-grid button { font-size: 12px; letter-spacing: 0; padding-left: 6px; padding-right: 6px; gap: 5px; } }
 
 /* Telefon ölçümü ve kare sayacı */
 #sayac { position: fixed; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 60; padding: 1px 8px; font: 700 12px/1.5 'Alegreya Sans', sans-serif; color: #ffe9b8; background: rgba(12, 8, 4, .72); border-radius: 4px; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }

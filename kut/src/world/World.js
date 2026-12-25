@@ -165,6 +165,11 @@ export class World {
     this.grid.get(k).push(c); this.around.clear();
     return c;
   }
+  /** Geçici engeli kaldırır (görev yapıları). */
+  removeCollider(c) {
+    const cut = (L) => { const i = L ? L.indexOf(c) : -1; if (i >= 0) L.splice(i, 1); };
+    cut(this.colliders); cut(this.grid.get(cellKey(Math.floor(c.x / CELL), Math.floor(c.z / CELL)))); this.around.clear();
+  }
   /** Kamera engeli: dünya koordinatlarında eksen hizalı kutu. */
   addCamBox(x0, x1, y0, y1, z0, z1) {
     this.camBlockers.push({ box: true, x0, x1, y0, y1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, rad: Math.hypot(x1 - x0, z1 - z0) / 2 });

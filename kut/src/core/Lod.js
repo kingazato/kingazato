@@ -106,10 +106,22 @@ export class Lod {
     const ter = this.g.world.terrain;
     const walk = (o) => {
       if (o === ter || o.userData.noLod) return;
-      if (o.isMesh && !this.seen.has(o) && o.visible) this.add(o);
+      if (o.isMesh && !this.seen.has(o) && o.visible) { this.add(o); this.ownDepth(o); }
       for (const c of o.children) walk(c);
     };
     walk(this.g.scene);
+  }
+
+  /**
+   * Gölge geçişinde iskeletli, çoğaltılmış ve düz nesneler kendi derinlik malzemesini kullanır. three hepsini tek malzemeyle çizince
+   * tür her değiştiğinde programı baştan arıyordu (gölge çizilen karede ~30 kez). Görüntü aynıdır.
+   */
+  ownDepth(o) {
+    const m = o.material, kind = o.isSkinnedMesh ? 1 : o.isInstancedMesh ? (o.instanceColor ? 3 : 2) : 0;
+    if (!kind || o.customDepthMaterial || Array.isArray(m) || m.alphaTest > 0 || m.alphaMap || m.displacementMap || m.alphaToCoverage) return;
+    const L = (this.depths ??= []);
+    if (!L[kind]) { L[kind] = new THREE.MeshDepthMaterial(); L[kind].kut = true; }
+    o.customDepthMaterial = L[kind];
   }
 
   add(o) {
@@ -120,7 +132,7 @@ export class Lod {
     if (D.tri < 500) { this.seen.add(o); return; }
     const cut = m.alphaTest > 0 || m.alphaMap || m.transparent, E = {}, still = !o.isInstancedMesh || (o.frustumCulled && o.instanceMatrix.usage === THREE.StaticDrawUsage && o.instanceMatrix.version < 2);
     this.seen.add(o);
-    if (!cut && !o.customDepthMaterial && !Object.hasOwn(o, 'onBeforeShadow')) this.lightShadow(o);
+    if (!cut && (!o.customDepthMaterial || o.customDepthMaterial.kut) && !Object.hasOwn(o, 'onBeforeShadow')) this.lightShadow(o);
     const shared = geo.index && geo.index.count > P.count * 1.15;
     if (!cut && still && shared && geo.drawRange.count === Infinity && D.tri * (o.isInstancedMesh ? o.count : 1) >= 900) {
       E.o = o; E.geo = geo; E.k = -1; E.max = o.isSkinnedMesh ? SKIN : ERR.length - 1; this.list.push(E);

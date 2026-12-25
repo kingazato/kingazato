@@ -299,7 +299,7 @@ export class Enemy {
         this.mesh.position.x = this.pos.x; this.mesh.position.z = this.pos.z;
       }
       if (this.cm) {
-        this.cm.update(dt);
+        if (this.stateT < 3.1) this.cm.update(dt); // görünmez olunca iskelet hesaplanmaz
         if (this.stateT > 2.2) this.mesh.position.y -= dt * 0.5 * this.scale; // yere gömül
         // Küle dönüş: gömülürken bedenden kül ve kor zerreleri yükselir
         if (this.stateT > 1.9 && this.stateT < 3 && !this.def.boss) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { makeCoban } from '../entities/person.js';
+import { sealRing } from '../world/monuments.js';
 
 /**
  * Bozkırın Sırları (V50): dövüş dışında da iş isteyen dört yan görev.
@@ -121,7 +122,7 @@ export class Trials {
   drop(id) {
     NOW[id] = '';
     const S = this.site[id];
-    if (S) { S.root.removeFromParent(); S.root.traverse((o) => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); delete this.site[id]; }
+    if (S) { for (const c of S.walls || []) this.game.world.removeCollider(c); S.root.removeFromParent(); S.root.traverse((o) => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); delete this.site[id]; }
     this.clearFoes(id);
   }
   clearFoes(id) {
@@ -179,7 +180,7 @@ export class Trials {
       if (this.on(q.id) && d < best && (q.id !== 's10' || (this.site.s10?.t || 0) > 70)) { best = d; aim = p; }
     }
     this.beam.visible = !!aim && !g.side.saga.target; // kervan gibi uzun görevin sütunu varken ikincisi karıştırmasın
-    if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = 0.1 + 0.04 * Math.sin(g.time * 3); }
+    if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(g.time * 3)) * Math.min(1, Math.max(0, (best - 7) / 14)); } // yaklaşınca söner, önünü kapatmaz
     const H = this.held; this.ring.visible = !!H;
     if (H) { this.ring.position.set(H.p.x, heightAt(H.p.x, H.p.z) + 0.16, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.setScalar(Math.max(0.02, H.k)); }
   }
@@ -203,19 +204,19 @@ export class Trials {
     let S = this.site.s7;
     if (!S) {
       S = this.root('s7', p); S.lit = []; S.wrong = 0; S.stones = [];
-      const rock = this.mat(0x77706a), stele = new THREE.CylinderGeometry(0.3, 0.44, 1.7, 5).translate(0, 0.85, 0);
-      this.add(S.root, stele, rock); this.add(S.root, new THREE.BoxGeometry(0.34, 0.5, 0.06), this.mat(0xc9a45a, { metalness: 0.5, roughness: 0.4 }), 0, 1.15, 0.33);
+      S.walls = [g.world.addCollider(p.x, p.z, 0.55)]; const at = [];
       Object.keys(RUNES).forEach((k, i) => {
         const a = i * (Math.PI / 2) + 0.5, x = Math.sin(a) * 4.6, z = Math.cos(a) * 4.6, y = heightAt(p.x + x, p.z + z) - p.y, G = new THREE.Group();
         G.position.set(x, y, z); G.rotation.y = a + Math.PI; S.root.add(G);
-        this.add(G, new THREE.CylinderGeometry(0.42, 0.56, 2, 6).translate(0, 1, 0).scale(1, 1, 0.6), rock);
-        const m = new THREE.MeshBasicMaterial({ color: RUNES[k][1] }), r = this.add(G, this.rune(k), m, 0, 1.3, 0.34); r.castShadow = false;
-        S.stones.push({ k, m, x: p.x + x, z: p.z + z });
+        const m = new THREE.MeshBasicMaterial({ color: RUNES[k][1] }), r = this.add(G, this.rune(k).scale(1.35, 1.35, 1), m, 0, 1.35, 0.25); r.castShadow = false;
+        at.push({ x, y, z, ry: a + Math.PI }); S.walls.push(g.world.addCollider(p.x + x, p.z + z, 0.6));
+        S.stones.push({ k, m, x: p.x + x * 0.62, z: p.z + z * 0.62, sx: p.x + x * 0.94, sz: p.z + z * 0.94 }); // halka taşın önünde
       });
+      const R = sealRing({ x: 0, y: 0, z: 0 }, at); R.traverse((q) => (q.userData.own = true)); S.root.add(R);
     }
     const poem = POEMS[st.v % POEMS.length];
     S.t += dt; S.read = Math.max(0, (S.read || 0) - dt);
-    if (this.near(p, 1.7) && !S.read) {
+    if (this.near(p, 1.75) && !S.read) {
       S.read = 14;
       g.ui.openDialog([['Kitabe', `"${poem.text}"`], ['Kitabe', 'Deyişte anılan sırayla taşların halkasına gir ve biraz bekle.']], () => { if (st.progress === 0) this.step('s7', 1, 'Deyişteki sırayı izle: gök, su, yer, od'); });
       return;
@@ -227,7 +228,7 @@ export class Trials {
       const lit = S.lit.includes(s.k), hint = !lit && S.wrong >= 3 && s.k === want; // üç yanlıştan sonra doğru taş kendini belli eder
       s.m.color.setHex(RUNES[s.k][1]).multiplyScalar(lit ? 1.5 : hint ? 0.7 + 0.5 * Math.sin(g.time * 5) : 0.42);
       if (lit || g.enemies.some((e) => !e.dead && e.engaged && this.near(e.pos, 9))) continue;
-      if (!this.hold('s7' + s.k, s, 1.9, 1, dt)) continue;
+      if (!this.hold('s7' + s.k, s, 1.25, 1, dt)) continue;
       if (s.k !== want) {
         S.wrong++; S.lit = []; this.block = 's7' + s.k;
         g.ui.toast(S.wrong >= 3 ? 'Damgalar sustu. Doğru taş artık yanıp sönüyor' : 'Yanlış sıra: damgalar sustu, bir gölge uyandı', 'warn', 3.5);
@@ -235,7 +236,7 @@ export class Trials {
         return;
       }
       S.lit.push(s.k); g.sfx.tone?.(330 + S.lit.length * 110, 0.5, 'triangle', 0.16);
-      g.particles.burst(V.set(s.x, heightAt(s.x, s.z) + 1.3, s.z).clone(), { count: 22, color: '#' + s.m.color.getHexString(), speed: 3, up: 2, size: 0.12, life: 1, spread: 0.5 });
+      g.particles.burst(V.set(s.sx, heightAt(s.sx, s.sz) + 1.35, s.sz).clone(), { count: 22, color: '#' + s.m.color.getHexString(), speed: 3, up: 2, size: 0.12, life: 1, spread: 0.5 });
       g.ui.toast(`${RUNES[s.k][0]} uyandı (${S.lit.length}/4)`, 'quest', 2);
       if (S.lit.length === 4) { g.particles.shockwave(p.clone(), 9, '#bfe4ff'); g.sfx.thunder(); g.cam.shake = 0.5; this.finish('s7'); }
       return;

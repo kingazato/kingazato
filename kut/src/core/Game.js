@@ -723,7 +723,8 @@ export class Game {
       const d = Math.hypot(e.pos.x - cp.x, e.pos.z - cp.z);
       eb.center.copy(e.pos); eb.center.y += 2; eb.radius = e.def?.boss ? 12 : 5;
       const out = d > cullD && !frus.intersectsSphere(eb);
-      if (e.mesh.visible && (out || d > 115)) { e.mesh.visible = false; hidden.push(e.mesh); continue; }
+      e.unseen = out || d > 115;
+      if (e.mesh.visible && e.unseen) { e.mesh.visible = false; hidden.push(e.mesh); continue; }
       // Uzaktaki düşmanlarda sadece gövde gölge düşürsün; kıyafet parçaları yakındayken
       if (!e.shadowParts || e.shadowPartsOf !== e.mesh.children.length) {
         e.shadowParts = [];
@@ -746,11 +747,11 @@ export class Game {
     this.checkPerf(rawDt);
   }
 
-  /** Uzakta kendi hâlinde dolaşan düşman dört karede bir güncellenir (süre birikir, hızı değişmez). */
+  /** Uzakta ya da kameranın görmediği yerde kendi hâlinde dolaşan düşman dört karede bir güncellenir (süre birikir, hızı değişmez). */
   updateEnemies(dt) {
     const P = this.player.pos, n = (this.tick = (this.tick || 0) + 1);
     this.enemies.slice().forEach((e, i) => {
-      if (e.dead || e.engaged || e.def.boss || e.pos.distanceToSquared(P) < 4900) { this.stepEnemy(e, e.lag ? Math.min(e.lag + dt, 0.2) : dt); e.lag = 0; return; }
+      if (e.dead || e.engaged || e.def.boss || (e.pos.distanceToSquared(P) < 4900 && !e.unseen)) { this.stepEnemy(e, e.lag ? Math.min(e.lag + dt, 0.2) : dt); e.lag = 0; return; }
       e.lag = (e.lag || 0) + dt;
       if ((n + i) % 4 === 0) { this.stepEnemy(e, Math.min(e.lag, 0.2)); e.lag = 0; }
     });
@@ -832,8 +833,9 @@ export class Game {
 
   /** Düşmanların birbirinin içine girmesini engeller. */
   separate() {
-    const list = this.alive ||= []; list.length = 0; // aynı dizi: her karede yenisi üretilmez
-    for (const e of this.enemies) if (!e.dead) list.push(e);
+    const list = this.alive ||= []; let n = 0; // aynı dizi: her karede yenisi üretilmez
+    for (const e of this.enemies) if (!e.dead) list[n++] = e;
+    if (list.length > n) list.length = n;
     const P = this.player;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];

@@ -1,6 +1,6 @@
 import { openTransfer } from './Sheet.js';
 import { RARITY } from '../data/items.js';
-import { DIFFICULTY, DIFF_IDS, lossText } from '../data/difficulty.js';
+import { DIFFICULTY, DIFF_IDS, lossText, lossPart } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { QUALITY } from '../core/Renderer.js';
@@ -239,7 +239,7 @@ export class HUD {
     const g = this.game;
     for (const row of this.root.querySelectorAll('.diff-row')) {
       const loss = DIFFICULTY[g.diffId]?.xpLoss ?? 0.05;
-      const note = `${loss > 0 ? `Ölüm cezası: seviye için gereken EXP'nin %${Math.round(loss * 100)}'i` : 'Ölüm cezası yok'}. Seviyen ve eşyan hiç gitmez.<br>${DIFF_IDS.map((id) => `${DIFFICULTY[id].name} ${lossText(DIFFICULTY[id].xpLoss)}`).join(' · ')}`;
+      const note = `${loss > 0 ? `Ölüm cezası: seviye için gereken EXP'nin ${lossPart(loss)}` : 'Ölüm cezası yok'}. Seviyen ve eşyan hiç gitmez.<br>${DIFF_IDS.map((id) => `${DIFFICULTY[id].name} ${lossText(DIFFICULTY[id].xpLoss)}`).join(' · ')}`;
       row.innerHTML = DIFF_IDS.map((id) => `<button class="diff${g.diffId === id ? ' on' : ''}" data-d="${id}">${DIFFICULTY[id].name}</button>`).join('')
         + `<div class="diff-note">${note}</div>`;
       row.onclick = (e) => {

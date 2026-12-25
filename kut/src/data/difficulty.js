@@ -13,4 +13,5 @@ export const DIFFICULTY = {
 };
 export const DIFF_IDS = Object.keys(DIFFICULTY);
 /** Ölüm cezası, oyuncunun okuyacağı biçimde. */
+export const lossPart = (r) => { const n = Math.round(r * 100); return `%${n}${{ 5: "'i", 10: "'u", 20: "'si" }[n] || "'i"}`; };
 export const lossText = (r) => (r > 0 ? `%${Math.round(r * 100)} EXP` : 'ceza yok');

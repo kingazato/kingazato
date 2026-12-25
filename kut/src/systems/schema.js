@@ -172,7 +172,7 @@ function repairArena(a, F) {
 export function repairRun(r, F) {
   if (r == null) return null;
   const okIds = (a) => Array.isArray(a) && a.length <= 14 && a.every((x) => typeof x === 'string' && x.length < 24);
-  const ok = isObj(r) && Number.isInteger(r.floor) && r.floor >= 1 && r.floor <= 7 && Number.isFinite(r.seed) && Array.isArray(r.goals) && r.goals.length === 7 && okIds(r.goals) && okIds(r.powers) && okIds(r.boons)
+  const ok = isObj(r) && Number.isInteger(r.floor) && r.floor >= 1 && r.floor <= (r.at === 'offer' ? 6 : 7) && Number.isFinite(r.seed) && Array.isArray(r.goals) && r.goals.length === 7 && okIds(r.goals) && okIds(r.powers) && okIds(r.boons)
     && ['floor', 'offer'].includes(r.at) && ['kills', 'gold', 'demir', 'kor', 'time', 'heat'].every((k) => Number.isFinite(r[k]) && r[k] >= 0) && r.heat <= 5;
   if (!ok) { F.note('yeraltı inişi'); return null; }
   return r;
