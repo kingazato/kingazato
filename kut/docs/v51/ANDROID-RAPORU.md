@@ -21,10 +21,11 @@ Dosya: `Kut-Bozkir-Efsanesi-V51.1.apk` (21 MB) · paket `com.kut.bozkirefsanesi`
 | Kabuğun telefon tarafı: açılış, durma, kapanma, eski WebView uyarısı, dosya verme, kayıt aynası, pano, paylaşma, galeriye kaydetme, WebView çökünce yeniden açma, geri tuşu, ekranı açık tutma | Android 8, 9, 10, 11 ve 14 sınıflarıyla (Robolectric), 10'ar denetim | 50/50 geçti |
 | Kurulum, eskisinin üstüne güncelleme (51 → 52) | Android 14 sanal telefon | Geçti, uygulamanın kayıt deposu durdu |
 | Oyunun açılışı: yatay, tam ekran, dokunmatik düzen, 3 boyutlu ana ekran | Android 14 sanal telefon, düşük ve yüksek grafik | Açıldı |
+| "Yeni Oyun"a dokunma, karakter seçim ekranı | Android 14 sanal telefon, yüksek grafik | Açıldı |
 | WebView deposu silinince kaydın aynadan dönmesi | Android 14 sanal telefon | Döndü (ayarlar ve başarımlar) |
 | WebView süreci çökünce kendiliğinden yeniden açma | Android 14 sanal telefon | Uygulama kapanmadı, sayfa yeniden açıldı |
 
-Sanal telefon ekran kartsız ve işlemci taklidiyle çalıştı: ana ekranın gelmesi 9 dakika sürdü. Bu yüzden orada hız ölçülmedi ve oyunun içine girilip oynanmadı.
+Sanal telefon ekran kartsız ve işlemci taklidiyle çalıştı: ana ekranın gelmesi 9 dakika sürdü. Bu yüzden orada hız ölçülmedi. "Bozkıra Çık"a dokunulduktan sonra sanal telefon programının kendisi kapandı (taklit ekran kartı hatası: "bad color buffer handle"), bu yüzden oyunun içi Android'de görülmedi.
 Sanal telefonun WebView'ı bu taklitte kendi başına da çöküyordu (Google'ın boş sayfalı deneme uygulaması dahil). Deneme için o sanal telefondaki WebView'ın bir iç denetimi kapatıldı. Uygulamada bununla ilgili bir değişiklik yok.
 
 ## Denenmeyenler
