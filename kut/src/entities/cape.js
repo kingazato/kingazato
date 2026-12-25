@@ -59,6 +59,18 @@ export function addCape(cm, tier, o) {
   geo.setAttribute('position', P); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(FN * 3), 3).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(idx);
   const m = new THREE.MeshStandardMaterial({ map: cloth(o, tier), side: THREE.DoubleSide, roughness: 0.88, metalness: 0, vertexColors: true, envMapIntensity: 1.7 }); m.name = 'KutPelerin';
   const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'Pelerin'; cm.mats.push(m); cm.root.add(mesh);
+  // Normaller elde hesaplanır: computeVertexNormals her üçgen için nesne üretip karede ~210 KB çöp bırakıyordu
+  const NA = geo.attributes.normal, IX = geo.index.array;
+  const shade = () => {
+    const p = P.array, n = NA.array; n.fill(0);
+    for (let k = 0; k < IX.length; k += 3) {
+      const a = IX[k] * 3, b = IX[k + 1] * 3, c = IX[k + 2] * 3, ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2], vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z;
+    }
+    for (let i = 0; i < n.length; i += 3) { const l = Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+    NA.needsUpdate = true;
+  };
   const X = new Float64Array(N * 3), O = new Float64Array(N * 3); let live = false, acc = 0, T = 0, topY = 0; const last = new THREE.Vector3(); const Q = new Float64Array(solids.length * 4);
   const pinTo = (c) => _v.copy(pins[c]).applyMatrix4(chest.matrixWorld);
   const settle = () => { for (let c = 0; c < C; c++) { pinTo(c); _a.set((c / (C - 1) * 2 - 1), 0, -0.12).transformDirection(cm.root.matrixWorld); for (let r = 0; r < R; r++) { const i = (r * C + c) * 3, s = r * 0.02; X[i] = O[i] = _v.x + _a.x * s; X[i + 1] = O[i + 1] = _v.y - r * len[c]; X[i + 2] = O[i + 2] = _v.z + _a.z * s; } } live = true; };
@@ -105,6 +117,6 @@ export function addCape(cm, tier, o) {
       const a = (r * FC + max(0, c - 1)) * 3, b = (r * FC + min(FC - 1, c + 1)) * 3, t = i - FC * 3, d = r < FR - 1 ? i + FC * 3 : i, ux = F0[b] - F0[a], uy = F0[b + 1] - F0[a + 1], uz = F0[b + 2] - F0[a + 2], vx = F0[d] - F0[t], vy = F0[d + 1] - F0[t + 1], vz = F0[d + 2] - F0[t + 2];
       let nx = vy * uz - vz * uy, ny = vz * ux - vx * uz, nz = vx * uy - vy * ux; const q = kat[i / 3] / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); A[i] = F0[i] + nx * q; A[i + 1] = F0[i + 1] + ny * q; A[i + 2] = F0[i + 2] + nz * q;
     }
-    P.needsUpdate = true; geo.computeVertexNormals();
+    P.needsUpdate = true; shade();
   } };
 }

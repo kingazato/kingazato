@@ -44,10 +44,12 @@ export function mouthZone(x, z, pad = 0) {
 export const HILL = { on: true };
 export function hillAt(x, z) {
   if (x < -72 || x > 6 || z < 4 || z > 74) return 0;
-  const [c, s] = mouthLocal(MOUTHS[1], x, z);
+  const m = MOUTHS[1], c = (x - m.x) * m.dx + (z - m.z) * m.dz;
   if (c < 0.4) return 0;
+  const s = (x - m.x) * m.dz - (z - m.z) * m.dx;
   // sırtın ekseni: (14,-1) → (31,20)
-  const t = Math.min(1, Math.max(0, ((c - 14) * 17 + (s + 1) * 21) / 730)), d = Math.hypot(c - 14 - 17 * t, s + 1 - 21 * t);
+  const t = Math.min(1, Math.max(0, ((c - 14) * 17 + (s + 1) * 21) / 730)), ex = c - 14 - 17 * t, ey = s + 1 - 21 * t, d = Math.sqrt(ex * ex + ey * ey);
+  if (d >= 23 - 3 * t) return 0;
   return (10.2 - 2.4 * t) * (0.86 + 0.28 * fbm(x * 0.07 + 9, z * 0.07 + 9, 2, 19)) * smoothstep(23 - 3 * t, 5, d) * smoothstep(1.8, 10, c);
 }
 /** Bölüm II'nin taş döşeli meydanları: ot bitmez. */
@@ -58,6 +60,8 @@ export function paved(x, z) {
 /** Oyuncu mağaradayken zemin yüksekliğini mağara verir (src/world/cave.js); f(x, z) dışarıda null döner. */
 export const under = { f: null };
 
+// Bu işlev karede yüzlerce kez çağrılır: geçici dizi üretmez, etkisi olmayan düzlükleri hesaplamadan geçer
+const ROUND = [PLACES.camp, PLACES.lair], FLAT = [PLACES.citadel, PLACES.shrine, PLACES.gate, PLACES.stones, PLACES.tomb, PLACES.court];
 export function heightAt(x, z) {
   if (under.f) { const y = under.f(x, z); if (y !== null) return y; }
   // Vadiler sığ, tepeler belirgin: bozkır dalgası
@@ -67,20 +71,18 @@ export function heightAt(x, z) {
   h += (fbm(x * 0.035, z * 0.035, 2, 11) - 0.5) * 2.5;
 
   // Dünyanın kenarındaki sıradağlar
-  const d = Math.hypot(x, z);
-  const e = smoothstep(185, 250, d);
-  h += e * e * 45 * (0.13 + 1.06 * fbm(x * 0.02, z * 0.02, 3, 7));
+  const d2 = x * x + z * z;
+  if (d2 > 34225) { const e = smoothstep(185, 250, Math.sqrt(d2)); h += e * e * 45 * (0.13 + 1.06 * fbm(x * 0.02, z * 0.02, 3, 7)); }
 
   // Oba ve Tepegöz inini düzleştir
-  for (const p of [PLACES.camp, PLACES.lair]) {
-    const t = smoothstep(p.r * 1.6, p.r * 0.7, Math.hypot(x - p.x, z - p.z));
-    h = lerp(h, p.h + (h - p.h) * 0.08, t);
+  for (let i = 0; i < 2; i++) {
+    const p = ROUND[i], dx = x - p.x, dz = z - p.z, q = dx * dx + dz * dz, R = p.r * 1.6;
+    if (q < R * R) h = lerp(h, p.h + (h - p.h) * 0.08, smoothstep(R, p.r * 0.7, Math.sqrt(q)));
   }
 
   // Ak Göl çukuru
   const L = PLACES.lake;
-  const tl = smoothstep(L.r * 1.3, L.r * 0.35, Math.hypot(x - L.x, z - L.z));
-  h = lerp(h, -8, tl);
+  { const dx = x - L.x, dz = z - L.z, q = dx * dx + dz * dz, R = L.r * 1.3; if (q < R * R) h = lerp(h, -8, smoothstep(R, L.r * 0.35, Math.sqrt(q))); }
 
   // Ak Çağlayan: gölün doğusunda kıvrılan dere yatağı ve şelalenin döküldüğü kaya basamağı
   if (x > 91 && x < 186 && z > 48 && z < 112) {
@@ -90,9 +92,9 @@ export function heightAt(x, z) {
     h = lerp(h, 15.8, smoothstep(160, 167, x) * smoothstep(186, 175, x) * smoothstep(24, 8, Math.abs(z - 80)));
   }
   // Demir Kale ve Gök Tapınağı: kare düzlükler
-  for (const p of [PLACES.citadel, PLACES.shrine, PLACES.gate, PLACES.stones, PLACES.tomb, PLACES.court]) {
-    const d = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
-    h = lerp(h, p.h, smoothstep(p.r + 16, p.r, d));
+  for (let i = 0; i < FLAT.length; i++) {
+    const p = FLAT[i], dx = Math.abs(x - p.x), dz = Math.abs(z - p.z), d = dx > dz ? dx : dz;
+    if (d < p.r + 16) h = lerp(h, p.h, smoothstep(p.r + 16, p.r, d));
   }
   // Obadan kaleye çıkan yol: hafif bir sırt boyunca yükselir
   if (z < -24 && z > -75) {

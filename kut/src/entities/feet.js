@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Forge, forgedMaterial, partCache } from '../world/forge.js';
+import { Forge, skinForged, partCache } from '../world/forge.js';
 import { heightAt } from '../world/Terrain.js';
 import { solve } from './gait.js';
 
@@ -149,7 +149,7 @@ export function initFeet(cm) {
     rigs.set(cm.def.model.url, R);
   }
   cm.rig = R;
-  const mat = cm.mats.find((x) => x.name === 'KutForged') || forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.58 }));
+  const mat = skinForged(cm);
   const o = new THREE.SkinnedMesh(pair(id, c, len), mat); o.name = 'Çizme'; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
   cm.root.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
 }

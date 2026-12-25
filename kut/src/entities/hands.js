@@ -116,7 +116,7 @@ export function initHands(cm) {
     const cu = c.cuff, side = V.crossVectors(F, W.set(0, 0, 1)).normalize().clone();
     if (!elbow) add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
   }
-  H.wrist = initWrists(cm, id, B, H.o, HAND_DATA[id].w, mat);
+  H.wrist = initWrists(cm, id, B, H.o, HAND_DATA[id].w);
 }
 
 const O = new THREE.Vector3(), Y = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(), C = new THREE.Vector3();

@@ -300,7 +300,7 @@ function dayCycle(world, rng) {
   const BOW = [0x8a5cff, 0x3f7bff, 0x35c7d8, 0x5fd06a, 0xf0dd55, 0xf09a3c, 0xe5483c], bowGeo = new THREE.RingGeometry(250, 282, 72, BOW.length - 1, 0, Math.PI), bc = [], bcol = new THREE.Color();
   for (let r = 0; r < BOW.length; r++) for (let i = 0; i <= 72; i++) { bcol.set(BOW[r]).multiplyScalar(r === 0 || r === BOW.length - 1 ? 0.25 : 1); bc.push(bcol.r, bcol.g, bcol.b); }
   bowGeo.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
-  const bow = new THREE.Mesh(bowGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  const bow = new THREE.Mesh(bowGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true }));
   bow.frustumCulled = false; bow.visible = false;
   // Rüzgârda uçuşan yaprak ve ot kırıntıları
   const LEAF = 54, leafSeed = Array.from({ length: LEAF * 4 }, () => rng());
@@ -790,7 +790,7 @@ export function buildLivingWorld(world) {
   halo.position.set(0, 0.58, 0);
   fire.group.add(halo);
   const flame = buildFlame(fire.group);
-  const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softTex, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), 84);
+  const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softTex, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 84);
   // Işık haleleri: tapınak küresi ve kapı fenerleri
   for (const [x, y, z, s, c] of [[SX, 16.7, SZ, 7, 0x42ecff], ...[4, -4].map((x) => [x, heightAt(x, -21) + 2, -20.43, 2, 0xff8924])]) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: c, transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending }));

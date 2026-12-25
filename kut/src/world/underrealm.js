@@ -119,8 +119,8 @@ export class UnderRealm {
     // Ruh ateşleri: taş çanak, alev konisi, dolum halkası
     const bowl = new THREE.CylinderGeometry(0.62, 0.34, 0.8, 9).translate(0, 0.4, 0), flame = new THREE.ConeGeometry(0.42, 1.7, 9, 4, true).translate(0, 1.55, 0), bowlM = new THREE.MeshStandardMaterial({ color: '#4a4448', roughness: 0.7, metalness: 0.35 });
     for (let i = 0; i < 3; i++) {
-      const G = new THREE.Group(), fl = new THREE.Mesh(flame, new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.65, 48).rotateX(-Math.PI / 2).translate(0, 0.12, 0), new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+      const G = new THREE.Group(), fl = new THREE.Mesh(flame, new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.45, 2.65, 48).rotateX(-Math.PI / 2).translate(0, 0.12, 0), new THREE.MeshBasicMaterial({ color: '#8ff0ff', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
       G.add(new THREE.Mesh(bowl, bowlM), fl, ring); G.visible = false; S.add(G);
       this.fires.push({ G, fl, ring, k: 0, done: false });
     }

@@ -36,10 +36,12 @@ export class Sfx {
   /** Yaratık sesi: tür, durum ve bedene göre (voices.js). */
   voice(e, act) { this.at(e.pos, () => voice(this, e.type, act, e.scale)); }
   init() {
-    if (this.ctx) { this.ctx.resume?.(); return; }
+    if (this.ctx) { if (!document.hidden) this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
+    // Telefon başka uygulamaya geçince ses de sussun (dönen müzik arka planda çalmasın, pil yemesin)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.ctx.suspend?.(); else this.ctx.resume?.(); });
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.35 * (this.vol / 100);
     this.out = this.master;

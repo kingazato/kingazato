@@ -113,7 +113,7 @@ export class HUD {
       <div id="pause" class="screen hidden"><div class="inner frame">
         <div class="set-top"><h2>Ayarlar</h2><p>Oyun duraklatıldı</p><button id="btn-resume" class="pri">${icon('oyna')}Oyuna Dön</button></div>
         <div class="set-grid">
-          <section class="touch-only"><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-ctrl" class="set">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button></section>
+          <section class="touch-only"><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-ctrl" class="set">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span>Telefonu Ölç</span><b>40 sn</b></button></section>
           <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
           <section><h4>Oyun</h4><div class="diff-row"></div><button id="btn-up" class="set hidden">${icon('geri')}<span>Yeraltından Çık</span></button><button id="btn-photo" class="set">${icon('foto')}<span>Fotoğraf Modu</span></button><button id="btn-share" class="set">${icon('paylas')}<span>Destanını Paylaş</span></button><button id="btn-code" class="set">${icon('tasi')}<span>Kaydı Taşı</span></button></section>
         </div>
@@ -256,6 +256,7 @@ export class HUD {
       bq.onclick = (ev) => { ev.stopPropagation(); g.cycleQuality(); ql(); };
       const bf = this.$('#btn-fps'), fl = () => { setRow(bf, 'hiz', 'Kare hızı', g.pace.name); }; fl();
       bf.onclick = (ev) => { ev.stopPropagation(); g.pace.cycle(); g.renderer.settle(); fl(); };
+      this.$('#btn-bench').onclick = (ev) => { ev.stopPropagation(); g.bench.start(); };
       const bt = this.$('#btn-full'), tl = () => { setRow(bt, 'ekran', 'Tam ekran', document.fullscreenElement ? 'Açık' : 'Kapalı'); }; tl();
       if (!document.fullscreenEnabled) bt.style.display = 'none';
       else { bt.onclick = (ev) => { ev.stopPropagation(); g.touchUI?.fullscreen(); }; document.onfullscreenchange = tl; }

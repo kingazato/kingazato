@@ -70,7 +70,7 @@ export class Loot {
       grp.add(gem);
       grp.userData.spin = gem;
       if (what.item.rarity !== 'common') {
-        const bm = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+        const bm = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
         bm.color.multiplyScalar(1.6);
         grp.add(new THREE.Mesh(beamGeo, bm));
       }

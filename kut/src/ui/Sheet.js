@@ -25,7 +25,7 @@ export function openSheet(g, title, html, onClose) {
   return { el, $, say, close };
 }
 
-async function copy(text, area) {
+export async function copy(text, area) {
   try { await navigator.clipboard.writeText(text); return true; } catch { area?.focus(); area?.select(); try { return document.execCommand('copy'); } catch { return false; } }
 }
 export async function share(text, S, area) {

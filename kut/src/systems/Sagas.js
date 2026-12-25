@@ -65,7 +65,7 @@ export class Sagas {
     this.run = null; // etkin koşu
     this.foes = [];
     const beam = new THREE.CylinderGeometry(0.4, 0.75, 46, 10, 1, true).translate(0, 23, 0);
-    this.beam = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    this.beam = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }));
     this.beam.visible = false; this.beam.frustumCulled = false;
     this.game.scene.add(this.beam);
     this.target = null;

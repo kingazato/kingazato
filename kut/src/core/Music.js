@@ -1,5 +1,9 @@
+import { Score } from './Score.js';
+
 /**
- * Dosyasız, Web Audio ile çalınan müzik. Hicaz dizisinde kopuz benzeri telli çalgı, uzun dem (drone),
+ * Oyun müziği. Asıl müzik kayıtlı, kesintisiz dönen parçalardır (Score.js). Aşağıdaki kodla çalınan müzik, parça
+ * inene kadar ya da açılamazsa duyulur; davul vuruşu, zafer nağmesi ve oyun havası da buradan çalar.
+ * Kodla çalınan bölüm: Hicaz dizisinde kopuz benzeri telli çalgı, uzun dem (drone),
  * savaşta davul. Üç ruh hâli: 'explore' (sakin bozkır), 'boss' (davullu, hızlı), 'night' (seyrek, derin).
  * Notalar ~0,1 sn önceden zamanlanır; ruh hâli değişince kısa bir geçişle (crossfade) diğerine geçilir.
  * Kapatma tercihi localStorage'da saklanır ('kut-music' = 'off').
@@ -10,7 +14,7 @@ const hz = (step, oct = 0) => ROOT * 2 ** ((HICAZ[((step % 8) + 8) % 8] + 12 * (
 
 export class Music {
   constructor(sfx) {
-    this.sfx = sfx;
+    this.sfx = sfx; this.score = new Score(sfx);
     this.mood = 'none';
     this.want = 'explore';
     this.on = (() => { try { return localStorage.getItem('kut-music') !== 'off'; } catch { return true; } })();
@@ -66,8 +70,13 @@ export class Music {
   /** Her karede çağrılır: istenen ruh hâlini uygular ve önümüzdeki notaları zamanlar. */
   update(mood) {
     if (mood) this.want = mood;
-    if (!this.ensure() || !this.on) return;
+    if (!this.ensure()) return;
+    if (!this.on) { this.score.stop(); this.score.update('', this.bus); return; }
     const c = this.sfx.ctx;
+    if (this.score.update(this.want, this.bus)) { // kayıtlı parça çalıyor: kodla çalınan ezgi ve dem susar
+      if (this.mood !== 'kayit') { this.mood = 'kayit'; this.drone.gain.setTargetAtTime(0, c.currentTime, 0.8); }
+      return;
+    }
     if (this.want !== this.mood) {
       this.mood = this.want;
       const dg = { explore: 0.75, camp: 0.45, fight: 0.9, boss: 1, night: 0.55, under: 1.25, none: 0 }[this.mood] ?? 0;

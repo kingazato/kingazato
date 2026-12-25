@@ -68,7 +68,7 @@ export class Particles {
   }
 
   takeMat(pool, color, mul, vertexColors) {
-    const m = pool.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors });
+    const m = pool.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors, forceSinglePass: true });
     m.color.set(color).multiplyScalar(mul);
     m.opacity = 1;
     return m;

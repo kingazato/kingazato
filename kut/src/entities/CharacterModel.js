@@ -1,4 +1,5 @@
 import { forgedMaterial } from '../world/forge.js';
+import { indexed } from '../world/weld.js';
 import { addFace, faceReady } from './face.js';
 import { addMask, maskUrl } from './mask.js';
 import { addFur } from './fur.js';
@@ -412,7 +413,7 @@ export class CharacterModel {
       obj.traverse((o) => {
         if (!o.isMesh) return;
         rel.multiplyMatrices(inv, o.matrixWorld);
-        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        const g = indexed(o.geometry.clone()); g.clearGroups();
         for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a);
         if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
         g.applyMatrix4(rel);

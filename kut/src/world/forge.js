@@ -164,6 +164,12 @@ export function grainTexture() {
     grainTex
   );
 }
+/** Kemikli parçaların (çizme, bilek sargısı) kendi malzemesi: kemiksiz parçayla ortak malzeme, three.js'e her karede program aratıyordu. */
+export function skinForged(cm) {
+  let m = cm.mats.find((x) => x.name === 'KutForgedS');
+  if (!m) { m = forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.58 })); m.name = 'KutForgedS'; cm.mats.push(m); }
+  return m;
+}
 export function forgedMaterial(e) {
   // Malzeme başına kenar ışığı rengi ve kor parlaklığı (bosslarda aşamayla değişir: bossLooks.js)
   let forge = { glow: { value: 1.55 }, rim: { value: new THREE.Color(0.063, 0.108, 0.135) } };

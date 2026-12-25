@@ -17,7 +17,9 @@
 | karayele, akyel, bozkir | Oyun sahibinin verdiği dosyalardan / önceki adımlardan | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
 | manken.glb | Quaternius, Universal Animation Library | CC0 1.0 | Serbest |
 | sword, axe_double, dagger, shield_round | Quaternius, Medieval Weapons Pack | CC0 1.0 | Serbest |
-| Bütün ses efektleri ve müzik | Dosya yok; oyun çalışırken kodla üretiliyor (`src/core/Sfx.js`) | Projeye ait | Serbest |
+| Oyun müziği: `bozkir.ogg`, `savas.ogg`, `yeralti.ogg` (`src/assets/muzik`) | Bu proje için yazılı tarifle üretildi (sözsüz; hazır şarkı ya da örnek kayıt verilmedi) | ACE-Step 1.5 XL turbo (ACE-Step / ACE Studio), MIT lisansı; model sayfası üretilen müziğin ticari kullanımına izin verdiğini yazıyor | Serbest. Not: yapay zekâ ile üretilen müziğin telif koruması ülkeye göre değişir |
+| Bütün ses efektleri; müzik açılamazsa çalan yedek ezgi, davul ve zafer sesleri | Dosya yok; oyun çalışırken kodla üretiliyor (`src/core/Sfx.js`, `src/core/Music.js`) | Projeye ait | Serbest |
+| Model sadeleştirici (`three/addons/libs/meshopt_simplifier`) | meshoptimizer, three.js ile gelir | MIT | Serbest |
 | Arazi, bina, ağaç, efekt dokuları | Kodla üretiliyor | Projeye ait | Serbest |
 | three.js | npm | MIT | Lisans metni pakette taşınmalı |
 | Vite | npm (yalnız derleme) | MIT | Oyuna girmez |
@@ -26,6 +28,6 @@
 | Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 
-Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT).
+Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT), ACE-Step 1.5 (MIT), librosa (ISC), AST ve CLAP ses ölçüm modelleri (BSD / Apache 2.0), FFmpeg (LGPL).
 
 Bu liste teknik bir dökümdür, hukuki görüş değildir. Ücretli araç ya da abonelik kullanılmadı.

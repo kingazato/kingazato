@@ -35,7 +35,7 @@ export class Arena {
     document.body.appendChild(this.hud);
     this.buildTamgas();
     // Meydan halkası: yerde kızıl-altın çember
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(15.6, 16, 96), new THREE.MeshBasicMaterial({ color: 0xc9702a, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(15.6, 16, 96), new THREE.MeshBasicMaterial({ color: 0xc9702a, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.set(this.center.x, heightAt(this.center.x, this.center.z) + 0.3, this.center.z);
     this.ring.visible = false;

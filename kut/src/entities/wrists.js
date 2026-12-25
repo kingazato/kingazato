@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Forge, partCache } from '../world/forge.js';
+import { Forge, skinForged, partCache } from '../world/forge.js';
 
 /**
  * Suikastçı ve Ayça'nın el bilekleri. Hançer hep yere baksın diye el önkola göre 60-66° yana kırık duruyordu ve kol ağzının
@@ -54,7 +54,7 @@ export function slimWrist(id, P, w) {
 }
 
 /** initHands'ten, eller takıldıktan sonra. hands: { R, L } el parçaları (yerel X avuçtan parmağa, Y sap boyunca), w: bileğin eldeki yeri. */
-export function initWrists(cm, id, B, hands, w, mat) {
+export function initWrists(cm, id, B, hands, w) {
   const c = WRIST[id]; if (!c) return null;
   const bones = [], res = { s: {}, hit: 0, rest: 0 };
   for (const s of ['R', 'L']) {
@@ -71,7 +71,7 @@ export function initWrists(cm, id, B, hands, w, mat) {
     arm.matrixAutoUpdate = pal.matrixAutoUpdate = false; arm.matrix.copy(base); pal.matrix.copy(base); B['Hand' + s].add(arm, pal); bones.push(arm, pal);
     res.s[s] = { hand: B['Hand' + s], fore: B['Forearm' + s], arm, base, F, X, Y, iq: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))).invert() };
   }
-  const o = new THREE.SkinnedMesh(pair(id, c), mat); o.name = 'Bilek'; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+  const o = new THREE.SkinnedMesh(pair(id, c), skinForged(cm)); o.name = 'Bilek'; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
   cm.root.add(o); o.updateMatrixWorld(true); o.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
   return res;
 }

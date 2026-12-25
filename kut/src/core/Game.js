@@ -48,6 +48,9 @@ import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
 import { TouchControls, isTouchDevice } from '../ui/Touch.js';
 import { openTransfer } from '../ui/Sheet.js';
+import { Bench } from '../systems/Bench.js';
+import { Lod } from './Lod.js';
+import { lazyMatrices } from './matrices.js';
 import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
@@ -77,7 +80,7 @@ export class Game {
     this.testMode = params.has('test');
     this.raidInTest = params.has('giris');
 
-    this.scene = new THREE.Scene();
+    this.scene = lazyMatrices(new THREE.Scene());
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
     this.touch = isTouchDevice();
     let q0 = params.get('q'); try { q0 = q0 || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
@@ -133,6 +136,8 @@ export class Game {
       if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
     });
     this.photo = new PhotoMode(this);
+    this.lod = new Lod(this); // uzaklığa göre sadeleşen modeller, hafif gölgeler
+    this.bench = new Bench(this); // telefon ölçümü ve kare sayacı
     this.events = new WorldEvents(this); // dünya olayları: baskın, Kut yıldızı, Umay'ın izi
     this.chapter = new Chapter(this); // V23 · Bölüm II
     this.bossFight = new BossFight(this); // aşamalı boss dövüşleri
@@ -166,7 +171,8 @@ export class Game {
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
     renderer.r.setAnimationLoop((t) => {
       if (!this.pace.due(t)) return;
-      try { this.frame(); } catch (err) { reportError(err); try { this.renderer.render(); } catch { /* sonraki kare */ } }
+      const t0 = performance.now();
+      try { this.frame(); this.bench.tick(t, performance.now() - t0); } catch (err) { reportError(err); try { this.renderer.render(); } catch { /* sonraki kare */ } }
     });
     const cv = renderer.r.domElement;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); reportError(new Error('Grafik bağlamı kayboldu (telefon belleği dolmuş olabilir). Sayfayı yenile ya da Grafik ayarını Düşük yap.')); });
@@ -464,6 +470,7 @@ export class Game {
     this.time += rawDt;
     this.warmUp(rawDt);
     const inp = this.input;
+    if (this.bench.run) { if (this.state === 'play') this.bench.hold(rawDt); else this.bench.finish(true); }
     this.touchUI?.beforeFrame();
 
     if ((this.state === 'play' || this.state === 'menu') && !this.ui.dialogOpen) {
@@ -613,11 +620,12 @@ export class Game {
       const near = d < 24;
       if (e.shadowNear !== near) { e.shadowNear = near; for (const o of e.shadowParts) o.castShadow = near; }
     }
+    this.safe('sadeleştirme', () => this.lod.update(rawDt));
     this.renderer.render();
     for (const m of hidden) m.visible = true;
     hidden.length = 0;
     this.pace.watch(this, rawDt);
-    if (!this.testMode && this.state === 'play' && !this.pace.cap) {
+    if (!this.testMode && this.state === 'play' && !this.pace.cap && !this.bench.run) {
       const r = this.renderer.adapt(rawDt, this.pace);
       if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ayarlar > Kare hızı)", 'info', 4);
       if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); try { localStorage.setItem('kut-quality', this.quality); } catch { /* özel kip */ } this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
@@ -663,7 +671,8 @@ export class Game {
 
   /** Düşmanların birbirinin içine girmesini engeller. */
   separate() {
-    const list = this.enemies.filter((e) => !e.dead);
+    const list = this.alive ||= []; list.length = 0; // aynı dizi: her karede yenisi üretilmez
+    for (const e of this.enemies) if (!e.dead) list.push(e);
     const P = this.player;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];

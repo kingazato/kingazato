@@ -24,7 +24,7 @@ export class WorldEvents {
     document.getElementById('hud')?.appendChild(this.hud) || document.body.appendChild(this.hud);
     // Uzaktan görünen ışık sütunu (tek ağ, yeniden kullanılır)
     const beamGeo = new THREE.CylinderGeometry(0.5, 0.9, 60, 12, 1, true).translate(0, 30, 0);
-    this.beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    this.beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }));
     this.beam.visible = false;
     this.beam.frustumCulled = false;
     game.scene.add(this.beam);

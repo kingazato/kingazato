@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { indexed } from '../world/weld.js';
 import { heightAt } from '../world/Terrain.js';
 import { makeMarkerTexture } from '../world/models.js';
 import { damp, dampAngle } from '../util/math.js';
@@ -26,7 +27,7 @@ function mergeParts(root, parts) {
     if (!a) return;
     inv.copy(a.matrixWorld).invert();
     rel.multiplyMatrices(inv, o.matrixWorld);
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const g = indexed(o.geometry.clone()); g.clearGroups();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.applyMatrix4(rel);
     const key = a.uuid + '|' + o.material.uuid;

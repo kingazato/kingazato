@@ -101,7 +101,7 @@ function spiritDecor(root, D) {
 /** Dostluk 10: her bineğin omzunda beliren ışık kanatlar (Tulpar'ın mirası). Sıçrayışta açılır. */
 export function lightWings(mount) {
   const g = new THREE.Group(), geo = wingGeometry();
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffc766, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffc766, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
   for (const s of [-1, 1]) { const w = new THREE.Mesh(geo, m); w.scale.set(s, 0.8, 0.95); w.position.x = 0.24 * s; w.userData.s = s; g.add(w); }
   mount.root.add(g);
   let ph = 0, open = 0;

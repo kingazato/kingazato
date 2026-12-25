@@ -11,14 +11,18 @@ export const QUALITY = {
   low: { name: 'Düşük', pr: 1, shadow: 1024, shadowExt: 30, shadowSoft: 2, post: false, grass: 0.4, detail: 0.53, treeLod: 50, terrLod: 0.64, life: false, glitter: 0 },
   mid: { name: 'Orta', pr: 1.25, shadow: 2048, shadowExt: 40, shadowSoft: 3, post: true, grass: 0.7, detail: 1, treeLod: 76, terrLod: 1, life: false, glitter: 0 },
   high: { name: 'Yüksek', pr: 2, shadow: 4096, shadowExt: 52, shadowSoft: 3.5, post: true, grass: 1, detail: 1.35, treeLod: 120, terrLod: 1.3, life: true, glitter: 1 },
+  // Yalnız elle seçilir ya da ölçüm önerirse: uzaktaki ağaç, ot ve arazi de tam ayrıntılı, gölge daha geniş ve yumuşak
+  ultra: { name: 'Ultra', pr: 2.5, shadow: 4096, shadowExt: 60, shadowSoft: 4, post: true, grass: 1, detail: 1.75, treeLod: 170, terrLod: 1.7, life: true, glitter: 1 },
 };
-export const LEVELS = ['low', 'mid', 'high'];
+export const LEVELS = ['low', 'mid', 'high', 'ultra'];
+const TAPS = { low: [6, 5], mid: [6, 5], high: [12, 6], ultra: [16, 8] }; // ortam gölgesi örnek sayısı: bilgisayar, telefon
 
 /** Telefon ayarları (ekran küçük ve yoğun, ekran kartı ısınır): bilgisayar değerlerinin üstüne yazılır. */
 const PHONE = {
   low: { pr: 1.15, shadow: 1024, shadowExt: 26, grass: 0.32, detail: 0.5, treeLod: 42, terrLod: 0.55 },
   mid: { pr: 1.35, shadow: 1536, shadowExt: 34, grass: 0.55, detail: 0.8, treeLod: 58, terrLod: 0.75 },
   high: { pr: 1.6, shadow: 2048, shadowExt: 42, grass: 0.9, detail: 1.1, treeLod: 90, terrLod: 1 },
+  ultra: { pr: 2, shadow: 3072, shadowExt: 50, grass: 1, detail: 1.45, treeLod: 130, terrLod: 1.35 },
 };
 /** Uyum basamakları: ortam gölgesi, gölgenin kaç karede bir çizildiği, çözünürlük. */
 const TIERS = [{ ao: true, shadow: 2, scale: 1 }, { ao: false, shadow: 2, scale: 1 }, { ao: false, shadow: 3, scale: 0.86 }, { ao: false, shadow: 3, scale: 0.74 }];
@@ -27,13 +31,14 @@ export class Renderer {
   constructor(container, scene, camera, mobile = false, level = null) {
     // Orta/Yüksekte kenar yumuşatma zaten efekt hedefinde yapılıyor; telefonda tuvalin kendi yumuşatması boşa iş olur (ısı)
     if (mobile) lightenForPhone();
-    const r = new THREE.WebGLRenderer({ antialias: !(mobile && (level === 'mid' || level === 'high')), powerPreference: mobile ? 'default' : 'high-performance' });
+    const r = new THREE.WebGLRenderer({ antialias: !(mobile && level && level !== 'low'), powerPreference: mobile ? 'default' : 'high-performance' });
     r.setSize(innerWidth, innerHeight);
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 0.92;
     container.appendChild(r.domElement);
+    r.info.autoReset = false;
     this.r = r;
     this.scene = scene;
     this.camera = camera;
@@ -72,7 +77,7 @@ export class Renderer {
       sun.shadow.map = null;
     }
     this.post?.dispose(); this.post = null;
-    if (q.post) this.post = new Post(this.r, { samples: q.samples, taps: level === 'high' ? (this.mobile ? 6 : 12) : this.mobile ? 5 : 6, levels: level === 'high' && !this.mobile ? 4 : 3, lite: this.mobile && this.r.extensions.has('EXT_color_buffer_float') });
+    if (q.post) this.post = new Post(this.r, { samples: q.samples, taps: TAPS[level][+this.mobile], levels: LEVELS.indexOf(level) >= 2 && !this.mobile ? 4 : 3, lite: this.mobile && this.r.extensions.has('EXT_color_buffer_float') });
     this.resize();
   }
 
@@ -146,6 +151,7 @@ export class Renderer {
   }
 
   render() {
+    this.r.info.reset(); // sayaçlar karenin tümünü (gölge ve efekt geçişleri dahil) toplar
     if (this.shadowEvery > 1 && ++this.frameN % this.shadowEvery === 0) this.r.shadowMap.needsUpdate = true;
     this.r.toneMappingExposure = LOOK.exposure;
     if (this.post) this.post.render(this.scene, this.camera, this.keyLight);

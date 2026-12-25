@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * birkaç ince kabukla yeniden çizilir; her kabukta teller biraz incelir. Ağ ve doku kahramanınkiyle ortaktır, tek çizimdir.
  * Düşük kalitede hiç çizilmez.
  */
-const LAYERS = { low: 0, mid: 6, high: 11 }, LEN = { barbar: 0.034, saman: 0.036, ayca: 0.03, demir: 0.036 };
+const LAYERS = { low: 0, mid: 6, high: 11, ultra: 15 }, LEN = { barbar: 0.034, saman: 0.036, ayca: 0.03, demir: 0.036 };
 const idxCache = new WeakMap(); let strand = null;
 
 /** Tel haritası: her noktada telin boyu (kabuk bu boyu aşınca tel biter). */
@@ -39,7 +39,7 @@ export function addFur(cm, quality, patch) {
   if (!len || !body || !body.material.roughnessMap?.image) return;
   const src = body.geometry, g = new THREE.InstancedBufferGeometry(); g.setIndex(furIndex(src, body.material.roughnessMap)); if (!g.index.count) return;
   for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
-  const L = LAYERS.high; g.setAttribute('kutKat', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: L }, (_, i) => i)), 1)); g.instanceCount = 0;
+  const L = LAYERS.ultra; g.setAttribute('kutKat', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: L }, (_, i) => i)), 1)); g.instanceCount = 0;
   const m = new THREE.MeshStandardMaterial({ map: body.material.map, roughness: 1, metalness: 0, transparent: true, depthWrite: false }); m.name = 'KutKurk';
   const U = { kutTel: { value: strandTex() }, kutOrm: { value: body.material.roughnessMap }, kutBoy: { value: (len * 2) / cm.def.model.height }, kutN: { value: L }, kutYel: { value: new THREE.Vector3() } };
   // Omuz zırhının ve pelerinin altında kalan kürk ezilir (içinden tel çıkmasın). Ölçüler modelden ağ birimine çevrilir.

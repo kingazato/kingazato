@@ -1,4 +1,5 @@
 import { buildSteed } from './mounts.js';
+import { weld } from './weld.js';
 import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
@@ -20,6 +21,7 @@ import { buildWilds } from './wilds.js';
 import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
 
 const CELL = 16;
+const cellKey = (i, j) => (i + 512) * 1024 + j + 512, NONE = [];
 
 /**
  * Three'nin sis parçacıklarını değiştirir (tüm malzemelere uygulanır, ek maliyet birkaç işlem):
@@ -83,7 +85,7 @@ export class World {
     this.colliders = [];
     /** Kamerayı engelleyen yüksek yapılar (duvar, kule, saray): gerçek boyutlarıyla kutu ve silindirler. */
     this.camBlockers = [];
-    this.grid = new Map();
+    this.grid = new Map(); this.around = new Map();
     this.rng = mulberry32(20261218);
     this.statics = [];
     this.chunks = [];
@@ -158,9 +160,9 @@ export class World {
   addCollider(x, z, r) {
     const c = { x, z, r };
     this.colliders.push(c);
-    const k = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+    const k = cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
     if (!this.grid.has(k)) this.grid.set(k, []);
-    this.grid.get(k).push(c);
+    this.grid.get(k).push(c); this.around.clear();
     return c;
   }
   /** Kamera engeli: dünya koordinatlarında eksen hizalı kutu. */
@@ -182,22 +184,28 @@ export class World {
     this.camBlockers.push({ box: false, x, z, r, y0, y1, cx: x, cz: z, rad: r });
   }
   /** Bir doğru parçasının geçtiği bütün hücrelerdeki çarpışma çemberleri. */
-  *nearSeg(x0, z0, x1, z1) {
-    if (this.free) return;
+  nearSeg(x0, z0, x1, z1) {
+    const out = this.segHits ||= []; out.length = 0;
+    if (this.free) return out;
     const ax = Math.floor(Math.min(x0, x1) / CELL) - 1, bx = Math.floor(Math.max(x0, x1) / CELL) + 1;
     const az = Math.floor(Math.min(z0, z1) / CELL) - 1, bz = Math.floor(Math.max(z0, z1) / CELL) + 1;
     for (let i = ax; i <= bx; i++) for (let j = az; j <= bz; j++) {
-      const list = this.grid.get(`${i},${j}`);
-      if (list) yield* list;
+      const list = this.grid.get(cellKey(i, j));
+      if (list) for (const c of list) out.push(c);
     }
+    return out;
   }
-  *near(x, z) {
-    if (this.free) return; // yeraltı: bozkırın engelleri yok
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const list = this.grid.get(`${cx + i},${cz + j}`);
-      if (list) yield* list;
+  /** Bir noktanın 3×3 hücresindeki engeller. Hücre başına bir kez derlenir, sonra hazır liste döner (çöp üretmez). */
+  near(x, z) {
+    if (this.free) return NONE; // yeraltı: bozkırın engelleri yok
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = cellKey(cx, cz);
+    let out = this.around.get(k);
+    if (!out) {
+      out = [];
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const list = this.grid.get(cellKey(cx + i, cz + j)); if (list) for (const c of list) out.push(c); }
+      this.around.set(k, out);
     }
+    return out;
   }
   isClear(x, z, r) {
     for (const c of this.near(x, z)) if (Math.hypot(x - c.x, z - c.z) < c.r + r) return false;
@@ -266,7 +274,9 @@ export class World {
         const m = o.material;
         if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !m || Array.isArray(m) || m.transparent || (m.map && !m.userData.projection)) return;
         if (!m.isMeshStandardMaterial && !m.isMeshLambertMaterial && !m.isMeshBasicMaterial && !m.isMeshPhongMaterial) return;
-        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        // Kaplama yönü üçgen başına seçilen (projection) ağlar ayrık köşe ister; sonunda aynı köşeler birleştirilir
+        const flat = m.userData.projection && o.geometry.index;
+        const g = flat ? o.geometry.toNonIndexed() : o.geometry.clone();
         if (!g.attributes.normal) g.computeVertexNormals();
         g.applyMatrix4(o.matrixWorld);
         // Renk: malzeme rengi (doğrusal) köşe rengine; malzemede zaten köşe rengi varsa çarpılır
@@ -280,7 +290,7 @@ export class World {
         for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         if (m.userData.projection) projectUV(g, m.userData.projection);
-        g.morphAttributes = {};
+        g.morphAttributes = {}; g.clearGroups(); if (g.index) g.setDrawRange(0, Infinity); else weld(g);
         const key = `${cell}|${sig(m)}|${o.castShadow ? 1 : 0}${o.receiveShadow ? 1 : 0}`;
         if (!groups.has(key)) groups.set(key, { m, cast: o.castShadow, recv: o.receiveShadow, list: [] });
         groups.get(key).list.push(g);

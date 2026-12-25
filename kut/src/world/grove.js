@@ -52,6 +52,11 @@ function leafTexture() {
   return tex;
 }
 
+// Koru üç kuşağa bölünür (oba güneyi, oba, kale yolu): görüş ve gölge dışındaki kuşak hiç çizilmez
+const zoneOf = (z) => (z > 4 ? 0 : z > -22 ? 1 : 2);
+const zones = (list, z) => [0, 1, 2].map((k) => list.filter((e) => z(e) === k)).filter((l) => l.length);
+const zoneOfItem = (e) => zoneOf(e[0].elements[14]);
+
 export function buildGrove(world) {
   const rnd = mulberry32(91234);
   const UP = new THREE.Vector3(0, 1, 0);
@@ -70,6 +75,7 @@ export function buildGrove(world) {
     { const uv = geo.attributes.uv, L = d.length() / 1.5, off = barkGeos.length * 0.37; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r0 > 0.1 ? 1 : 0.5), uv.getY(i) * L + off); } // kabuk dokusu gerçek ölçüde
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
     geo.translate(...a.clone().lerp(b, 0.5).toArray());
+    geo.userData.zone = zoneOf(b.z);
     barkGeos.push(geo);
   }
   function tree(x, z, h, autumn) {
@@ -115,11 +121,13 @@ export function buildGrove(world) {
   const meshes = [];
   if (barkGeos.length) {
     const barkMat = nearFade(new THREE.MeshStandardMaterial({ ...barkTextures(), color: 0x9a7050, roughness: 0.95 }));
-    const bark = new THREE.Mesh(mergeGeometries(barkGeos), barkMat);
+    for (const list of zones(barkGeos, (g) => g.userData.zone)) {
+      const bark = new THREE.Mesh(mergeGeometries(list), barkMat);
+      bark.castShadow = bark.receiveShadow = true;
+      world.scene.add(bark);
+      meshes.push(bark);
+    }
     for (const g of barkGeos) g.dispose();
-    bark.castShadow = bark.receiveShadow = true;
-    world.scene.add(bark);
-    meshes.push(bark);
   }
   const inst = (list, geo, mat, shadow) => {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
@@ -136,7 +144,8 @@ export function buildGrove(world) {
   addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf34';
   // Sıra karışık olsun: düşük kalitede ilk kısmı çizmek tüm ağaçları eşit seyreltir
   for (let i = leaves.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [leaves[i], leaves[j]] = [leaves[j], leaves[i]]; }
-  const leafMesh = inst(leaves, new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0.5, 0), leafMat, true);
+  const leafGeo = new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0.5, 0);
+  const leafMeshes = zones(leaves, zoneOfItem).map((l) => inst(l, leafGeo, leafMat, true));
 
   // Kaya: yumuşatılmış, katmanlı onikiyüzlü. Küçük çakıllar için kaba sürüm (144 yerine 36 üçgen)
   const rockShape = (detail) => {
@@ -182,7 +191,8 @@ export function buildGrove(world) {
         [0x8f867a, 0x9e968a, 0x857c72, 0x7c7974][i % 4]);
     }
   }
-  const rockMesh = inst(rocks, rockGeo(41, { detail: 3, rough: 0.025, strata: 0.03 }), rockMaterial({ scale: 1.9, moss: 0.55 }), true);
+  const stone = rockGeo(41, { detail: 3, rough: 0.025, strata: 0.03 }), stoneMat = rockMaterial({ scale: 1.9, moss: 0.55 });
+  const rockMeshes = zones(rocks, zoneOfItem).map((l) => inst(l, stone, stoneMat, true));
   inst(pebbles, rockShape(0), rockMat, false);
 
   // Yaban çiçekleri: kamp çevresinde 8'li öbekler (yol ve ocak boş kalır)
@@ -219,9 +229,8 @@ export function buildGrove(world) {
   // Düşük kalitede (telefon) yaprak gölgesi ve yaban çiçekleri kapalı
   return (q) => {
     const g = q.grass ?? 1;
-    leafMesh.castShadow = g > 0.5;
-    leafMesh.count = g < 0.5 ? Math.floor(leaves.length * 0.6) : leaves.length;
-    rockMesh.castShadow = g >= 0.5;
+    for (const m of leafMeshes) { m.castShadow = g > 0.5; m.count = Math.floor(m.instanceMatrix.count * (g < 0.5 ? 0.6 : 1)); }
+    for (const m of rockMeshes) m.castShadow = g >= 0.5;
     for (const f of flowers) f.visible = g >= 0.5;
   };
 }

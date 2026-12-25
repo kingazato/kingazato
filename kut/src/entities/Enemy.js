@@ -139,7 +139,7 @@ export class Enemy {
     if (this.def.boss || this.def.patterns?.some((pt) => pt.moves.some((m) => this.def.moves[m].ring))) {
       this.ring = new THREE.Mesh(
         RING_GEO,
-        new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
       );
       this.ring.rotation.x = -Math.PI / 2;
       this.ring.visible = false;
@@ -641,7 +641,7 @@ export class Enemy {
     const mesh = new THREE.Mesh(ROCK_GEO, m.venom ? VENOM_MAT : ROCK_MAT);
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
-    const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     ring.rotation.x = -Math.PI / 2;
     if (m.venom) ring.material.color.setHex(0x8cff34);
     ring.position.copy(to).setY(to.y + 0.2);

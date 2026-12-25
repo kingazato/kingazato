@@ -265,7 +265,7 @@ export function prepareDetailMesh(cm, mesh) {
   if (cm.heroKind === 'yigit') { trimFaceParts(mesh); return; }
   const far = mesh.geometry.userData.kutFar;
   if (!far) return;
-  cm.trimMesh = mesh;
+  cm.trimMesh = mesh; mesh.userData.noLod = true; // kendi uzak dizini var (trimRange)
   cm.trimRange = far;
   if ((cm.heroKind === 'barbar' || cm.heroKind === 'saman') && mesh.skeleton) {
     const g = new GripFix(mesh.skeleton, cm.heroKind === 'barbar');
