@@ -48,7 +48,8 @@ import java.util.List;
 public final class MainActivity extends Activity {
     static final String TAG = "Kut";
     /** Kayıtlar bu adrese bağlıdır: DEĞİŞTİRME, yoksa oyuncular kayıtlarını kaybeder. */
-    static final String SAYFA = "https://" + Dosyalar.HOST + "/oyun/index.html";
+    /** touch: fare ya da kalem bağlı telefonda da dokunmatik düğmeler görünsün. */
+    static final String SAYFA = "https://" + Dosyalar.HOST + "/oyun/index.html?touch=1";
     static final int EN_ESKI_WEBVIEW = 111; // vite derlemesinin hedefi
 
     private FrameLayout kutu;
@@ -172,7 +173,7 @@ public final class MainActivity extends Activity {
             }
         });
         kutu.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.loadUrl(cokme >= 2 ? SAYFA + "?q=low" : SAYFA);
+        web.loadUrl(cokme >= 2 ? SAYFA + "&q=low" : SAYFA);
         web.requestFocus();
     }
 

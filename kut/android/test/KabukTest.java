@@ -93,7 +93,7 @@ public class KabukTest {
     public void dosyalarIceridenGelirDisariKapali() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Dosyalar d = new Dosyalar(a.getAssets());
-        WebResourceResponse r = d.ver(Uri.parse(MainActivity.SAYFA + "?q=low"));
+        WebResourceResponse r = d.ver(Uri.parse(MainActivity.SAYFA + "&q=low"));
         String h = new String(oku(r.getData()), "UTF-8");
         assertEquals(200, r.getStatusCode());
         assertEquals("text/html", r.getMimeType());
@@ -192,7 +192,7 @@ public class KabukTest {
         assertTrue(shadowOf(w).getWebViewClient().onRenderProcessGone(w, d));
         assertEquals(0, kutu(a).getChildCount());
         c.resume();
-        assertEquals(MainActivity.SAYFA + "?q=low", shadowOf(web(a)).getLastLoadedUrl());
+        assertEquals(MainActivity.SAYFA + "&q=low", shadowOf(web(a)).getLastLoadedUrl());
         for (int i = 0; i < 3; i++) { w = web(a); shadowOf(w).getWebViewClient().onRenderProcessGone(w, d); }
         assertTrue("sonsuz açma döngüsü yok", kutu(a).getChildAt(0) instanceof LinearLayout);
     }
