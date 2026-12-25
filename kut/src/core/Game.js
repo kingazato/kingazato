@@ -183,7 +183,7 @@ export class Game {
       const cls = params.get('cls');
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
       this.start(true);
-      const lv = +params.get('lvl');
+      const lv = +params.get('lvl'); this.player.god = Math.min(3, +params.get('tanri') || 0);
       if (lv > 1) { this.player.level = lv; this.player.recalc(); this.player.loadModel(); }
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)

@@ -24,3 +24,8 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 - Gelir: isteğe bağlı ödüllü reklam, bir kerelik "Destekçi Paketi", yalnız görünüş satan parçalar, sonra ücretli İkinci Destan.
 - Satılmayacaklar: tanrıya evrilme, seviye, güç, içi belirsiz sandık.
 - Ön koşul: LISANSLAR.md'de "Doğrulanmadı" yazan modellerin ticari hakkı belgelenmeli ya da modeller yenilenmeli.
+
+## Evrim: görünüşler hazırlandı (25 Aralık 2026)
+Yiğit → Kızagan'ın üç görünüşü `src/entities/godForm.js` içinde kuruldu ve görüntüleri `docs/ekran/v51-evrim-*.jpg` olarak kaydedildi. Şimdilik yalnız deneme adresiyle açılır (`?test=1&cls=yigit&tanri=1|2|3`); oyuncunun oyununda görünmez.
+Kaynak: Altay dualarında Kızagan göğün dokuzuncu katında oturan savaş tanrısı; rengi kızıl, bineği kızıl deve, asası gökkuşağı. Görünüşte kızıl renk ve gökkuşağı hâlesi buradan geliyor; kızıl deve Binekler aşaması için not.
+**Yapılmadı:** koşullar ve kayıt, dönüşüm sahnesi, son sınav, yeni büyük hamle, eski görünüşe dönme düğmesi, telefonda hız ölçümü, öbür beş kahraman.

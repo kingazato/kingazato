@@ -17,6 +17,7 @@ import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
+import { applyGod } from './godForm.js';
 import { initLife, patchHeroMaterial, prepareDetailMesh, updateLife, heroLight } from './heroLife.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
@@ -220,7 +221,7 @@ async function clipsFor(def, gltf) {
 
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
-  static async create(def, look, tier = 1) {
+  static async create(def, look, tier = 1, god = 0) {
     const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url), def.model.mask && loadGltf(maskUrl).catch(() => {})]);
     const clips = await clipsFor(def, gltf);
     const cm = new CharacterModel(gltf, def, clips);
@@ -234,6 +235,7 @@ export class CharacterModel {
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     if (def.model.mask) await addMask(cm);
     initHands(cm); initGait(cm); initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
+    if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     cm.enableCulling();
     addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     return cm;
@@ -686,7 +688,7 @@ export class CharacterModel {
     holdWeapon(this, dt); if (this.feet) aimFeet(this);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
-    this.cape?.update(dt); this.fur?.update(dt);
+    this.cape?.update(dt); this.fur?.update(dt); this.god?.update(dt);
   }
 
   /**
@@ -726,7 +728,7 @@ export class CharacterModel {
     this.mixer.stopAllAction();
     this.root.removeFromParent();
     this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); // kemik dokusu ekran kartında kalmasın
-    this.cape?.mesh.geometry.dispose(); this.fur?.mesh.geometry.dispose();
+    this.cape?.mesh.geometry.dispose(); this.fur?.mesh.geometry.dispose(); this.god?.dispose();
     for (const m of this.mats) m.dispose();
   }
 }

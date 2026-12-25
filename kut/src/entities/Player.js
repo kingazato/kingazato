@@ -115,7 +115,7 @@ export class Player {
     const g = this.game;
     // Seçim ekranında yükleme uzarsa haber ver (telefonda ilk açılışta birkaç saniye sürebilir)
     setTimeout(() => { if (token === this.modelToken && !this.modelReady && g.state === 'select') g.ui?.toast('Karakter yükleniyor…', 'info', 1.5); }, 350);
-    CharacterModel.create(def, this.look, this.tier).then(async (cm) => {
+    CharacterModel.create(def, this.look, this.tier, this.god || 0).then(async (cm) => {
       if (token !== this.modelToken) return cm.dispose();
       await CharacterModel.warm(cm, g);
       if (token !== this.modelToken) return cm.dispose();
@@ -125,7 +125,7 @@ export class Player {
       this.body = cm.root;
       this.mats = cm.mats;
       this.parts = null;
-      this.mesh.add(cm.root);
+      this.mesh.add(cm.root); this.mesh.scale.setScalar(cm.god?.boy || 1);
       this.modelReady = true;
       if (this.dead && !startFall(cm, 0, false, true)) cm.once('death', null, 0, { hold: true, startAt: 0.99 });
     }).catch((err) => {

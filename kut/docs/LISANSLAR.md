@@ -29,11 +29,12 @@
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 | Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
+| Göktürk harfleri (`godForm.js`, kılıç yazısı, hâle ve halka) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | Beş harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bulunmadı**.
 - **16'sı bu projede üretildi** (üstteki satırlar ve maske).
-- **9'u belirsiz:** yigit, tepegoz, tengrik, bozat, akgeyik, bozayi, karayele, akyel, bozkir. Hepsi 19-21 Aralık'ta oyun sahibinin dosyalarıyla geldi. Dosya kayıtları Blender'dan çıktığını gösteriyor (Khronos glTF Blender I/O v4.3.47); satış sitesi ya da yapay zekâ üreticisi izi yok. Asıl belirsizlik kaplamalarda: gerçekçi resimlerden kesilmiş parçalar (Yiğit'in kalkanı, zırhı ve yüzü; Tepegöz'ün kafatası ve derisi; Tengrik'in kürkü; bineklerin altın madalyonu ve mavi yazıları). Bu resimlerin kaynağı bilinmiyor.
+- **9'u oyun sahibinin dosyası:** yigit, tepegoz, tengrik, bozat, akgeyik, bozayi, karayele, akyel, bozkir. Hepsi 19-21 Aralık'ta oyun sahibinin dosyalarıyla geldi. Dosya kayıtları Blender'dan çıktığını gösteriyor (Khronos glTF Blender I/O v4.3.47); satış sitesi ya da yapay zekâ üreticisi izi yok. Asıl belirsizlik kaplamalarda: gerçekçi resimlerden kesilmiş parçalar (Yiğit'in kalkanı, zırhı ve yüzü; Tepegöz'ün kafatası ve derisi; Tengrik'in kürkü; bineklerin altın madalyonu ve mavi yazıları). **Oyun sahibinin beyanı (25 Aralık 2026): resimler ChatGPT ile üretildi.** OpenAI koşulları, kullanıcı ile OpenAI arasında çıktının sahibinin kullanıcı olduğunu söylüyor (openai.com/policies/terms-of-use); ticari kullanım bu beyana dayanır. Üretim sohbetlerinin ekran görüntüsü kanıt olarak saklanmalı.
 - Eski abasi ve albasti modelleri ile CC0 manken ve silahlar yayın paketine **girmiyor**.
 - PNG'lerdeki "Google Inc. 2016" notu sRGB renk profiline aittir, resmin sahibini göstermez.
 - Kaynak Meshy ise: ücretsiz hesapta CC BY 4.0 (satılabilir, adını yazmak şart), ücretli hesapta hak üreticinindir.
