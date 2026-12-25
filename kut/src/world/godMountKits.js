@@ -99,6 +99,7 @@ const MARAL = {
   ortu: { zemin: '#173a6e', su: '#0b1c3c', altin: '#e0aa42', isik: '#7fd4ff', ad: 'üLGN', motif: kocboynuzu },
   korlar: { renk: [[0.25, 0.6, 1], [0.8, 0.95, 1]], boy: 1.2, hiz: 0.55, yildiz: true }, halka: { renk: [[0.45, 0.8, 1], [0.1, 0.3, 0.8]], kol: 4 },
   isik: `outgoingLight+=vec3(.16,.42,.85)*fr*.45; { float yld=0.; ${YILDIZ('9.', '.72')} ${YILDIZ('17.', '.8')} float alt=smoothstep(.75,1.25,rp.y)*(1.-tnM.y); outgoingLight+=vec3(.55,.85,1.)*yld*alt*1.6; float sam=smoothstep(.45,.75,n2.g)*smoothstep(.2,-.55,rp.z)*alt; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.30,.45,.95),sam*.75); }
+ { float by=tnM.y*smoothstep(1.95,2.15,rp.y); outgoingLight+=vec3(1.,.44,.05)*by*(.24+.26*fr+.20*smoothstep(2.3,3.1,rp.y)); outgoingLight*=mix(1.,.62+.62*n2.g,(1.-tnM.y)*smoothstep(.5,.9,rp.y)); }
  { float ay=smoothstep(.45,.05,rp.y)*(1.-tnM.y); outgoingLight+=vec3(.15,.5,1.)*ay*(.10+.35*nab*smoothstep(.45,.7,n2.g)); }`,
   kur(c, K) { if (K !== 3) return; const h = haleYap(c.U, this.ad, [0, 2.62, 0.66], 0.46, UCMARAL, 1); c.tak('Head', h); },
 };

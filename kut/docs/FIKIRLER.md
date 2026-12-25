@@ -38,6 +38,8 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 | Ayzıt | Ay Tulparı → Gümüş Yeleli Kısrak | Ayzıt gümüş yeleli kısrak olup iner, yelesini ve kuyruğunu kanat gibi kullanır ([Kastamonu Üniversitesi ders sayfası](https://acikders.kastamonu.edu.tr/mod/resource/view.php?id=567), tek kaynak) | Ay takısı |
 | Demir Han | Gök Diken → Gök Öküz | Dünyayı boynuzunda taşıyan öküz; kımıldayınca deprem olur ([DergiPark 173056](https://dergipark.org.tr/en/download/article-file/173056), [KÜRE](https://kureansiklopedi.com/tr/detay/turk-mitolojisinde-deprem-58f2e)) | Demir gövde, Demir Han'la bağı |
 
+**Bineklerde denenen:** altı kahramanda binme, koşma, sıçrama, şahlanma, vuruş, inme, ıslıkla çağırma, kademe değişimi (düşük kalitede dört kademe, orta kalitede bugünkü ve 3. adım); arka arkaya 16 değişimde bellek birikmedi. Yüksek kalitede fotoğraflarla bakıldı. **Denenmeyen:** telefonda hız, ultra kalite, tam test sırası.
+
 **Yapılmadı:** koşullar ve kayıt, dönüşüm sahnesi, son sınav, yeni büyük hamle, eski görünüşe dönme düğmesi, telefonda hız ölçümü.
 
 ## Binekler aşamasında düzeltilecek (25 Aralık 2026'da bulundu)

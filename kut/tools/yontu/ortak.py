@@ -38,8 +38,8 @@ def tuykanat(M,kol,ac,boy,renkler,kemik_renk,uc,kemik='Back',n=15,uis=.8,mat=(.6
     tupag(M,[np.array(p)+np.array([0,0,.02]) for p in kol],lambda t:.026*(1-t)+.007,kemik_renk,kemik,16,7,mat,ayna=False)
 
 def goz(G,c,r,renk,kemik,z=.5,yon=(1,.05,.4),ak=(1,1,1)):
-    """parlayan göz + koyu bebek (iki yan)"""
-    d=np.array(yon,float); d/=np.linalg.norm(d); kure(G,c,r,renk,kemik,(.1,0,z,0),9,True,ak); kure(G,np.array(c)+d*r*.60,r*.56,'#060308',kemik,(.08,0,0,0),7,True,ak)
+    """koyu göz yuvarı, içinde parlayan bebek (iki yan)"""
+    d=np.array(yon,float); d/=np.linalg.norm(d); kure(G,c,r,'#07060a',kemik,(.12,0,0,0),9,True,ak); kure(G,np.array(c)+d*r*.50,r*.66,renk,kemik,(.1,0,z*1.5,0),8,True,ak)
 def kalkan(G,c,nrm,yuk,r,kemik,renk,parlak,isikr,n=22,k=1.,isik=.55):
     """yuvarlak dövme kalkan göbeği: kalkık kenar, koyu alan, iç halka, kubbe ve taş (iki yan)"""
     PR=[(1.02,-.03,0),(1.0,.02,1),(.93,.045,1),(.86,.030,1),(.84,.012,0),(.62,.020,0),(.48,.034,0),(.46,.060,1),(.38,.062,1),(.36,.044,0),(.24,.075,0),(.12,.092,0),(0,.096,0)]

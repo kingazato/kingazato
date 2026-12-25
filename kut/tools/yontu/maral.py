@@ -1,6 +1,6 @@
 # Ülgen'in bineği: Gök Maralı. Kullanım: ortak.py
 from ortak import *
-Y=ac('akgeyik'); B='Back'; H='Head'; U,YN,AK,TY='#5f7ba8','#8fa8cc','#c6d6ea','#c9962e'; m1=(.80,0,0)
+Y=ac('akgeyik'); B='Back'; H='Head'; U,YN,AK,TY='#565d6a','#8a93a0','#d6dbe2','#c9962e'; m1=(.80,0,0)
 Y.elips((0,1.16,.33),(.185,.27,.30),B,YN,.09,mat=m1); Y.elips((0,1.18,-.02),(.195,.235,.40),B,YN,.09,mat=m1); Y.elips((0,1.21,-.34),(.165,.195,.28),B,YN,.09,mat=m1); Y.elips((0,1.22,-.48),(.170,.195,.18),B,YN,.09,mat=m1); Y.elips((0,1.37,.33),(.075,.075,.20),B,U,.09,mat=m1)
 Y.tup([(0,1.24,.44),(0,1.42,.58),(0,1.62,.68),(0,1.80,.78)],lambda t:.165*(1-t)+.076,[(0,B),(.25,'Ruff'),(.8,'Ruff'),(1,H)],YN,n=9,k=.05,sx=.80,mat=m1)
 Y.elips((0,1.845,.86),(.088,.090,.125),H,YN,.04,mat=m1); Y.koni((0,1.82,.93),(0,1.735,1.175),.068,.044,H,YN,.035,sx=.95,mat=m1); Y.elips((0,1.735,1.20),(.040,.034,.030),H,'#3a4658',.02,mat=(.4,0,0))
@@ -11,7 +11,7 @@ toynakli(Y,'Front',.140,(1.14,.44),(.719,.39),(.371,.47),(.1,.46),[.088,.050,.03
 Y.koni((0,1.33,-.62),(0,1.20,-.71),.045,.022,'Tail0',AK,.04,mat=m1)
 Y.ayrinti=lambda p,ince: .0015*np.sin(p[...,2]*30+np.sin(p[...,1]*17)*1.5)*np.sin(p[...,1]*23)*ss(.6,.9,p[...,1])
 v,f,n,C,M,A,W,isim=hazir(Y,.0125,12000)
-gc=np.clip(ss(1.02,1.36,v[:,1]+.10*np.sin(v[:,2]*9)*np.sin(v[:,0]*8+1))*ss(.62,.30,v[:,2]),0,1); C=karis(C,gc*.95,'#0f2350'); C=karis(C,ss(-.1,-.8,n[:,1])*.8*(v[:,1]>.8),AK); C=karis(C,ss(.75,.35,v[:,1])*.6*(v[:,1]>.14),'#3f5c92'); C*=(A**1.05)[:,None]
+gc=np.clip(ss(1.02,1.36,v[:,1]+.10*np.sin(v[:,2]*9)*np.sin(v[:,0]*8+1))*ss(.62,.30,v[:,2]),0,1); C=karis(C,gc*.95,'#101d3e'); C=karis(C,ss(-.1,-.8,n[:,1])*.8*(v[:,1]>.8),AK); C=karis(C,ss(.75,.35,v[:,1])*.6*(v[:,1]>.14),'#3f5c92'); C*=(A**1.05)[:,None]
 G=Model(); G.kat(v,n,C,M,W,isim,f); K=Kosum(Y,v,W,isim)
 goz(G,(.075,1.852,.965),.0175,'#2fa8ff',H,.45,(1,.05,.3),(1,1,1.25))
 # altın boynuz: ana dal ve çatallar, uçları ışır
@@ -27,7 +27,7 @@ def yog(p,N):
     a=np.zeros(len(p)); boy_=(p[:,2]>.42)&(p[:,2]<.86)&(p[:,1]>1.28)&(p[:,1]<1.78); a[boy_]=1.3; a[boy_&(N[:,2]>.3)]=2.; a[(p[:,1]<1.22)&(p[:,2]>.38)&(N[:,2]>.25)&(p[:,1]>.95)]=1.6; a[p[:,2]<-.63]=3.; a[(p[:,1]<1.02)&(np.abs(p[:,2])<.3)&(N[:,1]<-.4)&(p[:,1]>.85)]=.7; return a
 def boy(p): L=np.full(len(p),.13); L[p[:,2]<-.63]=.15; L[(p[:,1]>1.62)]=.09; L[(p[:,1]<1.02)&(p[:,2]<.3)]=.07; return L
 def akis(p,N): a=np.tile(np.array([0,-1.,-.25]),(len(p),1)); a[p[:,2]<-.63]=[0,-.9,-.6]; return a
-def renk(p,t): return np.outer(np.ones(len(p)),hexc('#5f7eb4')*(1-t)+hexc('#d3e2f4')*t)
+def renk(p,t): return np.outer(np.ones(len(p)),hexc('#444c5e')*(1-t)+hexc('#dde2ea')*t)
 print('tutam',tutam(G,Y,v,n,f,W,isim,620,yog,boy,akis,renk,en=.020,ic=.72,kalk=.22,dus=.4))
 O=Model(); AL='#e0aa42'; DE='#22406e'
 K.ortu(O,G,.24,-.28,1.16,1.98,puskul=('#7fd4ff',8,.09),n=32,R=.6); K.kusak(G,(0,1.18,.06),(1,0,0),(0,1,0),.55,.05,DE,ofs=.028,kenar=AL)
