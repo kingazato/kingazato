@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kut: Bozkır Efsanesi</string>
+    <string name="cikis">Çıkmak için bir daha geri bas</string>
+    <string name="paylas">Paylaş</string>
+    <string name="kaydedildi">Resim galeriye kaydedildi (Kut klasörü)</string>
+    <string name="kaydedilemedi">Resim kaydedilemedi</string>
+    <string name="yenilendi">Telefon oyunun belleğini boşalttı, oyun yeniden açılıyor</string>
+    <string name="eski_baslik">Bir güncelleme gerekiyor</string>
+    <string name="eski_metin">Oyunu çizen “Android System WebView” bu telefonda eski kalmış. Play Store’dan güncelle, sonra oyunu yeniden aç.</string>
+    <string name="eski_ac">Play Store’u aç</string>
+    <string name="eski_dene">Yine de dene</string>
+</resources>
