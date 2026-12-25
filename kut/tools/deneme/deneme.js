@@ -13,9 +13,11 @@
       if (!yeni || g.state !== 'play') return;
       P.level = 40; P.gold = 5000; P.tp = 30; P.train.rank = 5;
       for (let i = 0; i < 24; i++) g.loot.grant('epic');
+      for (const d of g.loot.drops) if (d.what.item) P.addItem(d.what.item); // yerden toplamayı bekletmeden çantaya
+      g.loot.clear();
       const en = {}; for (const e of P.inv.filter(Boolean)) if (!en[e.slot] || (e.score || e.power || 0) > (en[e.slot].score || en[e.slot].power || 0)) en[e.slot] = e;
       for (const e of Object.values(en)) P.equip(e.id);
-      P.recalc(); P.hp = P.maxHp; P.kut = P.maxKut; P.loadModel(); g.save();
+      P.inv = P.inv.slice(0, 6); P.recalc(); P.hp = P.maxHp; P.kut = P.maxKut; P.potions = P.maxPotions; P.loadModel(); g.save();
       setTimeout(() => g.ui.banner('Evrim Denemesi', 'Eğitim › Evrim sayfasını aç'), 1500);
     };
     // Tanrı hamlesi sık denenebilsin: Kut Coşkusu kendiliğinden dolar
