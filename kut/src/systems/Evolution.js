@@ -2,7 +2,7 @@ import { Enemy } from '../entities/Enemy.js';
 import { heightAt } from '../world/Terrain.js';
 import { CLASSES } from '../data/classes.js';
 import { RANKS, ROMAN } from '../data/ranks.js';
-import { STEPS, EVO_FX, GOD_INFO, FEAT_SKIP } from '../data/evolution.js';
+import { STEPS, EVO_FX, GOD_INFO, FEAT_SKIP, evoMount } from '../data/evolution.js';
 import { registerGods, trialType } from '../entities/godFoes.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
@@ -24,7 +24,7 @@ const TRIAL = [2.6, 1.9]; // son sınavın can ve hasar katı: Boss Anıları'n�
 export class Evolution {
   constructor(game) {
     registerGods();
-    this.game = game; this.run = null; this.told = new Set(); this.askT = 4;
+    this.game = game; this.run = null; this.open = false; this.told = new Set(); this.askT = 4;
     this.scene = new EvoScene(game);
   }
   get step() { return this.game.player.evolved; }
@@ -61,7 +61,8 @@ export class Evolution {
     if ((this.askT -= dt) > 0) return;
     this.askT = 2.5;
     const g = this.game, K = this.step + 1, key = this.cls + K;
-    if (K > 3 || this.told.has(key) || g.prologue.on || !this.ready(K)) return;
+    this.open = K <= 3 && this.ready(K); // Eğitim düğmesindeki nokta da buna bakar (Touch.js)
+    if (!this.open || this.told.has(key) || g.prologue.on) return;
     this.told.add(key);
     g.ui.toast(K === 3 ? `<b>Son sınav açıldı</b><small>${GODS[this.cls].name} seni bekliyor: Eğitim, Evrim</small>` : `<b>Evrim hazır · ${STEPS[K]}</b><small>Eğitim, Evrim sayfasını aç</small>`, 'feat', 6, true);
     g.sfx.chime?.();
@@ -147,7 +148,7 @@ export class Evolution {
   /** Arena.update'ten: sınav sürüyorsa true. */
   updateTrial(dt) {
     const g = this.game, r = this.run, P = g.player;
-    if (this.after && (this.after.t -= dt) <= 0) { const K = this.after.K, same = this.after.cls === P.cls; this.after = null; if (same && !P.dead) this.evolve(K); }
+    if (this.after && !P.dead && (this.after.t -= dt) <= 0) { const K = this.after.K, same = this.after.cls === P.cls; this.after = null; if (same) this.evolve(K); }
     if (!r) return false;
     const A = g.arena, c = A.center;
     if (P.dead) { this.endTrial(`${r.e.def.name} bu kez üstün geldi`); return true; }
@@ -167,7 +168,7 @@ export class Evolution {
     return true;
   }
   /** Yeni oyun ya da başka kayıt: yarım sınav ve bekleyen sahne kalmasın. */
-  reset() { this.endTrial(null); this.after = null; this.told.clear(); this.scene.stop(); }
+  reset() { this.endTrial(null); this.after = null; this.open = false; this.told.clear(); this.scene.stop(); }
 
   // ------------------------------------------------------------------ Evrim sekmesi
   /** Tanrının Göktürk harfleriyle adı: ışıklı halka içinde tuval (bir kez çizilir). */
@@ -193,7 +194,7 @@ export class Evolution {
     const forms = on ? `<div class="ev-form"><span>Görünüş</span>${['Eski hâlim', ...STEPS.slice(1)].slice(0, on + 1).map((s, i) => `<button data-form="${i}" aria-pressed="${i === P.god}">${s}</button>`).join('')}</div>` : '';
     return `<div class="rank evo" style="--gc:${I.renk}"><div class="rank-me ev-me"><b>${D.name}</b><small>${D.title}</small><small class="ev-now">${on ? STEPS[on] : `${CLASSES[cls].name} · henüz uyanmadı`}${on ? ` · can ve hasar +%${on * EVO_FX.dmgPct}` : ''}</small></div>
       <div class="rank-r"><ol class="ev-steps">${steps}</ol>${on < 3 ? `<ul class="ev-need">${list}${trial}</ul>` : `<p class="rank-g on"><b>${S.name}</b> <em>Tanrı Coşkusu</em><br>${S.desc}</p>`}${btn}${forms}
-      ${on ? '<p class="rank-n">Bineğin de seninle evrilir. Görünüşünü değiştirsen de gücün ve hamlen kalır.</p>' : `<p class="rank-n">Şimdiki hamlen: ${SURGES[cls].name}. Tanrı olunca yerini ${S.name} alır.</p>`}</div></div>`;
+      ${on ? `<p class="rank-n">${evoMount(cls, P.god) ? `Bineğin: ${evoMount(cls, P.god)}. ` : ''}Görünüşünü değiştirsen de gücün ve hamlen kalır.</p>` : `<p class="rank-n">Şimdiki hamlen: ${SURGES[cls].name}. Tanrı olunca yerini ${S.name} alır.</p>`}</div></div>`;
   }
   /** Sekme çizildikten sonra: amblem ve düğmeler. */
   bind(box) {

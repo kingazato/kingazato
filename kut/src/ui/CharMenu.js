@@ -5,6 +5,7 @@ import { BONDS } from '../entities/riding.js';
 import { SPECS, SPEC_RANK } from '../data/specs.js';
 import { ATTRS, ATTR_IDS, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL, skillCost, attrCost, mountCost, rankSkill } from '../data/training.js';
 import { MOUNTS, STEEDS } from '../world/mounts.js';
+import { evoMount } from '../data/evolution.js';
 import { icon, skillIcon, SLOT_ICON, badge } from './icons.js';
 import { RANKS, RANK_REQ, RANK_MAX, ROMAN, giftLevel, giftText, rankText } from '../data/ranks.js';
 
@@ -220,11 +221,11 @@ export class CharMenu {
       const r = P.train.epic?.[id] || 0;
       return `<div class="tr-row"><div class="t"><b>${E.name} ${r}</b><small>Her derece: ${E.desc}</small></div>${r < (E.max || Infinity) ? btn(`data-e="${id}"`, { tp: 1, gold: 0 }, '+') : ''}</div>`;
     }).join('')}</div>`;
-    const M = MOUNTS[P.cls], mr = P.train.mount || 0;
+    const mr = P.train.mount || 0, own = evoMount(P.cls, P.god) || MOUNTS[P.cls].name, god = P.god >= 3; // evrimle adı değişir; tanrı hâlinde obadaki atlara binilmez
     // V23: sınıfın kendi bineği ya da obadaki üç attan biri
-    const stable = `<div class="stable-row">${Object.entries({ '': M.name, ...STEEDS })
-      .map(([id, n]) => `<button data-steed="${id}" aria-pressed="${id === (P.steed || '')}">${n}</button>`).join('')}</div>`;
-    const mountRow = `<div class="tr-row"><div class="t"><b>${STEEDS[P.steed] || M.name} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small><small>${bondText(P)}</small></div>
+    const stable = `<div class="stable-row">${Object.entries({ '': own, ...STEEDS })
+      .map(([id, n]) => `<button data-steed="${id}" aria-pressed="${id === (god ? '' : P.steed || '')}"${god && id ? ' disabled' : ''}>${n}</button>`).join('')}</div>${god ? '<p class="tr-note">Tanrı hâlinde yalnız kendi mitolojik hayvanın seni taşır.</p>' : ''}`;
+    const mountRow = `<div class="tr-row"><div class="t"><b>${(!god && STEEDS[P.steed]) || own} ${mr}/${MOUNT_MAX}</b><small>${P.level < MOUNT_LEVEL ? `${MOUNT_LEVEL}. seviyede açılır` : `Hız +%${mr * 5} · her derece +%5`}</small><small>${bondText(P)}</small></div>
       ${P.level >= MOUNT_LEVEL && mr < MOUNT_MAX ? `${btn('data-m="1"', mountCost(mr))}` : ''}</div>`;
     const part = (this.tpart ||= 'agac'), tab = (id, n) => `<button data-tp="${id}" class="${part === id ? 'on' : ''}">${n}</button>`;
     const inner = part === 'agac' ? `<div class="tree">${tree}</div>`

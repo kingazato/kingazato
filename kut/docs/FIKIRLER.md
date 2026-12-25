@@ -12,7 +12,7 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
 **Koddaki durum:** Seviye üst sınırı 999 (fiilen ulaşılmaz), derece V 18. seviyede açılıyor, 45 başarım var ve başarımlar bütün kahramanlarda ortak.
 
-**Öneri (henüz onaylanmadı):**
+**Öneri (onaylandı ve V51'de yapıldı):**
 - Eşleşme: Altı kahramanın üçer görünüşü kuruldu (ortak kurulum ve Kızagan `src/entities/godForm.js`, öbür beşi `godKits.js`, araçlar `godTools.js`); görüntüler `docs/ekran/v51-evrim-*.jpg`. Şimdilik yalnız deneme adresiyle açılır (`?test=1&cls=<kahraman>&tanri=1|2|3`); oyuncunun oyununda görünmez.
 
 | Kahraman | Tanrı | Görünüşün dayanağı |
@@ -40,7 +40,7 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
 **Bineklerde denenen:** altı kahramanda binme, koşma, sıçrama, şahlanma, vuruş, inme, ıslıkla çağırma, kademe değişimi (düşük kalitede dört kademe, orta kalitede bugünkü ve 3. adım); arka arkaya 16 değişimde bellek birikmedi. Yüksek kalitede fotoğraflarla bakıldı. **Denenmeyen:** telefonda hız, ultra kalite, tam test sırası.
 
-**Yapılmadı:** koşullar ve kayıt, dönüşüm sahnesi, son sınav, yeni büyük hamle, eski görünüşe dönme düğmesi, telefonda hız ölçümü.
+**Oyuna bağlandı (V51, onay: "Evet"):** koşullar ve kayıt, Evrim sayfası, son sınav, dönüşüm sahnesi, altı yeni büyük hamle, eski görünüşe dönme, bineklerin birlikte evrilmesi. Ayrıntı: `docs/v51/CHANGELOG-V51.md`. Kod: `src/systems/Evolution.js` (koşullar, sınav, sayfa), `EvoScene.js` (sahne), `godSurge.js` (hamleler), `src/entities/godFoes.js` (altı tanrının dövüşü), `src/data/evolution.js`. **Yapılmadı:** telefonda hız ölçümü.
 
 ## Binekler aşamasında düzeltilecek (25 Aralık 2026'da bulundu)
 - **Dizgin görünmüyor:** `src/entities/reins.js` yalnız `cm.trimMesh` varken çalışıyor. Bu ağ eski kahraman modellerindeki "KutDetail" parçasıydı; altı kahraman yeni modellere geçince (V51'den önce) kayboldu ve dizgin kodu sessizce devre dışı kaldı. Bütün binekleri etkiler. Düzeltirken kol ve parmak duruşu yeni iskeletlere göre yeniden ayarlanmalı.
