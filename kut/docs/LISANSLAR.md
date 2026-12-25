@@ -27,7 +27,16 @@
 | Alegreya Sans yazı tipi (metinler) | Google Fonts, Juan Pablo del Peral (Huerta Tipográfica) | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/AlegreyaSans-OFL.txt` |
 | Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
+| Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
+
+## Ticari hak denetimi (25 Aralık 2026)
+Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bulunmadı**.
+- **16'sı bu projede üretildi** (üstteki satırlar ve maske).
+- **9'u belirsiz:** yigit, tepegoz, tengrik, bozat, akgeyik, bozayi, karayele, akyel, bozkir. Hepsi 19-21 Aralık'ta oyun sahibinin dosyalarıyla geldi. Dosya kayıtları Blender'dan çıktığını gösteriyor (Khronos glTF Blender I/O v4.3.47); satış sitesi ya da yapay zekâ üreticisi izi yok. Asıl belirsizlik kaplamalarda: gerçekçi resimlerden kesilmiş parçalar (Yiğit'in kalkanı, zırhı ve yüzü; Tepegöz'ün kafatası ve derisi; Tengrik'in kürkü; bineklerin altın madalyonu ve mavi yazıları). Bu resimlerin kaynağı bilinmiyor.
+- Eski abasi ve albasti modelleri ile CC0 manken ve silahlar yayın paketine **girmiyor**.
+- PNG'lerdeki "Google Inc. 2016" notu sRGB renk profiline aittir, resmin sahibini göstermez.
+- Kaynak Meshy ise: ücretsiz hesapta CC BY 4.0 (satılabilir, adını yazmak şart), ücretli hesapta hak üreticinindir.
 
 Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT), ACE-Step 1.5 (MIT), librosa (ISC), AST ve CLAP ses ölçüm modelleri (BSD / Apache 2.0), FFmpeg (LGPL).
 
