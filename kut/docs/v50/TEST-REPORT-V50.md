@@ -3,7 +3,8 @@
 **Önemli:** Buradaki bütün sınamalar **benzetimdir**: bulut bilgisayarında, telefon boyutunda ve dokunmatik kipte açılan Chromium ile yapıldı; ekran kartı yoktu.
 **Gerçek telefonda hiçbir sınama yapılmadı.** Saniyedeki kare sayısı, ısınma, pil ve gerçek parmak gecikmesi bu yüzden ölçülmedi; 30 ve 60 kare hedefine ulaşıldığı iddia edilmiyor.
 
-Sınamaların hepsi teslim edilen son derlemede, baştan sona çalıştırıldı (41 ayrı betik; biri kendi hatası düzeltilip yeniden koşuldu).
+Sınamaların hepsi teslim edilen son derlemede, baştan sona çalıştırıldı (44 ayrı betik).
+İlk tam koşuda bir gerçek hata çıktı: Boss Anıları'nda **Hücum** yeteneği boss'u çemberin dışına sürüklüyor, peşinden giden oyuncu "meydandan uzaklaştı" sayılıp savaş iptal oluyordu. V49'da da vardı. Düzeltildi ve bütün betikler yeni derlemede baştan koşuldu.
 
 ## Zorunlu 18 sınama
 
@@ -18,7 +19,7 @@ Sınamaların hepsi teslim edilen son derlemede, baştan sona çalıştırıldı
 | 7 | WebGL bağlam kaybı ve kurtarma | Geçti | Yapılmadı | Bağlam koparılıp geri verildi; sayfa yenilenmeden aynı yerden sürdü |
 | 8 | Joystick ve saldırı takılması | Geçti | Yapılmadı | Parmak kayması, bildirim, pencere açılması, ölüm, sekme değişimi |
 | 9 | Çoklu dokunmatik | Geçti | Yapılmadı | Joystick + saldırı + üçüncü parmakla kaçış ve yetenek |
-| 10 | Boss savaşları | Geçti | Yapılmadı | Beş boss, dört kahramanla (Yiğit, Şaman, Ayça, Demir) gerçek vuruşlarla yenildi; üç evre de görüldü, yardımcı kalmadı |
+| 10 | Boss savaşları | Geçti | Yapılmadı | Beş boss, altı kahramanın hepsiyle gerçek vuruşlarla yenildi; üç evre de görüldü, yardımcı kalmadı, savaş yarıda kesilmedi. Sınamada kahramanın canı dolu tutuldu |
 | 11 | Bölümler arası geçiş | Geçti | Yapılmadı | Mağara yürünerek geçildi; 3-9. görevler ve 10-12. görevler sırayla tamamlandı |
 | 12 | Yüksek dalgalı Er Meydanı | Geçti | Yapılmadı | 24 dalga; bütün düşmanlar girdi, aynı anda en çok 5 (Düşük), sahne büyümedi |
 | 13 | Yedi katta kayıt ve devam | Geçti | Yapılmadı | Kat başında, kat ortasında ve kut seçiminde kapatıp açma; ödül iki kez verilmedi; ölüm ve zaferden sonra yarım iniş kalmadı |
@@ -59,6 +60,7 @@ Doğrulama sütunu: verilen bulgu V49 kaynağında gerçekten var mıydı?
 - Yerdeki ganimet birikiyordu ve her biri ayrı malzeme açıyordu (13. dalgada 143 parça). Ortak malzeme ve toplama eklendi.
 - Ölen düşmanların iskelet dokuları ekran kartında kalıyordu.
 - Bulmacada yanlış taşta durmaya devam edince ceza ikinci kez işliyordu.
+- Boss Anıları'nda Hücum boss'u çemberin dışına sürükleyip savaşı iptal ettiriyordu (V49'da da vardı; ölçülen en uzak 28,6 m, şimdi 15,1 m).
 - 568x320 gibi çok küçük ekranda ayarlarda bir yazı taşıyordu. Dokuz ekran boyu denetlendi (568x320 - 1280x800).
 
 ## Telefonda senin bakmanı istediklerim

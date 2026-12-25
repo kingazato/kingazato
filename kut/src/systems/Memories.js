@@ -99,7 +99,7 @@ export class Memories {
     if (!r) return false;
     if (P.dead) { this.end(`${r.e.def.name} bu kez üstün geldi`); return true; }
     if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) > 27) { this.end('Meydandan uzaklaştın'); return true; }
-    if (!g.bossFight.cine && r.e.state !== 'intro') r.t += dt;
+    if (!g.bossFight.cine && r.e.state !== 'intro') { r.t += dt; this.arena.hold(r.e, dt); }
     this.arena.ring.material.opacity = 0.2 + 0.08 * Math.sin(g.time * 3);
     const best = this.rec[r.id]?.best?.[r.i], txt = `BOSS ANISI · ${TIERS[r.i].name} · ${fmt(r.t)}${best ? ` / ${fmt(best)}` : ''}`;
     if (hud._t !== txt) { hud._t = txt; hud.textContent = txt; }

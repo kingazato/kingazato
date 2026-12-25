@@ -25,6 +25,7 @@ Modellere, animasyonlara, dokulara ve müziğe dokunulmadı.
 - **Kuzgunla teslim.** *Üç Damganın Sesi, Kapının Nöbetçileri, İsmini Fısıldayanlar* ve *Zümrüt İzler* görevlerinde, ayrıca dört yan görevde ödül olduğun yerde gelir; sıradaki görevi orada alabilirsin. Boss ve konuşma görevleri yine obada biter.
 - **Yeniden doğma.** Görevin istediği düşman 40 saniye yerine yaklaşık 9 saniyede döner; yanında ya da gözünün önünde belirmez.
 - **Er Meydanı dalgaları çeşitlendi:** Kara Sürü, Göğün Öfkesi, Demir Duvar, Ok Yağmuru, Kam Ayini, Atlı Akın, Seçkin Avcılar. Can ve hasar artık sınırsız büyümez.
+- **Boss Anıları yarıda kesilmez.** Hücum gibi atılışlar boss'u çemberin dışına sürüklüyor ve savaş iptal oluyordu. Boss artık çemberin kıyısında durur.
 - **Dört yeni yan görev:**
   - *Göğün Dört Damgası*: deyişi çöz, mühür taşlarını doğru sırayla uyandır (Ayşe Ana).
   - *Kara Direkler*: üç lanetli yeri temizle ve arındır, sonuncusunu savun (Basat).

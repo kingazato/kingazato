@@ -156,6 +156,21 @@ export class Arena {
     this.enter(r.queue.shift());
   }
 
+  /**
+   * Çemberden (16 m) çıkan düşmanı içeri çeker. Hücum gibi atılışlar boss'u önüne katıp dışarı sürüklüyor, peşinden
+   * giden oyuncu "meydandan uzaklaşmış" sayılıyordu. Boss kıyıda durur; onu iten kahraman da ona dayanıp kalır.
+   */
+  hold(e, dt, R = 15) {
+    if (e.dead) return;
+    const dx = this.center.x - e.pos.x, dz = this.center.z - e.pos.z, d = Math.hypot(dx, dz), over = d - R;
+    if (over <= 0) return;
+    const w = this.game.world, P = this.game.player, boss = e.def.boss, k = (boss ? over : Math.min(over, 14 * dt)) / d;
+    w.move(e.pos, dx * k, dz * k, e.radius);
+    if (!boss || P.dead) return;
+    const px = P.pos.x - e.pos.x, pz = P.pos.z - e.pos.z, q = Math.hypot(px, pz), deep = e.radius + P.radius - q;
+    if (deep > 0 && q > 1e-3 && px * dx + pz * dz > 0) w.move(P.pos, (px / q) * deep, (pz / q) * deep, P.radius);
+  }
+
   /** Meydanın kıyısında, oyuncudan uzak ve olabildiğince kameranın görmediği bir yer. */
   spot(boss) {
     const g = this.game, r = this.run, c = this.center, P = g.player.pos, i = r.total - r.queue.length;
@@ -231,7 +246,7 @@ export class Arena {
     r.t += dt;
     if (P.hp < r.hp - 0.5) r.clean = false;
     r.hp = P.hp;
-    let left = 0; for (const e of r.alive) if (!e.dead) left++;
+    let left = 0; for (const e of r.alive) if (!e.dead) { left++; this.hold(e, dt); }
     this.feed(dt, left);
     left += r.queue.length;
     if (r.rites?.length && (r.riteT = (r.riteT || 0) - dt) <= 0) { r.riteT = 0.5; for (const e of r.alive) if (!e.dead && e.ward && !e.warded) g.particles.burst(e.pos.clone().setY(e.pos.y + 1), { count: 14, color: '#b06aff', speed: 3, up: 2, size: 0.12, life: 0.6, spread: 0.8 }); }
