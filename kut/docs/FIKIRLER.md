@@ -14,7 +14,13 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
 **Öneri (henüz onaylanmadı):**
 - Eşleşme: Yiğit → Kızagan, Barbar → Alaz Han, Suikastçı → Karaş Han, Şaman → Ülgen, Ayça → Ayzıt, Demir → Demir Han. Yapılırken adlar kaynaktan doğrulanacak.
-- Koşul: 40. seviye, V. derece, Birinci Destan bitmiş, Yedi Kat ve Boss Anıları tamam, başarımların hepsi (arkadaş isteyen düello ve 7 gün üst üste oynama hariç).
+- Koşul: 40. seviye, V. derece, Birinci Destan bitmiş, Yedi Kat ve Boss Anıları tamam, başarımların hepsi (yalnız arkadaş isteyen düello hariç; 7 gün üst üste oynama başarımı oyun sahibinin isteğiyle koşulda KALIYOR).
 - Üç basamak: Uyanış, Yarı Tanrı, Tanrı. Son basamak oyuncunun ayrı bir sınavı geçmesiyle açılır.
 - Tanrı biçimi yeni görünüş, ışık ve büyük hamle getirir; istenirse eski görünüşe dönülür.
 - Bağlantı: tanrıya dönüşen kahraman, yukarıdaki "koruyucu ruh" fikrindeki bölgelerden birinin koruyucusu olabilir.
+
+## Gelir modeli (25 Aralık 2026, öneri; henüz onaylanmadı, oyunda ödeme sistemi yok)
+- Oyun ücretsiz. Birinci Destan'ın tamamı bedava.
+- Gelir: isteğe bağlı ödüllü reklam, bir kerelik "Destekçi Paketi", yalnız görünüş satan parçalar, sonra ücretli İkinci Destan.
+- Satılmayacaklar: tanrıya evrilme, seviye, güç, içi belirsiz sandık.
+- Ön koşul: LISANSLAR.md'de "Doğrulanmadı" yazan modellerin ticari hakkı belgelenmeli ya da modeller yenilenmeli.
