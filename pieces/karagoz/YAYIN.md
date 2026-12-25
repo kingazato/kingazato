@@ -1,6 +1,6 @@
 # Karagöz ile Hacivat (Short, 9:16) — yayın
 Yüklenecek dosya: `renders/karagoz-hizli.mp4` (kapaksız) · kapaklı: `renders/karagoz-hizli-kapakli.mp4` · kapak: `../karagoz-kapak/renders/kapak.png`
-İlk gölge oyunu tarzı video (`../media/golge.js`). KUZGUN SATIRI ŞU AN GEÇİCİ SES: kullanıcının kaydı (short9) gelince değişecek, yayın ondan sonra.
+İlk gölge oyunu tarzı video (`../media/golge.js`). YAYINLANDI (kullanıcı 2026-12-25): kuzgun satırı geçici yapay zekâ sesiyle yayında; short9 kaydı artık gerekmiyor.
 
 ## 3 başlık
 1. Güldürdükleri İçin İdam Edildiler! 😱 Karagöz ile Hacivat
@@ -14,7 +14,7 @@ Bu bir halk rivayetidir; Karagöz ile Hacivat'ın yaşadığına dair kesin bir 
 
 Kaynaklar: TDV İslâm Ansiklopedisi "Karagöz" maddesi; Metin And'ın geleneksel Türk tiyatrosu çalışmaları; Bursa Karagöz Müzesi; UNESCO Somut Olmayan Kültürel Miras Listesi (2009).
 
-Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: anlatıcı yapay zekâ sesi; kuzgun ve kapanış kanal sahibinin kendi sesi.
+Animasyonlar Kuzgun Defteri için elde kodlanarak çizilmiştir. Seslendirme: anlatıcı ve kuzgun yapay zekâ sesi; kapanış kanal sahibinin kendi sesi.
 
 #Shorts #karagözhacivat #gölgeoyunu #bursa #efsane #KuzgundDefteri
 
