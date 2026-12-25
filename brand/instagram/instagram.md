@@ -53,3 +53,15 @@ This video wants you to leave.
 Pick one thing. Two minutes is enough. Start it now.
 👉 Come back and comment DONE.
 #motivation #discipline #focus #screentime #animation
+
+### IG 2 I'll Start Monday (cover ig-2-monday)
+52 Mondays. 0 starts.
+You don't need a new week. You need 2 minutes.
+👉 Write "DAY 1" and say what you're starting.
+#motivation #discipline #newyear #habits #animation
+
+### IG 3 You're Not Tired (cover ig-3-couch)
+Real rest gives you energy. The couch just keeps you.
+Need sleep? Go sleep. Just stuck? Stand up.
+👉 Stand up now and comment UP.
+#motivation #discipline #habits #mindset #animation
