@@ -58,10 +58,10 @@ export class Riding {
   /** Doğru bineği hazırlar (sınıf ya da seçilen at değiştiyse yeniden kurar). */
   prepare() {
     const P = this.P, steed = P.steed || '';
-    if (!P.mount || P.mount.cls !== P.cls || (P.mount.horse || '') !== steed) {
+    if (!P.mount || P.mount.cls !== P.cls || (P.mount.horse || '') !== steed || P.mount.kademe !== (P.god || 0)) {
       this.clearAway();
       P.mount?.ready?.then((cm) => cm?.dispose());
-      P.mount = buildMount(P.cls, steed);
+      P.mount = buildMount(P.cls, steed, P.god || 0); P.mount.kademe = P.god || 0;
       P.mount.cls = P.cls;
     }
     return P.mount;
@@ -235,7 +235,8 @@ export class Riding {
       g.sfx.hoof?.(1); g.cam.shake = Math.max(g.cam.shake, 0.3);
       P.sta = Math.max(0, P.sta - 6); P.speedNow *= e.def.boss ? 0.4 : 0.86;
     }
-    if (this.winged) { (P.mount.wings ||= lightWings(P.mount))(dt, v, this.jumpT >= 0); }
+    // Tanrı bineğinin kendi kanadı ya da ışığı vardır; bağ 10 ışık kanadı ona takılmaz
+    if (this.winged && P.mount.god?.K !== 3) { (P.mount.wings ||= lightWings(P.mount))(dt, v, this.jumpT >= 0); }
     // Duruş: dönüşte yatış, yokuşta eğim, şahlanma ve sıçrama açısı
     const sx = Math.sin(P.facing), cz = Math.cos(P.facing);
     const slope = clamp((heightAt(P.pos.x + sx * 1.1, P.pos.z + cz * 1.1) - heightAt(P.pos.x - sx * 1.1, P.pos.z - cz * 1.1)) / 2.2, -0.6, 0.6);

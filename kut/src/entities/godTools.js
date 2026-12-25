@@ -19,6 +19,7 @@ const HARF = {
 };
 const doku = new Map();
 export const cizim = (key, w, h, fn) => { let t = doku.get(key); if (t) return t; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); t = new THREE.CanvasTexture(c); t.anisotropy = 4; doku.set(key, t); return t; };
+export const harfCiz = (g, h, x, y, k) => harf(g, h, 0, x, y, k);
 const harf = (g, ad, i, x, y, k) => { const [w, d] = HARF[ad[i % ad.length]]; g.save(); g.translate(x, y); g.scale(k, -k); g.translate(-w / 2, -357); g.fill(new Path2D(d)); g.restore(); };
 /** Yazılı şerit dokusu: tek sıra harf (halkalara sarılır). ad: harf anahtarları */
 export const yaziSerit = (ad) => { const t = cizim('serit' + ad, 2048, 64, (g, w, h) => { const n = Math.floor(35 / ad.length) * ad.length; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < n; i++) harf(g, ad, i, w - (i + 0.5) * (w / n), h / 2, 0.066); }); t.wrapS = THREE.RepeatWrapping; return t; };

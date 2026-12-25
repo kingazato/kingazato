@@ -164,7 +164,7 @@ export function applyGod(cm, K) {
       const kol = bones[s > 0 ? 'UpperArmL' : 'UpperArmR'], o = parca('Chest', 'omuz' + s, (f) => D.omuz(f, s, K)); if (!o) continue;
       const v = new THREE.Vector3().setFromMatrixPosition(kol.matrix); o.position.copy(v); omuz.push({ o, kol, dik: kol.quaternion.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * (D.kolAci || 0))).invert(), taban: o.quaternion.clone() });
     }
-    const y = halka(U, K, D.ad, D.halka); cm.root.add(y); own.push(y);
+    const y = halka(U, K, D.ad, D.halka); cm.root.add(y); own.push(y); canli.push(() => { y.visible = !cm.pose; }); // binekteyken halka hayvanın ayağının altındadır
   }
   const Q = new THREE.Quaternion(), I = new THREE.Quaternion();
   cm.god = { K, def: D, U, boy: K === 3 ? 1.1 : 1, // boy: Player karakterin kabına uygular (adım hesabı kabın ölçeğini okur)

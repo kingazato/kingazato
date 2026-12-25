@@ -29,6 +29,7 @@
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 | Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
+| Tanrı binekleri: Kızıl Buğra, Evren, Kara Barak, Gök Maralı, Gümüş Yeleli Kısrak, Gök Öküz (`src/assets/models/{bugra,evren,barak,maral,kisrak,okuz}.glb`) | Bu proje için kodla yontuldu (`tools/yontu/`); yapay zekâ modeli ve dış dosya kullanılmadı | Projeye ait | Yürüyüşleri bugünkü bineklerin iskeletinden gelir; o dosyaların belgesi yukarıdaki gibi eksik |
 | Göktürk harfleri (`godTools.js`, silah yazısı, hâle ve halka) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | On sekiz harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor |
 
 ## Ticari hak denetimi (25 Aralık 2026)

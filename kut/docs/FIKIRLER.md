@@ -19,9 +19,26 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 |---|---|---|
 | Yiğit | Kızagan | Altay dualarında göğün dokuzuncu katındaki savaş tanrısı; rengi kızıl, bineği kızıl deve, asası gökkuşağı |
 | Barbar | Alaz Han | Ateş ve ocakların hanı (Vikipedi, kaynakları zayıf) |
-| Suikastçı | Karaş Han | Erlik'in dokuz oğlundan biri. Kaynakta karanlıkla bağı açık yazmıyor: kuzgun kanadı ve kara güneş bizim yorumumuz |
+| Suikastçı | Karaş Han | Erlik'in dokuz oğlundan biri; Vikipedi'nin Erlik maddesinde karanlık tanrısı diye geçer (yalnız kısa liste). Kuzgun kanadı ve kara güneş bizim yorumumuz |
 | Şaman | Ülgen | Göğün on altıncı katında, ayın ve güneşin üstündeki altın tahtta oturur; yıldızları ve yıldırımı yönetir |
 | Ayça | Ayzıt | Güzellik ve doğum tanrıçası. Gümüş tüy, kuğu ve ay yalnız halk anlatısı derleyen sitelerde geçiyor |
-| Demir | Demir Han | Erlik'in oğullarından Temir Han; "demir tanrısı" rolü kaynakta açık yazmıyor. Gök demiri görünüşü, gökten düşen taştan ilk demir kılıcı yapan Temir anlatısından (yalnız genel vikilerde) |
+| Demir | Demir Han | Erlik'in oğullarından Temir Han; Vikipedi'nin Erlik maddesinde demir ve madencilik tanrısı diye geçer (yalnız kısa liste). Gök demiri görünüşü, gökten düşen taştan ilk demir kılıcı yapan Temir anlatısından (yalnız genel vikilerde) |
+
+### Evrimde binekler (25 Aralık 2026)
+**İstek:** Binekler de tanrılarla bir olsun, mitolojik hayvanlara bakılsın.
+
+İlk iki adımda bugünkü binek renk, ışık ve zırh kazanır; üçüncü adımda mitolojik hayvana döner. Kurulum `src/world/godMounts.js`, ayrıntılar `godMountKits.js`, hayvanların yontma araçları `tools/yontu/`. Görüntüler `docs/ekran/v51-evrim-binek-*.jpg`. Kahramanlardaki gibi yalnız deneme adresiyle açılır.
+
+| Tanrı | Bugün → 3. adım | Dayanağı | Bizim yorumumuz |
+|---|---|---|---|
+| Kızagan | Boz At → Kızıl Buğra | Kızagan'ın bineği kızıl devedir (Altay duaları; önceki araştırmadan) | Çift hörgüç, kor uçlu tüyler |
+| Alaz Han | Boz Ayı → Evren | Evren ve Büke, Türkçede ejderhanın adları ([DergiPark 784315](https://dergipark.org.tr/en/download/article-file/784315), [Büke](https://en.wikipedia.org/wiki/B%C3%BCke)) | Alaz Han'la bağı, kanat ve ateş |
+| Karaş Han | Tengrik → Kara Barak | Barak: çok tüylü köpek; kamlar uzun tüylü köpekle göğe çıkar, akbaba yumurtasından doğar ([DergiPark 3265482](https://dergipark.org.tr/tr/download/article-file/3265482), [KÜRE](https://kureansiklopedi.com/tr/detay/turk-mitolojisinde-it-barak-6b2c2)) | Kara renk, kanat, Karaş Han'la bağı |
+| Ülgen | Ak Geyik → Gök Maralı | Üç maral ile Avcı takımyıldızının kuşağı ([Kalmuk halk bilimi yazısı](https://doaj.org/article/92656f62154d4f108b263545dcb56404)); geyik kutsal ata ve yol gösterici ([KÜRE](https://kureansiklopedi.com/tr/detay/turk-mitolojisi-9ac82)) | Ülgen'le bağı |
+| Ayzıt | Ay Tulparı → Gümüş Yeleli Kısrak | Ayzıt gümüş yeleli kısrak olup iner, yelesini ve kuyruğunu kanat gibi kullanır ([Kastamonu Üniversitesi ders sayfası](https://acikders.kastamonu.edu.tr/mod/resource/view.php?id=567), tek kaynak) | Ay takısı |
+| Demir Han | Gök Diken → Gök Öküz | Dünyayı boynuzunda taşıyan öküz; kımıldayınca deprem olur ([DergiPark 173056](https://dergipark.org.tr/en/download/article-file/173056), [KÜRE](https://kureansiklopedi.com/tr/detay/turk-mitolojisinde-deprem-58f2e)) | Demir gövde, Demir Han'la bağı |
 
 **Yapılmadı:** koşullar ve kayıt, dönüşüm sahnesi, son sınav, yeni büyük hamle, eski görünüşe dönme düğmesi, telefonda hız ölçümü.
+
+## Binekler aşamasında düzeltilecek (25 Aralık 2026'da bulundu)
+- **Dizgin görünmüyor:** `src/entities/reins.js` yalnız `cm.trimMesh` varken çalışıyor. Bu ağ eski kahraman modellerindeki "KutDetail" parçasıydı; altı kahraman yeni modellere geçince (V51'den önce) kayboldu ve dizgin kodu sessizce devre dışı kaldı. Bütün binekleri etkiler. Düzeltirken kol ve parmak duruşu yeni iskeletlere göre yeniden ayarlanmalı.

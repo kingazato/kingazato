@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CharacterModel } from '../entities/CharacterModel.js';
 import { MODELS } from '../data/classes.js';
+import { applyGodMount } from './godMounts.js';
 
 // Binekler: her sınıfın kendi hayvanı. Kodla yapılmış dört ayaklı gövde + yürüyüş/dörtnala döngüsü.
 // Ölçüler metre; hayvan +Z yönüne bakar, ayakları y=0'da.
@@ -70,11 +71,12 @@ function wingGeometry() {
 }
 
 /** Ruh bineklerinin süsü: atta çırpınan kanatlar, ayıda sırt dikenleri. Döndürdüğü işlev her karede çağrılır. */
-function spiritDecor(root, D) {
+function spiritDecor(root, D, god = 0) {
   const horse = D.kind === 'horse', g = new THREE.Group();
   root.add(g);
   if (horse) {
     const geo = wingGeometry(), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0.19 });
+    if (god) m.color.set(god === 2 ? '#a99cf0' : '#d9d0f6'); // evrim: gümüşe döner
     for (const s of [-1, 1]) { const w = new THREE.Mesh(geo, m); w.scale.set(s, 0.74, 0.9); w.position.set(0.27 * s, 1.31, -0.02); g.add(w); }
   } else {
     const im = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6), new THREE.MeshStandardMaterial({ metalness: 0.54, roughness: 0.39 }), 24);
@@ -85,7 +87,7 @@ function spiritDecor(root, D) {
       o.position.set(s * (0.43 + 0.15 * Math.sin(t) + a * 0.085), 1.03 + 0.16 * Math.sin(t) + a * 0.14, 0.58 - i * 0.24 - a * 0.08);
       o.rotation.set(-0.53, 0, -s * 0.55);
       o.scale.setScalar(a ? 0.083 : 0.166); o.scale.y = a ? 0.52 : 0.31;
-      o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n++, c.set(a ? '#98ffe4' : '#a28a51'));
+      o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n++, c.set(a ? (god === 2 ? '#2ff0da' : '#98ffe4') : god === 2 ? '#26313a' : god ? '#5f7079' : '#a28a51'));
     }
     g.add(im);
   }
@@ -153,8 +155,8 @@ function mesh(geo, m, x = 0, y = 0, z = 0) {
 }
 
 /** Bir sınıfın bineğini kurar. Dönen nesne: { root, def, saddleY, update(dt, speed) } */
-export function buildMount(cls, steed = '') {
-  if (STEEDS[steed]) return buildSteed(cls, steed);
+export function buildMount(cls, steed = '', god = 0) {
+  if (STEEDS[steed] && god < 3) return buildSteed(cls, steed);
   const D = MOUNTS[cls] || MOUNTS.yigit;
   const root = new THREE.Group();
   const body = new THREE.Group(); // gövde (sallanır)
@@ -322,12 +324,12 @@ export function buildMount(cls, steed = '') {
     if (model) {
       model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (D.speed + D.sprint) / 2 ? 'run' : 'sprint', 0.16);
       model.update(dt);
-      decor?.(dt, speed, body.position.y);
+      decor?.(dt, speed, body.position.y); mount.god?.update(dt, speed);
       if (back) {
         // Binicinin yüksekliği eyer (yoksa sırt) kemiğini izler (koşarken inip kalkar)
         back.updateWorldMatrix(true, false);
         root.updateWorldMatrix(true, false);
-        body.position.y = root.worldToLocal(back.getWorldPosition(tmp)).y + (back.name === 'Saddle' ? 0 : 0.24) - saddleY;
+        body.position.y = root.worldToLocal(back.getWorldPosition(tmp)).y + (back.name === 'Saddle' ? 0 : 0.24) + (mount.eyerEk || 0) - saddleY;
       }
       return;
     }
@@ -358,9 +360,11 @@ export function buildMount(cls, steed = '') {
   const mount = { root, def: D, saddleY, update, body };
   const beast = D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind];
   if (beast) {
-    mount.ready = CharacterModel.create({ model: D.spirit ? { ...beast, tint: D.spirit } : beast }).then((cm) => {
+    mount.ready = CharacterModel.create({ model: D.spirit ? { ...beast, tint: D.spirit } : beast }).then(async (cm) => {
+      mount.cm = cm;
+      if (god) await applyGodMount(mount, cls, god).catch((e) => console.warn('Evrim bineği yüklenemedi', e));
       model = cm;
-      if (D.spirit) decor = spiritDecor(root, D);
+      if (D.spirit && god < 3) decor = spiritDecor(root, D, god);
       back = cm.model.getObjectByName('Saddle') || cm.model.getObjectByName('Back');
       mount.cm = cm;
       body.visible = false;
