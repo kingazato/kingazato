@@ -1,43 +1,18 @@
 import * as THREE from 'three';
 import { Forge, forgedMaterial, partCache } from '../world/forge.js';
+import { SIDES, V, add3, alev, bicak, boynuz, catlak, haleYap, halka, korlar, yazit } from './godTools.js';
+import { KITS } from './godKits.js';
 
 /**
  * Tanrıya evrilme: kahramanın görünüşü üç adımda ilgili tanrıya döner. Gövde modeli ve iskelet aynı kalır; malzemeye gölgelendirici
  * eki, kemiklere dövme parçalar ve birkaç ışıklı düzlem eklenir. Kademe 0'da hiçbir şey kurulmaz.
  * 1 Uyanış: gözler ve silah yanar · 2 Yarı Tanrı: zırh tanrının rengine döner, güç halkası · 3 Tanrı: bambaşka görünüş.
- * Kızagan (Altay): göğün dokuzuncu katındaki savaş tanrısı; rengi kızıl, asası gökkuşağı.
+ * Bu dosyada ortak kurulum ile Yiğit'in Kızagan'ı (Altay: göğün dokuzuncu katındaki savaş tanrısı; rengi kızıl, asası gökkuşağı) var; öbür beşi godKits.js'te.
  */
-const { sin, cos, abs, min, max, PI } = Math, SIDES = [-1, 1];
-export const GODS = {
-  yigit: { id: 'kizagan', name: 'Kızagan', title: 'Göğün Dokuzuncu Katı, Savaş Tanrısı', kor: [1, 0.2, 0.035], ana: [0.3, 0.008, 0.008], koyu: [0.34, 0.27, 0.27] },
-};
-// Göktürk harfleriyle "Kızagan" (ı, z, ğ, n harfleri; sağdan sola okunur). Çizgiler Noto Sans Old Turkic'ten (SIL OFL 1.1).
-const HARF = [
-  [602, 'M412 0 40 310V399L412 714H502V0ZM412 112V605L123 357Z'], [478, 'M100 0V714H190L458 525L409 455L190 612V0Z'],
-  [786, 'M75 0V400H348V714H438V400H621V714H711V316H438V0H348V316H165V0Z'],
-  [736, 'M649 237Q555 293 499 353Q443 413 443 479Q443 546 498 606Q554 665 649 720L696 655Q614 609 573 563Q532 517 532 479Q532 440 572 394Q611 348 696 302ZM87 237 40 302Q125 348 164 394Q204 440 204 479Q204 517 163 563Q122 609 40 655L87 720Q182 665 238 606Q293 546 293 479Q293 413 237 353Q181 293 87 237ZM323 0V375H412V0Z'],
-  [444, 'M73 -9 26 62Q158 138 226 212Q294 287 294 361Q294 435 225 510Q156 584 25 661L73 731Q218 647 301 558Q384 468 384 361Q384 259 301 167Q218 75 73 -9Z'],
-];
-const doku = new Map();
-const cizim = (key, w, h, fn) => { let t = doku.get(key); if (t) return t; const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); t = new THREE.CanvasTexture(c); t.anisotropy = 4; doku.set(key, t); return t; };
-const harf = (g, i, x, y, k) => { const [w, d] = HARF[i % 5]; g.save(); g.translate(x, y); g.scale(k, -k); g.translate(-w / 2, -357); g.fill(new Path2D(d)); g.restore(); };
-
-/** Çatlak ve gürültü dokusu (döşenir): R = hücre kenarına uzaklık, G = yumuşak gürültü, B = ince gürültü. */
-function catlak() {
-  let t = doku.get('catlak'); if (t) return t;
-  const N = 256, C = 10, d = new Uint8Array(N * N * 4); let s = 7717; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const P = Array.from({ length: C * C }, () => [r(), r()]), G = Array.from({ length: 2 }, () => Float32Array.from({ length: 32 * 32 }, r));
-  const gur = (g, n, x, y) => { x *= n / N; y *= n / N; const i = x | 0, j = y | 0, u = (x - i) ** 2 * (3 - 2 * (x - i)), v = (y - j) ** 2 * (3 - 2 * (y - j)), a = (p, q) => G[g][(p % n) + 32 * (q % n)]; return (a(i, j) * (1 - u) + a(i + 1, j) * u) * (1 - v) + (a(i, j + 1) * (1 - u) + a(i + 1, j + 1) * u) * v; };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const bx = (x + 7 * sin((y / N) * 6.283 * 3)) * C / N, by = (y + 7 * sin((x / N) * 6.283 * 4)) * C / N, ci = Math.floor(bx), cj = Math.floor(by); let a = 9, b = 9;
-    for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const p = P[((ci + i + C) % C) + C * ((cj + j + C) % C)], q = Math.hypot(ci + i + p[0] - bx, cj + j + p[1] - by); if (q < a) { b = a; a = q; } else if (q < b) b = q; }
-    d.set([min(255, (b - a) * 420), (gur(0, 8, x, y) * 0.65 + gur(1, 16, x, y) * 0.35) * 255, gur(1, 32, x, y) * 255, 255], (x + y * N) * 4);
-  }
-  t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; doku.set('catlak', t); return t;
-}
+const { sin, cos, abs, min, max, PI } = Math;
 
 /** Malzeme eki: renk dönüşümü (mavi → kızıl, çelik → kara), kor çatlakları, yanan gözler, silah ağzı, yanan pelerin ucu. */
-function patch(m, U, tip, K, yuz) {
+function kizaganBoya(m, U, tip, K, yuz) {
   const eski = m.onBeforeCompile, key = m.customProgramCacheKey?.call(m) || '';
   m.onBeforeCompile = (sh, r) => {
     eski?.call(m, sh, r); Object.assign(sh.uniforms, U); if (!sh.fragmentShader.includes('varying vec3 restPos')) return;
@@ -69,52 +44,7 @@ ${K === 3 ? ' { float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); ou
   m.customProgramCacheKey = () => `${key}|tanri${K}${tip}`; m.needsUpdate = true;
 }
 
-// Önçarpımlı karışım: ışık eklenir ama arkadaki açık gökyüzünü de örter; gündüz de seçilir
-const ISIK = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, fog: false };
-/** Silah ağzını saran alev: ağzın gerçek eğrisini izleyen şerit (iki düzlem). */
-function alev(cizgi, U, K) {
-  const n = cizgi.length, P = [], T = [], I = [], hw = [0, 0.1, 0.13, 0.18][K];
-  for (const [ax, ay] of [[1, 0], [0, 1]]) { const o = P.length / 3; for (let i = 0; i < n; i++) { const [x, y, z] = cizgi[i], v = i / (n - 1); for (const s of SIDES) { P.push(x + ax * s * hw, y + ay * s * hw, z + v * hw * 0.6); T.push(s * 0.5 + 0.5, v); } if (i) { const a = o + i * 2; I.push(a - 2, a - 1, a, a, a - 1, a + 1); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uK: { value: K } }, ...ISIK, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tnD; uniform float tnT,uK; uniform vec3 tnKor; varying vec2 vU; void main(){ float x=abs(vU.x*2.-1.), a=texture2D(tnD,vec2(vU.x*.35+.1,vU.y*.85-tnT*.42)).g, b=texture2D(tnD,vec2(vU.x*.7+.4,vU.y*1.6-tnT*.75)).b;
- float n=a*.65+b*.35, uc=smoothstep(0.,.07,vU.y)*(1.-smoothstep(.78,1.,vU.y+n*.18)), k=1.-smoothstep(.12,.42+.55*n,x+.24*(1.-n)); float o=k*uc*(.5+n*1.1); if(o<.01) discard;
- gl_FragColor=vec4(mix(vec3(.8,.045,.002),vec3(1.,.3,.015),smoothstep(.45,1.2,o))*min(o,1.15)*(.8+.15*uK),min(.9,o*.85)); }` });
-  const o = new THREE.Mesh(g, m); o.name = 'TanriAlev'; o.renderOrder = 4; return o;
-}
-/** Silahın yassı yüzündeki parlayan yazı: ağız çizgisi boyunca Göktürk harfleri (iki yüzde). */
-function yazit(cizgi, U, y0) {
-  const t = cizim('yazit', 1024, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 5; for (let i = 0; i < 10; i++) harf(g, i, w - 55 - i * 101, h / 2, 0.115); });
-  const P = [], T = [], I = [], n = cizgi.length;
-  for (const q of SIDES) { const o = P.length / 3; cizgi.forEach(([x, , z], i) => { for (const s of SIDES) { P.push(x + s * 0.021, y0 + q * 0.0085, z); T.push(q > 0 ? i / (n - 1) : 1 - i / (n - 1), (s * q) * 0.5 + 0.5); } if (i) { const a = o + i * 2; I.push(a - 2, a - 1, a, a, a - 1, a + 1); } }); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uD: { value: t } }, ...ISIK, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform sampler2D uD; uniform float tnT; varying vec2 vU; void main(){ float a=texture2D(uD,vU).r*(.8+.2*sin(tnT*2.4+vU.x*9.)); if(a<.02) discard; gl_FragColor=vec4(vec3(1.,.5,.07)*a*1.35,a); }' });
-  const o = new THREE.Mesh(g, m); o.name = 'TanriYazit'; o.renderOrder = 3; return o;
-}
-/** Yükselen korlar: tek çizim, konum gölgelendiricide. */
-function korlar(U, n, r, h) {
-  const P = [], S = []; for (let i = 0; i < n; i++) { const a = i * 2.39996, q = r * (0.45 + 0.55 * ((i * 0.618) % 1)); P.push(q * cos(a), (i * 0.377) % 1, q * sin(a)); S.push((i * 0.733) % 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uH: { value: h } }, ...ISIK, vertexShader: `attribute float aS; uniform float tnT,uH; varying float vA; void main(){ float t=fract(position.y+tnT*(.16+.16*aS)); vec3 p=vec3(position.x,t*uH,position.z)*vec3(1.-.35*t,1.,1.-.35*t); p.x+=.09*sin(tnT*1.7+aS*40.+t*5.); p.z+=.09*cos(tnT*1.3+aS*31.+t*4.);
- vA=smoothstep(0.,.12,t)*(1.-smoothstep(.6,1.,t))*(.6+.4*sin(tnT*9.+aS*60.)); vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=(.022+.03*aS)*projectionMatrix[1][1]*${'520.'}/-v.z; }`,
-    fragmentShader: 'uniform vec3 tnKor; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float o=(1.-smoothstep(.0,1.,d)); o=o*o*vA; if(o<.01) discard; gl_FragColor=vec4(mix(vec3(1.,.1,.006),vec3(1.,.42,.06),o)*o*1.5,o); }' });
-  const o = new THREE.Points(g, m); o.name = 'TanriKor'; o.frustumCulled = false; o.renderOrder = 5; return o;
-}
-
-// ---------------------------------------------------------------- dövme parçalar
-const ALTIN = 0xd08a2c, KARA = 0x1b1013, KIZIL = 0x7a0d0a, KOR = 0xff3a08, mix = (a, b, t) => a + (b - a) * t;
-const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-/** Son eklenen köşeleri boyuna göre boya: v>esik kısmı kor rengine döner ve parlar. */
-function korUc(f, bas, esik, vof, parlak = 1) { const c = new THREE.Color(KOR); for (let i = bas; i < f.p.length / 3; i++) { const t = max(0, min(1, (vof(i - bas) - esik) / (1 - esik))) ** 1.4; if (t <= 0) continue; f.c[i * 4] = mix(f.c[i * 4], c.r, t); f.c[i * 4 + 1] = mix(f.c[i * 4 + 1], c.g, t); f.c[i * 4 + 2] = mix(f.c[i * 4 + 2], c.b, t); if (t > 0.35) f.c[i * 4 + 3] = parlak; } }
-/** Bıçak: p0'dan p1'e, b kadar kavisli; w genişlik, n kalınlık yönü (metre). uc: kor uç başlangıcı (1 = yok). */
-function bicak(f, renk, p0, p1, b, w, n, uc = 1, dip = 0.45) {
-  const bas = f.p.length / 3, R = 6, L = 9;
-  f.patch(renk, R, L, (u, v) => { const th = u * 2 * PI, k = (1 - v) ** 0.75 * min(1, dip + v * 3.2), m = 4 * v * (1 - v), c = cos(th) * k, s = sin(th) * k; return [0, 1, 2].map((i) => mix(p0[i], p1[i], v) + b[i] * m + w[i] * c + n[i] * s).concat(0.7 + 0.45 * abs(cos(th))); });
-  if (uc < 1) korUc(f, bas, uc, (i) => Math.floor(i / R) / L);
-}
-/** Boynuz: boğumlu, uca doğru incelen kavisli tüp. */
-function boynuz(f, pts, r, uc) { const bas = f.p.length / 3, n = 26; f.m = 0.5; f.tube(KARA, pts, (q) => r * (1 - q) ** 0.8 * (1 + 0.1 * sin(q * 60)) + 0.001, 9, n); korUc(f, bas, uc, (i) => Math.floor(i / 9) / n); }
+const ALTIN = 0xd08a2c, KARA = 0x1b1013, KIZIL = 0x7a0d0a, KOR = 0xff3a08;
 /** Omuzluk: kollar aşağıdayken duruşa göre; merkez kol eklemi. */
 function omuzluk(f, s, K) {
   const R = 0.165, n = K;
@@ -158,68 +88,88 @@ const kiliclar = (f) => { for (let i = -3; i <= 3; i++) { const a = i * 0.42, d 
   bicak(f, KARA, add3(o, d, r0), add3(o, d, r1), [0, 0, 0], t.map((x) => x * 0.04), [0, 0, 0.009], -0.45, 1);
   f.m = 0.85; bicak(f, ALTIN, add3(add3(o, d, r0), t, -0.065), add3(add3(o, d, r0), t, 0.065), d.map((x) => x * 0.012), d.map((x) => x * 0.013), [0, 0, 0.012], 1, 1); f.tube(ALTIN, [add3(o, d, r0), add3(o, d, r0 - 0.11)], 0.011, 6, 3); f.m = 1; f.gem(KOR, ...add3(o, d, r0 - 0.12), 0.018, 0.018, 0.018); } };
 
-const DUZ = 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-/** Yazılı halka dokusu: tek sıra harf, çembere sarılır. */
-const yaziSerit = () => { const t = cizim('serit', 2048, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let i = 0; i < 35; i++) harf(g, i, w - (i + 0.5) * (w / 35), h / 2, 0.066); }); t.wrapS = THREE.RepeatWrapping; return t; };
 /** Hâle: ince altın çember, gökkuşağı kuşağı (Kızagan'ın gökkuşağı asası), dönen yazı ve ışınlar. */
-function hale(U) {
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uD: { value: yaziSerit() } }, ...ISIK, vertexShader: DUZ, fragmentShader: `uniform sampler2D uD,tnD; uniform float tnT; varying vec2 vP;
-void main(){ float r=length(vP), a=atan(vP.x,vP.y)/6.28318; vec4 o=vec4(0.); float w=fwidth(r);
- #define HAL(R,G) (1.-smoothstep((G),(G)+w+.003,abs(r-(R))))
- float g=HAL(.50,.006)+HAL(.70,.004)*.8; o+=vec4(vec3(1.,.5,.08)*g,g);
+const HALE = `float g=HAL(.50,.006)+HAL(.70,.004)*.8; o+=vec4(vec3(1.,.5,.08)*g,g);
  float k=(r-.72)/.075; if(k>0.&&k<1.){ vec3 c=clamp(abs(fract(vec3(0.,.667,.333)+(1.-k)*.78)*6.-3.)-1.,0.,1.); float q=smoothstep(0.,.12,k)*smoothstep(1.,.88,k)*(.6+.25*sin(a*37.7+tnT*1.3)); o+=vec4(c*c*q*.8,q*.7); }
  float y=(r-.525)/.15; if(y>0.&&y<1.){ float h=texture2D(uD,vec2(a+tnT*.012,y)).r; o+=vec4(vec3(1.,.27,.03)*h*1.25,h); }
  float sx=a*24.-tnT*.05, s=abs(fract(sx)-.5)*r*.2618, uc=mix(.9,.99,step(.25,fract(floor(sx+.001)*.5))), hw=(uc-r)*.11; float isn=(1.-smoothstep(hw,hw+w,s))*step(.812,r)*step(r,uc); o+=vec4(vec3(1.,.42,.06)*isn,isn)*.8;
- float ic=smoothstep(.5,.0,r)*.0+exp(-abs(r-.6)*7.)*.16; o+=vec4(vec3(1.,.09,.006)*ic,ic*.35);
- if(o.a<.01) discard; o.a=min(o.a,1.); gl_FragColor=o; }` });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.position.set(0, 1.6, -0.33); o.renderOrder = 2; o.name = 'TanriHale'; return o;
+ float ic=smoothstep(.5,.0,r)*.0+exp(-abs(r-.6)*7.)*.16; o+=vec4(vec3(1.,.09,.006)*ic,ic*.35);`;
+
+const KIZAGAN = {
+  id: 'kizagan', name: 'Kızagan', title: 'Göğün Dokuzuncu Katı, Savaş Tanrısı', ad: 'ızZğn', kor: [1, 0.2, 0.035], ana: [0.3, 0.008, 0.008], koyu: [0.34, 0.27, 0.27],
+  korlar: { renk: [[1, 0.1, 0.006], [1, 0.42, 0.06]] }, halka: { renk: [[1, 0.3, 0.03], [1, 0.08, 0.005]] }, kolAci: 1.2, omuz: omuzluk,
+  boya(m, U, o, K) { kizaganBoya(m, U, /Kilic_[12]$/.test(o.name) ? 'silah' : /^(482324|79402c)/.test(m.name) ? 'sade' : 'govde', K, m.name === 'Kurt'); },
+  parca: (K, c) => [['Head', 'tac', (f) => tac(f, K)], ['Chest', 'gunes', (f) => gunes(f, K)], ...(K < 3 ? [] : [['ForearmL', 'kolL', kolluk(1)], ['ForearmR', 'kolR', kolluk(-1)], ...(c.kalkan ? [['HandL', 'isin', kalkanIsin]] : []), ['Chest', 'kilic', kiliclar]])],
+  kur(c, K) { // kılıç ağzının orta çizgisi köşelerden ölçülür
+    if (c.kilic) { const p = c.kilic.geometry.attributes.position, B = Array.from({ length: 14 }, () => [9, -9]), v = new THREE.Vector3(); let y = 0;
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = Math.round(((v.z - 0.12) / 0.8) * 13); if (k >= 0 && k < 14) { B[k][0] = min(B[k][0], v.x); B[k][1] = max(B[k][1], v.x); } y += v.y / p.count; }
+      const L = B.map(([a, b], i) => (a > b ? null : [(a + b) / 2, y, 0.12 + (0.8 * i) / 13])).filter(Boolean), X = [1, 0, 0], Y = [0, 1, 0];
+      c.tak('HandR', alev([L], c.U, K, { yonler: [X, Y], hw: [0, 0.1, 0.13, 0.18][K], uza: [0, 0, 1], renk: [[0.8, 0.045, 0.002], [1, 0.3, 0.015]] })); c.tak('HandR', yazit(L.slice(1, -2), c.U, this.ad, { en: X, dik: Y, g: 0.021, k: 0.0085, renk: [1, 0.5, 0.07] })); }
+    if (K === 3) c.tak('Chest', haleYap(c.U, this.ad, [0, 1.6, -0.33], 1, HALE, 1));
+  },
+};
+/** Kahraman → evrileceği tanrı */
+export const GODS = { yigit: KIZAGAN, ...KITS };
+
+/** Tek dokulu kahramanlar (KutBoss), pelerin, kürk, maske ve silahlar: renk ve ışık ekleri godKits.js'teki parçalardan gelir. */
+function kitBoya(m, U, tip, K, D, sig) {
+  const eski = m.onBeforeCompile, key = m.customProgramCacheKey?.call(m) || '', pel = tip === 'pelerin', govde = tip === 'govde', silah = tip === 'silah', yerel = silah || tip === 'uzuv' || tip === 'parca';
+  const renk = K >= 2 && !silah && tip !== 'parca' ? D.renk(K, tip) : '', isik = tip === 'parca' ? D.parcaIsik(K) : silah ? D.silah.isik(K) : K >= 2 ? D.isik(K, tip) : '', [g0, g1, gi] = D.goz;
+  m.onBeforeCompile = (sh, r) => {
+    eski?.call(m, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 tnR; varying vec2 tnUV; uniform float tnS;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n tnR=${yerel ? 'position' : '(position+vec3(0.,1.,0.))*tnS'}; tnUV=${yerel ? 'vec2(0.)' : 'uv'};`);
+    const yuz = govde ? 'kYz' : '0.';
+    sh.fragmentShader = `uniform sampler2D tnD; uniform float tnT; varying vec3 tnR; varying vec2 tnUV; float gK=0.,gU=0.,gN=0.,gM=0.,gA=0.,gL=0.;\n` + sh.fragmentShader
+      .replace('#include <lights_physical_fragment>', `${silah ? '' : `{ vec3 c=diffuseColor.rgb; float l=dot(c,vec3(.3,.59,.11)); gL=l; float yz=${yuz};
+ gM=smoothstep(.3,.65,metalnessFactor); gU=${tip === 'kurk' ? '1.' : 'smoothstep(.9,.96,roughnessFactor)'}; gN=max(yz,smoothstep(.03,.12,c.r-c.g)*smoothstep(.0,.05,c.g-c.b)*smoothstep(.1,.25,c.r)*(1.-gU)*(1.-gM));
+ gA=smoothstep(.05,.2,c.r-c.b)*smoothstep(.0,.1,c.g-c.b); gK=${pel ? '1.-gA' : `(${D.kumas})*(1.-yz)`};
+ ${pel ? 'gN=0.; gU=0.; gM=0.;' : ''} ${renk}
+ diffuseColor.rgb=c; }`}
+#include <lights_physical_fragment>`)
+      .replace('#include <opaque_fragment>', `{ vec2 u1=tnR.xy*vec2(1.,.9)+tnR.z*vec2(.85,.31); vec4 n1=texture2D(tnD,u1*2.1), n2=texture2D(tnD,u1*.42+vec2(.13,-tnT*.035));
+ float nab=.72+.28*sin(tnT*2.1-tnR.y*3.2), fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.), yz=${yuz}; vec3 rp=tnR; vec2 uv=tnUV;
+ ${isik}
+${govde ? ` outgoingLight=mix(outgoingLight,mix(${V(g0)},${V(g1)},smoothstep(.55,1.,kGoz)),smoothstep(0.,.5,kGoz)*(.92+.08*sin(tnT*3.)));
+ { vec2 b=vYz.xy; float s=min(length((b-kutGoz.xy)*vec2(1.,1.5)),length((b-kutGoz.zw)*vec2(1.,1.5))); outgoingLight+=${V(gi)}*kYz*${K === 1 ? '.34' : '.52'}*exp(-s*s*130.); }` : ''}
 }
-/** Ayak altındaki güç halkası */
-function halka(U, K) {
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uD: { value: yaziSerit() }, uK: { value: K } }, ...ISIK, vertexShader: DUZ, fragmentShader: `uniform sampler2D uD,tnD; uniform float tnT,uK; varying vec2 vP;
-void main(){ float r=length(vP)/1.15, a=atan(vP.y,vP.x)/6.28318, w=fwidth(r); vec4 o=vec4(0.);
- #define HAL(R,G) (1.-smoothstep((G),(G)+w+.004,abs(r-(R))))
- float g=HAL(.96,.008)+HAL(.76,.005)+HAL(.42,.004); float y=(r-.78)/.16; if(y>0.&&y<1.) g+=texture2D(uD,vec2(a-tnT*.02,y)).r*1.1;
- vec2 d=vP/1.15; float yl=9.; for(int i=0;i<3;i++){ float q=float(i)*1.0472+tnT*.12; vec2 e=vec2(cos(q),sin(q)); yl=min(yl,min(abs(dot(d,e)-.38),abs(dot(d,e)+.38))); } g+=(1.-smoothstep(.004,.012+w,yl))*step(r,.76)*step(.42,r);
- float n=texture2D(tnD,vP*.4+vec2(tnT*.05,-tnT*.03)).g, is=(1.-smoothstep(.2,1.,r))*(.25+.55*n)*(.7+.3*sin(tnT*2.)); o=vec4(vec3(1.,.3,.03)*g+vec3(1.,.08,.005)*is*.55,min(1.,g+is*.35)); if(o.a<.01) discard; gl_FragColor=o; }` });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), m); o.rotation.x = -PI / 2; o.position.y = 0.06; o.renderOrder = 1; o.name = 'TanriHalka'; return o;
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `${key}|tanri${D.id}${K}${tip}${sig || ''}`; m.needsUpdate = true;
 }
 
 /** cm: hazır kahraman modeli; K: 1-3. Yeni nesneler modele takılır, dispose modelle birlikte olur. */
 export function applyGod(cm, K) {
   const D = GODS[cm.heroKind]; if (!D || !K) return;
-  const v3 = (a) => ({ value: new THREE.Vector3(...a) }), U = { tnD: { value: catlak() }, tnT: { value: 0 }, tnKor: v3(D.kor), tnAna: v3(D.ana), tnKoyu: v3(D.koyu), tnZ: { value: new THREE.Vector2(0.1, 0.92) } };
-  const bones = {}, own = []; let kilic = null, kalkan = null; cm.root.updateMatrixWorld(true);
-  cm.model.traverse((o) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) { if (/Kilic_1/.test(o.name)) kilic = o; if (/Kalkan_1/.test(o.name)) kalkan = o; } });
+  const v3 = (a) => ({ value: new THREE.Vector3(...(a || [0, 0, 0])) }), U = { tnD: { value: catlak() }, tnT: { value: 0 }, tnS: { value: (cm.def.model.height || 2) / 2 }, tnKor: v3(D.kor), tnAna: v3(D.ana), tnKoyu: v3(D.koyu), tnZ: { value: new THREE.Vector2(0.1, 0.92) } };
+  const bones = {}, own = [], canli = [], omuz = [], c = { cm, U, K, bones }; cm.root.updateMatrixWorld(true);
+  cm.root.traverse((o) => { if (o.isBone) bones[o.name.replace(/[._]/g, '')] = o; if (o.isSkinnedMesh) { if (/Kilic_1/.test(o.name)) c.kilic = o; if (/Kalkan_1/.test(o.name)) c.kalkan = o; } });
+  c.silahlar = (cm.weaponHolders || []).map((h) => { let q = null; h.traverse((o) => { if (o.isMesh && o.material.name === 'KutForged' && !q) q = o; }); return q; }).filter(Boolean);
   const seen = new Set();
-  cm.model.traverse((o) => { const m = o.material; if (!o.isMesh || !m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m); const n = m.name;
-    patch(m, U, /Kilic_[12]$/.test(o.name) ? 'silah' : /^(482324|79402c)/.test(n) ? 'sade' : 'govde', K, n === 'Kurt'); });
-  // Parçalar dinlenme duruşunda, model ölçüsünde verilir; kemiğe o andaki yeriyle bağlanır
-  const kur = (bone, o) => { const b = bones[bone]; o.updateMatrix(); o.applyMatrix4(new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(cm.root.matrixWorld)); b.add(o); own.push(o); return o; };
-  // Kılıç ağzının orta çizgisi köşelerden ölçülür
-  if (kilic) { const p = kilic.geometry.attributes.position, B = Array.from({ length: 14 }, () => [9, -9]), v = new THREE.Vector3(); let y = 0;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = Math.round(((v.z - 0.12) / 0.8) * 13); if (k >= 0 && k < 14) { B[k][0] = min(B[k][0], v.x); B[k][1] = max(B[k][1], v.x); } y += v.y / p.count; }
-    const L = B.map(([a, b], i) => (a > b ? null : [(a + b) / 2, y, 0.12 + (0.8 * i) / 13])).filter(Boolean); kur('HandR', alev(L, U, K)); kur('HandR', yazit(L.slice(1, -2), U, y)); }
-  const kor = korlar(U, [0, 16, 30, 54][K], [0, 0.55, 0.75, 1][K], [0, 1.7, 2.1, 2.6][K]); cm.root.add(kor); own.push(kor);
-  const omuz = [];
+  cm.root.traverse((o) => { const m = o.material; if (!o.isMesh || !m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m);
+    if (D.boya) { if (m.name !== 'KutPelerin') D.boya(m, U, o, K); return; }
+    const tip = { KutBoss: 'govde', KutKurk: 'kurk', KutPelerin: 'pelerin', KutMaske: 'maske', KutForged: c.silahlar.includes(o) ? 'silah' : 'uzuv' }[m.name] || (/^(Çizme|Bilek)$/.test(o.name) ? 'uzuv' : null); /* uzuv: el, kol, çizme */ if (tip) kitBoya(m, U, tip, K, D); });
+  // Kademe zırhının omuzluk, alınlık ve göğüs süsü yerini tanrınınkine bırakır
+  if (K >= 2 && !D.boya) for (const b of ['Head', 'Chest', 'UpperArmL', 'UpperArmR']) for (const o of bones[b]?.children || []) if (o.material?.name === 'KutGear') o.visible = false;
+  // Parçalar dinlenme duruşunda, model ölçüsünde (metre) verilir; kemiğe o andaki yeriyle bağlanır
+  c.tak = (bone, o) => { const b = bones[bone]; if (!b) return null; o.updateMatrix(); o.applyMatrix4(new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(cm.root.matrixWorld)); b.add(o); own.push(o); return o; };
+  c.silaha = (w, o) => { w.add(o); own.push(o); return o; }; // silahın kendi uzayında
+  c.canli = (fn) => canli.push(fn);
+  D.kur(c, K);
+  const kor = korlar(U, [0, 16, 30, 54][K], [0, 0.55, 0.75, 1][K], [0, 1.7, 2.1, 2.6][K], D.korlar); cm.root.add(kor); own.push(kor);
   if (K >= 2) {
-    const fm = forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.45 })); fm.name = 'KutTanri'; cm.mats.push(fm);
-    const parca = (bone, key, fn) => { if (!bones[bone]) return null; const k = `tanri|${key}|${K}`; let g = partCache.get(k); if (!g) { const f = new Forge(); fn(f); g = f.geo(); g.computeBoundingSphere(); partCache.set(k, g); } const o = new THREE.Mesh(g, fm); o.castShadow = true; o.name = 'Tanri_' + key; o.userData.ortak = true; return kur(bone, o); };
-    parca('Head', 'tac', (f) => tac(f, K)); parca('Chest', 'gunes', (f) => gunes(f, K));
-    for (const s of SIDES) { // omuzluk göğse bağlı durur, kolun dönüşünün bir bölümünü izler
-      const kol = bones[s > 0 ? 'UpperArmL' : 'UpperArmR'], o = parca('Chest', 'omuz' + s, (f) => omuzluk(f, s, K)); if (!o) continue;
-      const v = new THREE.Vector3().setFromMatrixPosition(kol.matrix); o.position.copy(v); omuz.push({ o, kol, dik: kol.quaternion.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * 1.2)).invert(), taban: o.quaternion.clone() });
+    const fm = forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.45 })); fm.name = 'KutTanri'; cm.mats.push(fm); if (D.metal) D.metal(fm); if (D.parcaIsik) kitBoya(fm, U, 'parca', K, D);
+    const parca = (bone, key, fn) => { if (!bones[bone]) return null; const k = `tanri|${D.id}|${key}|${K}`; let g = partCache.get(k); if (!g) { const f = new Forge(); fn(f); g = f.geo(); if (D.yassi) { g = g.toNonIndexed(); g.computeVertexNormals(); } g.computeBoundingSphere(); partCache.set(k, g); } const o = new THREE.Mesh(g, fm); o.castShadow = true; o.name = 'Tanri_' + key; o.userData.ortak = true; return c.tak(bone, o); };
+    for (const [bone, key, fn, salla] of D.parca(K, c)) { const o = parca(bone, key, fn); if (o && salla) salla(o, c); }
+    if (D.omuz) for (const s of SIDES) { // omuzluk göğse bağlı durur, kolun dönüşünün bir bölümünü izler
+      const kol = bones[s > 0 ? 'UpperArmL' : 'UpperArmR'], o = parca('Chest', 'omuz' + s, (f) => D.omuz(f, s, K)); if (!o) continue;
+      const v = new THREE.Vector3().setFromMatrixPosition(kol.matrix); o.position.copy(v); omuz.push({ o, kol, dik: kol.quaternion.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -s * (D.kolAci || 0))).invert(), taban: o.quaternion.clone() });
     }
-    const y = halka(U, K); cm.root.add(y); own.push(y);
-  }
-  if (K === 3) {
-    const fm = own.find((o) => o.name === 'Tanri_tac').material, ek = (bone, key, fn) => { const k = `tanri|${key}`; let g = partCache.get(k); if (!g) { const f = new Forge(); fn(f); g = f.geo(); g.computeBoundingSphere(); partCache.set(k, g); } const o = new THREE.Mesh(g, fm); o.castShadow = true; o.name = 'Tanri_' + key; o.userData.ortak = true; return kur(bone, o); };
-    ek('ForearmL', 'kolL', kolluk(1)); ek('ForearmR', 'kolR', kolluk(-1)); if (kalkan) ek('HandL', 'isin', kalkanIsin); ek('Chest', 'kilic', kiliclar); kur('Chest', hale(U));
+    const y = halka(U, K, D.ad, D.halka); cm.root.add(y); own.push(y);
   }
   const Q = new THREE.Quaternion(), I = new THREE.Quaternion();
   cm.god = { K, def: D, U, boy: K === 3 ? 1.1 : 1, // boy: Player karakterin kabına uygular (adım hesabı kabın ölçeğini okur)
-     update(dt) {
-    U.tnT.value = (U.tnT.value + dt) % 600;
-    for (const w of omuz) { Q.copy(w.kol.quaternion).multiply(w.dik); w.o.quaternion.copy(I).slerp(Q, 0.45).multiply(w.taban); }
-  }, dispose() { for (const o of own) { if (!o.userData.ortak) { o.geometry.dispose(); o.material.dispose(); } } } };
+    update(dt) {
+      U.tnT.value = (U.tnT.value + dt) % 600; for (const f of canli) f(U.tnT.value);
+      for (const w of omuz) { Q.copy(w.kol.quaternion).multiply(w.dik); w.o.quaternion.copy(I).slerp(Q, 0.45).multiply(w.taban); }
+    }, dispose() { for (const o of own) { if (!o.userData.ortak) { o.geometry.dispose(); o.material.dispose(); } } } };
 }

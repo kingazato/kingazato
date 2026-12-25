@@ -235,9 +235,9 @@ export class CharacterModel {
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     if (def.model.mask) await addMask(cm);
     initHands(cm); initGait(cm); initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
-    if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     cm.enableCulling();
     addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
+    if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     return cm;
   }
 
