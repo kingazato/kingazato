@@ -3,6 +3,8 @@
 **Önemli:** Buradaki bütün sınamalar **benzetimdir**: bulut bilgisayarında, telefon boyutunda ve dokunmatik kipte açılan Chromium ile yapıldı; ekran kartı yoktu.
 **Gerçek telefonda hiçbir sınama yapılmadı.** Saniyedeki kare sayısı, ısınma, pil ve gerçek parmak gecikmesi bu yüzden ölçülmedi; 30 ve 60 kare hedefine ulaşıldığı iddia edilmiyor.
 
+Sınamaların hepsi teslim edilen son derlemede, baştan sona çalıştırıldı (41 ayrı betik; biri kendi hatası düzeltilip yeniden koşuldu).
+
 ## Zorunlu 18 sınama
 
 | # | Sınama | Benzetim | Gerçek telefon | Ne denendi |
@@ -16,7 +18,7 @@
 | 7 | WebGL bağlam kaybı ve kurtarma | Geçti | Yapılmadı | Bağlam koparılıp geri verildi; sayfa yenilenmeden aynı yerden sürdü |
 | 8 | Joystick ve saldırı takılması | Geçti | Yapılmadı | Parmak kayması, bildirim, pencere açılması, ölüm, sekme değişimi |
 | 9 | Çoklu dokunmatik | Geçti | Yapılmadı | Joystick + saldırı + üçüncü parmakla kaçış ve yetenek |
-| 10 | Boss savaşları | Geçti | Yapılmadı | Beş boss, üç kahramanla (Yiğit, Şaman, Ayça) gerçek vuruşlarla yenildi; üç evre de görüldü, yardımcı kalmadı |
+| 10 | Boss savaşları | Geçti | Yapılmadı | Beş boss, dört kahramanla (Yiğit, Şaman, Ayça, Demir) gerçek vuruşlarla yenildi; üç evre de görüldü, yardımcı kalmadı |
 | 11 | Bölümler arası geçiş | Geçti | Yapılmadı | Mağara yürünerek geçildi; 3-9. görevler ve 10-12. görevler sırayla tamamlandı |
 | 12 | Yüksek dalgalı Er Meydanı | Geçti | Yapılmadı | 24 dalga; bütün düşmanlar girdi, aynı anda en çok 5 (Düşük), sahne büyümedi |
 | 13 | Yedi katta kayıt ve devam | Geçti | Yapılmadı | Kat başında, kat ortasında ve kut seçiminde kapatıp açma; ödül iki kez verilmedi; ölüm ve zaferden sonra yarım iniş kalmadı |
