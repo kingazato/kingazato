@@ -27,6 +27,7 @@
 | Alegreya Sans yazı tipi (metinler) | Google Fonts, Juan Pablo del Peral (Huerta Tipográfica) | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/AlegreyaSans-OFL.txt` |
 | Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
 | Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
+| V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
 
 Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT), ACE-Step 1.5 (MIT), librosa (ISC), AST ve CLAP ses ölçüm modelleri (BSD / Apache 2.0), FFmpeg (LGPL).
 

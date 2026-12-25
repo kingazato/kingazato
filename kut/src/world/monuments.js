@@ -33,7 +33,7 @@ export function* sealStone(scene, x, z, n) {
 export function sealRing(o, list) {
   const K = new Mason(o.x, o.y, o.z, 91), col = ['#7d746f', '#767880', '#857a6b', '#746f78'];
   K.slab(1.0, 1.75, 0.42, '#8a7f70', { p: [0, -0.15, 0], ao: 0.9, seed: 9, top: 0.3 });
-  for (const f of [0, PI]) { K.at(0, 0, 0, f); for (let i = 0; i < 3; i++) K.runes(4, 0.18, 0.18, '#d9a24e', { p: [0.02, 1.12 - i * 0.29, 0.2] }); }
+  for (const f of [0, PI]) { K.at(0, 0, 0, f); for (let i = 0; i < 3; i++) K.runes(4, 0.17, 0.16, '#d9a24e', { p: [0.06, 1.1 - i * 0.28, 0.172] }); }
   list.forEach((q, i) => {
     K.at(q.x, q.y, q.z, q.ry).slab(1.05, 2.5, 0.55, col[i], { p: [0, -0.25, 0], ao: 1.2, seed: 12 + i, top: [0.9, 0.3, 0.6, 1][i], chip: 0.07 });
     for (const s of [-1, 1]) K.slab(0.34, 0.5 + 0.2 * K.rnd(), 0.28, col[(i + 1) % 4], { p: [s * 0.75, -0.12, 0.12], r: [0.08, s * 0.4, -s * 0.12], ao: 0.4, seed: 30 + i * 2 + s });
