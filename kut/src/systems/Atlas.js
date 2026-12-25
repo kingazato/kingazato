@@ -37,7 +37,7 @@ export class Atlas {
   marks() {
     const g = this.game, out = [], G = this.goal();
     if (G) out.push({ x: G.x, z: G.z, r: G.r, kind: 'goal', color: '#ffd75a' });
-    for (const m of [g.events?.mapMark(), g.side?.saga.mapMark()]) if (m) out.push({ ...m, kind: 'event' });
+    for (const m of [g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || [])]) if (m) out.push({ ...m, kind: 'event' });
     for (const n of g.npcs) { const m = g.ownerOf(n.id).markerFor(n.id); if (m) out.push({ x: n.pos.x, z: n.pos.z, kind: 'npc', text: m, color: '#ffe36a' }); }
     if (this.pin) out.push({ ...this.pin, kind: 'pin', color: '#7fe5ff' });
     return out;
@@ -47,7 +47,7 @@ export class Atlas {
   quests() {
     const g = this.game, out = [];
     const q = g.quests.current(), n = g.quests.nextAvailable();
-    if (q) { const s = g.quests.state[q.id]; out.push({ title: q.title, line: s.status === 'ready' ? (q.id === 'q3' ? 'İnin arkasındaki mağaradan geç' : 'Kam Bögü\'ye dön') : q.hint, p: s.progress, n: q.count, main: true }); }
+    if (q) { const s = g.quests.state[q.id]; out.push({ title: q.title, line: s.status === 'ready' ? (q.id === 'q3' ? 'İnin arkasındaki mağaradan geç' : q.post ? 'Kuzgun haberi götürüyor' : 'Kam Bögü\'ye dön') : q.hint, p: s.progress, n: q.count, main: true }); }
     else if (n) out.push({ title: n.title, line: 'Obadaki Kam Bögü ile konuş', main: true });
     for (const s of SIDE) {
       const st = g.side.state[s.id];

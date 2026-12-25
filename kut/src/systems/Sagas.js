@@ -113,7 +113,7 @@ export class Sagas {
   }
 
   spawn(type, x, z, r = 4, elite = null) {
-    const g = this.game, p = this.clear(x, z, 1.2), e = new Enemy(g, type, p.x, p.z);
+    const g = this.game, c = this.clear(x, z, 1.2), p = g.safeSpot(c.x, c.z, 10), e = new Enemy(g, type, p.x, p.z);
     e.summoned = true; e.saga = true; e.respawnT = Infinity;
     if (elite) { e.setElite(elite); e.rescale(); e.hp = e.maxHp; }
     g.enemies.push(e); this.foes.push(e);

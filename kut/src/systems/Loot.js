@@ -17,7 +17,7 @@ const TABLE = {
   sahmeran: { gold: [170, 230], chance: 1, n: 4, min: 'rare' },
   tepegoz: { gold: [90, 140], chance: 1, n: 3, min: 'rare' },
 };
-const LUCK = { kolay: 0, normal: 0.15, zor: 0.35 };
+const LUCK = { kolay: 0, normal: 0.15, zor: 0.35, efsane: 0.5 };
 
 const beamGeo = new THREE.CylinderGeometry(0.08, 0.2, 3.2, 8, 1, true);
 beamGeo.translate(0, 1.6, 0);

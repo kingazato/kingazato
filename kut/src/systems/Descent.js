@@ -50,6 +50,7 @@ const BOONS = {
 };
 const boonOf = (id) => (POWERS[id] ? { ...POWERS[id], power: true } : BOONS[id]);
 const R = 17; // kat yarıçapı
+const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(+v) ? +v : 1));
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export class Descent {
@@ -89,8 +90,56 @@ export class Descent {
     return best;
   }
 
-  serialize() { return { best: this.best, clears: this.clears, heat: this.heat, met: this.met, day: this.day || null }; }
-  load(d) { this.best = d?.best || 0; this.clears = d?.clears || 0; this.heat = d?.heat || 0; this.met = !!d?.met; this.day = d?.day || null; }
+  serialize() { return { best: this.best, clears: this.clears, heat: this.heat, met: this.met, day: this.day || null, run: this.held || null }; }
+  load(d) {
+    this.best = d?.best || 0; this.clears = d?.clears || 0; this.heat = d?.heat || 0; this.met = !!d?.met; this.day = d?.day || null;
+    this.held = this.usable(d?.run) ? d.run : null;
+  }
+
+  // ------------------------------------------------------------------ yarım kalan iniş (V50)
+  /**
+   * Güvenli nokta: kat başı ('floor') ve kut seçimi ('offer'). O andaki bütün oyun durumu (base) saklanır; kat sürerken yapılan
+   * her kayıt bu durumu yazar. Oyun kapanırsa kat baştan oynanır ve o katta toplananlar da geri alınmış olur: ganimet
+   * çoğaltılamaz. Süre ise işlemeyi sürdürür; Günün İnişi'nde kapatıp açmak derece kazandırmaz.
+   */
+  checkpoint(at, grant = null) {
+    const g = this.game, r = this.run, P = g.player;
+    r.cp = null;
+    r.base = JSON.parse(JSON.stringify(g.snapshot()));
+    r.cp = { at, floor: r.floor, seed: r.seed, goals: r.goals.slice(), powers: r.powers.slice(), boons: r.boons.slice(), kills: r.kills, gold: r.gold, demir: r.demir, kor: r.kor, heat: r.heat, daily: r.daily,
+      date: r.daily ? dayKey() : null, hp: +(P.hp / P.maxHp).toFixed(3), kut: +(P.kut / P.maxKut).toFixed(3), pot: P.potions, grant };
+  }
+  /** Kayda yazılacak hazır durum; iniş yoksa, bitmişse ya da kahraman düştüyse null (o anki durum yazılır). */
+  frozen() {
+    const r = this.run;
+    if (!r?.cp || r.state === 'won' || this.game.player.dead) return null;
+    return { ...r.base, descent: { ...r.base.descent, run: { ...r.cp, time: +r.time.toFixed(1) } } };
+  }
+  usable(c) { return !!c && c.goals.every((x) => Object.hasOwn(GOALS, x)) && c.powers.every((x) => Object.hasOwn(POWERS, x)) && c.boons.every((x) => Object.hasOwn(BOONS, x)) && (!c.daily || c.date === dayKey()); }
+  heldText() { const c = this.held; return `${c.daily ? 'Günün İnişi, ' : ''}${c.floor}. kat${c.at === 'offer' ? ' aşıldı, kut seçimi' : ''} · ${c.powers.length + c.boons.length} kut · ${clock(c.time)}`; }
+  /** Kayıt açılınca: inişe dönülsün mü? */
+  ask() {
+    const g = this.game;
+    if (!this.held || this.run) return;
+    g.ui.choose('Kapıcı Toyun', 'İnişin yarım kalmış Alp. Kapı seni kaldığın katın başında bekliyor.', [
+      { label: 'Kaldığım yerden sürdür', note: this.heldText() },
+      { label: 'Şimdi değil', note: 'İnişin silinmez, Kapıcı Toyun\'dan dönebilirsin' },
+    ], (i) => { if (!i) this.resume(); });
+  }
+  resume() {
+    const g = this.game, P = g.player, c = this.held;
+    if (this.run || !this.usable(c)) { this.held = null; return false; }
+    this.enter({ seed: c.seed, daily: c.daily, heat: c.heat });
+    Object.assign(this.run, { goals: c.goals.slice(), powers: c.powers.slice(), boons: c.boons.slice(), kills: c.kills, gold: c.gold, demir: c.demir, kor: c.kor, time: c.time });
+    P.recalc(); P.hp = Math.max(1, P.maxHp * clamp01(c.hp ?? 1)); P.kut = P.maxKut * clamp01(c.kut ?? 1); P.potions = Math.min(P.maxPotions, Math.max(0, Math.floor(c.pot ?? P.maxPotions)));
+    if (c.at === 'floor') { this.run.floor = c.floor - 1; this.nextFloor(); return true; }
+    const r = this.run; r.floor = c.floor; r.state = 'reward';
+    this.arrive(FLOORS[r.floor - 1]);
+    if (c.grant) { g.loot.grant(c.grant); g.loot.gather(); }
+    this.checkpoint('offer', c.grant || null);
+    P.later(c.grant ? 2.4 : 1.2, () => { if (this.run === r && !P.dead) this.offer(); });
+    return true;
+  }
   reset() { this.load(null); }
   owns(id) { return id === 'kapici'; }
   markerFor() { return this.run || this.best || this.game.player.level < 5 ? null : '!'; }
@@ -98,6 +147,12 @@ export class Descent {
   talk() {
     const g = this.game, K = 'Kapıcı Toyun', P = g.player;
     if (P.level < 5) { g.ui.openDialog([[K, 'Bu kapının ardında yedi kat var, yedincide Erlik Han oturur. Sen daha çok tazesin; beşinci seviyeye eriş, sonra gel.']]); return; }
+    if (this.held && !this.usable(this.held)) this.held = null; // Günün İnişi'nin günü geçmiş
+    if (this.held) return g.ui.choose(K, 'Yarım kalan bir inişin var Alp. Ne yapalım?', [
+      { label: 'Kaldığım yerden sürdür', note: this.heldText() },
+      { label: 'Onu bırak, yeni iniş', note: 'Yarım kalan iniş silinir' },
+      { label: 'Şimdi değil' },
+    ], (i) => { if (!i) this.resume(); else if (i === 1) { this.held = null; g.save(); this.talk(); } });
     const menu = () => {
       const max = Math.min(5, this.clears), rows = [{ label: 'Yeraltına in', note: this.best ? `En derin: ${this.best}. kat · Zafer: ${this.clears}${max ? ` · Ateş derecesi ${this.heat}` : ''}` : 'Yedi kat, yedi kut. Ölen yitirmez' }];
       const D = this.day?.date === dayKey() ? this.day : null;
@@ -122,39 +177,63 @@ export class Descent {
 
   // ------------------------------------------------------------------ iniş
   start(o = {}) {
-    const g = this.game, P = g.player;
+    const P = this.game.player;
     if (this.run) return;
-    if (P.riding) P.dismount();
-    const seed = o.daily ? daySeed() ^ 0x5eed : o.seed ?? (Math.random() * 4294967296) >>> 0;
-    this.run = { floor: 0, powers: [], boons: [], alive: [], kills: 0, gold: 0, demir: 0, kor: 0, rnd: rng(seed), seed, t: 0, state: 'fall', wait: 0.01, heat: o.daily ? 0 : this.heat, daily: !!o.daily, time: 0, back: P.pos.clone(), foes: g.enemies };
-    g.lockTarget = null;
-    g.enemies = [];
+    this.enter({ seed: o.daily ? daySeed() ^ 0x5eed : o.seed ?? (Math.random() * 4294967296) >>> 0, daily: !!o.daily, heat: o.daily ? 0 : this.heat });
     P.hp = P.maxHp; P.kut = P.maxKut; P.sta = P.maxSta; P.potions = P.maxPotions;
-    g.world.free = { x: this.realm.x, z: this.realm.z, r: R };
-    this.realm.enter();
-    document.body.classList.add('descent');
     const goals = ['fire', 'hold', 'duel', 'kill', 'fire'], rnd = this.run.rnd;
     for (let i = goals.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [goals[i], goals[j]] = [goals[j], goals[i]]; }
     this.run.goals = ['kill', ...goals, 'boss'];
     this.nextFloor();
   }
 
+  /** Kapıdan geçiş: yeni ve sürdürülen inişte ortak. */
+  enter({ seed, daily, heat }) {
+    const g = this.game, P = g.player;
+    if (P.riding) P.dismount();
+    this.held = null;
+    this.run = { floor: 0, powers: [], boons: [], alive: [], kills: 0, gold: 0, demir: 0, kor: 0, rnd: rng(seed), seed, t: 0, state: 'fall', wait: 0.01, heat, daily, time: 0, back: P.pos.clone(), foes: g.enemies };
+    g.lockTarget = null;
+    g.enemies = [];
+    g.world.free = { x: this.realm.x, z: this.realm.z, r: R };
+    this.realm.enter();
+    document.body.classList.add('descent');
+  }
+
   nextFloor() {
     const g = this.game, r = this.run, P = g.player;
     r.floor++; r.t = 0; r.state = 'play'; r.goal = r.goals[r.floor - 1];
+    r.rnd = rng((r.seed + r.floor * 104729) >>> 0); // kat kendi tohumuyla: yarıda kalan kat aynı düşmanlarla baştan başlar
     const F = FLOORS[r.floor - 1];
-    this.wipe();
-    P.pos.set(this.realm.x, 0, this.realm.z + 11); P.pos.y = heightAt(P.pos.x, P.pos.z);
-    P.facing = Math.PI; P.action = null; P.iframes = 1.5;
-    g.cam.yaw = Math.PI; g.cam.pitch = 0.16; g.cam.vyaw = undefined; g.cam.collDist = undefined;
-    this.realm.theme(F, r.floor);
-    g.ui.flash(); g.sfx.gong?.(); g.sfx.drum();
+    this.arrive(F);
+    this.checkpoint('floor'); g.saveSoon();
     g.ui.banner(`${r.floor}. Kat · ${F.name}`, F.sub);
     g.ui.toast(F.lore, 'quest', 6);
     r.hazT = 5; r.spawnT = 1.6; r.waves = { kill: 2 + (r.floor > 4 ? 1 : 0), fire: 99, hold: 99, duel: 1, boss: 1 }[r.goal]; r.done = 0;
     r.left = r.goal === 'hold' ? 34 + r.floor * 2 : 0;
     r.fires = r.goal === 'fire' ? this.realm.placeFires(r.rnd) : null;
     if (!r.fires) this.realm.hideFires();
+  }
+
+  /** Katın sahnesini kurar, kahramanı girişe koyar. Yerde kalan ganimet önce çantaya girer. */
+  arrive(F) {
+    const g = this.game, r = this.run, P = g.player;
+    this.sweep(); this.wipe();
+    P.pos.set(this.realm.x, 0, this.realm.z + 11); P.pos.y = heightAt(P.pos.x, P.pos.z);
+    P.facing = Math.PI; P.action = null; P.iframes = 1.5;
+    g.cam.yaw = Math.PI; g.cam.pitch = 0.16; g.cam.vyaw = undefined; g.cam.collDist = undefined;
+    this.realm.theme(F, r.floor);
+    g.ui.flash(); g.sfx.gong?.(); g.sfx.drum();
+  }
+
+  /** Yerdeki ganimeti toplar; çanta doluysa eşya akçesine çevrilir. */
+  sweep() {
+    const g = this.game, P = g.player;
+    for (const d of g.loot.drops) {
+      if (d.what.item) { if (!P.addItem(d.what.item)) P.gold += d.what.item.value; } else if (d.what.gold) P.gold += d.what.gold;
+      d.grp.removeFromParent();
+    }
+    g.loot.drops.length = 0;
   }
 
   wipe() {
@@ -269,6 +348,8 @@ export class Descent {
     g.particles.shockwave(P.pos.clone(), 7, '#ffd97a');
     g.slowMo(0.7, 0.3);
     g.ui.banner(`${n}. kat aşıldı`, `+${gold} akçe · +${n + 1 + r.heat} demir${n >= 4 ? ' · +1 kor' : ''}`);
+    g.loot.gather();
+    this.checkpoint('offer', n === 5 ? 'epic' : n === 3 ? 'rare' : null); // kat ödülü işlendi: buradan sonra kapansa da yinelenmez
     g.save();
     P.later(n === 3 || n === 5 ? 3.2 : 1.7, () => { if (this.run === r && !P.dead) this.offer(); });
   }
@@ -285,6 +366,7 @@ export class Descent {
 
   offer() {
     const g = this.game, r = this.run;
+    this.sweep(); this.checkpoint('offer'); g.saveSoon();
     r.state = 'offer';
     g.state = 'menu';
     if (document.pointerLockElement) document.exitPointerLock();
@@ -334,7 +416,7 @@ export class Descent {
 
   win() {
     const g = this.game, r = this.run, P = g.player, first = !this.clears;
-    r.state = 'won';
+    r.state = 'won'; r.cp = null; // zafer: yarım iniş kalmadı, ödüller doğrudan kayda geçer
     this.clears++; this.best = 7;
     this.gain({ gold: Math.round(220 * (1 + 0.1 * P.level) * (1 + 0.3 * r.heat)), demir: 12 + 3 * r.heat, kor: 3 + r.heat });
     P.gainXp(Math.round(300 * (1 + 0.12 * P.level)));
@@ -342,6 +424,7 @@ export class Descent {
     g.loot.grant(first || r.rnd() < 0.3 + 0.12 * r.heat ? 'legend' : 'epic');
     g.feats?.on('floor', 7); g.feats?.on('descent'); g.quests.reach('kat', 7); g.quests.reach('erlikhan', 1);
     g.save();
+    P.later(1.4, () => g.loot.gather());
     P.later(5, () => {
       if (this.run !== r) return;
       const E = 'Erlik Han';
@@ -359,8 +442,7 @@ export class Descent {
     this.wipe();
     for (const k of this.trash || []) this.discard(k.e);
     this.trash = []; this.boss = this.guard = null;
-    g.loot.drops.forEach((d) => { if (d.what.item) { if (!P.addItem(d.what.item)) P.gold += d.what.item.value; d.grp.removeFromParent(); } else { if (d.what.gold) P.gold += d.what.gold; d.grp.removeFromParent(); } });
-    g.loot.drops.length = 0;
+    this.sweep();
     this.run = null;
     if (r.daily) { // önce kat, sonra süre
       const f = why === 'zafer' ? 7 : r.floor - 1, D = this.day?.date === dayKey() ? this.day : null;

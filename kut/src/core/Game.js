@@ -87,6 +87,7 @@ export class Game {
     const params = new URLSearchParams(location.search);
     this.testMode = params.has('test');
     this.raidInTest = params.has('giris');
+    this.mailInTest = params.has('kuzgun');
     this.liveSave = !this.testMode || params.has('kayit'); // ekran gizlenince ve sayfa kapanınca kaydet
 
     this.scene = lazyMatrices(new THREE.Scene());
@@ -365,6 +366,7 @@ export class Game {
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) this.side.tell('intro');
     if (fresh) this.save(); // yeni kahramanın ilk kaydı: asıl kayıt ve yedek onun olur
+    else this.descent.ask(); // yarım kalan yeraltı inişi
     if (fresh && !raid) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
@@ -414,6 +416,7 @@ export class Game {
   get canSave() { return ['play', 'paused', 'menu', 'photo'].includes(this.state); }
   /** Oyunun o anki durumu (kayıt biçiminde). */
   snapshot() {
+    const held = this.descent.frozen(); if (held) return held; // yeraltında: son güvenli noktanın durumu
     const d = { player: this.player.serialize() };
     for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) d[k] = this[k].serialize();
     return d;
@@ -633,6 +636,7 @@ export class Game {
       if (!cine) this.bossFight.update(rawDt);
       if (top) {
         this.side.update(rawDt);
+        this.quests.update(rawDt);
         this.arena.update(rawDt);
         this.weatherFx(rawDt);
         this.safe('olaylar', () => this.events.update(rawDt));
@@ -778,6 +782,39 @@ export class Game {
     const c = this.camera, dx = x - c.position.x, dz = z - c.position.z, half = Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect) + margin;
     const f = this.camF || (this.camF = new THREE.Vector3()); c.getWorldDirection(f);
     return Math.abs(angleDiff(Math.atan2(f.x, f.z), Math.atan2(dx, dz))) < half;
+  }
+
+  /** Etkin görevin istediği tür mü ve çevrede yeterince canlısı kalmadı mı? */
+  wanted(e) {
+    const q = this.quests.current(), s = q && this.quests.state[q.id], T = (t) => (t === 'kirici' ? 'kor' : t);
+    if (!s || s.status !== 'active' || e.def.boss || T(e.type) !== q.target) return false;
+    let n = 0; for (const o of this.enemies) if (!o.dead && T(o.type) === q.target && o.pos.distanceToSquared(this.player.pos) < 8100) n++;
+    return n < q.count - s.progress;
+  }
+  /** Ölen düşmanın doğabileceği yer (kendi yuvası ya da yakınında bir nokta), uygun yer yoksa null. Oyuncunun yanında ve gözünün önünde belirmez. */
+  respawnSpot(e) {
+    const P = this.player.pos, h = e.home, d = Math.hypot(h.x - P.x, h.z - P.z), w = this.world;
+    if (d > 35 && (d > 80 || !this.inView(h.x, h.z))) return h;
+    if (!this.wanted(e)) return null;
+    if (d > 20 && !this.inView(h.x, h.z)) return h;
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * 6.283, r = 22 + Math.random() * 12, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
+      if (Math.hypot(x - h.x, z - h.z) < 42 && Math.hypot(x, z) > 38 && !this.inView(x, z) && w.canWalk(x, z) && w.isClear(x, z, 1.2)) return { x, z };
+    }
+    return null;
+  }
+  /** (x, z) oyuncuya min metreden yakınsa çevrede daha uzak, olabildiğince görünmeyen bir yer bulur. */
+  safeSpot(x, z, min = 20, r = 1.2) {
+    const P = this.player.pos, w = this.world;
+    if (Math.hypot(x - P.x, z - P.z) >= min) return { x, z };
+    let best = { x, z }, bs = -1;
+    for (let i = 0; i < 48; i++) {
+      const a = i * 2.4, d = 2 + i * 0.6, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, k = Math.hypot(px - P.x, pz - P.z);
+      if (!w.canWalk(px, pz) || !w.isClear(px, pz, r)) continue;
+      if (k >= min && !this.inView(px, pz)) return { x: px, z: pz };
+      if (Math.min(k, min) > bs) { bs = Math.min(k, min); best = { x: px, z: pz }; }
+    }
+    return best;
   }
 
   /** Konuşulan kişinin bağlı olduğu sistem. */

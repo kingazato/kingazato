@@ -104,6 +104,7 @@ export class Chapter {
               ];
         for (let [o, s] of a.slice(t[n].progress)) {
           let t = this.clearPoint(i.x + o, i.z + s, 2);
+          t = e.safeSpot(t.x, t.z, n === `q7` || n === `q9` ? 24 : 18, 2); // görev bölgede alındıysa yanı başında belirmesin
           e.enemies.push(new Enemy(e, r, t.x, t.z));
         }
       }
@@ -114,7 +115,7 @@ export class Chapter {
           [-114, 112],
           [-105, 128],
         ].slice(t.q5.progress)) {
-          let t = this.clearPoint(n, r, 1.25),
+          let t = e.safeSpot(...Object.values(this.clearPoint(n, r, 1.25)).slice(0, 2), 18),
             i = new Enemy(e, n === -105 ? `kirici` : `kor`, t.x, t.z);
           e.enemies.push(i);
         }

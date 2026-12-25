@@ -64,6 +64,7 @@ export class Finale {
       S.foes.forEach((type, k) => {
         const a = (k / S.foes.length) * 6.283 + 0.5; let x = p.x, z = p.z;
         for (let d = 11; d > 4; d -= 1) { x = p.x + Math.sin(a) * d; z = p.z + Math.cos(a) * d; if (g.world.canWalk(x, z)) break; }
+        ({ x, z } = g.safeSpot(x, z, 9));
         const e = new Enemy(g, type, x, z);
         e.summoned = true; e.respawnT = Infinity; e.pos.set(x, heightAt(x, z), z); e.mesh.position.copy(e.pos);
         g.enemies.push(e); this.foes.push(e); e.aggro();

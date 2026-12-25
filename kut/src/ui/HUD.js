@@ -1,6 +1,6 @@
 import { openTransfer } from './Sheet.js';
 import { RARITY } from '../data/items.js';
-import { DIFFICULTY, DIFF_IDS } from '../data/difficulty.js';
+import { DIFFICULTY, DIFF_IDS, lossText } from '../data/difficulty.js';
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { QUALITY } from '../core/Renderer.js';
@@ -238,8 +238,8 @@ export class HUD {
   renderDiff() {
     const g = this.game;
     for (const row of this.root.querySelectorAll('.diff-row')) {
-      const loss = DIFFICULTY[g.diffId]?.xpLoss ?? 0.3;
-      const note = loss >= 1 ? 'Ölünce bu seviyedeki tüm EXP gider (seviyenin başına dönersin)' : `Ölünce bu seviyenin EXP'sinin %${Math.round(loss * 100)}'u gider`;
+      const loss = DIFFICULTY[g.diffId]?.xpLoss ?? 0.05;
+      const note = `${loss > 0 ? `Ölüm cezası: seviye için gereken EXP'nin %${Math.round(loss * 100)}'i` : 'Ölüm cezası yok'}. Seviyen ve eşyan hiç gitmez.<br>${DIFF_IDS.map((id) => `${DIFFICULTY[id].name} ${lossText(DIFFICULTY[id].xpLoss)}`).join(' · ')}`;
       row.innerHTML = DIFF_IDS.map((id) => `<button class="diff${g.diffId === id ? ' on' : ''}" data-d="${id}">${DIFFICULTY[id].name}</button>`).join('')
         + `<div class="diff-note">${note}</div>`;
       row.onclick = (e) => {
@@ -295,11 +295,11 @@ export class HUD {
     this.el.death.classList.toggle('hidden', !on);
     const loss = this.$('#death .xploss');
     const n = this.game?.player?.lastXpLoss || 0;
-    const full = (this.game?.diff?.xpLoss ?? 0) >= 1;
-    const lvl = this.game?.player?.level;
-    loss.textContent = n <= 0 ? 'Bu seviyede kaybedecek tecrüben yoktu.'
-      : full ? `Zor mod: tüm tecrüben gitti (−${n} EXP), ${lvl}. seviyenin başına döndün.`
-      : `Kaybedilen tecrübe: −${n} EXP`;
+    const L = this.game?.player?.lastLoss, D = this.game?.diff, lvl = this.game?.player?.level;
+    loss.textContent = L?.safe ? `${L.safe} düşen tecrübe yitirmez.`
+      : !(L?.rate > 0) ? `${D?.name}: ölüm cezası yok. Tecrüben, seviyen ve eşyan duruyor.`
+      : n <= 0 ? `${D?.name}: bu seviyede kaybedecek tecrüben yoktu. Seviyen (${lvl}) ve eşyan duruyor.`
+      : `${D?.name} · ölüm cezası ${lossText(L.rate)}: −${n} EXP. Seviyen (${lvl}) ve eşyan duruyor.`;
     loss.classList.toggle('hidden', !on);
     this.$('#btn-respawn').onclick = onRespawn;
   }
@@ -536,7 +536,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark()]) if (ev) {
+    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || [])]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -627,7 +627,7 @@ export class HUD {
     else if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
-        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : 'Obaya dön, Kam Bögü ile konuş'}</div>`
+        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? 'Kuzgun haberi götürüyor' : 'Obaya dön, Kam Bögü ile konuş'}</div>`
         : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
       html = `<div class="qt">${g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
@@ -636,7 +636,7 @@ export class HUD {
     }
     for (const sq of g.side?.active() || []) { // yan görevler: kısa satır
       const st = g.side.state[sq.id];
-      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? 'tamam, obaya dön' : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
+      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? (sq.post ? 'tamam, kuzgun geliyor' : 'tamam, obaya dön') : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
     }
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 

@@ -3,6 +3,7 @@ import { makeBasat, makeAyse } from '../entities/person.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { NPC } from '../entities/NPC.js';
 import { Sagas, SAGA_DEFS } from './Sagas.js';
+import { Trials, TRIAL_DEFS } from './Trials.js';
 
 /**
  * Yan görevler ve obanın yeni sakinleri (ana görev zincirine dokunmaz):
@@ -16,7 +17,7 @@ const BASAT = 'Basat', AYSE = 'Ayşe Ana';
 
 export const SIDE = [
   {
-    id: 's1', giver: 'basat', title: 'Basat\'ın Sınavı', event: 'perfect', count: 3, xp: 300, item: 'rare',
+    id: 's1', giver: 'basat', title: 'Basat\'ın Sınavı', event: 'perfect', count: 3, xp: 300, item: 'rare', post: true,
     need: () => true,
     hint: 'Düşman vurmadan hemen önce kaç',
     offer: [
@@ -46,7 +47,7 @@ export const SIDE = [
     ],
   },
   {
-    id: 's3', giver: 'basat', title: 'Devin Gözü', event: 'stun', count: 2, xp: 600, item: 'epic',
+    id: 's3', giver: 'basat', title: 'Devin Gözü', event: 'stun', count: 2, xp: 600, item: 'epic', post: true,
     need: (q) => q.state.q3.status === 'done' || q.state.q3.slain,
     hint: 'Bir bossun dengesini iki kez kır (sarı çubuk)',
     offer: [
@@ -62,7 +63,11 @@ export const SIDE = [
     ],
   },
   ...SAGA_DEFS, // iz sürme, eşlik, koruma, koşu ve seçimler
+  ...TRIAL_DEFS, // mühür bulmacası, lanetli direkler, tutsak kurtarma, gömü avı
 ];
+const RAR = { good: 'iyi eşya', rare: 'nadir eşya', epic: 'destansı eşya' }, GIVER = { basat: BASAT, ayse: AYSE };
+/** Görevin ödülü, oyuncunun okuyacağı biçimde. */
+export const prize = (q) => [`${q.xp} EXP`, q.gold && `${q.gold} akçe`, q.ore && `${q.ore} demir`, q.item && RAR[q.item], q.reward === 'potion' && 'fazladan kımız tulumu'].filter(Boolean).join(', ');
 
 // Ozan anlatıları (Dede Korkut tarzı, kısa)
 export const TALES = {
@@ -112,6 +117,7 @@ export class SideQuests {
     game.npcs.push(...this.npcs);
     this.buildHerbs();
     this.saga = new Sagas(this);
+    this.trials = new Trials(this);
     this.narration = document.createElement('div');
     this.narration.className = 'tale hidden';
     document.body.appendChild(this.narration);
@@ -144,7 +150,7 @@ export class SideQuests {
   serialize() { return { state: JSON.parse(JSON.stringify(this.state)), herbs: this.herbsTaken.slice(), told: { ...this.told } }; }
 
   load(d) {
-    this.saga.clearAll();
+    this.saga.clearAll(); this.trials.clearAll();
     if (!d) return;
     for (const q of SIDE) if (d.state?.[q.id]) this.state[q.id] = { ...d.state[q.id] };
     this.herbsTaken = d.herbs || [];
@@ -155,7 +161,7 @@ export class SideQuests {
   reset() {
     for (const q of SIDE) this.state[q.id] = { status: 'locked', progress: 0 };
     this.herbsTaken = []; this.told = {};
-    this.saga.clearAll();
+    this.saga.clearAll(); this.trials.clearAll();
     this.applyRewards();
   }
 
@@ -210,7 +216,8 @@ export class SideQuests {
       g.ui.openDialog(q.offer, () => {
         st.status = 'active'; st.progress = 0;
         if (q.event === 'herb') { st.progress = this.herbsTaken.length; this.herbs.visible = true; g.raven?.guide(PLACES.lake); }
-        g.sfx.quest(); g.ui.banner('Yan Görev', q.title); g.save();
+        if (q.event === 'trial') this.trials.begin(q.id);
+        g.sfx.quest(); g.ui.banner(`Yan Görev · ${q.title}`, `Ödül: ${prize(q)}`); g.save();
       });
     } else if (st.status === 'active') g.ui.openDialog(q.progress);
     else g.ui.openDialog(typeof q.done === 'function' ? q.done(st) : q.done, () => this.complete(q));
@@ -218,11 +225,14 @@ export class SideQuests {
 
   complete(q) {
     const g = this.game, P = g.player, st = this.state[q.id];
+    if (st.status !== 'ready') return; // aynı teslim iki kez işlenmesin
     st.status = 'done';
     g.feats?.on('side');
     g.sfx.quest();
     g.ui.banner('Yan Görev Tamamlandı', q.title);
     P.gainXp(q.xp);
+    if (q.gold) { P.gold += q.gold; g.sfx.coin(); g.ui.toast(`+${q.gold} akçe`, 'quest', 3); }
+    if (q.ore) P.ore.demir += q.ore;
     if (q.reward === 'potion') { this.applyRewards(); P.potions = P.maxPotions; g.ui.toast(`Kımız tulumu: ${P.maxPotions}`, 'quest', 3); }
     if (q.item) g.loot.grant?.(q.item);
     this.refresh();
@@ -236,13 +246,28 @@ export class SideQuests {
       if (q.event !== ev || st.status !== 'active') continue;
       st.progress = Math.min(q.count, st.progress + 1);
       this.game.ui.toast(`${q.title}: ${st.progress}/${q.count}`, 'quest', 2);
-      if (st.progress >= q.count) { st.status = 'ready'; this.game.sfx.quest(); this.game.ui.banner('Yan Görev Hedefi Tamam', `Obaya dön: ${q.giver === 'basat' ? 'Basat' : 'Ayşe Ana'}`); this.game.save(); }
+      if (st.progress >= q.count) this.ready(q);
     }
+  }
+
+  /** Hedef tamam: uygun görevde kuzgun haberi ve ödülü taşır, ötekinde obaya dönülür. */
+  ready(q) {
+    const g = this.game, st = this.state[q.id];
+    st.status = 'ready'; st.progress = q.count;
+    g.sfx.quest(); g.ui.banner('Yan Görev Hedefi Tamam', q.post ? `Kuzgun haberi ${GIVER[q.giver]} için götürüyor` : `Obaya dön: ${GIVER[q.giver]}`); g.save();
+  }
+  mail(dt) {
+    const g = this.game, q = (g.testMode && !g.mailInTest) || Math.hypot(g.player.pos.x, g.player.pos.z) < 25 ? null : SIDE.find((q) => q.post && this.state[q.id].status === 'ready');
+    this.wait = q && g.quests.calm() ? (this.wait || 0) + dt : 0;
+    if (this.wait < 3) return;
+    this.wait = 0;
+    g.raven?.caw();
+    g.ui.openDialog([['Kuzgun', `Kuzgun bir armağan taşıyor. Kanadının altından ${GIVER[q.giver]} konuşuyor sanki...`], ...(typeof q.done === 'function' ? q.done(this.state[q.id]) : q.done)], () => this.complete(q));
   }
 
   update(dt) {
     const g = this.game, s2 = this.state.s2;
-    this.saga.update(dt);
+    this.saga.update(dt); this.trials.update(dt); this.mail(dt);
     this.herbs.visible = s2.status === 'active';
     if (this.herbs.visible) {
       const P = g.player, t = g.time;

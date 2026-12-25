@@ -316,7 +316,12 @@ export class Enemy {
         else this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
       }
       if (this.stateT > 3) this.mesh.visible = false;
-      if (this.respawnT <= 0 && P.pos.distanceTo(this.home) > 35) this.reset();
+      if (this.respawnT < 1e9 && (this.askT = (this.askT || 0) - dt) <= 0 && this.stateT > 3.2) { // yerine kim, nereye doğacak (seyrek bakılır)
+        this.askT = 0.5;
+        if (this.respawnT > 5 && g.wanted(this)) this.respawnT = 5; // görevin istediği tür uzun bekletmez
+        const at = this.respawnT <= 0 && g.respawnSpot(this);
+        if (at) { this.reset(); if (at !== this.home) { this.pos.set(at.x, heightAt(at.x, at.z), at.z); this.mesh.position.copy(this.pos); } }
+      }
       return;
     }
 

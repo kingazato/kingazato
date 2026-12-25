@@ -1205,10 +1205,11 @@ export class Player {
       this.dead = true;
       this.action = null; this.hop = null; if (this.cm) { this.cm.pose = null; this.cm.poseK = 1; } this.clearStance();
       if (this.cm && !startFall(this.cm, from ? this.blowAng(from) : 0, amount > this.maxHp * 0.2)) this.cm.once('death', null, 0.1, { hold: true });
-      // Ölüm cezası zorluğa bağlı: Kolay %15, Normal %30, Zor'da seviyenin başına döner (seviye düşmez)
-      const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.3; // yeraltında ve meydanda ölen yitirmez
+      // Ölüm cezası zorluğa bağlı: Kolay yok, Normal %5, Zor %10, Efsane %20 (seviye, eşya ve akçe gitmez)
+      const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.05; // yeraltında ve meydanda ölen yitirmez
       this.lastXpLoss = Math.min(this.xp, Math.ceil(this.xpToNext() * rate));
       this.xp -= this.lastXpLoss;
+      this.lastLoss = { rate, safe: g.descent?.run ? 'Yeraltında' : g.arena?.run ? 'Er Meydanı\'nda' : '' };
       g.sfx.death();
       g.onPlayerDeath();
     }

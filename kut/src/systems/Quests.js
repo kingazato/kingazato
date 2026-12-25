@@ -68,6 +68,7 @@ export const QUESTS = [
   },
   {
     id: `q4`,
+    post: true, // hedef tamamlanınca kuzgun haberi götürür, obaya dönmek gerekmez
     title: `Üç Damganın Sesi`,
     giver: `kam`,
     target: `seal`,
@@ -84,6 +85,7 @@ export const QUESTS = [
   },
   {
     id: `q5`,
+    post: true, // hedef tamamlanınca kuzgun haberi götürür, obaya dönmek gerekmez
     title: `Kapının Nöbetçileri`,
     giver: `kam`,
     target: `kor`,
@@ -100,6 +102,7 @@ export const QUESTS = [
   },
   {
     id: `q6`,
+    post: true, // hedef tamamlanınca kuzgun haberi götürür, obaya dönmek gerekmez
     title: `İsmini Fısıldayanlar`,
     giver: `kam`,
     target: `golge`,
@@ -135,6 +138,7 @@ export const QUESTS = [
   },
   {
     id: `q8`,
+    post: true, // hedef tamamlanınca kuzgun haberi götürür, obaya dönmek gerekmez
     title: `Zümrüt İzler`,
     giver: `kam`,
     target: `engerek`,
@@ -280,29 +284,62 @@ export class Quests {
           t.raven.guide(t.passage.goal),
         )
       : r.status === `available`
-        ? t.ui.openDialog(n.offer, () => {
-            ((r.status = `active`),
-              (r.progress = 0),
-              t.sfx.quest(),
-              t.ui.banner(`Yeni Görev`, n.title),
-              t.chapter.sync(),
-              t.raven?.guide(t.chapter.goal(n) || n.area),
-              t.save());
-          })
+        ? this.accept(n)
         : r.status === `active`
           ? t.ui.openDialog(n.progress)
-          : r.status === `ready` &&
-            t.ui.openDialog(n.done, () => {
-              ((r.status = `done`), t.sfx.quest(), t.ui.banner(`Görev Tamamlandı`, n.title), t.player.gainXp(n.xp));
-              let e = QUESTS.indexOf(n);
-              (QUESTS[e + 1] && (this.state[QUESTS[e + 1].id].status = `available`),
-                n.id === `q2` &&
-                  this.state.q3.slain &&
-                  ((this.state.q3.status = `ready`), (this.state.q3.progress = 1), t.raven.guide(t.passage.goal)),
-                t.chapter.sync(),
-                t.save(),
-                n.id === `q12` && (t.feats?.on(`final`), t.finale.play()));
-            });
+          : r.status === `ready` && t.ui.openDialog(n.done, () => this.finish(n));
+  }
+  /** Görevi başlatır (Kam Bögü'yle konuşarak ya da kuzgunla). */
+  accept(n) {
+    const t = this.game, r = this.state[n.id];
+    t.ui.openDialog(n.offer, () => {
+      r.status = `active`; r.progress = 0;
+      t.sfx.quest();
+      t.ui.banner(`Yeni Görev`, n.title);
+      t.chapter.sync();
+      t.raven?.guide(t.chapter.goal(n) || n.area);
+      t.save();
+    });
+  }
+  /** Ödülü verir, sıradaki görevi açar. */
+  finish(n) {
+    const t = this.game, r = this.state[n.id];
+    if (r.status !== `ready`) return; // aynı teslim iki kez işlenmesin
+    r.status = `done`; t.sfx.quest(); t.ui.banner(`Görev Tamamlandı`, n.title); t.player.gainXp(n.xp);
+    const e = QUESTS.indexOf(n);
+    if (QUESTS[e + 1]) this.state[QUESTS[e + 1].id].status = `available`;
+    if (n.id === `q2` && this.state.q3.slain) { this.state.q3.status = `ready`; this.state.q3.progress = 1; t.raven.guide(t.passage.goal); }
+    t.chapter.sync();
+    t.save();
+    if (n.id === `q12`) { t.feats?.on(`final`); t.finale.play(); }
+  }
+
+  // ------------------------------------------------------------------ kuzgunla teslim (V50)
+  /** Konuşma penceresi açmak için uygun an mı? (dövüşte, sahnede, konuşmada değil) */
+  calm() {
+    const t = this.game, P = t.player;
+    return !P.dead && !t.ui.dialogOpen && !t.bossFight.active && !t.bossFight.cine && P.combatT > 3 && !t.side.telling && !t.prologue?.on && !t.arena.run && !t.arena.mem.run && !t.side.saga.run
+      && !t.enemies.some((e) => !e.dead && e.engaged && e.pos.distanceToSquared(P.pos) < 625);
+  }
+  /** Uygun görev bitince kuzgun haberi götürür: ödül yerinde verilir, sıradaki görev de yerinde alınabilir. */
+  update(dt) {
+    const t = this.game, q = this.current();
+    if (!q?.post || this.state[q.id].status !== `ready` || (t.testMode && !t.mailInTest) || Math.hypot(t.player.pos.x, t.player.pos.z) < 25) { this.wait = 0; return; } // obadaysa Kam Bögü zaten yanında
+    this.wait = this.calm() ? (this.wait || 0) + dt : 0;
+    if (this.wait > 2.2) { this.wait = 0; this.letter(q); }
+  }
+  letter(q) {
+    const t = this.game;
+    t.raven?.caw();
+    t.ui.openDialog([[`Kuzgun`, `Kuzgun omzuna konuyor. Gagasını araladığında Kam Bögü’nün sesi duyuluyor...`], ...q.done], () => {
+      this.finish(q);
+      const n = this.nextAvailable();
+      if (!n) return;
+      t.ui.choose(KAM, `Sıradaki iş: ${n.title}. ${n.hint}.`, [
+        { label: `Hemen yola çıkıyorum`, note: `Obaya dönmeden başla · ${n.xp} EXP` },
+        { label: `Önce obaya döneceğim`, note: `Kam Bögü seni ateşin başında bekler` },
+      ], (i) => (i === 0 ? this.accept(n) : t.raven?.guide({ x: 0, z: 0 })));
+    });
   }
   onKill(e) {
     let t = this.game,
@@ -317,7 +354,7 @@ export class Quests {
       r.progress >= n.count)
     ) {
       if (((r.status = `ready`), t.sfx.quest(), n.id === `q3`)) return;
-      (t.ui.banner(`Görev Hedefi Tamamlandı`, `Obaya dön ve Kam Bögü ile konuş`), t.raven?.guide({ x: 0, z: 0 }), t.save());
+      (t.ui.banner(`Görev Hedefi Tamamlandı`, n.post ? `Kuzgun haberi Kam Bögü’ye götürüyor` : `Obaya dön ve Kam Bögü ile konuş`), n.post || t.raven?.guide({ x: 0, z: 0 }), t.save());
     }
   }
 }

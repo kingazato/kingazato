@@ -1401,3 +1401,13 @@ export function makeKapici() {
     },
   });
 }
+
+/** Çoban (V50 "Kafesteki Çobanlar"): keçe külahlı, sade kaftanlı oba insanı; k: renk takımı. */
+export function makeCoban(k = 0) {
+  const [robe, trim, sleeve] = [[0x5b6a4a, 0xc9b48a, 0x4a5740], [0x7d5a48, 0xd9c9a4, 0x664838]][k % 2];
+  return makeForgedNpc({
+    face: 'tuccar', robe, trims: [trim, 0x4a3018], sleeve, hand: 0xb97f56, collar: 0xe0d6bf,
+    hat: (a) => a.form(0xe0d6bf, [[1.75, 0.119, 0.124], [1.82, 0.114, 0.118], [1.93, 0.075, 0.078], [1.99, 0.004, 0.004]], 18),
+    body: (s) => s.tube(0x4a3018, [[-0.2, 1.52, -0.12], [-0.05, 1.3, 0.2], [0.2, 1.02, 0.17]], 0.018, 8, 6, 0.5), // heybe kayışı
+  });
+}
