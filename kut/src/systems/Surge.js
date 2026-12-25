@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { heightAt } from '../world/Terrain.js';
+import { GOD_SURGES } from './godSurge.js';
 
 /**
  * Kut Coşkusu: iyi dövüştükçe dolan güç. Vuruş az, kusursuz kaçış / karşılama / infaz çok doldurur.
@@ -62,10 +64,12 @@ export const SURGES = {
 };
 
 export class Surge {
-  constructor(game) { this.g = game; this.v = 0; this.busyT = 0; this.room = 6; }
-  get def() { return SURGES[this.g.player.cls]; }
+  constructor(game) { this.g = game; this.v = 0; this.busyT = 0; this.room = 6; this.lights = []; this.mats = []; }
+  /** Tanrı olan kahramanın hamlesi değişir (evrim; godSurge.js). Eski görünüşüne dönse de hamlesi onundur. */
+  get god() { return this.g.player.evolved >= 3 && !!GOD_SURGES[this.g.player.cls]; }
+  get def() { return (this.god ? GOD_SURGES : SURGES)[this.g.player.cls]; }
   get ready() { return this.v >= 100; }
-  reset() { this.v = 0; this.busyT = 0; }
+  reset() { this.v = 0; this.busyT = 0; this.clearLights(); }
 
   add(n) {
     if (this.busyT > 0 || this.ready) return;
@@ -88,22 +92,44 @@ export class Surge {
     if (!D || P.dead || g.ui.dialogOpen || g.bossFight.cine) return false;
     if (!this.ready) { g.ui.toast(`Kut Coşkusu %${Math.floor(this.v)}. Kusursuz kaçış ve karşılama çabuk doldurur`, 'info', 1.6); return false; }
     if (P.riding) P.dismount();
-    this.v = 0; this.busyT = 1.7;
+    this.v = 0; this.busyT = this.god ? 2.5 : 1.7;
     P.buffered = null;
     const t = P.lockedTarget(14) || P.findTarget(P.facing, 12);
     if (t) P.facing = Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z);
     P.action = { type: 'skill', t: 0, dur: 1.35, fired: false, hit: new Set(), si: 0, sk: { type: 'ult', name: D.name, anim: D.anim, fireAt: 0.35, color: D.color } };
-    P.iframes = Math.max(P.iframes, 1.6);
+    P.iframes = Math.max(P.iframes, this.god ? 2.3 : 1.6);
     P.kut = P.maxKut; P.sta = P.maxSta; P.combatT = 0;
     g.slowMo(0.8, 0.3); g.sfx.phase?.(); g.buzz?.([20, 30, 80]);
-    g.ui.banner(D.name, 'Kut Coşkusu');
+    g.ui.banner(D.name, this.god ? 'Tanrı Coşkusu' : 'Kut Coşkusu');
     g.particles.burst(P.pos.clone().setY(P.pos.y + 0.4), { count: 40, color: D.color, speed: 2.5, up: 5, gravity: -1, size: 0.13, life: 1, spread: 1.4 });
     g.feats?.on('surge');
     return true;
   }
   /** Player.castSkill'den, hazırlık bitince. */
   cast() { this.g.ui.flash(); this.shake(0.5); this.def.run(this, this.g.player); }
-  update(dt) { this.busyT = Math.max(0, this.busyT - dt); this.room = Math.min(6, this.room + RATE * dt); }
+  /** Gece kubbesi sise karışmasın diye ayrı malzeme ister; yalnız Karaş Han'da, hamleden çok önce hazırlanır. */
+  prepare() {
+    if (this.night || !this.god || this.g.player.cls !== 'suikast') return;
+    this.night = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, forceSinglePass: true, fog: false, depthTest: false });
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), this.night); m.visible = false; this.g.scene.add(m); this.g.renderer.warm();
+  }
+  update(dt) {
+    this.prepare();
+    this.busyT = Math.max(0, this.busyT - dt); this.room = Math.min(6, this.room + RATE * dt);
+    if (!this.lights.length) return;
+    const d = dt * (this.g.ts ?? 1); // ağır çekimde ışıklar da yavaşlar
+    this.lights = this.lights.filter((L) => { L.t += d; if (L.t < L.dur) { L.fn(L.mesh, L.t); return true; } this.drop(L); return false; });
+  }
+  drop(L) { L.mesh.removeFromParent(); if (L.mesh.material !== this.night) this.mats.push(L.mesh.material); }
+  clearLights() { for (const L of this.lights) this.drop(L); this.lights = []; }
+  /** Kısa ömürlü ışıktan biçim (godSurge.js): fn(ağ, geçen süre). Malzemeler yeniden kullanılır. */
+  light(geo, color, dur, fn, o = {}) {
+    const m = (o.dark && this.night) || this.mats.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, forceSinglePass: true });
+    m.blending = o.dark || o.solid ? THREE.NormalBlending : THREE.AdditiveBlending; m.depthWrite = !!o.solid; m.color.set(color).multiplyScalar(o.dark ? 1 : o.mul ?? 2); m.opacity = 1;
+    const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = o.dark ? -1 : 0; this.g.scene.add(mesh); fn(mesh, 0); // gece, öteki ışıklardan önce çizilir: onlar karanlıkta parlar
+    this.lights.push({ mesh, t: 0, dur, fn });
+    return mesh;
+  }
 
   // ----------------------------------------------------- hamlelerin ortak parçaları
   later(t, f) { const P = this.g.player; P.later(Math.max(0.001, t), () => { if (!P.dead) f(); }); }
@@ -113,6 +139,10 @@ export class Surge {
     p.y = this.g.player.pos.y;
     return p;
   }
+  /** Kameranın baktığı yönde bir nokta (gökteki ay ve kapı kadrajda kalsın) ve ona dönük açı. */
+  ahead(from, d) { const y = this.g.cam.vyaw ?? this.g.cam.yaw; return { x: from.x + Math.sin(y) * d, z: from.z + Math.cos(y) * d, yaw: y + Math.PI }; }
+  /** point gibi, ama yerin o noktadaki yüksekliğinde. */
+  ground(from, a, d) { const p = this.point(from, a, d); p.y = heightAt(p.x, p.z); return p; }
   near(c, r) {
     const d = (e) => Math.hypot(e.pos.x - c.x, e.pos.z - c.z) - e.radius;
     return this.g.enemies.filter((e) => !e.dead && e.mesh.visible && d(e) < r).sort((a, b) => d(a) - d(b));

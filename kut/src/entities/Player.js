@@ -7,6 +7,7 @@ import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES, CLASS_IDS, CLASS_ALIAS } from '../data/classes.js';
 import { CharacterModel } from './CharacterModel.js';
 import { tierFor, TIER_NAMES } from '../world/outfits.js';
+import { EVO_FX } from '../data/evolution.js';
 import { sumStats, upCost, meltYield, ensurePower, UP_MAX } from '../data/items.js';
 import { rankSkill, attrTotals, skillCost, attrCost, mountCost, TP_PER_LEVEL, SKILL_MAX, ATTR_MAX, MOUNT_MAX, EPICS, EPIC_LEVEL } from '../data/training.js';
 import { GESTURES } from './gestures.js';
@@ -105,13 +106,17 @@ export class Player {
   get runV() { return this.def.stats.speed * FOOT * this.speedMul * (1 + this.buffVal('speed')); }
   get sprintV() { return this.def.stats.sprint * FOOT * this.speedMul * (1 + this.buffVal('speed')); }
   get tier() { return tierFor(this.level); }
+  /** Kazanılan evrim adımı (0-3) ve gösterilen kademe (oyuncu eski görünüşüne dönebilir). testGod: deneme adresi (?tanri=). */
+  get evolved() { return this.testGod ?? (this.train.god || 0); }
+  get god() { return this.testGod ?? Math.min(this.train.form ?? 3, this.train.god || 0); }
+  set god(v) { this.testGod = v; }
 
-  /** Sınıfın gerçek modelini (kıyafet ve silahlarla) yükler; hazır olunca eskisinin yerine koyar. */
-  loadModel() {
+  /** Sınıfın gerçek modelini (kıyafet ve silahlarla) yükler; hazır olunca eskisinin yerine koyar. gate: değişim anını bekleten söz (EvoScene). */
+  loadModel(gate) {
     const def = this.def;
     const token = ++this.modelToken;
     this.modelReady = false;
-    this.modelTier = this.tier;
+    this.modelTier = this.tier; this.modelGod = this.god;
     const g = this.game;
     // Seçim ekranında yükleme uzarsa haber ver (telefonda ilk açılışta birkaç saniye sürebilir)
     setTimeout(() => { if (token === this.modelToken && !this.modelReady && g.state === 'select') g.ui?.toast('Karakter yükleniyor…', 'info', 1.5); }, 350);
@@ -119,6 +124,7 @@ export class Player {
       if (token !== this.modelToken) return cm.dispose();
       await CharacterModel.warm(cm, g);
       if (token !== this.modelToken) return cm.dispose();
+      if (gate) { await gate(); if (token !== this.modelToken) return cm.dispose(); }
       this.cm?.dispose();
       this.body?.removeFromParent();
       this.cm = cm;
@@ -160,6 +166,7 @@ export class Player {
     const A = this.attrFx = attrTotals(this.train?.attr, this.train?.epic);
     for (const [k, v] of Object.entries(this.game.descent?.fx() || {})) A[k] = (A[k] || 0) + v; // yeraltı kutları
     for (const [k, v] of Object.entries(RANKS[this.cls]?.fx || {})) A[k] = (A[k] || 0) + v * (this.train?.rank || 0); // derece
+    for (const [k, v] of Object.entries(EVO_FX)) A[k] = (A[k] || 0) + v * this.evolved; // evrim
     this.fx.collect();
     this.critMul = 1.8 + (A.critDmg || 0) / 100;
     this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100));
@@ -1206,10 +1213,10 @@ export class Player {
       this.action = null; this.hop = null; if (this.cm) { this.cm.pose = null; this.cm.poseK = 1; } this.clearStance();
       if (this.cm && !startFall(this.cm, from ? this.blowAng(from) : 0, amount > this.maxHp * 0.2)) this.cm.once('death', null, 0.1, { hold: true });
       // Ölüm cezası zorluğa bağlı: Kolay yok, Normal %5, Zor %10, Efsane %20 (seviye, eşya ve akçe gitmez)
-      const rate = g.descent?.run || g.arena?.run ? 0 : g.diff?.xpLoss ?? 0.05; // yeraltında ve meydanda ölen yitirmez
+      const rate = g.descent?.run || g.arena?.run || g.evo?.run ? 0 : g.diff?.xpLoss ?? 0.05; // yeraltında ve meydanda ölen yitirmez
       this.lastXpLoss = Math.min(this.xp, Math.ceil(this.xpToNext() * rate));
       this.xp -= this.lastXpLoss;
-      this.lastLoss = { rate, safe: g.descent?.run ? 'Yeraltında' : g.arena?.run ? 'Er Meydanı\'nda' : '' };
+      this.lastLoss = { rate, safe: g.descent?.run ? 'Yeraltında' : g.arena?.run ? 'Er Meydanı\'nda' : g.evo?.run ? 'Son sınavda' : '' };
       g.sfx.death();
       g.onPlayerDeath();
     }

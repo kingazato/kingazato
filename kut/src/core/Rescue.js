@@ -71,6 +71,7 @@ export class Rescue {
       g.wake(1);
     } catch (err) { this.report(err); this.lost = true; this.reopen(); return; }
     if (this.was === 'title' || this.was === 'select') { this.close(); return; }
+    g.evo.scene.stop(); // dönüşüm sahnesindeyken koptuysa: adım zaten kayıtlı
     // Dövüşün ortasında bırakmamak için oyun duraklatılmış döner
     if (g.state === 'play') g.pause(true);
     const back = () => { this.close(); if (g.state === 'paused') g.pause(false); };
@@ -109,12 +110,14 @@ export class Rescue {
     tryDo(() => { for (const p of g.projectiles.list) p.mesh.removeFromParent(); g.projectiles.list.length = 0; });
     tryDo(() => { for (const w of g.bossFight.waves || []) w.r = 99; if (g.bossFight.cine) g.bossFight.endCine?.(); });
     tryDo(() => { if (g.ui.dialogOpen) { g.ui.dialog = null; g.ui.dialogOpen = false; g.ui.el.dialog.classList.add('hidden'); } });
+    tryDo(() => g.evo.scene.stop());
     g.hitStop = 0; g.slowT = 0; g.lockTarget = null;
     P.action = null; P.delays = [];
     tryDo(() => g.guard());
     if (camp) {
       tryDo(() => g.events.cancel());
       tryDo(() => { if (g.arena.run) g.arena.end('Meydan yarıda kaldı'); });
+      tryDo(() => g.evo.endTrial(null));
       tryDo(() => { if (g.descent.run) g.descent.leave('cik'); });
       tryDo(() => { g.ui.showDeath(false); P.respawn(); });
       for (const e of g.enemies) if (!e.dead && e.engaged) tryDo(() => e.setState('return'));

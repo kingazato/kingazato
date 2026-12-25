@@ -8,6 +8,7 @@ import { MODELS } from '../data/classes.js';
 import { dressBoss } from '../world/bossLooks.js';
 import { jolt } from './combatPose.js';
 import { startFall } from './acts.js';
+import { driveStrike, strikeFor } from './strikes.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -76,6 +77,11 @@ export const STUN_T = 2.6;
 const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
 const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
 const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
+/** Renkli gök taşı (tanrıların ateşi, demiri, ışığı): renk başına tek malzeme. */
+const TINTS = new Map();
+export const tintMat = (c) => { let m = TINTS.get(c); if (!m) TINTS.set(c, (m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6) }))); return m; };
+/** Kahraman bedenli düşmanın (son sınavın tanrısı) hareketi → kahramanın kendi vuruş duruşu (strikes.js). */
+const HERO_STEP = { attack: 0, jab: 1 };
 /**
  * Seçkin düşmanlar: sıradan düşmanlar zorluğa göre %6-15 olasılıkla tek bir özellikle doğar.
  * Hepsi 2 kat can taşır, %18 iridir, ayağının altında özelliğinin renginde halka yanar;
@@ -115,8 +121,9 @@ export class Enemy {
     game.scene.add(this.mesh);
     if (this.def.model) {
       this.body.visible = false; // basit yedek gövde yalnız model yüklenemezse görünür
-      CharacterModel.create(this.def, undefined, 1).then(async (cm) => {
+      CharacterModel.create(this.def, this.def.look, this.def.tier || 1, this.def.god || 0).then(async (cm) => {
         await CharacterModel.warm(cm, game);
+        if (this.pooled && this.def.hero) return cm.dispose(); // model gelmeden sınav bitti
         this.body.removeFromParent();
         this.def.equip?.(cm, this); // Adım 31: gerilen yay gibi modele bağlı donanım (model sahneye konmadan, yalın ölçüde)
         this.cm = cm;
@@ -157,7 +164,7 @@ export class Enemy {
     this.rocks.length = 0;
   }
   /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
-  dispose() { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
     Object.assign(this, { pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
@@ -540,7 +547,10 @@ export class Enemy {
       g.cam.shake = Math.max(g.cam.shake, d.boss ? 0.9 : 0.35);
       if (Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) < m.wave + P.radius) P.takeDamage(Math.round(this.dmg * m.mult), null, { from: this.pos, wave: true });
     }
-    if (m.rock) this.throwRock(m);
+    if (m.rock) for (let i = 0; i < (m.rock.n || 1); i++) { // ilki oyuncunun üstüne, kalanı çevresine
+      const a = Math.random() * TAU, r = i ? 2 + Math.random() * m.rock.spread : 0;
+      this.throwRock(m, i ? new THREE.Vector3(P.pos.x + Math.cos(a) * r, 0, P.pos.z + Math.sin(a) * r) : null);
+    }
     if (m.bolt) this.castBolts(m);
     if (m.heal) this.healAllies(m);
   }
@@ -673,12 +683,13 @@ export class Enemy {
     const mesh = new THREE.Mesh(ROCK_GEO, m.venom ? VENOM_MAT : ROCK_MAT);
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
+    if (this.def.hero) { mesh.material = tintMat(this.def.fx); mesh.scale.setScalar(0.18 * m.rock.radius); mesh.castShadow = false; mesh.visible = !m.rock.sky; }
     const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     ring.rotation.x = -Math.PI / 2;
     if (m.venom) ring.material.color.setHex(0x8cff34);
     ring.position.copy(to).setY(to.y + 0.2);
     g.scene.add(mesh, ring);
-    this.rocks.push({ venom: m.venom, mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
+    this.rocks.push({ venom: m.venom, sky: m.rock.sky, mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
   }
 
   updateRocks(dt) {
@@ -705,7 +716,8 @@ export class Enemy {
       r.ring.scale.setScalar(r.R * (0.3 + 0.7 * k));
       r.ring.material.opacity = 0.3 + 0.5 * k;
       if (k >= 1) {
-        g.particles.shockwave(r.to, r.R, r.venom ? '#75fa38' : '#ff8a4a');
+        g.particles.shockwave(r.to, r.R, r.venom ? '#75fa38' : this.def.hero ? this.def.fx : '#ff8a4a');
+        if (r.sky) { g.particles.lightning(r.to); g.sfx.at(this.pos, () => g.sfx.thunder()); }
         g.particles.burst(r.to.clone().setY(r.to.y + 0.4), { count: 22, color: '#7a6a58', speed: 7, up: 4, gravity: -12, size: 0.2, life: 0.8, spread: 1 });
         g.sfx.at(this.pos, () => g.sfx.slam());
         g.cam.shake = Math.max(g.cam.shake, 0.4);
@@ -880,7 +892,21 @@ export class Enemy {
       mw.dir ??= this.facing; mw.v = sp; mw.stance = this.engaged ? 1 : 0;
       mw.on = !this.dead && !jy && this.pos.distanceToSquared(this.game.camera.position) < 600 * Math.max(1, this.scale) && !(cm.oneShot && this.state !== 'hurt' && this.state !== 'stun');
     }
+    if (d.hero) this.heroStrike(dt);
     if (!far || this.animAcc > 0.2) { cm.update(this.animAcc); this.animAcc = 0; cm.gear?.(this); }
+  }
+
+  /** Tanrı, kahramanının elle ayarlanmış vuruş duruşlarıyla dövüşür: gerilme hazırlıkta, savurma hasar anında. */
+  heroStrike(dt) {
+    const m = this.move, st = this.state, W = this.windupDur, rest = m ? Math.min(0.45, m.recover) : 0;
+    const t = st === 'windup' ? this.stateT : st === 'strike' ? W + this.stateT : m && (st === 'chain' || st === 'recover') ? W + m.strike + this.stateT : -1;
+    if (!m || t < 0 || t > W + m.strike + rest) { this.act = null; driveStrike(this.cm, null, null, dt); return; }
+    if (st === 'windup' && this.act?.m !== m || !this.act || (st === 'windup' && this.act.t > t)) {
+      const def = { hitStart: W, hitEnd: W + m.strike, dur: W + m.strike + rest, jump: m.jump };
+      this.act = { m, type: m.anim === 'heavy' ? 'heavy' : m.anim === 'thrust' ? 'skill' : 'attack', step: m.yaw ? 2 : HERO_STEP[m.anim] ?? 0, def: m.anim === 'thrust' ? null : def, sk: { type: 'dash', fireAt: W }, dur: def.dur, t };
+    }
+    this.act.t = t;
+    driveStrike(this.cm, m.anim === 'cast' ? null : strikeFor(this.def.hero, this.act), this.act, dt);
   }
 
   animate(dt) {

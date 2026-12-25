@@ -33,6 +33,7 @@ import { BossFight } from '../systems/BossFight.js';
 import { SideQuests } from '../systems/SideQuests.js';
 import { Surge } from '../systems/Surge.js';
 import { Arena } from '../systems/Arena.js';
+import { Evolution } from '../systems/Evolution.js';
 import { Tips } from '../ui/Tips.js';
 import { Fauna } from '../world/fauna.js';
 import { Feats } from '../systems/Feats.js';
@@ -165,6 +166,7 @@ export class Game {
     this.descent = new Descent(this); // Erlik'in yedi katı
     this.prologue = new Prologue(this); // baskınlı başlangıç
     this.finale = new Finale(this); // Bölüm III, bitiş, Destan+
+    this.evo = new Evolution(this); // tanrıya evrilme: koşullar, son sınav, dönüşüm sahnesi
     this.atlas = new Atlas(this); // keşif, harita, yolculuk
     this.controls = new Controls(this);
     this.gestures = new GestureBar(this);
@@ -183,8 +185,8 @@ export class Game {
       const cls = params.get('cls');
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
       this.start(true);
-      const lv = +params.get('lvl'); this.player.god = Math.min(3, +params.get('tanri') || 0);
-      if (lv > 1) { this.player.level = lv; this.player.recalc(); this.player.loadModel(); }
+      const lv = +params.get('lvl'); if (params.has('tanri')) this.player.god = Math.min(3, +params.get('tanri') || 0);
+      if (lv > 1 || this.player.god) { this.player.level = Math.max(1, lv); this.player.recalc(); this.player.loadModel(); }
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
     renderer.r.setAnimationLoop((t) => {
@@ -336,9 +338,9 @@ export class Game {
       this.player.tp = 0; this.player.trainFor = {}; this.player.train = { skills: [0, 0, 0], attr: {}, mount: 0 };
       this.loot.clear();
       this.player.recalc();
-      if (this.player.tier !== this.player.modelTier) this.player.loadModel();
+      if (this.player.tier !== this.player.modelTier || this.player.god !== this.player.modelGod) this.player.loadModel();
       this.side.reset();
-      this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
+      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -349,6 +351,7 @@ export class Game {
       if (note) setTimeout(() => this.ui.toast(note, 'warn', 6), 1500);
       // Bir bölüm yüklenemezse öbürleri yine yüklenir
       const part = (f) => { try { f(); } catch (err) { reportError(err); } };
+      this.evo.reset();
       part(() => this.player.load(s.player));
       for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) part(() => this[k].load(s[k]));
       this.cam.yaw = this.player.facing;
@@ -413,7 +416,7 @@ export class Game {
   }
 
   /** Kaydedilecek bir oyun sürüyor mu? */
-  get canSave() { return ['play', 'paused', 'menu', 'photo'].includes(this.state); }
+  get canSave() { return ['play', 'paused', 'menu', 'photo', 'evrim'].includes(this.state); }
   /** Oyunun o anki durumu (kayıt biçiminde). */
   snapshot() {
     const held = this.descent.frozen(); if (held) return held; // yeraltında: son güvenli noktanın durumu
@@ -609,7 +612,10 @@ export class Game {
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
     const cine = this.bossFight.cine; // boss giriş sahnesi: dünya durur, yalnız boss canlanır
 
-    if (cine) {
+    if (this.evo.scene.on) { // dönüşüm sahnesi: dünya durur
+      this.particles.update(dt);
+      this.evo.scene.update(rawDt);
+    } else if (cine) {
       cine.e.update(dt);
       this.particles.update(dt);
       this.bossFight.update(rawDt);
@@ -642,6 +648,7 @@ export class Game {
         this.safe('olaylar', () => this.events.update(rawDt));
       }
       this.surge.update(rawDt);
+      this.safe('evrim', () => this.evo.update(rawDt));
       this.safe('ipuçları', () => this.tips.update(rawDt));
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
@@ -678,7 +685,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
@@ -918,6 +925,7 @@ export class Game {
     }
     if (this.photo.camera(this.camera)) return;
     if (this.bossFight.camera(this.camera, dt)) return;
+    if (this.evo.scene.camera(this.camera)) return;
     if (this.passage.camera(this.camera)) return;
     if (this.state === 'play') {
       c.yaw -= inp.dx * 0.0026 * this.controls.look;
@@ -948,7 +956,7 @@ export class Game {
         // Kamera, oyuncu ile hedef arasındaki çizgiyi izler
         const T = this.lockTarget;
         c.yaw = dampAngle(c.yaw, Math.atan2(T.pos.x - P.pos.x, T.pos.z - P.pos.z), 5, dt);
-        c.pitch = damp(c.pitch, 0.38, 3, dt);
+        c.pitch = damp(c.pitch, T.trial ? 0.17 : 0.38, 3, dt); // tanrı uzun: kamera alçalır, başı üst düğmelerin altında kalmaz
       } else if (c.recenter) {
         c.yaw = dampAngle(c.yaw, P.facing, 10, dt);
         if (Math.abs(angleDiff(c.yaw, P.facing)) < 0.03) c.recenter = false;
@@ -959,7 +967,9 @@ export class Game {
       }
     }
     const boss = this.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 40);
-    const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0);
+    const sky = this.surge.busyT > 0 && this.surge.god; // tanrı hamlesi: kamera geri çekilir ve göğe açılır
+    c.sky = damp(c.sky || 0, sky ? 1 : 0, sky ? 7 : 3, dt); if (!sky && c.sky < 0.004) c.sky = 0;
+    const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0) + (sky ? (boss ? 2 : 4.5) : 0);
     c.curDist = damp(c.curDist || dist, dist, 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
     const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
@@ -970,7 +980,7 @@ export class Game {
     // Kilitliyken kadraj, oyuncu ile hedefin arasına hafifçe kayar
     const LK = this.state === 'play' ? this.lockTarget : null, lx = LK ? LK.pos.x - P.pos.x : 0, lz = LK ? LK.pos.z - P.pos.z : 0, lk = LK ? Math.min(0.22, 1.3 / (Math.hypot(lx, lz) || 1)) : 0;
     c.ox = damp(c.ox || 0, lx * lk, 4, dt); c.oz = damp(c.oz || 0, lz * lk, 4, dt);
-    const tx = P.pos.x + c.ox, ty = P.mesh.position.y + 1.7, tz = P.pos.z + c.oz;
+    const tx = P.pos.x + c.ox, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on ? 1 : 0), tz = P.pos.z + c.oz;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır
@@ -978,7 +988,8 @@ export class Game {
     if (c.vyaw === undefined || Math.abs(angleDiff(c.vyaw, c.yaw)) > 1.6) { c.vyaw = c.yaw; c.vpitch = c.pitch; }
     c.vyaw = dampAngle(c.vyaw, c.yaw, 16, dt);
     c.vpitch = damp(c.vpitch, c.pitch, 16, dt);
-    const cp = Math.cos(c.vpitch), sp = Math.sin(c.vpitch), sy = Math.sin(c.vyaw), cy = Math.cos(c.vyaw);
+    const vp = c.sky ? c.vpitch + (Math.min(c.vpitch, 0.13) - c.vpitch) * c.sky : c.vpitch;
+    const cp = Math.cos(vp), sp = Math.sin(vp), sy = Math.sin(c.vyaw), cy = Math.cos(c.vyaw);
 
     // Çarpışma: hedef ile kamera arasında arazi ya da büyük bir yapı (çadır, kaya, höyük) varsa yaklaş
     const allowed = this.cameraClearance(c.target, sy, cy, cp, sp, c.curDist);

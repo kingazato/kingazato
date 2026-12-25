@@ -66,7 +66,7 @@ export class Arena {
   talk() {
     const g = this.game, K = 'Kazan Bey';
     if (this.run) { g.ui.openDialog([[K, `Meydan seni bekliyor! ${this.run.wave}. dalgadasın.`]]); return; }
-    if (this.mem.run) return;
+    if (this.mem.run || g.evo.run) return;
     const menu = () => {
       const day = this.day?.date === dayKey() ? this.day.score : 0;
       g.ui.choose(K, 'Hangi meydana çıkmak istersin?', [
@@ -213,7 +213,7 @@ export class Arena {
 
   /** Game.onEnemyKilled'den (meydan düşmanı ise görev sayaçlarına sayılmaz). */
   onKill(e) {
-    if (this.mem.onKill(e)) return;
+    if (this.game.evo.onKill(e) || this.mem.onKill(e)) return;
     const r = this.run;
     if (!r) return;
     r.kills++; r.score += killScore(r.wave, e.def.boss);
@@ -238,7 +238,7 @@ export class Arena {
 
   update(dt) {
     const g = this.game, r = this.run, P = g.player;
-    if (this.mem.update(dt)) return;
+    if (g.evo.updateTrial(dt) || this.mem.update(dt)) return;
     if (!r) { this.updateTamgas(dt); return; }
     if (P.dead) { this.end('Meydanda düştün'); return; }
     if (Math.hypot(P.pos.x - this.center.x, P.pos.z - this.center.z) > 24) { this.end('Meydanı terk ettin'); return; }

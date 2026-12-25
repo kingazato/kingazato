@@ -318,7 +318,7 @@ export class Quests {
   /** Konuşma penceresi açmak için uygun an mı? (dövüşte, sahnede, konuşmada değil) */
   calm() {
     const t = this.game, P = t.player;
-    return !P.dead && !t.ui.dialogOpen && !t.bossFight.active && !t.bossFight.cine && P.combatT > 3 && !t.side.telling && !t.prologue?.on && !t.arena.run && !t.arena.mem.run && !t.side.saga.run
+    return !P.dead && !t.ui.dialogOpen && !t.bossFight.active && !t.bossFight.cine && P.combatT > 3 && !t.side.telling && !t.prologue?.on && !t.arena.run && !t.arena.mem.run && !t.evo.run && !t.side.saga.run
       && !t.enemies.some((e) => !e.dead && e.engaged && e.pos.distanceToSquared(P.pos) < 625);
   }
   /** Uygun görev bitince kuzgun haberi götürür: ödül yerinde verilir, sıradaki görev de yerinde alınabilir. */

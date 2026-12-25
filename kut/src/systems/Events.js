@@ -38,7 +38,7 @@ export class WorldEvents {
 
   busy() {
     const g = this.game;
-    return g.state !== 'play' || g.player.dead || g.bossFight.active || g.bossFight.cine || g.arena.run || g.ui.dialogOpen || g.chapter?.cine;
+    return g.state !== 'play' || g.player.dead || g.bossFight.active || g.bossFight.cine || g.arena.run || g.evo.run || g.ui.dialogOpen || g.chapter?.cine;
   }
 
   /** Oyuncudan minR–maxR uzaklıkta, yürünebilir ve açık bir nokta. */

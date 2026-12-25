@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STUN_T } from '../entities/Enemy.js';
+import { STUN_T, tintMat } from '../entities/Enemy.js';
 import { heightAt } from '../world/Terrain.js';
 
 /**
@@ -191,7 +191,7 @@ export class BossFight {
 
   /** Gökten uyarı halkalı tehlike düşürür; Enemy.updateRocks aynı yolla işler (zehir havuz bırakır). */
   dropHazard(e, x, z, delay = 0) {
-    const g = this.game, kind = BOSS_LORE[e.type]?.hazard || 'rock';
+    const g = this.game, kind = BOSS_LORE[e.type]?.hazard || 'rock', tint = BOSS_LORE[e.type]?.tint;
     const y = heightAt(x, z);
     const m = { venom: kind === 'venom', mult: 0.85, rock: { radius: kind === 'shade' ? 2 : 2.3, time: 1.35 + delay } };
     const before = e.rocks.length;
@@ -201,7 +201,8 @@ export class BossFight {
     r.from.set(x + (Math.random() - 0.5) * 6, y + 24, z + (Math.random() - 0.5) * 6);
     r.fall = true;
     if (kind === 'shade') { r.mesh.material = SHADE_MAT; r.mesh.geometry = SHADE_GEO; r.mesh.scale.setScalar(0.42); r.ring.material.color.setHex(0x9a6bff); }
-    g.particles.burst(new THREE.Vector3(x, y + 0.3, z), { count: 6, color: kind === 'venom' ? '#8cff34' : kind === 'shade' ? '#9a6bff' : '#ffb070', speed: 1, up: 1, gravity: 0, size: 0.14, life: 0.6, spread: 1.5 });
+    if (tint) { r.mesh.material = tintMat(tint); r.mesh.scale.setScalar(0.42); r.mesh.visible = true; }
+    g.particles.burst(new THREE.Vector3(x, y + 0.3, z), { count: 6, color: tint || kind === 'venom' ? tint || '#8cff34' : kind === 'shade' ? '#9a6bff' : '#ffb070', speed: 1, up: 1, gravity: 0, size: 0.14, life: 0.6, spread: 1.5 });
   }
 
   /** Enemy.takeDamage'den: denge ve aşama geçişleri. Döner: gerçekten işleyen hasar. */

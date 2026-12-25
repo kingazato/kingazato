@@ -25,6 +25,8 @@ export class Memories {
   serialize() { return this.rec; }
   load(d) { this.rec = d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : {}; }
   isOpen(b) { return b.open(this.game) || !!this.game.feats.stats['boss_' + b.id]; }
+  /** Beş bossta geçilmiş kademelerin toplamı (en çok 15). */
+  get total() { return LIST.reduce((n, b) => n + Math.min(TIERS.length, this.tier(b.id)), 0); }
   /** Bu bossta geçilmiş kademe sayısı. */
   tier(id) { return this.rec[id]?.t || 0; }
 
@@ -76,7 +78,7 @@ export class Memories {
     R.t = Math.max(R.t, r.i + 1);
     const gold = first ? T.gold : Math.round(T.gold / 4);
     P.gold += gold; if (first) { g.loot.grant(T.loot); P.ore.kor += r.i + 1; }
-    g.feats?.on('memory', LIST.reduce((n, b) => n + this.tier(b.id), 0));
+    g.feats?.on('memory', this.total);
     this.end(null);
     g.save();
     if (!g.testMode || g.sheetInTest) P.later(3.2, () => { if (g.state === 'play' && !P.dead) this.result(r, { gold, first, rec, old }); });

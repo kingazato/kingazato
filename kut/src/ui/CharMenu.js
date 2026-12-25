@@ -229,9 +229,11 @@ export class CharMenu {
     const part = (this.tpart ||= 'agac'), tab = (id, n) => `<button data-tp="${id}" class="${part === id ? 'on' : ''}">${n}</button>`;
     const inner = part === 'agac' ? `<div class="tree">${tree}</div>`
       : part === 'derece' ? this.rankPanel()
+      : part === 'evrim' ? this.game.evo.panel()
       : part === 'beceri' ? `<div class="tr-attrs">${attrs}</div><div class="tr-sec">Destan ustalığı</div>${epics}`
         : `<p class="tr-note">Sınıfının kendi bineği ya da obadaki atlardan biri.</p>${stable}${mountRow}`;
-    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
+    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('evrim', `Evrim${this.game.evo.step < 3 && this.game.evo.ready() ? '<i class="new"></i>' : ''}`)}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
+    if (part === 'evrim') this.game.evo.bind(b);
     b.querySelector('[data-rank]')?.addEventListener('click', () => { P.rankUp(); this.refresh(); });
     b.querySelectorAll('[data-tp]').forEach((x) => { x.onclick = () => { this.tpart = x.dataset.tp; this.refresh(); b.scrollTop = 0; }; });
     b.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => { P.trainSkill(+x.dataset.s); this.refresh(); }; });

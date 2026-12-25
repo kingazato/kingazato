@@ -63,6 +63,7 @@ export class Atlas {
   blocked() {
     const g = this.game, P = g.player;
     if (g.descent.run) return 'Yeraltından yolculuk edilemez';
+    if (g.evo.run) return 'Son sınav bitmeden ayrılamazsın';
     if (g.arena.run) return 'Er Meydanı bitmeden ayrılamazsın';
     if (g.bossFight.active || P.combatT < 5) return 'Dövüşürken yolculuk edilemez';
     if (g.side.saga.run) return 'Önce koşuyu bitir';
