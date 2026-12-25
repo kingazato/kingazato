@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {clone as skClone} from 'three/examples/jsm/utils/SkeletonUtils.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const $=id=>document.getElementById(id);
 const KEY='kaosMarket_v1';
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.random()*a.length|0];
@@ -208,10 +209,10 @@ const playerModel=()=>(SKINS.find(s=>s.id===S.skin)||SKINS[0]).m;
 const PALS={meyve:['#e53935','#ff9800','#8bc34a','#fdd835','#c62828','#7cb342'],firin:['#c98a3e','#b5712c','#e0aa5c','#d49440','#a8652a'],icecek:['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#fdd835'],atistir:['#e53935','#fdd835','#1e88e5','#fb8c00','#43a047','#8e24aa'],donuk:['#ffffff','#f48fb1','#81d4fa','#fff59d','#ce93d8','#a5d6a7']};
 const PGEO={};function prodGeo(d){if(PGEO[d])return PGEO[d];let g;
  if(d==='meyve')g=new THREE.IcosahedronGeometry(.052,0);
- else if(d==='firin'){g=new THREE.CapsuleGeometry(.042,.09,3,6);g.rotateX(Math.PI/2)}
- else if(d==='icecek'){g=new THREE.CylinderGeometry(.034,.038,.2,7);g.translate(0,.1,0)}
+ else if(d==='firin'){g=new THREE.CapsuleGeometry(.042,.09,2,5);g.rotateX(Math.PI/2)}
+ else if(d==='icecek'){g=new THREE.CylinderGeometry(.034,.038,.2,6);g.translate(0,.1,0)}
  else if(d==='atistir'){g=new THREE.BoxGeometry(.12,.17,.07);g.translate(0,.085,0)}
- else{g=new THREE.CylinderGeometry(.05,.045,.09,8);g.translate(0,.045,0)}
+ else{g=new THREE.CylinderGeometry(.05,.045,.09,6);g.translate(0,.045,0)}
  return PGEO[d]=g}
 const shelfTier=()=>{const l=S.up.cap;return l>=5?3:l>=3?2:l>=1?1:0};
 const TIER_SH=[.7,.98,1.22,1.46],TIER_LV=[[.1,.4],[.1,.4,.7],[.1,.37,.64,.91],[.1,.36,.62,.88,1.14]];
@@ -240,7 +241,7 @@ function shelfMesh(dept,seed,endL=true,endR=true,tier=1){const g=new THREE.Group
  const BIG=1.25;const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.6}),pos.length);im.castShadow=true;
  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(1,1,1),v=new THREE.Vector3(),C=new THREE.Color();
  pos.forEach((p,i)=>{e.set(0,p.ry,0);q.setFromEuler(e);v.set(p.x,p.y,p.z);sc.setScalar(BIG);M.compose(v,q,sc);im.setMatrixAt(i,M);im.setColorAt(i,C.set(p.c))});
- im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;g.add(im);g.userData.im=im;g.userData.total=pos.length;
+ im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=false;im.receiveShadow=false;g.add(im);g.userData.im=im;g.userData.total=pos.length;
  return g}
 
 // ---- Şehir ve giriş ----
@@ -439,7 +440,7 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  const sg=signMesh(Math.min(4,W*.42),decCol('sign'));sg.position.set(W*.55,WALLH+.22,-.3);world.add(sg);
  // raflar
  for(const s of G.shelves){const o=add(ISGYM()?equipMesh(s.dept.id):shelfMesh(s.dept.id,s.i+1,!G.shelves.some(o=>o.r===s.r&&o.c===s.c-1),!G.shelves.some(o=>o.r===s.r&&o.c===s.c+1),shelfTier()),s.c+.5,s.r+.5,0);
-  o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});shelfObj.set(s,{o,im:o.userData.im,total:o.userData.total,vis:-1})}
+  o.traverse(n=>{n.userData.obj={k:'shelf',o:s,acc:s.acc}});bake(o,1);shelfObj.set(s,{o,im:o.userData.im,total:o.userData.total,vis:-1})}
  // duvar dibi süs rafları (hep dolu)
  if(ISGYM()){for(let c=1;c<W-1;c++){const o=gymWall(c);o.position.set(c+.5,0,.12);world.add(o)}for(let r=1;r<H-2;r++){const o=gymWall(r+1);o.rotation.y=Math.PI/2;o.position.set(.12,0,r+.5);world.add(o)}}else {const back=['icecek','icecek','donuk','donuk','atistir','atistir','icecek','donuk','firin','firin','atistir','icecek','donuk'];
   for(let c=1;c<W-1;c++){const o=shelfMesh(back[c%back.length],100+c,c===1,c===W-2);o.scale.z=.5;o.position.set(c+.5,0,.15);world.add(o)}
@@ -453,8 +454,18 @@ function buildWorld(){if(!MODELS.floor||!G)return;if(world)scene.remove(world);w
  // dış süsler + süslü giriş
  if(!ISGYM()){add(inst('bottle-return'),W+.55,H-3.3,-Math.PI/2);add(inst('shopping-cart'),W+1.5,H-2.6,-.6);add(inst('shopping-basket'),W+.5,H-2.4,.3);add(inst('freezers-standing'),-1.2,H-1,Math.PI/2)}
  buildEntrance(W,H);decorate(W,H);
- world.traverse(o=>{if(o.isMesh){o.castShadow=o.castShadow!==false;o.receiveShadow=true}});
+ world.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.castShadow=o.castShadow!==false;o.receiveShadow=true}});
+ for(const c of CARS){c.o.userData.dyn=1;bake(c.o,1)}for(const b of BALLOONS)b.o.userData.dyn=1;bake(world);
 }
+// Sabit parçaları malzemeye göre tek parçada birleştirir: çizim çağrısı sayısını büyük ölçüde düşürür
+function matKey(m){if(m.map||m.type!=='MeshStandardMaterial')return m.uuid;return[m.color.getHex(),m.emissive.getHex(),m.emissiveIntensity,m.roughness,m.metalness,m.transparent,m.opacity,m.flatShading,m.side,m.vertexColors].join('|')}
+function bake(root,loose){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),groups=new Map(),rm=[];
+ const skip=o=>{for(let n=o;n&&n!==root;n=n.parent)if(!loose&&(n.userData.obj||n.userData.dyn))return true;return false};
+ root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||!o.visible||skip(o))return;const g=o.geometry;if(!g.attributes.position||g.morphAttributes.position)return;
+  const k=matKey(o.material)+'#'+o.castShadow+o.receiveShadow+'#'+Object.keys(g.attributes).sort().join(',')+'#'+(g.index?1:0);let a=groups.get(k);if(!a)groups.set(k,a=[]);a.push(o)});
+ for(const a of groups.values()){if(a.length<2)continue;const gs=[];for(const o of a){const g=o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));for(const n in g.attributes)if(!['position','normal','uv','color'].includes(n))g.deleteAttribute(n);gs.push(g)}
+  let m;try{m=mergeGeometries(gs,false)}catch(e){m=null}for(const g of gs)g.dispose();if(!m)continue;const mesh=new THREE.Mesh(m,a[0].material);mesh.castShadow=a[0].castShadow;mesh.receiveShadow=a[0].receiveShadow;if(a[0].userData.obj)mesh.userData.obj=a[0].userData.obj;root.add(mesh);for(const o of a)rm.push(o)}
+ for(const o of rm)o.parent&&o.parent.remove(o)}
 function tree(s){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.BoxGeometry(.14*s,.5*s,.14*s),mat('#8a5a2b'));t.position.y=.25*s;g.add(t);
  const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.42*s,0),mat('#4cae4c',{flatShading:true}));c.position.y=.75*s;g.add(c);const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(.3*s,0),mat('#5cc35a',{flatShading:true}));c2.position.set(.12*s,1.02*s,.05*s);g.add(c2);g.traverse(o=>o.castShadow=true);return g}
 function signMesh(w,col='#e0392a'){const c=document.createElement('canvas');c.width=1024;c.height=200;const x=c.getContext('2d');x.fillStyle=col;x.beginPath();x.roundRect(6,6,1012,188,40);x.fill();x.lineWidth=10;x.strokeStyle='#fff';x.stroke();
@@ -1615,5 +1626,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();
 addEventListener('pagehide',persist);
 renderMenu();resize();requestAnimationFrame(loop);
 loadModels(f=>{const b=$('mPlay');if(b)b.innerHTML=L('Yükleniyor','Loading')+' %'+Math.round(f*100)}).then(()=>{LOADED=true;renderMenu();drawMenuChar()}).catch(e=>{console.error(e);const b=$('mPlay');if(b)b.textContent=L('Yükleme hatası, sayfayı yenile','Load error, reload')});
-if(location.hash==='#test')window.__km={wb:()=>{const o=[];for(const[k,d]of DYN)if(k.role&&d.o){const b=new THREE.Box3().setFromObject(d.o,true),h=d.o.getObjectByName('head-mesh');const hb=h?new THREE.Box3().setFromObject(h,true):null;o.push(k.role+' '+k.model+' H='+(b.max.y-b.min.y).toFixed(2)+' head='+(hb?(hb.max.y-hb.min.y).toFixed(2):'-')+' s='+d.w.scale.x.toFixed(2)+'/'+d.o.scale.x.toFixed(3))}return o},hh:m=>{const ch=mkChar(m,1);ch.o.scale.setScalar(1);bigHead(ch);ch.o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(ch.o,true),h=new THREE.Box3().setFromObject(ch.o.getObjectByName('head-mesh'),true);return[m,+(b.max.y-b.min.y).toFixed(3),+(h.max.y-h.min.y).toFixed(3),+(h.max.x-h.min.x).toFixed(3)]},ms:()=>Object.keys(MODELS).filter(k=>k.startsWith('character')),rg:id=>{spawnCust();const c=G.cust[G.cust.length-1];if(c.reg!==id){c.sc=1;regSpawn(c,REG.find(r=>r.id===id))}return c},bw:()=>buildWorld(),ph:()=>pandaHit(),cs:id=>chaosStart(EVENTS.find(e=>e.id===id)),stg:()=>stainGame(),cour:(i,cv)=>{const o=courierMesh(COUR[i]);o.rotation.y=window.__cy??.6;portraitObj(o,cv,{zoom:1.35});return COUR[i].tr},dec:()=>openDecor(),sg:()=>scanGame(),bz:()=>openBiz(),hm:()=>openHome(),lk:o=>{Object.assign(LK(),o);lookApply()},ol:()=>openLook(),m4:k=>MG4[k][0](),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
+if(location.hash==='#test')window.__km={bd:()=>{const r={};const W=scene.children;scene.traverse(o=>{if(!o.isMesh)return;let k=o.isSkinnedMesh?'skin':o.isInstancedMesh?'inst':Array.isArray(o.material)?'multimat':'';if(!k){for(let n=o;n;n=n.parent){if(n.userData.obj){k='obj:'+n.userData.obj.k;break}if(n.userData.dyn){k='dyn';break}if(n.userData.im){k='im';break}}}if(!k)k=o.userData.ol?'outline':'other';const t=o.geometry.index?o.geometry.index.count/3:o.geometry.attributes.position.count/3;r[k+'_t']=(r[k+'_t']||0)+Math.round(t*(o.isInstancedMesh?o.count:1));r[k]=(r[k]||0)+1});return r},ri:()=>({calls:R3.info.render.calls,tris:R3.info.render.triangles,geo:R3.info.memory.geometries,tex:R3.info.memory.textures,objs:(()=>{let n=0;scene.traverse(()=>n++);return n})(),skinned:(()=>{let n=0;scene.traverse(o=>{if(o.isSkinnedMesh)n++});return n})()}),wb:()=>{const o=[];for(const[k,d]of DYN)if(k.role&&d.o){const b=new THREE.Box3().setFromObject(d.o,true),h=d.o.getObjectByName('head-mesh');const hb=h?new THREE.Box3().setFromObject(h,true):null;o.push(k.role+' '+k.model+' H='+(b.max.y-b.min.y).toFixed(2)+' head='+(hb?(hb.max.y-hb.min.y).toFixed(2):'-')+' s='+d.w.scale.x.toFixed(2)+'/'+d.o.scale.x.toFixed(3))}return o},hh:m=>{const ch=mkChar(m,1);ch.o.scale.setScalar(1);bigHead(ch);ch.o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(ch.o,true),h=new THREE.Box3().setFromObject(ch.o.getObjectByName('head-mesh'),true);return[m,+(b.max.y-b.min.y).toFixed(3),+(h.max.y-h.min.y).toFixed(3),+(h.max.x-h.min.x).toFixed(3)]},ms:()=>Object.keys(MODELS).filter(k=>k.startsWith('character')),rg:id=>{spawnCust();const c=G.cust[G.cust.length-1];if(c.reg!==id){c.sc=1;regSpawn(c,REG.find(r=>r.id===id))}return c},bw:()=>buildWorld(),ph:()=>pandaHit(),cs:id=>chaosStart(EVENTS.find(e=>e.id===id)),stg:()=>stainGame(),cour:(i,cv)=>{const o=courierMesh(COUR[i]);o.rotation.y=window.__cy??.6;portraitObj(o,cv,{zoom:1.35});return COUR[i].tr},dec:()=>openDecor(),sg:()=>scanGame(),bz:()=>openBiz(),hm:()=>openHome(),lk:o=>{Object.assign(LK(),o);lookApply()},ol:()=>openLook(),m4:k=>MG4[k][0](),so:()=>sortGame(),mo:k=>mgOffer(k),top:(i,f)=>topOrder(i,f),on:()=>ordNew(),og:()=>ordGo(),S:()=>S,G:()=>G,P:(c,r)=>P(c,r),TW:()=>TW,ev:()=>triggerEvent(),gg:()=>goatGame(),lv:()=>levelDone(),ch:id=>chaosStart(EVENTS.find(e=>e.id===id)),sp:()=>spawnCust(),off:()=>checkOffline(),q:()=>({sh:R3.shadowMap.enabled,dpr:DPR,fps:FPS}),dy:()=>[...DYN].filter(([k,d])=>d.bk).map(([k,d])=>k.state+':'+k.items+':'+d.bk.visible+':'+d.cart),fk:gold=>{spawnCust();const c=G.cust[G.cust.length-1];if(gold)c.gold=1;c.bag=10;G.queue.unshift(c);paid(c)}};
 document.fonts&&document.fonts.ready.then(()=>{drawMenuChar();if(world)buildWorld()});
