@@ -42,19 +42,27 @@ import { WorldEvents } from '../systems/Events.js';
 import { Music } from './Music.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
+import { EnemyPool } from '../entities/pool.js';
 import { Raven } from '../entities/Raven.js';
 import { Projectiles } from '../entities/Projectiles.js';
 import { Quests } from '../systems/Quests.js';
 import { HUD } from '../ui/HUD.js';
 import { TouchControls, isTouchDevice } from '../ui/Touch.js';
-import { openTransfer } from '../ui/Sheet.js';
+import { openTransfer, openArchiveFull, openSaveTrouble } from '../ui/Sheet.js';
+import { Rescue } from './Rescue.js';
+import { readPref, writePref } from '../util/pref.js';
 import { Bench } from '../systems/Bench.js';
 import { Lod } from './Lod.js';
 import { lazyMatrices } from './matrices.js';
-import { hasSave, loadSave, writeSave, clearSave } from '../systems/Save.js';
+import { hasSave, loadSave, writeSave, beginHero, saveState, saveReason } from '../systems/Save.js';
 import { mulberry32 } from '../util/noise.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CLASSES } from '../data/classes.js';
+
+/** Oyun mantığının en uzun adımı (sn). Kare bundan uzun sürerse aynı karede birkaç eşit adım işlenir: oyun yavaşlamaz. */
+const STEP = 0.05;
+/** Bir karede yakalanacak en uzun süre: çok yavaş telefonda mantık çizimi kovalayıp büsbütün kilitlenmesin. */
+const CATCH_UP = 0.25;
 
 const seenErrors = new Set();
 /** Hatayı bir kez, ekranın altında küçük bir kutuda gösterir. */
@@ -79,15 +87,18 @@ export class Game {
     const params = new URLSearchParams(location.search);
     this.testMode = params.has('test');
     this.raidInTest = params.has('giris');
+    this.liveSave = !this.testMode || params.has('kayit'); // ekran gizlenince ve sayfa kapanınca kaydet
 
     this.scene = lazyMatrices(new THREE.Scene());
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
     this.touch = isTouchDevice();
-    let q0 = params.get('q'); try { q0 = q0 || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
+    const resume = this.testMode ? null : Rescue.pending(); // grafik kopması ya da hata yüzünden yeniden açıldıysa
+    const q0 = resume?.q || params.get('q') || readPref('kut-quality');
     const renderer = new Renderer(container, this.scene, this.camera, this.touch, q0);
     this.renderer = renderer;
     this.pace = new Pace(this.touch && (!this.testMode || params.has('kare')), params.get('kare')); // telefonda kare hızı sınırı (ısınma)
     renderer.mobile = this.touch;
+    renderer.onTier = (T) => this.tierChanged(T);
     this.cam = { yaw: Math.PI, pitch: 0.255, dist: 5.35, shake: 0, target: new THREE.Vector3() };
 
     this.input = new Input(renderer.domElement);
@@ -96,6 +107,7 @@ export class Game {
     this.particles = new Particles(this.scene);
     this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
     this.projectiles = new Projectiles(this);
+    this.pool = new EnemyPool(this); // çağrılan düşmanlar yeniden kullanılır
     this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff'))]);
     this.setDifficulty(null);
     this.ui = new HUD(this);
@@ -116,8 +128,7 @@ export class Game {
     this.last = performance.now();
 
     // Grafik kalitesi: kayıtlı tercih > adres (?q=low|mid|high) > varsayılan yüksek
-    let q = params.get('q');
-    try { q = q || localStorage.getItem('kut-quality'); } catch { /* yok say */ }
+    const q = q0;
     this.autoQuality = !q && !this.testMode;
     // Telefonlar düşük kaliteyle başlar (Grafik düğmesiyle yükseltilebilir)
     this.setQuality(LEVELS.includes(q) ? q : this.touch ? 'low' : 'high', false);
@@ -132,9 +143,14 @@ export class Game {
     };
     addEventListener('resize', () => this.resize());
     // Uygulama arka plana geçince duraklat
+    addEventListener('pageshow', () => { this.away = false; this.wake(0.6); });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'play' && !this.player.dead) this.pause(true);
+      this.away = document.hidden; // arka planda döngü hiç çalışmaz (bazı WebView'lar çağırmayı sürdürüyor)
+      if (!document.hidden) { this.last = performance.now(); this.wake(0.6); return; }
+      if (this.state === 'play' && !this.player.dead) this.pause(true);
+      if (this.liveSave && this.canSave) this.save(); // telefon uygulamayı haber vermeden kapatabilir
     });
+    this.rescue = new Rescue(this, reportError);
     this.photo = new PhotoMode(this);
     this.lod = new Lod(this); // uzaklığa göre sadeleşen modeller, hafif gölgeler
     this.bench = new Bench(this); // telefon ölçümü ve kare sayacı
@@ -161,6 +177,7 @@ export class Game {
     // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
     if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozkir', 'tengrik']), 6000);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false), () => openTransfer(this, true));
+    if (resume?.go && hasSave()) this.start(false);
     if (this.testMode) {
       const cls = params.get('cls');
       if (CLASSES[cls]) { this.player.setClass(cls); this.player.name = CLASSES[cls].name; }
@@ -170,15 +187,18 @@ export class Game {
     }
     // Bir karede hata çıkarsa oyun donmasın; hatayı ekranda göster (telefonda teşhis için)
     renderer.r.setAnimationLoop((t) => {
-      if (!this.pace.due(t)) return;
+      if (this.away || this.rescue.halted || !this.pace.due(t)) return;
       const t0 = performance.now();
-      try { this.frame(); this.bench.tick(t, performance.now() - t0); } catch (err) { reportError(err); try { this.renderer.render(); } catch { /* sonraki kare */ } }
+      try { this.frame(); this.rescue.frameOk(); this.bench.tick(t, performance.now() - t0); } catch (err) {
+        this.input.endFrame(); // yarım kalan karenin tuşu bir sonrakinde yinelenmesin
+        for (const m of this.hiddenFar || []) m.visible = true;
+        if (this.hiddenFar) this.hiddenFar.length = 0;
+        this.rescue.frameError(err);
+        if (!this.rescue.halted) try { this.renderer.render(); } catch { /* sonraki kare */ }
+      }
     });
-    const cv = renderer.r.domElement;
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); reportError(new Error('Grafik bağlamı kayboldu (telefon belleği dolmuş olabilir). Sayfayı yenile ya da Grafik ayarını Düşük yap.')); });
-    cv.addEventListener('webglcontextrestored', () => location.reload());
     // Sekme kapanırken ya da telefon uygulamayı öldürürken son durum kaybolmasın
-    addEventListener('pagehide', () => { if (['play', 'paused', 'menu'].includes(this.state) && !this.player.dead && !this.testMode) this.save(); });
+    addEventListener('pagehide', () => { if (this.liveSave && this.canSave) this.save(); });
     addEventListener('error', (e) => reportError(e.error || new Error(e.message)));
     addEventListener('unhandledrejection', (e) => reportError(e.reason));
   }
@@ -193,14 +213,25 @@ export class Game {
     const a2c = !this.renderer.post?.lite; // tek örneklemede kenar yumuşatması yaprağa delik açar
     for (const m of LEAF_MATS) if (m.alphaToCoverage !== a2c) { m.alphaToCoverage = a2c; m.needsUpdate = true; }
     this.world.setGrassDensity(q.grass);
-    this.world.setDetail(q);
+    this.tierChanged(this.renderer.T);
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
   }
+
+  /** Uyum basamağı değişince: gölge haritası, görünürlük uzaklığı ve parçacık sayısı (0. basamak seçili ayarın tam hâli). */
+  tierChanged(T) {
+    const q = this.renderer.q;
+    this.world.setShadowQuality(this.renderer.shadowSize, q.shadowExt, q.shadowSoft);
+    this.world.setDetail(T.far === 1 ? q : { ...q, detail: q.detail * T.far, treeLod: q.treeLod * T.far, terrLod: q.terrLod * T.far });
+    this.particles.k = T.fx;
+    this.wake(1.4);
+  }
+  /** Oyun duruyorken de s saniye çizmeyi sürdür (ayar, ekran boyutu değişti, ekrana dönüldü). */
+  wake(s) { this.awake = Math.max(this.awake || 0, s); }
 
   cycleQuality() {
     const next = LEVELS[(LEVELS.indexOf(this.quality) + 1) % LEVELS.length];
     this.autoQuality = false;
-    try { localStorage.setItem('kut-quality', next); } catch { /* yok say */ }
+    writePref('kut-quality', next);
     this.setQuality(next);
   }
 
@@ -219,11 +250,11 @@ export class Game {
 
   /** Zorluğu seçer (null: kayıtlıyı ya da Normal'i kullanır) ve düşmanları yeniden ölçekler. */
   setDifficulty(id) {
-    if (!id) { try { id = localStorage.getItem('kut-zorluk'); } catch { /* yok say */ } }
+    if (!id) id = readPref('kut-zorluk');
     if (!DIFFICULTY[id]) id = 'normal';
     this.diffId = id;
     this.diff = DIFFICULTY[id];
-    try { localStorage.setItem('kut-zorluk', id); } catch { /* yok say */ }
+    writePref('kut-zorluk', id);
     for (const e of this.enemies || []) if (!e.dead) e.rescale();
   }
 
@@ -293,10 +324,12 @@ export class Game {
     });
   }
 
-  start(fresh) {
+  start(fresh, force = false) {
     this.sfx.init();
     if (fresh) {
-      clearSave();
+      // Şimdiki kahraman arşive konup doğrulanmadan yeni oyun başlamaz
+      let a = beginHero(force); if (!a.ok && this.testMode) a = beginHero(true);
+      if (!a.ok) { openArchiveFull(this, a, () => this.start(true, true)); return; }
       this.player.level = 1; this.player.xp = 0;
       this.player.inv = []; this.player.eq = {}; this.player.gold = 0; this.player.steed = '';
       this.player.tp = 0; this.player.trainFor = {}; this.player.train = { skills: [0, 0, 0], attr: {}, mount: 0 };
@@ -310,14 +343,14 @@ export class Game {
       this.player.respawn();
     } else {
       const s = loadSave();
-      if (s?.recovered) setTimeout(() => this.ui.toast('Son kayıt bozulmuştu, yedekten açıldı', 'warn', 5), 1500);
-      if (s) {
-        this.player.load(s.player || {});
-        this.quests.load(s.quests);
-        this.side.load(s.side);
-        this.arena.load(s.arena); this.descent.load(s.descent); this.smith.load(s.smith); this.atlas.load(s.atlas); this.finale.load(s.finale);
-        this.cam.yaw = this.player.facing;
-      }
+      if (!s) { this.ui.toast('Kayıt açılamadı', 'warn', 4); return; }
+      const note = s.recovered ? 'Son kayıt bozulmuştu, yedekten açıldı' : s.fixes.length ? `Kaydında bozulan bölüm onarıldı: ${s.fixes.slice(0, 3).join(', ')}` : '';
+      if (note) setTimeout(() => this.ui.toast(note, 'warn', 6), 1500);
+      // Bir bölüm yüklenemezse öbürleri yine yüklenir
+      const part = (f) => { try { f(); } catch (err) { reportError(err); } };
+      part(() => this.player.load(s.player));
+      for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) part(() => this[k].load(s[k]));
+      this.cam.yaw = this.player.facing;
     }
     this.chapter.sync();
     this.passage.sync();
@@ -331,6 +364,7 @@ export class Game {
     if ((!this.testMode || this.featsInTest) && !raid) setTimeout(() => this.feats.visit(), fresh ? 9000 : 2500);
     if (!this.testMode && !this.touch) this.input.requestLock();
     if (fresh) this.side.tell('intro');
+    if (fresh) this.save(); // yeni kahramanın ilk kaydı: asıl kayıt ve yedek onun olur
     if (fresh && !raid) setTimeout(() => this.ui.toast('Obadaki Kam Bögü seni bekliyor — yanına git ve ' + (this.touch ? 'Konuş düğmesine dokun' : 'E\'ye bas'), 'quest', 6), 600);
   }
 
@@ -339,7 +373,7 @@ export class Game {
 
   /** Telefonda kısa titreşim (destekleyen cihazlarda; titreşim kapalıysa hiç). */
   buzz(pattern) {
-    if (!this.touch || this.testMode || !navigator.vibrate || localStorage.getItem('kut-buzz') === '0') return;
+    if (!this.touch || this.testMode || typeof navigator.vibrate !== 'function' || readPref('kut-buzz') === '0') return;
     try { navigator.vibrate(pattern); } catch { /* izin yok */ }
   }
 
@@ -376,8 +410,39 @@ export class Game {
     for (const e of this.enemies) if (!Number.isFinite(e.pos.x + e.pos.z)) { e.pos.copy(e.home); e.knock?.set(0, 0); }
   }
 
+  /** Kaydedilecek bir oyun sürüyor mu? */
+  get canSave() { return ['play', 'paused', 'menu', 'photo'].includes(this.state); }
+  /** Oyunun o anki durumu (kayıt biçiminde). */
+  snapshot() {
+    const d = { player: this.player.serialize() };
+    for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) d[k] = this[k].serialize();
+    return d;
+  }
+  /** Kaydeder; yalnız gerçekten yazıldıysa true döner. Yazılamazsa oyuncu uyarılır. */
   save() {
-    writeSave({ v: 1, player: this.player.serialize(), quests: this.quests.serialize(), side: this.side.serialize(), arena: this.arena.serialize(), descent: this.descent.serialize(), smith: this.smith.serialize(), atlas: this.atlas.serialize(), finale: this.finale.serialize() });
+    this.saveT = 0; this.saveDue = 0; this.savedAt = performance.now();
+    let ok = false;
+    try { ok = writeSave(this.snapshot()); } catch (err) { reportError(err); saveState.ok = false; saveState.reason = 'bozuk'; }
+    this.saveNote(ok);
+    return ok;
+  }
+  /** Önemli bir olaydan sonra (boss, seviye, eşya, görev): birazdan bir kez kaydeder; art arda çağrılar tek kayıtta toplanır. */
+  saveSoon() { this.saveDue ||= Math.max(performance.now() + 1000, (this.savedAt || 0) + 4000); }
+  /** Kayıt durumu değişince ekrandaki uyarı; sorun sürerken en çok dakikada bir yinelenir. */
+  saveNote(ok) {
+    const now = performance.now();
+    if (ok) {
+      if (this.saveBad) { this.saveBad.remove(); this.saveBad = null; this.ui.toast('Kayıt yeniden çalışıyor, ilerlemen güvende', 'quest', 3); }
+      return;
+    }
+    if (!this.saveBad) {
+      const b = (this.saveBad = document.createElement('button'));
+      b.id = 'kayit-uyari'; b.type = 'button'; b.textContent = 'Kaydedilemiyor';
+      b.onclick = (e) => { e.stopPropagation(); openSaveTrouble(this); };
+      document.body.appendChild(b);
+    } else if (now - this.saveBadAt < 60000) return;
+    this.saveBadAt = now;
+    this.ui.toast(`İlerlemen kaydedilemedi! ${saveReason(saveState.reason)}`, 'warn', 6);
   }
 
   /** dur saniye boyunca oyun zamanını yavaşlatır; en yavaş an başlangıçtadır (min), sonra yumuşakça normale döner. */
@@ -422,11 +487,12 @@ export class Game {
       if (q3.status === 'available') { q3.progress = 1; q3.status = 'ready'; }
       if (q3.status === 'ready') { this.ui.banner('Tepegöz yenildi', 'Altın damgalı mağaradan geç'); this.raven.guide(this.passage.goal); }
       else this.ui.banner('Tepegöz yenildi', 'Obada Kam Bögü ile konuş');
-      this.save();
     } else if (e.def.boss) this.ui.banner(e.def.name + ' Yenildi!', 'Bozkır derin bir nefes aldı');
+    if (e.def.boss) this.saveSoon();
   }
 
   onPlayerDeath() {
+    this.save(); // ceza işlendi: oyunu kapatıp açmak onu geri almaz, kahraman obada uyanır
     this.ui.showDeath(true, () => {
       this.ui.showDeath(false);
       this.player.respawn();
@@ -441,7 +507,7 @@ export class Game {
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.fov = this.camera.aspect < 1 ? 72 : 55; // dikey ekranda daha geniş açı
     this.camera.updateProjectionMatrix();
-    this.renderer.resize();
+    this.renderer.resize(); this.wake(0.4);
   }
 
   // ------------------------------------------------------------ döngü
@@ -464,10 +530,12 @@ export class Game {
       if (vw > 0 && vh > 0) this.resize();
     }
     if (!(vw > 0 && vh > 0)) return;
-    const now = performance.now();
-    const rawDt = Math.min((now - this.last) / 1000, 0.05);
+    const now = performance.now(), gap = Math.max(0, (now - this.last) / 1000);
     this.last = now;
-    this.time += rawDt;
+    // Kare hep yavaşsa geçen süre tam işlenir (oyun ağırlaşmaz); tek seferlik takılmada ise düşman bir anda ileri sarmaz
+    const rawDt = Math.min(gap, CATCH_UP, Math.max(STEP, (this.gapAvg || 0) * 1.5));
+    this.gapAvg = (this.gapAvg || 0) * 0.8 + Math.min(gap, CATCH_UP) * 0.2;
+    if (this.asleep(rawDt, now)) return;
     this.warmUp(rawDt);
     const inp = this.input;
     if (this.bench.run) { if (this.state === 'play') this.bench.hold(rawDt); else this.bench.finish(true); }
@@ -494,6 +562,44 @@ export class Game {
       }
     }
 
+    if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
+    const steps = Math.max(1, Math.ceil(rawDt / STEP - 1e-6));
+    for (let i = 0; i < steps; i++) {
+      this.time += rawDt / steps;
+      this.simulate(rawDt / steps);
+      if (steps > 1) { inp.pressedKeys.clear(); inp.mousePressed = [false, false, false]; } // bir basış bir kez işlenir
+    }
+    if (this.saveDue && now >= this.saveDue && this.canSave) this.save();
+    this.present(rawDt);
+    inp.endFrame();
+  }
+
+  /**
+   * Duraklatılmışken dünya, parçacık, animasyon ve çizim durur; ekranda son görüntü kalır, menüler HTML olduğu için
+   * çalışır. Pencere açıkken (çanta, harita, konuşma penceresi) arkadaki görüntü saniyede birkaç kez tazelenir.
+   */
+  asleep(dt, now) {
+    if (this.state !== this.lastState) { this.lastState = this.state; this.wake(0.5); }
+    const still = this.state === 'paused' || (this.state === 'menu' && !(this.warmT > 0));
+    if (!still || this.bench.run) { this.awake = Math.max(0, (this.awake || 0) - dt); return false; }
+    if (this.awake > 0) { this.awake -= dt; return false; }
+    if (this.state === 'menu' && (this.menuT = (this.menuT || 0) - dt) <= 0) { this.menuT = 0.25; return false; }
+    this.touchUI?.beforeFrame();
+    if (this.state === 'menu') { // klavye kısayolları (bilgisayar)
+      const inp = this.input;
+      for (const [k, t] of [['KeyI', 'bag'], ['KeyB', 'bag'], ['KeyK', 'train'], ['KeyM', 'map'], ['KeyJ', 'codex']]) if (inp.pressed(k)) { this.menu.toggle(t); break; }
+      if (inp.pressed('Escape')) this.menu.close();
+    }
+    if (this.sfx.ctx) this.safe('müzik', () => this.music.update('explore'));
+    if (this.saveDue && now >= this.saveDue && this.canSave) this.save();
+    this.pace.watch(this, dt);
+    this.input.endFrame();
+    return true;
+  }
+
+  /** Oyun mantığının bir adımı (en çok STEP saniye). */
+  simulate(rawDt) {
+    const inp = this.input;
     // Vuruş duraksaması (hit-stop) sadece oyun nesnelerini yavaşlatır
     this.ts = this.timeScale(rawDt);
     let dt = rawDt * this.ts; // ağır çekim (boss zaferi, kusursuz kaçış)
@@ -505,7 +611,6 @@ export class Game {
       this.particles.update(dt);
       this.bossFight.update(rawDt);
     } else if (this.state === 'play' || this.state === 'title' || this.state === 'select') {
-      if (this.state === 'select') this.player.facing -= inp.dx * 0.01;
       if (this.state !== 'title') this.player.update(dt);
       const deep = this.passage.deep; // mağaranın derininde bozkır bekler
       if (!deep) { this.updateEnemies(dt); this.separate(); }
@@ -545,9 +650,13 @@ export class Game {
         this.ui.toast('Ateşin başında dinlendin — kımız tulumun doldu', 'quest', 3);
       }
       this.saveT += rawDt;
-      if (this.saveT > 15 && !this.player.dead) { this.saveT = 0; this.save(); }
+      if (this.saveT > 15 && !this.player.dead) this.save();
     }
+  }
 
+  /** Karede bir kez: kamera, ses, dünya görüntüsü, arayüz ve çizim. */
+  present(rawDt) {
+    const cine = this.bossFight.cine;
     this.updateCamera(rawDt);
     Object.assign(this.sfx.ear, { x: this.player.pos.x, z: this.player.pos.z, yaw: this.cam.yaw });
     // Müzik: savaşan boss varsa davullu ezgi, gece seyrek, gündüz sakin bozkır
@@ -628,20 +737,28 @@ export class Game {
     if (!this.testMode && this.state === 'play' && !this.pace.cap && !this.bench.run) {
       const r = this.renderer.adapt(rawDt, this.pace);
       if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ayarlar > Kare hızı)", 'info', 4);
-      if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); try { localStorage.setItem('kut-quality', this.quality); } catch { /* özel kip */ } this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
+      if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); writePref('kut-quality', this.quality); this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
     }
     this.checkPerf(rawDt);
-    inp.endFrame();
   }
 
   /** Uzakta kendi hâlinde dolaşan düşman dört karede bir güncellenir (süre birikir, hızı değişmez). */
   updateEnemies(dt) {
     const P = this.player.pos, n = (this.tick = (this.tick || 0) + 1);
     this.enemies.slice().forEach((e, i) => {
-      if (e.dead || e.engaged || e.def.boss || e.pos.distanceToSquared(P) < 4900) { e.update(e.lag ? Math.min(e.lag + dt, 0.2) : dt); e.lag = 0; return; }
+      if (e.dead || e.engaged || e.def.boss || e.pos.distanceToSquared(P) < 4900) { this.stepEnemy(e, e.lag ? Math.min(e.lag + dt, 0.2) : dt); e.lag = 0; return; }
       e.lag = (e.lag || 0) + dt;
-      if ((n + i) % 4 === 0) { e.update(Math.min(e.lag, 0.2)); e.lag = 0; }
+      if ((n + i) % 4 === 0) { this.stepEnemy(e, Math.min(e.lag, 0.2)); e.lag = 0; }
     });
+  }
+  /** Bir düşmandaki hata oyunun tamamını durdurmaz: üç kez hata veren düşman yerine döner, çağrılmışsa kaldırılır. */
+  stepEnemy(e, dt) {
+    try { e.update(dt); } catch (err) {
+      reportError(err);
+      if ((e.faults = (e.faults || 0) + 1) < 3) return;
+      e.faults = 0;
+      try { if (e.respawnT === Infinity && !e.def.boss) { e.hp = 0; e.die(); } else e.reset(); } catch { e.dead = true; e.stateT = 9; e.mesh.visible = false; if (e.ring) e.ring.visible = false; }
+    }
   }
 
   /** Fırtınada uzağa düşen yıldırım: ışığı hemen, sesi uzaklığa göre sonra gelir. */
@@ -654,6 +771,13 @@ export class Game {
     const p = new THREE.Vector3(P.x + Math.sin(a) * d, 0, P.z + Math.cos(a) * d); p.y = heightAt(p.x, p.z);
     this.particles.lightning(p, true);
     this.farBoom = 0.4 + d / 45;
+  }
+
+  /** Yerdeki bir nokta şu an kameranın görüş alanında mı? (yaklaşık: yatay açı) */
+  inView(x, z, margin = 0.12) {
+    const c = this.camera, dx = x - c.position.x, dz = z - c.position.z, half = Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect) + margin;
+    const f = this.camF || (this.camF = new THREE.Vector3()); c.getWorldDirection(f);
+    return Math.abs(angleDiff(Math.atan2(f.x, f.z), Math.atan2(dx, dz))) < half;
   }
 
   /** Konuşulan kişinin bağlı olduğu sistem. */

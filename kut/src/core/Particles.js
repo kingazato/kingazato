@@ -6,7 +6,7 @@ export class Particles {
     // Tüm parçacıklar tek örneklenmiş ağda (tek çizim çağrısı). Saydamlık örnek başına bir
     // öznitelikle verilir; ölü parçacıkların boyu sıfırdır.
     this.pool = [];
-    this.i = 0;
+    this.i = 0; this.k = 1;
     const geo = new THREE.PlaneGeometry(2.6, 2.6); // hep kameraya bakan yumuşak yuvarlak (20 yerine 2 üçgen)
     this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
     this.alpha.setUsage(THREE.DynamicDrawUsage);
@@ -112,7 +112,8 @@ export class Particles {
   }
 
   burst(pos, o = {}) {
-    const { count = 12, color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
+    const { color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
+    let count = o.count ?? 12; if (count > 4) count = Math.max(4, Math.round(count * this.k)); // k: uyum basamağı
     for (let k = 0; k < count; k++) {
       const slot = this.i;
       const p = this.pool[slot];

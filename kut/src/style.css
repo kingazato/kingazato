@@ -710,3 +710,16 @@ body.vista .event-hud, body.vista .learn, body.vista .arena-hud { display: none;
 /* Adım 34 · Savaşta binek düğmesinin yerinde beliren Blok */
 .tb[data-id="mount"].guard { right: 200px; width: 58px; height: 58px; font-size: 13px; color: #eaf2ff; border-color: #9fc6ff; background: radial-gradient(circle at 40% 35%, rgba(52,84,132,.95), rgba(14,26,48,.95)); }
 .tb[data-id="mount"].guard.on { border-color: #fff; box-shadow: 0 0 14px rgba(159,198,255,.8); }
+
+/* V50 · Kayıt ve kurtarma */
+#kayit-uyari { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: 50%; z-index: 58; min-height: 36px; padding: 6px 12px; font-size: 13px; color: #fff; background: rgba(120,20,10,.88); border: 1px solid #ff9a7a; border-radius: 6px; }
+body.paused #kayit-uyari { z-index: 66; }
+.pause-stats .kayit-satir.bad { color: #ff9a7a; }
+.sheet.rescue { z-index: 90; background: rgba(6,3,1,.88); }
+.rs-bar { height: 4px; margin: 12px 0; overflow: hidden; background: rgba(227,185,92,.2); }
+.rs-bar i { display: block; width: 35%; height: 100%; background: #e3b95c; animation: rsbar 1.2s linear infinite alternate; }
+@keyframes rsbar { to { transform: translateX(186%); } }
+.heroes { display: grid; gap: 6px; }
+.hero-row { padding: 8px 10px; }
+.hero-acts { display: flex; gap: 6px; }
+.hero-acts button { min-height: 40px; padding: 4px 12px; font-size: 14px; }

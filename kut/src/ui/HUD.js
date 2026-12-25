@@ -6,6 +6,8 @@ import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.
 import { QUALITY } from '../core/Renderer.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 import { icon, skillIcon, WEAPON_ICON, badge } from './icons.js';
+import { readPref, writePref } from '../util/pref.js';
+import { saveState, saveReason } from '../systems/Save.js';
 import { RANKS, ROMAN, giftLevel, giftText, rankText } from '../data/ranks.js';
 
 /** Ayar satırı: simge, ad ve şimdiki değer. */
@@ -21,6 +23,14 @@ const FIXED_NOTE = {
 
 const MAP_PX = 220; // ön hesaplanmış dünya haritası çözünürlüğü
 const VIEW = 85; // mini haritada gösterilen yarıçap (metre)
+
+/** Duraklatma ekranındaki kayıt satırı: son kaydın gerçek durumu. */
+function saveLine() {
+  if (!saveState.ok) return `Son kayıt yazılamadı! ${saveReason(saveState.reason)}`;
+  if (!saveState.at) return '';
+  const s = Math.round((Date.now() - saveState.at) / 1000);
+  return s < 10 ? 'İlerlemen şimdi kaydedildi' : `Son kayıt: ${s < 90 ? `${s} saniye` : `${Math.round(s / 60)} dakika`} önce`;
+}
 
 export class HUD {
   constructor(game) {
@@ -243,9 +253,10 @@ export class HUD {
   }
   showPause(on, onResume) {
     if (on) {
+      if (this.game.liveSave && this.game.canSave && !this.game.rescue?.halted) this.game.save(); // duraklatmak iyi bir kayıt anı
       this.renderDiff();
       const g = this.game, A = g.arena, mb = this.$('#btn-music');
-      this.$('.pause-stats').innerHTML = `<span>Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12</span><span>Günlük sınavlar ve ünlerin aşağıda ▾</span>`;
+      this.$('.pause-stats').innerHTML = `<span>Er Meydanı rekoru: ${A?.best || 0}. dalga · Tamga: ${A?.tamgas.length || 0}/12</span><span>Günlük sınavlar ve ünlerin aşağıda ▾</span><span class="kayit-satir${saveState.ok ? '' : ' bad'}">${saveLine()}</span>`;
       this.$('.pause-feats').innerHTML = g.feats?.html() || '';
       this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
       setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı');
@@ -272,9 +283,9 @@ export class HUD {
         r.oninput = () => { o.setVol(+r.value); setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı'); };
         r.onchange = () => { if (o === g.sfx) g.sfx.coin(); };
       }
-      const bb = this.$('#btn-buzz'), bzOn = () => localStorage.getItem('kut-buzz') !== '0';
+      const bb = this.$('#btn-buzz'), bzOn = () => readPref('kut-buzz') !== '0';
       setRow(bb, 'titre', 'Titreşim', bzOn() ? 'Açık' : 'Kapalı');
-      bb.onclick = (ev) => { ev.stopPropagation(); localStorage.setItem('kut-buzz', bzOn() ? '0' : '1'); setRow(bb, 'titre', 'Titreşim', bzOn() ? 'Açık' : 'Kapalı'); g.buzz(30); };
+      bb.onclick = (ev) => { ev.stopPropagation(); writePref('kut-buzz', bzOn() ? '0' : '1'); setRow(bb, 'titre', 'Titreşim', bzOn() ? 'Açık' : 'Kapalı'); g.buzz(30); };
     }
     this.el.pause.classList.toggle('hidden', !on);
     // Yalnız "Oyuna Dön" düğmesi ve çerçevenin dışı oyunu sürdürür: ayarlarken yanlış dokunuş oyunu başlatmasın

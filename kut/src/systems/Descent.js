@@ -166,18 +166,13 @@ export class Descent {
     for (const p of L) p.mesh.removeFromParent();
     L.length = 0;
   }
-  /** Düşmanın sahnedeki izlerini kaldırır (iskeletli gövdeler paylaşılan geometri kullanır, silinmez). */
-  discard(e) {
-    e.mesh.visible = false; e.mesh.removeFromParent();
-    e.ring?.removeFromParent(); e.aim?.removeFromParent();
-    for (const k of e.rocks || []) { k.mesh?.removeFromParent(); k.ring?.removeFromParent(); }
-    e.rocks = [];
-  }
+  /** Düşmanı sahneden kaldırıp havuza verir. */
+  discard(e) { this.game.pool.give(e, !!e.descent); }
 
   spawn(type, o = {}) {
     const g = this.game, r = this.run, a = o.a ?? r.rnd() * 6.283, d = o.d ?? 11 + r.rnd() * 3;
     const x = this.realm.x + Math.sin(a) * d, z = this.realm.z + Math.cos(a) * d;
-    const e = new Enemy(g, type, x, z);
+    const e = g.pool.take(type, x, z);
     e.summoned = true; e.descent = true; e.respawnT = Infinity;
     const k = (1 + 0.1 * (r.floor - 1)) * (1 + 0.25 * r.heat);
     e.waveK = [k * (o.hp || 1), (1 + 0.05 * (r.floor - 1)) * (1 + 0.12 * r.heat) * (o.dmg || 1)];
@@ -187,7 +182,7 @@ export class Descent {
     e.home.set(this.realm.x, heightAt(this.realm.x, this.realm.z), this.realm.z);
     e.pos.set(x, heightAt(x, z), z); e.mesh.position.copy(e.pos);
     e.facing = Math.atan2(g.player.pos.x - x, g.player.pos.z - z);
-    g.enemies.push(e); r.alive.push(e);
+    g.enemies.push(e); if (!r.alive.includes(e)) r.alive.push(e); // havuzdan aynı kat içinde dönmüş olabilir
     e.aggro();
     g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 16, color: FLOORS[r.floor - 1].vein, speed: 4, up: 3, size: 0.16, life: 0.8, spread: 1 });
     return e;

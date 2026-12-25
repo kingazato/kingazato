@@ -148,7 +148,7 @@ export class Lod {
     this.pump(); if (this.g.state !== 'play') this.pump();
     const L = this.list, n = Math.ceil(L.length / 6), cam = this.g.camera.position, R = this.g.renderer;
     // Bir metrelik uzaklıkta bir birimin ekranda kapladığı nokta sayısı
-    const focal = (innerHeight * R.r.getPixelRatio()) / (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)), tol = R.level === 'low' ? 1 : R.level === 'mid' ? 0.75 : 0.5;
+    const focal = (innerHeight * R.r.getPixelRatio()) / (2 * Math.tan((this.g.camera.fov * Math.PI) / 360)), tol = (R.level === 'low' ? 1 : R.level === 'mid' ? 0.75 : 0.5) * R.T.lod;
     for (let i = 0; i < n && L.length; i++) {
       const E = L[(this.k = (this.k + 1) % L.length)], o = E.o;
       if (!(o.kutI >= 0)) { if (o.geometry !== E.geo && o.geometry.userData.sade) o.geometry = E.geo; L.splice(this.k, 1); this.seen.delete(o); continue; } // sahneden çıkmış (kutI: matrices.js)

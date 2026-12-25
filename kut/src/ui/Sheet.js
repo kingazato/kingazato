@@ -1,4 +1,5 @@
-import { exportCode, readCode, applyCode, previousHero, restorePrevious } from '../systems/Save.js';
+import { exportCode, readCode, applyCode, previousHeroes, restorePrevious, dropPrevious, saveReason, saveState } from '../systems/Save.js';
+import { CLASSES } from '../data/classes.js';
 import { makeDuel, readDuel } from '../systems/duel.js';
 
 export const URL_TXT = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
@@ -33,14 +34,61 @@ export async function share(text, S, area) {
   S.say(await copy(text, area) ? 'Kopyalandı. Arkadaşına yapıştırıp gönder.' : 'Metni elle seçip kopyala.');
 }
 
-/** Kaydı Taşı: kodla dışa aktar, içe al, önceki kahramana dön. */
+/** Oyunun o anki durumunun kodu: depoya yazılamıyorsa bile kahraman koda çevrilebilir. */
+const liveCode = async (g) => { try { return await exportCode(g.canSave ? g.snapshot() : null); } catch { return exportCode(); } };
+/** İki dokunuşlu onay: ilkinde sorar, ikincisinde yapar. */
+function twice(b, ask, f) { const label = b.textContent; let armed = 0; b.onclick = () => { if (Date.now() - armed < 5000) { b.textContent = label; armed = 0; f(); } else { armed = Date.now(); b.textContent = ask; } }; }
+const heroName = (h) => `${h.name}, ${h.level}. seviye`;
+
+/** Arşivdeki kahramanlar: geri dön ya da (onayla) sil. */
+function heroList(S, g, onChange) {
+  const box = S.$('.heroes'); if (!box) return;
+  const L = previousHeroes(); box.replaceChildren();
+  if (!L.length) return;
+  box.append(Object.assign(document.createElement('p'), { textContent: 'Önceki kahramanların:' }));
+  for (const h of L) {
+    const row = document.createElement('div'), info = document.createElement('div'), acts = document.createElement('div'); row.className = 'mem-row hero-row'; acts.className = 'hero-acts';
+    info.append(Object.assign(document.createElement('b'), { textContent: h.name }), Object.assign(document.createElement('small'), { textContent: `${CLASSES[h.cls]?.name || 'Kahraman'} · ${h.level}. seviye` }));
+    const back = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Geri Dön' }), drop = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sil' });
+    back.onclick = () => { const r = restorePrevious(h.slot); if (r.ok) { S.close(); g.start(false); } else S.say(`Geri dönülemedi: ${saveReason(r.reason)} Hiçbir kahramanına dokunulmadı.`, true); };
+    twice(drop, 'Emin misin?', () => { const ok = dropPrevious(h.slot); S.say(ok ? `${heroName(h)} silindi.` : 'Silinemedi.', !ok); heroList(S, g, onChange); onChange?.(); });
+    acts.append(back, drop); row.append(info, acts); box.append(row);
+  }
+}
+
+/** Yeni oyun başlayacak ama eldeki kahraman arşive konamadı: oyuncu karar verir, kahraman habersiz silinmez. */
+export async function openArchiveFull(g, r, onForce) {
+  const S = openSheet(g, 'Eski Kahramanın Silinmesin', `<p class="why"></p><p>Kodunu kopyalarsan onu sonra Kaydı Taşı'dan geri getirebilirsin.</p>
+    <div class="buttons"><button data-x="copy">Kodunu Kopyala</button><button data-x="again">Yeniden Dene</button><button data-x="force">Sil ve Başla</button><button data-x="close">Vazgeç</button></div>
+    <textarea class="sh-out" readonly rows="2"></textarea><div class="heroes"></div>`);
+  S.$('.why').textContent = `${heroName(r.hero)} arşive konamadı. ${saveReason(r.reason)}`;
+  const code = await exportCode(); S.$('.sh-out').value = code || '';
+  S.$('[data-x="copy"]').onclick = async () => S.say(await copy(code, S.$('.sh-out')) ? 'Kod kopyalandı. Kendine mesaj olarak gönder.' : 'Kodu elle seçip kopyala.');
+  S.$('[data-x="again"]').onclick = () => { S.close(); g.start(true); };
+  twice(S.$('[data-x="force"]'), `${r.hero.name} silinsin mi?`, () => { S.close(); onForce(); });
+  heroList(S, g, () => S.say('Yer açıldı. "Yeniden Dene"ye bas.'));
+  return S;
+}
+
+/** Kayıt yazılamıyor: sebep, yeniden deneme ve kod ile kurtarma. */
+export async function openSaveTrouble(g) {
+  const S = openSheet(g, 'Kayıt Yazılamıyor', `<p class="why"></p><p>Oyun sürüyor ama şimdi kapatırsan son kayıttan sonrası kaybolur. Telefonda yer aç, gizli sekmeden çık ya da kahramanının kodunu kopyalayıp sakla.</p>
+    <div class="buttons"><button data-x="try">Yeniden Dene</button><button data-x="copy">Kodumu Kopyala</button><button data-x="close">Kapat</button></div><textarea class="sh-out" readonly rows="2"></textarea>`);
+  S.$('.why').textContent = saveReason(saveState.reason);
+  S.$('[data-x="try"]').onclick = () => { const ok = g.save(); S.say(ok ? 'Kaydedildi, ilerlemen güvende.' : `Olmadı: ${saveReason(saveState.reason)}`, !ok); };
+  const code = await liveCode(g); S.$('.sh-out').value = code || '';
+  S.$('[data-x="copy"]').onclick = async () => S.say(await copy(code, S.$('.sh-out')) ? 'Kod kopyalandı. Kendine mesaj olarak gönder.' : 'Kodu elle seçip kopyala.');
+  return S;
+}
+
+/** Kaydı Taşı: kodla dışa aktar, içe al, önceki kahramanlara dön. */
 export async function openTransfer(g, atTitle) {
   if (g.state !== 'title') g.save();
-  const code = await exportCode(), old = atTitle && previousHero();
+  const code = atTitle ? await exportCode() : await liveCode(g);
   const S = openSheet(g, 'Kaydı Taşı', `
     ${code ? '<p>Kahramanının kodu: seviye, eşya, görev ve ünlerini başka telefona ya da oyunun yeni dosyasına taşır.</p><div class="sh-line"><textarea class="sh-out" readonly rows="2"></textarea><button data-x="copy">Kopyala</button></div>' : '<p>Bu cihazda henüz kayıt yok.</p>'}
     ${atTitle ? '<textarea class="sh-inp" rows="2" placeholder="Başka cihazdan aldığın kodu buraya yapıştır" autocomplete="off" spellcheck="false"></textarea>' : '<p>Kod yüklemek için ana ekrandaki Kaydı Taşı düğmesini kullan.</p>'}
-    <div class="buttons">${atTitle ? '<button data-x="load">Kodu Yükle</button>' : ''}${old ? '<button data-x="old"></button>' : ''}<button data-x="close">Kapat</button></div>`);
+    <div class="buttons">${atTitle ? '<button data-x="load">Kodu Yükle</button>' : ''}<button data-x="close">Kapat</button></div>${atTitle ? '<div class="heroes"></div>' : ''}`);
   if (code) { S.$('.sh-out').value = code; S.$('[data-x="copy"]').onclick = async () => S.say(await copy(code, S.$('.sh-out')) ? 'Kod kopyalandı. Kendine mesaj olarak gönderebilirsin.' : 'Kodu elle seçip kopyala.'); }
   if (!atTitle) return S;
   let ready = null;
@@ -57,7 +105,7 @@ export async function openTransfer(g, atTitle) {
     } catch (e) { ready = null; S.$('[data-x="load"]').textContent = 'Kodu Yükle'; S.say(e.message, true); }
   };
   S.$('.sh-inp').oninput = () => { ready = null; S.$('[data-x="load"]').textContent = 'Kodu Yükle'; };
-  if (old) { const b = S.$('[data-x="old"]'); b.textContent = `Önceki kahraman: ${old.name || 'Alp'}, ${old.level}. sv`; b.onclick = () => { if (restorePrevious()) { S.close(); g.start(false); } }; }
+  heroList(S, g);
   return S;
 }
 

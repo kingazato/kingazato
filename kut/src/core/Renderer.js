@@ -24,8 +24,19 @@ const PHONE = {
   high: { pr: 1.6, shadow: 2048, shadowExt: 42, grass: 0.9, detail: 1.1, treeLod: 90, terrLod: 1 },
   ultra: { pr: 2, shadow: 3072, shadowExt: 50, grass: 1, detail: 1.45, treeLod: 130, terrLod: 1.35 },
 };
-/** Uyum basamakları: ortam gölgesi, gölgenin kaç karede bir çizildiği, çözünürlük. */
-const TIERS = [{ ao: true, shadow: 2, scale: 1 }, { ao: false, shadow: 2, scale: 1 }, { ao: false, shadow: 3, scale: 0.86 }, { ao: false, shadow: 3, scale: 0.74 }];
+/**
+ * Uyum basamakları (cihaz yetişemedikçe sırayla): ao: ortam gölgesi · shadow: gölge kaç karede bir · map: gölge haritası boyu ·
+ * far: ayrıntı uzaklığı · lod: uzak modellerin sadeleşme payı · fx: parçacık sayısı · scale: çözünürlük.
+ * 0. basamak seçili ayarın (Ultra dahil) tam hâlidir; görüntü en son bulanıklaşır.
+ */
+const TIERS = [
+  { ao: true, shadow: 2, map: 1, far: 1, lod: 1, fx: 1, scale: 1 },
+  { ao: false, shadow: 2, map: 1, far: 1, lod: 1.2, fx: 0.8, scale: 1 },
+  { ao: false, shadow: 2, map: 0.75, far: 0.85, lod: 1.5, fx: 0.65, scale: 1 },
+  { ao: false, shadow: 3, map: 0.75, far: 0.75, lod: 1.8, fx: 0.55, scale: 0.87 },
+  { ao: false, shadow: 3, map: 0.5, far: 0.65, lod: 2.2, fx: 0.45, scale: 0.75 },
+];
+const SHARP = 2; // çözünürlüğe dokunmayan son basamak
 
 export class Renderer {
   constructor(container, scene, camera, mobile = false, level = null) {
@@ -50,6 +61,17 @@ export class Renderer {
   }
 
   get domElement() { return this.r.domElement; }
+  get lastTier() { return TIERS.length - 1; }
+  get T() { return TIERS[this.tier]; }
+  get shadowSize() { return Math.round((this.q.shadow * this.T.map) / 256) * 256; }
+
+  /** Grafik bağlamı geri gelince: Three.js dokuları ve ağları kendi yükler; hedefler ve gölge haritası burada atılır, setQuality yeniden kurar. */
+  rebuild() {
+    this.post?.dispose(); this.post = null;
+    const sh = this.keyLight?.shadow;
+    if (sh) { sh.map?.dispose(); sh.map = null; }
+    this.r.setRenderTarget(null); this.r.info.autoReset = false;
+  }
 
   setQuality(level, sun) {
     const q = { ...QUALITY[level], samples: 4 };
@@ -91,9 +113,11 @@ export class Renderer {
 
   /** Uyum basamağı: önce göze az batan efektler, sonra çözünürlük kısılır. */
   setTier(n) {
-    const T = TIERS[(this.tier = n)], scale = T.scale;
+    const T = TIERS[(this.tier = n)], scale = T.scale, sun = this.keyLight, size = this.shadowSize;
     if (this.post) this.post.ao = T.ao;
     if (this.mobile) this.shadowEvery = T.shadow;
+    if (sun && sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); sun.shadow.map?.dispose(); sun.shadow.map = null; this.r.shadowMap.needsUpdate = true; }
+    this.onTier?.(T);
     if (scale === this.scale) return;
     this.scale = scale; this.r.setPixelRatio(Math.max(Math.min(this.basePr, 0.85), this.basePr * scale)); this.resize();
   }
@@ -131,8 +155,8 @@ export class Renderer {
     const useless = this.wasFps && TIERS[this.tier].scale < 1 && fps < this.wasFps * 1.06;
     if (this.tier < last && !useless) { this.wasFps = fps; this.setTier(this.tier + 1); this.settle(1); return null; }
     this.wasFps = 0;
-    if (dengeli) { pace.locked = true; this.setTier(useless ? 1 : 2); this.settle(3); return 'kilit'; }
-    if (useless) this.setTier(1);
+    if (dengeli) { pace.locked = true; this.setTier(useless ? SHARP : SHARP + 1); this.settle(3); return 'kilit'; }
+    if (useless) this.setTier(SHARP);
     this.settle(4);
     return this.level !== 'low' ? 'seviye' : null;
   }

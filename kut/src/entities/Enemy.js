@@ -90,6 +90,7 @@ export const ELITE = {
 const ELITE_GEO = new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2).translate(0, 0.06, 0);
 const ELITE_MAT = {};
 for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+const WARD_MAT = new THREE.MeshBasicMaterial({ color: '#b06aff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
 // Okçunun nişan çizgisi: yerde uzanan ince şerit (tek malzeme, düşman başına ağ)
 const AIM_GEO = new THREE.PlaneGeometry(0.16, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
 const CUE = 0.3; // karşılama penceresi: vuruştan önceki son an (sn)
@@ -147,6 +148,32 @@ export class Enemy {
     }
     this.reset();
   }
+
+  /** Sahneden çıkar (gövde, uyarı halkası, nişan çizgisi, havadaki kayalar). */
+  leaveScene() {
+    this.mesh.visible = false; this.mesh.removeFromParent();
+    this.ring?.removeFromParent(); this.aim?.removeFromParent();
+    for (const k of this.rocks) { k.mesh?.removeFromParent(); k.ring?.removeFromParent(); k.ring?.material.dispose(); }
+    this.rocks.length = 0;
+  }
+  /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
+  dispose() { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
+  recycle(x, z) {
+    Object.assign(this, { pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
+    this.home.set(x, heightAt(x, z), z);
+    this.game.scene.add(this.mesh); if (this.ring) { this.ring.visible = false; this.game.scene.add(this.ring); } if (this.aim) { this.aim.visible = false; this.game.scene.add(this.aim); }
+    if (this.wardRing) this.wardRing.visible = false;
+    this.reset();
+  }
+
+  /** Kam Ayini: listedeki kamlardan biri yaşadıkça alınan hasar yarıya iner. */
+  setWard(list) {
+    this.ward = list;
+    if (!this.wardRing) { this.wardRing = new THREE.Mesh(ELITE_GEO, WARD_MAT); this.wardRing.scale.setScalar(1.35); this.mesh.add(this.wardRing); }
+    this.wardRing.visible = true;
+  }
+  get warded() { const on = !!this.ward?.some((k) => !k.dead); if (!on && this.ward) { this.ward = null; this.wardRing.visible = false; } return on; }
 
   /** Zorluğa ve oyuncunun seviyesine göre can, hasar ve saldırı hızı. Can oranı korunur. */
   rescale() {
@@ -696,6 +723,10 @@ export class Enemy {
     if (lore && !g.testMode) amount = Math.round(amount * (1 + lore / 100));
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
+    if (this.ward && this.warded) {
+      amount = Math.max(1, Math.round(amount * 0.5));
+      if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KORUNUYOR', 'emove', '#c79aff'); }
+    }
     if (this.guardUp && !tick) {
       const P = g.player, front = Math.abs(angleDiff(this.facing, dir + Math.PI)) < 1.15;
       const heavy = g.heavyBlast || P.action?.type === 'heavy' || P.action?.type === 'skill' || P.riding;

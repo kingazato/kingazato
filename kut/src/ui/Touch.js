@@ -34,6 +34,7 @@ export class TouchControls {
     this.game = game;
     this.input = game.input;
     this.held = new Set();
+    this.releasers = []; // joystick, düğmeler ve kamera: basılı parmağı bırakan işler
     document.body.classList.add('touch');
 
     const root = document.createElement('div');
@@ -63,6 +64,20 @@ export class TouchControls {
       if (m === 'full') this.fullscreen();
       if (m === 'pause' && game.state === 'play' && !game.player.dead) game.pause(true); // duraklat: ayarlar, günlük sınavlar, ün, paylaş
     });
+    // Parmak kalktığı hâlde haber gelmeyebilir (bildirim perdesi, arama, uygulama değiştirme): takılı kalmasın
+    addEventListener('blur', () => this.releaseAll());
+    addEventListener('pagehide', () => this.releaseAll());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
+    for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => { if (!e.touches.length) this.releaseAll(); }, { passive: true }); // düğme ve kamera kendi işini bitirdikten sonra
+  }
+
+  /** Joystick, basılı düğmeler ve kamera parmağı bırakılır. Az önce yapılan kısa dokunuşlar silinmez. */
+  releaseAll() { for (const f of this.releasers) f(); }
+
+  /** Parmağın kalkışı bütün pencerede dinlenir: yakalama kaybolur ve parmak düğmeden kayıp başka yerde kalkarsa da bırakılsın. */
+  onLift(el, f) {
+    el.addEventListener('lostpointercapture', f);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, f, true);
   }
 
   bindJoystick(zone) {
@@ -82,9 +97,9 @@ export class TouchControls {
       if (sp !== this.input.joy.sprint) { this.input.joy.sprint = sp; this.joy.classList.toggle('sprint', sp); }
     };
     zone.addEventListener('pointerdown', (e) => {
-      if (id !== null) return;
+      if (id !== null && !e.isPrimary) return; // ilk parmaksa ekranda başka parmak yok: eski kimlik takılı kalmış demektir
       id = e.pointerId;
-      zone.setPointerCapture(id);
+      try { zone.setPointerCapture(id); } catch { /* parmak çoktan kalktı */ }
       const r = zone.getBoundingClientRect();
       cx = e.clientX; cy = e.clientY;
       this.joy.style.left = `${cx - r.left}px`;
@@ -94,36 +109,39 @@ export class TouchControls {
       e.preventDefault();
     });
     zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e.clientX, e.clientY); });
-    const end = (e) => {
-      if (e.pointerId !== id) return;
+    const drop = () => {
+      if (id === null) return;
       id = null;
       this.joy.classList.remove('on', 'sprint');
       this.knob.style.transform = '';
       Object.assign(this.input.joy, { x: 0, y: 0, sprint: false });
     };
-    zone.addEventListener('pointerup', end);
-    zone.addEventListener('pointercancel', end);
+    this.onLift(zone, (e) => { if (e.pointerId === id) drop(); });
+    this.releasers.push(drop);
   }
 
   bindButtons() {
     for (const b of BUTTONS) {
-      const el = this.btn[b.id];
+      const el = this.btn[b.id], on = new Set(); // düğmeye basan parmaklar
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        el.setPointerCapture(e.pointerId);
+        on.add(e.pointerId);
+        try { el.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalktı */ }
         el.classList.add('down');
         this.game.sfx.init();
         if (b.tap !== undefined) this.input.mousePressed[b.tap] = true;
         if (b.key) this.input.press(b.key);
         if (b.hold) this.held.add(b);
       });
-      const up = () => {
+      const drop = () => {
+        if (!on.size) return;
+        on.clear();
         el.classList.remove('down');
         if (b.key) this.input.release(b.key);
         this.held.delete(b);
       };
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      this.onLift(el, (e) => { if (on.has(e.pointerId) && (on.size === 1 || !on.delete(e.pointerId))) drop(); });
+      this.releasers.push(drop);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
     }
   }
@@ -131,6 +149,7 @@ export class TouchControls {
   /** Sağ yarıda sürükleme kamerayı döndürür; ekrana dokunmak saldırı sayılmaz. */
   bindCamera(canvas) {
     let id = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0, moved = false, lastTap = 0;
+    this.releasers.push(() => { id = null; });
     const alive = (list) => { for (const t of list) if (t.identifier === id) return true; return false; };
     canvas.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -180,8 +199,11 @@ export class TouchControls {
     if (b._d !== dim) { b._d = dim; b.classList.toggle('dim', dim); }
   }
 
-  /** Her karenin başında: basılı tutulan Saldır düğmesi kombo devam ettirir. */
+  /** Her karenin başında: basılı tutulan Saldır düğmesi kombo devam ettirir. Menü, konuşma ya da ölümde parmaklar bırakılır. */
   beforeFrame() {
+    const g = this.game, on = g.state === 'play' && !g.ui.dialogOpen && !g.player.dead;
+    if (!on && this.wasOn) { this.releaseAll(); g.input.reset(); }
+    this.wasOn = on;
     for (const b of this.held) if (b.tap !== undefined) this.input.mousePressed[b.tap] = true;
   }
 

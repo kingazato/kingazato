@@ -19,7 +19,7 @@ export class Input {
       this.pressedKeys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.mouse = [false, false, false]; });
+    addEventListener('blur', () => this.reset());
     canvas.addEventListener('mousedown', (e) => {
       this.mouse[e.button] = true;
       this.mousePressed[e.button] = true;
@@ -36,6 +36,12 @@ export class Input {
       if (this.locked) this.everLocked = true;
       this.onLockChange?.(this.locked);
     });
+  }
+  /** Basılı kalmış her şeyi bırakır (odak kaybı, arka plana geçiş, duraklatma). */
+  reset() {
+    this.keys.clear(); this.mouse = [false, false, false];
+    Object.assign(this.joy, { x: 0, y: 0, sprint: false });
+    this.endFrame();
   }
   requestLock() {
     try {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from '../world/Terrain.js';
 import { makeItem, rollRarity, RARITY } from '../data/items.js';
 
@@ -25,6 +26,22 @@ const coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.03, 12);
 const coinMat = new THREE.MeshStandardMaterial({ color: '#e8b830', metalness: 0.9, roughness: 0.3, emissive: '#5a3a00', emissiveIntensity: 0.6 });
 
 /** Yere düşen eşya ve akçeler: üstünden geçince (ya da yakınından) toplanır. */
+// Ganimet görünüşleri ortaktır: her eşya için yeni malzeme kurmak ekran kartında birikiyordu
+const LOOKS = {}, potGeo = new THREE.SphereGeometry(0.16, 10, 8), potMat = new THREE.MeshStandardMaterial({ color: '#f3ead2', emissive: '#a08a50', emissiveIntensity: 0.6 });
+function lookOf(color) {
+  if (LOOKS[color]) return LOOKS[color];
+  const gem = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.3 });
+  const beam = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
+  beam.color.multiplyScalar(1.6);
+  return (LOOKS[color] = { gem, beam });
+}
+let pile = null;
+function coinPile() {
+  if (pile) return pile;
+  const o = new THREE.Object3D(), at = [[0.09, -0.11, 0.2, 0.4], [-0.12, 0.05, 0.35, 1.7], [0.04, 0.12, 0.1, 2.4], [-0.03, -0.04, 0.28, 0.9]];
+  return (pile = mergeGeometries(at.map(([x, z, tilt, turn], i) => { o.position.set(x, 0.05 + i * 0.035, z); o.rotation.set(tilt, turn, tilt * 0.6); o.updateMatrix(); return coinGeo.clone().applyMatrix4(o.matrix); })));
+}
+
 export class Loot {
   constructor(game) {
     this.game = game;
@@ -64,33 +81,32 @@ export class Loot {
     let color = '#ffd34a';
     if (what.item) {
       color = RARITY[what.item.rarity].color;
-      const gm = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.3 });
-      const gem = new THREE.Mesh(gemGeo, gm);
+      const look = lookOf(color), gem = new THREE.Mesh(gemGeo, look.gem);
       gem.position.y = 0.45;
       grp.add(gem);
       grp.userData.spin = gem;
       if (what.item.rarity !== 'common') {
-        const bm = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
-        bm.color.multiplyScalar(1.6);
-        grp.add(new THREE.Mesh(beamGeo, bm));
+        grp.add(new THREE.Mesh(beamGeo, look.beam));
       }
     } else if (what.potion) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: '#f3ead2', emissive: '#a08a50', emissiveIntensity: 0.6 }));
+      const m = new THREE.Mesh(potGeo, potMat);
       m.position.y = 0.3;
       grp.add(m);
       grp.userData.spin = m;
     } else {
-      for (let i = 0; i < 4; i++) {
-        const c = new THREE.Mesh(coinGeo, coinMat);
-        c.position.set((Math.random() - 0.5) * 0.3, 0.05 + i * 0.035, (Math.random() - 0.5) * 0.3);
-        c.rotation.set(Math.random() * 0.4, Math.random() * 3, Math.random() * 0.4);
-        grp.add(c);
-      }
+      const c = new THREE.Mesh(coinPile(), coinMat); // dört akçe tek çizimde
+      c.rotation.y = Math.random() * 6.28;
+      grp.add(c);
     }
     g.scene.add(grp);
     // Düşerken küçük bir sıçrama
     this.drops.push({ grp, what, t: 0, life: 150, base: pos.y, color, full: false });
+    // Yer kalabalıklaşınca en eski akçeler kahramana uçar (her biri ayrı çizimdir)
+    if (this.drops.length > 24) { const old = this.drops.find((d) => d.what.gold && !d.pull && d.t > 1); if (old) old.pull = true; }
   }
+
+  /** Yerdeki bütün ganimet kahramana uçar (meydanda dalga bitince). */
+  gather() { for (const d of this.drops) if (!d.full) d.pull = true; }
 
   update(dt) {
     const g = this.game, P = g.player;
@@ -102,8 +118,8 @@ export class Loot {
       if (d.grp.userData.spin) { d.grp.userData.spin.rotation.y += dt * 2; d.grp.userData.spin.position.y = 0.45 + Math.sin(d.t * 3) * 0.08; }
       const dx = P.pos.x - p.x, dz = P.pos.z - p.z, dist = Math.hypot(dx, dz);
       // Yakındaysa oyuncuya doğru süzülür (telefonda tam üstüne basmak gerekmesin)
-      if (!P.dead && d.t > 0.5 && dist < 3.2 && !d.full) {
-        const k = Math.min(1, dt * 7);
+      if (!P.dead && d.t > 0.5 && (dist < 3.2 || d.pull) && !d.full) {
+        const k = Math.min(1, dt * (dist < 3.2 ? 7 : 4));
         p.x += dx * k; p.z += dz * k;
       }
       p.y = heightAt(p.x, p.z) + hop;
@@ -130,7 +146,7 @@ export class Loot {
       return true;
     }
     if (!P.addItem(w.item)) {
-      d.full = true;
+      d.full = true; d.pull = false;
       g.ui.toast('Çantan dolu — Çanta\'dan eşya sat', 'warn', 2);
       return false;
     }
@@ -138,6 +154,7 @@ export class Loot {
     g.sfx.loot?.(w.item.rarity);
     g.ui.lootToast?.(w.item);
     if (w.item.rarity === 'epic' || w.item.rarity === 'legend') g.ui.banner(R.name + ' eşya!', w.item.name);
+    if (w.item.rarity !== 'common') g.saveSoon(); // önemli eşya: ani kapanmada kaybolmasın
     return true;
   }
 

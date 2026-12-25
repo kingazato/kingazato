@@ -434,7 +434,8 @@ export class Player {
   /** Yeraltında ya da mağaradayken güvenli yer (girilen kapının önü) kaydedilir. */
   get savePos() { return this.game.descent?.run?.back || this.game.passage?.savePos || this.pos; }
   serialize() {
-    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.hp, potions: this.potions, x: this.savePos.x, z: this.savePos.z,
+    const at = this.dead ? { x: 0, z: 8 } : this.savePos; // ölüyken kapatılırsa: obada, dinlenmiş (respawn gibi)
+    return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.dead ? this.maxHp : this.hp, potions: this.dead ? this.maxPotions : this.potions, x: at.x, z: at.z,
       inv: this.inv, eq: this.eq, ore: this.ore, bond: this.bond || {}, title: this.title || '', gold: this.gold, tp: this.tp, steed: this.steed || '', trainFor: { ...(this.trainFor || {}), [this.cls]: this.train } };
   }
   load(d) {
@@ -1255,7 +1256,7 @@ export class Player {
       } else g.ui.banner(`Seviye ${this.level}`, 'Can, güç ve kut arttı');
       g.particles.burst(this.pos.clone().setY(this.pos.y + 0.5), { count: 40, color: '#ffd76a', speed: 4, up: 5, gravity: -2, size: 0.12, life: 1.3, spread: 1.5 });
       if (this.nextRank?.lv === this.level) setTimeout(() => g.ui.toast(`Yeni derece açıldı: ${RANKS[this.cls].names[(this.train.rank || 0) + 1]} (Eğitim, Derece)`, 'quest', 4), 5200);
-      g.save();
+      g.saveSoon();
     }
   }
 

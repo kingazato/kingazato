@@ -21,6 +21,8 @@ export class EnvLight {
     scene.environmentIntensity = 0.45; this.draw(); scene.environment = this.target.texture; this.dir.set(9, 0, 0);
   }
   draw() { const t = this.r.getRenderTarget(), n = this.r.shadowMap.needsUpdate; this.target = this.pm.fromScene(this.scene, 0, 1, 2000); this.r.setRenderTarget(t); this.r.shadowMap.needsUpdate = n; this.count = (this.count || 0) + 1; }
+  /** Grafik bağlamı geri gelince: harita bir sonraki karede baştan çizilir. */
+  rebuild() { this.wait = 0; this.dir.set(9, 0, 0); this.draw(); }
   update(world, dt) {
     if ((this.wait -= dt) > 0 || world.bolt > 0.01) return; // şimşek anında çekilen harita geceyi uzun süre bembeyaz bırakıyordu
     const s = world.daylight + world.storm * 2; if (this.dir.dot(world.sunDir) > 0.9986 && Math.abs(s - this.state) < 0.07) return;

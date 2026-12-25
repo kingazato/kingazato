@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Enemy } from '../entities/Enemy.js';
+import { planWave } from './waves.js';
 import { NPC } from '../entities/NPC.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { rng, daySeed, dayKey, killScore, waveScore } from './duel.js';
@@ -13,10 +13,8 @@ import { makeKazan } from '../entities/person.js';
  *    Dalga bitince akçe, tecrübe ve can; her 3 dalgada bir eşya. En iyi dalga kaydedilir.
  *  - Tamga Taşları: dünyaya dağılmış 12 gizli altın tamga. Her biri kalıcı +%2 hasar; hepsi bulununca unvan.
  */
-const POOL = [
-  [1, 'abasi'], [2, 'albasti'], [2, 'boru'], [3, 'kor'], [4, 'golge'], [4, 'nobetci'], [5, 'engerek'], [5, 'okcu'], [3, 'karakus'], [6, 'karakam'], [7, 'kirici'], [6, 'suvari'],
-];
-const BOSSES = ['tepegoz', 'gulyabani', 'sahmeran'];
+/** Meydanda aynı anda savaşan en çok düşman (kalanı gruplar hâlinde gelir): telefonda grafik ayarına göre, bilgisayarda 10. */
+const CAP = { low: 5, mid: 6, high: 7, ultra: 8 }, CAP_PC = 10, CAP_FAIR = 6; // yarışılan meydanlarda herkese aynı
 export const TAMGA_COUNT = 12;
 
 export class Arena {
@@ -102,7 +100,7 @@ export class Arena {
     g.cam.yaw = Math.PI; g.cam.vyaw = undefined;
     P.hp = P.maxHp; P.potions = P.maxPotions;
     const seed = o.seed ?? (Math.random() * 4294967296) >>> 0;
-    this.run = { wave: 0, next: 3, alive: [], kills: 0, seed, rnd: rng(seed), daily: !!o.daily, foe: o.foe || null, score: 0, t: 0, hp: P.hp, clean: true };
+    this.run = { wave: 0, next: 3, alive: [], queue: [], group: 0, spawnT: 0, cap: 6, plan: null, kills: 0, seed, rnd: rng(seed), daily: !!o.daily, foe: o.foe || null, score: 0, t: 0, hp: P.hp, clean: true };
     this.ring.visible = true;
     g.ui.banner(o.foe ? `Rakibin: ${o.foe.name}` : o.daily ? 'Günün Meydanı' : 'Er Meydanı', o.foe ? `Geçmen gereken puan: ${o.foe.score}` : 'İlk dalga geliyor — çemberin içinde kal');
     g.ui.flash();
@@ -112,7 +110,8 @@ export class Arena {
   end(reason) {
     const g = this.game, r = this.run;
     if (!r) return;
-    const reached = Math.max(0, r.wave - (r.alive.some((e) => !e.dead) ? 1 : 0));
+    const reached = Math.max(0, r.wave - (r.queue.length || r.alive.some((e) => !e.dead) ? 1 : 0));
+    r.queue.length = 0;
     for (const e of r.alive) if (!e.dead) { e.hp = 0; e.dead = true; e.mesh.visible = false; e.stateT = 99; if (e.ring) e.ring.visible = false; }
     this.run = null;
     this.ring.visible = false;
@@ -128,36 +127,73 @@ export class Arena {
     if (reached >= 1 && (!g.testMode || g.sheetInTest)) openResult(g, { seed: r.seed, score: r.score, wave: reached, kills: r.kills, daily: r.daily, foe: r.foe, rec: top && best > 0, best });
   }
 
+  /** Aynı anda meydanda olabilecek düşman sayısı. */
+  cap() {
+    const r = this.run, R = this.game.renderer;
+    if (r.daily || r.foe) return CAP_FAIR;
+    return R.mobile ? CAP[R.level] - (R.tier >= 3 ? 1 : 0) : CAP_PC;
+  }
+
+  /** Dalgayı kurar; düşmanlar sıraya girer, meydana gruplar hâlinde çıkar. */
   spawnWave() {
-    const g = this.game, r = this.run, c = this.center, rnd = r.rnd;
+    const g = this.game, r = this.run;
     r.wave++; r.t = 0; r.clean = true;
-    const boss = r.wave % 5 === 0;
-    const types = [];
-    if (boss) types.push(BOSSES[(r.wave / 5 - 1) % BOSSES.length]);
-    const n = boss ? 1 + Math.floor(r.wave / 5) : 2 + Math.ceil(r.wave * 0.8);
-    const pool = POOL.filter(([w]) => w <= r.wave).map(([, t]) => t);
-    for (let i = 0; i < n; i++) types.push(pool[Math.floor(rnd() * pool.length)]);
-    r.alive = [];
-    types.forEach((t, i) => {
-      const a = (i / types.length) * Math.PI * 2 + rnd() * 0.4, rad = t === types[0] && boss ? 10 : 12 + rnd() * 2;
-      const x = c.x + Math.cos(a) * rad, z = c.z + Math.sin(a) * rad;
-      const e = new Enemy(g, t, x, z);
-      e.summoned = true; e.arena = true; e.respawnT = Infinity;
-      // 4. dalgadan sonra bazı düşmanlar seçkin gelir
-      const k = 1 + 0.07 * (r.wave - 1);
-      e.waveK = [k, 1 + 0.04 * (r.wave - 1)]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
-      e.setElite(r.wave >= 4 && !e.def.boss && rnd() < 0.12 + r.wave * 0.01 ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(rnd() * 4)] : null); e.rescale();
-      e.hp = e.maxHp;
-      e.home.set(c.x, heightAt(c.x, c.z), c.z);
-      e.pos.set(x, heightAt(x, z), z);
-      e.mesh.position.copy(e.pos);
-      g.enemies.push(e);
-      e.aggro();
-      r.alive.push(e);
-      g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 18, color: '#e3b95c', speed: 4, up: 3, size: 0.16, life: 0.8, spread: 1 });
-    });
-    g.ui.banner(boss ? `${r.wave}. Dalga · DEV!` : `${r.wave}. Dalga`, boss ? 'Meydana bir dev indi' : `${types.length} düşman`);
-    g.sfx.drum(); g.sfx.drum?.();
+    r.plan = planWave(r.wave, r.rnd, r.plan?.id);
+    r.cap = this.cap(); r.queue = r.plan.foes.slice(); r.total = r.queue.length; r.alive = []; r.rites = [];
+    r.group = Math.min(r.cap, r.total); r.spawnT = 0; r.first = true;
+    const D = r.plan;
+    g.ui.banner(D.boss ? `${r.wave}. Dalga · DEV!` : `${r.wave}. Dalga${D.name ? ` · ${D.name}` : ''}`, D.boss ? 'Meydana bir dev indi' : D.tip || `${r.total} düşman`);
+    g.sfx.drum();
+  }
+
+  /** Sıradaki düşmanlar: ilk grup hemen, sonrakiler meydan seyrelince. Aynı karede en çok bir düşman kurulur. */
+  feed(dt, left) {
+    const g = this.game, r = this.run;
+    if (!r.queue.length) return;
+    if (!r.group && left <= Math.max(2, r.cap - 3)) { r.group = Math.min(3, r.cap - left, r.queue.length); r.first = false; r.spawnT = 0.7; g.sfx.drum(); }
+    if (!r.group || (r.spawnT -= dt) > 0) return;
+    r.spawnT = 0.14; r.group--;
+    this.enter(r.queue.shift());
+  }
+
+  /** Meydanın kıyısında, oyuncudan uzak ve olabildiğince kameranın görmediği bir yer. */
+  spot(boss) {
+    const g = this.game, r = this.run, c = this.center, P = g.player.pos, i = r.total - r.queue.length;
+    let best = null, bs = -1;
+    for (let k = 0; k < 9; k++) {
+      const a = r.first && k === 0 ? (i / Math.max(1, Math.min(r.cap, r.total))) * Math.PI * 2 + Math.random() * 0.4 : Math.random() * Math.PI * 2, rad = boss ? 10 : 12 + Math.random() * 2;
+      const x = c.x + Math.cos(a) * rad, z = c.z + Math.sin(a) * rad, d = Math.hypot(x - P.x, z - P.z);
+      if (r.first && d > 7) return { x, z }; // dalga başı: halkanın çevresine dağılır
+      const s = Math.min(d, 14) + (g.inView(x, z) ? 0 : 6);
+      if (s > bs) { bs = s; best = { x, z }; }
+    }
+    return best;
+  }
+
+  enter(F) {
+    const g = this.game, r = this.run, c = this.center, D = r.plan, { x, z } = this.spot(F.boss);
+    const e = g.pool.take(F.type, x, z);
+    e.summoned = true; e.arena = true; e.respawnT = Infinity;
+    e.waveK = [D.hp, D.dmg]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
+    e.setElite(F.boss ? null : F.elite); e.rescale();
+    e.hp = e.maxHp;
+    e.home.set(c.x, heightAt(c.x, c.z), c.z);
+    e.pos.set(x, heightAt(x, z), z);
+    e.mesh.position.copy(e.pos);
+    e.facing = Math.atan2(g.player.pos.x - x, g.player.pos.z - z);
+    g.enemies.push(e);
+    if (!r.alive.includes(e)) r.alive.push(e);
+    if (F.rite) { r.rites.push(e); for (const o of r.alive) if (!o.dead && !r.rites.includes(o)) o.setWard(r.rites); } else if (r.rites.some((k) => !k.dead)) e.setWard(r.rites);
+    e.aggro();
+    g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 18, color: F.rite ? '#b06aff' : '#e3b95c', speed: 4, up: 3, size: 0.16, life: 0.8, spread: 1 });
+  }
+
+  /** Göğün Öfkesi: düşenin yerine uyarı halkalı gök taşı iner. */
+  skyStone(e) {
+    const n = e.rocks.length, y = heightAt(e.pos.x, e.pos.z);
+    e.throwRock({ mult: 1.1, rock: { radius: 2.4, time: 1.5 } }, e.pos);
+    const k = e.rocks[n]; if (!k) return;
+    k.from.set(e.pos.x + 3, y + 24, e.pos.z + 3); k.fall = true;
   }
 
   /** Game.onEnemyKilled'den (meydan düşmanı ise görev sayaçlarına sayılmaz). */
@@ -166,9 +202,10 @@ export class Arena {
     const r = this.run;
     if (!r) return;
     r.kills++; r.score += killScore(r.wave, e.def.boss);
-    if (r.alive.every((x) => x.dead)) {
+    if (r.plan?.id === 'gok' && !e.def.boss) this.skyStone(e);
+    if (!r.queue.length && r.alive.every((x) => x.dead)) {
       const g = this.game, P = g.player, w = r.wave;
-      const pts = waveScore(w, r.t, r.clean); r.score += pts;
+      const pts = waveScore(w, r.t - 2.5 * Math.max(0, r.total - r.cap), r.clean); r.score += pts; // sırada beklenen süre puandan düşülmez
       const gold = 15 * w + 10;
       P.gold += gold;
       P.gainXp(25 * w);
@@ -179,6 +216,7 @@ export class Arena {
       g.ui.toast(`${w}. dalga temizlendi: +${gold} akçe, +${pts} puan${r.clean ? ' · yarasız!' : ''}`, 'quest', 3);
       g.sfx.levelUp();
       r.next = 5;
+      g.loot.gather();
       g.save();
     }
   }
@@ -193,7 +231,10 @@ export class Arena {
     r.t += dt;
     if (P.hp < r.hp - 0.5) r.clean = false;
     r.hp = P.hp;
-    const left = r.alive.filter((e) => !e.dead).length;
+    let left = 0; for (const e of r.alive) if (!e.dead) left++;
+    this.feed(dt, left);
+    left += r.queue.length;
+    if (r.rites?.length && (r.riteT = (r.riteT || 0) - dt) <= 0) { r.riteT = 0.5; for (const e of r.alive) if (!e.dead && e.ward && !e.warded) g.particles.burst(e.pos.clone().setY(e.pos.y + 1), { count: 14, color: '#b06aff', speed: 3, up: 2, size: 0.12, life: 0.6, spread: 0.8 }); }
     if (!left && r.next > 0) {
       r.next -= dt;
       if (r.next <= 0) this.spawnWave();

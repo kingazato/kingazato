@@ -725,6 +725,7 @@ export class CharacterModel {
     this.mountLOD?.forEach((g) => g.dispose());
     this.mixer.stopAllAction();
     this.root.removeFromParent();
+    this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); // kemik dokusu ekran kartında kalmasın
     this.cape?.mesh.geometry.dispose(); this.fur?.mesh.geometry.dispose();
     for (const m of this.mats) m.dispose();
   }

@@ -293,10 +293,8 @@ export class BossFight {
     for (let i = g.enemies.length - 1; i >= 0; i--) {
       const m = g.enemies[i];
       if (m.summoned && m.dead && m.stateT > 3.5) {
-        g.scene.remove(m.mesh);
-        if (m.ring) g.scene.remove(m.ring);
-        if (g.lockTarget === m) g.lockTarget = null;
         g.enemies.splice(i, 1);
+        g.pool.give(m, !!m.arena && !m.memory); // başka sistemlerin listesinde kalabilenler saklanmaz
       }
     }
   }
