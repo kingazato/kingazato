@@ -10,7 +10,7 @@ export function openSheet(g, title, html, onClose) {
   document.querySelector('.sheet')?.remove();
   const el = document.createElement('div'), froze = g.state === 'play' && !g.player.dead;
   el.className = 'sheet';
-  guardTaps(el); // dövüş biter bitmez açılan sonuç penceresinde parmak "Yeniden"e denk gelmesin
+  if (g.state !== 'paused') guardTaps(el); // dövüş biter bitmez açılan sonuç penceresinde parmak "Yeniden"e denk gelmesin (ayarlardan bilerek açılanlarda gerekmez)
   el.innerHTML = `<div class="sh-in" role="dialog" aria-modal="true"><h3></h3>${html}<p class="sh-msg" role="status"></p></div>`;
   el.querySelector('h3').textContent = title;
   if (froze) { g.state = 'menu'; if (document.pointerLockElement) document.exitPointerLock(); }
