@@ -171,15 +171,15 @@ export class Trials {
   update(dt) {
     const g = this.game, P = g.player;
     this.held = null;
-    let aim = null, best = 1e9;
+    const lead = this.side.lead; let aim = null, best = 0;
     if (P.dead) { for (const q of TRIAL_DEFS) if (this.on(q.id)) this.drop(q.id); } // düşülürse bölüm baştan kurulur
     else for (const q of TRIAL_DEFS) {
       if (!this.on(q.id)) { if (this.site[q.id]) this.drop(q.id); continue; }
       const p = this.goal(q.id), d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
       if (d < 70 || this.site[q.id]) { if (!g.ui.dialogOpen) this[q.id](dt, p, d); if (d > 95) this.drop(q.id); }
-      if (this.on(q.id) && d < best && (q.id !== 's10' || (this.site.s10?.t || 0) > 70)) { best = d; aim = p; }
+      if (q.id === lead && this.on(q.id) && (q.id !== 's10' || (this.site.s10?.t || 0) > 70)) { best = d; aim = p; }
     }
-    this.beam.visible = !!aim && !g.side.saga.target; // kervan gibi uzun görevin sütunu varken ikincisi karıştırmasın
+    this.beam.visible = !!aim; // sütun yalnız yönelinen görevindir
     if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(g.time * 3)) * Math.min(1, Math.max(0, (best - 7) / 14)); } // yaklaşınca söner, önünü kapatmaz
     const H = this.held; this.ring.visible = !!H;
     if (H) { this.ring.position.set(H.p.x, heightAt(H.p.x, H.p.z) + 0.16, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.setScalar(Math.max(0.02, H.k)); }

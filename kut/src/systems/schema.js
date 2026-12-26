@@ -158,6 +158,7 @@ function repairSide(s, F) {
   for (const [k, v] of Object.entries(st)) if (!has(o.state, k) && isObj(v)) o.state[k] = v;
   o.herbs = [...new Set(F.arr(s, 'herbs', 'yan görev').filter((n) => Number.isInteger(n) && n >= 0 && n < 8))];
   o.told = { ...F.obj(s, 'told', 'yan görev') };
+  o.track = SIDE.some((q) => q.id === s.track) ? s.track : null;
   return o;
 }
 

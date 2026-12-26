@@ -1,3 +1,4 @@
+import { guardTaps } from '../ui/tapGuard.js';
 import * as THREE from 'three';
 import { Enemy } from '../entities/Enemy.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
@@ -121,7 +122,7 @@ export class Finale {
     const cell = (k, v) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = v; s.textContent = k; d.append(b, s); el.querySelector('.fn-stats').appendChild(d); };
     cell('Kahraman', CLASSES[P.cls].name); cell('Seviye', P.level); cell('Düşman', kills); if (T > 0) cell('Süre', T < 60 ? `${T} dk` : `${Math.floor(T / 60)} sa ${T % 60} dk`); cell('Ün', g.feats?.got.size || 0); if (this.ngp) cell('Destan+', this.ngp);
     for (const t of ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown']) el.addEventListener(t, (e) => e.stopPropagation());
-    const card = () => el.classList.add('done');
+    const calm = guardTaps(el.querySelector('.buttons'), 600), card = () => { el.classList.add('done'); calm(); }; // anlatıyı geçen dokunuş Destan+ başlatmasın
     const tm = setTimeout(card, 1200 + lines.length * 2100);
     box.onclick = () => { clearTimeout(tm); card(); };
     const close = () => {

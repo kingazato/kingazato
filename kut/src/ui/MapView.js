@@ -93,7 +93,7 @@ export function drawCodex(menu) {
   if (part === 'gorev') {
     const L = g.atlas.quests();
     html = `<p class="mp-note">Ana destan: ${g.atlas.mainDone()}/9 · Keşfedilen yer: ${g.atlas.seen.size}/${Object.keys(PLACES).length} · Tamga: ${g.arena.tamgas.length}/12 · En derin kat: ${g.descent.best}/7</p>
-      ${L.length ? L.map((q) => `<div class="cx-q${q.main ? ' main' : ''}${q.idle ? ' idle' : ''}"><b>${esc(q.title)}</b><span>${esc(q.line || '')}</span>${q.n > 1 && q.p !== undefined ? `<i style="--w:${Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.p}/${q.n}</small>` : ''}</div>`).join('') : '<p>Şu an açık görevin yok.</p>'}
+      ${L.length ? L.map((q) => `<div class="cx-q${q.main ? ' main' : ''}${q.idle ? ' idle' : ''}"><b>${esc(q.title)}</b><span>${esc(q.line || '')}</span>${q.field ? `<button data-lead="${q.id}"${q.lead ? ' disabled' : ''}>${q.lead ? 'Işık bunu gösteriyor' : 'Işık bunu göstersin'}</button>` : ''}${q.n > 1 && q.p !== undefined ? `<i style="--w:${Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.p}/${q.n}</small>` : ''}</div>`).join('') : '<p>Şu an açık görevin yok.</p>'}
       <div class="tr-sec">GÜNÜN SINAVLARI</div>${F.dailyDefs().map((q) => `<div class="cx-q${q.done ? ' done' : ''}"><b>${esc(q.text(q.n))}</b><span>+${q.gold} akçe, +${q.xp} EXP</span><i style="--w:${q.done ? 100 : Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.done ? 'Tamam' : `${Math.min(q.p, q.n)}/${q.n}`}</small></div>`).join('')}`;
   } else if (part === 'dusman') {
     html = `<div class="cx-grid">${Object.entries(BEASTS).map(([id, B]) => {
@@ -109,6 +109,7 @@ export function drawCodex(menu) {
   }
   b.innerHTML = `<div class="cx-tabs">${tab('gorev', 'Görevler')}${tab('dusman', 'Düşmanlar')}${tab('unvan', 'Unvanlar')}</div>${html}`;
   b.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { menu.part = x.dataset.q; menu.refresh(); b.scrollTop = 0; }; });
+  b.querySelectorAll('[data-lead]').forEach((x) => { x.onclick = () => { g.side.follow(x.dataset.lead); menu.refresh(); }; });
   b.querySelectorAll('[data-u]').forEach((x) => { x.onclick = () => { g.player.title = x.dataset.u; g.ui.setTitle(titleOf(g)); menu.refresh(); g.save(); }; });
 }
 export const titleOf = (g) => FEATS.find((f) => f.id === g.player.title && g.feats.got.has(f.id))?.name || '';

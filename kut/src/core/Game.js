@@ -560,7 +560,7 @@ export class Game {
       if (inp.pressed('KeyT')) this.toggleLock();
       if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
       if (inp.pressed('KeyV') && !this.ui.dialogOpen) this.gestures.toggle();
-      if (this.ui.dialog?.options) for (let i = 0; i < 5; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
+      if (this.ui.dialog?.options) for (let i = 0; i < 6; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();

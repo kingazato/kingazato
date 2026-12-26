@@ -325,3 +325,13 @@ body.touch .ev-me .ev-am { width: 96px; height: 96px; } body.touch .evo [data-ev
 .evo-ov.show .evo-t { opacity: 1; transform: none; } .evo-t small { font-size: 16px; font-weight: 700; color: var(--gc); } .evo-t h2 { margin: 0; font: 400 clamp(38px, 11vh, 64px)/1 var(--head); letter-spacing: 0; color: #fff1cf; text-shadow: 0 0 22px var(--gc), 0 2px 3px #000; } .evo-t p { margin: 5px 0 0; font-size: 18px; color: #f4e6c6; text-shadow: 0 1px 3px #000; } .evo-t span { display: block; margin-top: 3px; font-size: 16px; font-weight: 700; color: var(--gc); text-shadow: 0 1px 3px #000; }
 .evo-ov button { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); min-height: 40px; padding: 4px 16px; font-size: 15px; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .evo-ov.swap .evo-l { animation-duration: .3s; } .evo-t { transition: none; } }
+
+/* Konuş düğmesinde kişinin adı */
+.tb.talk span { display: grid; line-height: 1.08; text-align: left; } .tb.talk small { font-size: 12px; color: #d5ffc0; white-space: nowrap; }
+/* Birden çok yan görev sürerken: ışığın gösterdiği görev ve onu değiştirme */
+#quest .qs.lead { color: #ffe39a; font-weight: 700; }
+.cx-q button { grid-column: 1 / -1; justify-self: start; min-height: 40px; margin-top: 4px; padding: 6px 14px; font-size: 15px; } .cx-q button:disabled { opacity: .75; }
+/* Kendiliğinden açılan seçimler belirirken dokunuş sayılmaz (tapGuard.js) */
+#dialog .choices button, .sheet .buttons button, .bl-card { animation: secim-gel .35s ease-out both; }
+@keyframes secim-gel { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #dialog .choices button, .sheet .buttons button, .bl-card { animation: none; } }

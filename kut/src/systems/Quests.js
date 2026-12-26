@@ -274,7 +274,13 @@ export class Quests {
           { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir, EXP artar` },
           { label: `Final sahnesini yeniden izle` },
           { label: `Şimdi değil` },
-        ], (i) => (i === 0 ? t.finale.plus() : i === 1 && t.finale.play()));
+        ], (i) => {
+          if (i === 1) return t.finale.play();
+          if (i === 0) t.ui.choose(KAM, `Bütün hikâye en baştan başlayacak. Emin misin Alp?`, [
+            { label: `Evet, Destan+ başlasın`, note: `Gücün ve eşyan kalır, düşmanlar güçlenir` },
+            { label: `Vazgeçtim` },
+          ], (k) => k === 0 && t.finale.plus());
+        });
       t.ui.openDialog([[KAM, `Tengri yar ve yardımcın olsun.`]]);
       return;
     }

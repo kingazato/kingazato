@@ -6,6 +6,7 @@ import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { rng, daySeed, dayKey } from './duel.js';
 import { POWERS, POWER_IDS } from './Powers.js';
 import { openSheet, share, URL_TXT } from '../ui/Sheet.js';
+import { guardTaps } from '../ui/tapGuard.js';
 import { UnderRealm } from '../world/underrealm.js';
 
 /**
@@ -144,15 +145,15 @@ export class Descent {
   owns(id) { return id === 'kapici'; }
   markerFor() { return this.run || this.best || this.game.player.level < 5 ? null : '!'; }
 
-  talk() {
+  talk(fresh = false) {
     const g = this.game, K = 'Kapıcı Toyun', P = g.player;
     if (P.level < 5) { g.ui.openDialog([[K, 'Bu kapının ardında yedi kat var, yedincide Erlik Han oturur. Sen daha çok tazesin; beşinci seviyeye eriş, sonra gel.']]); return; }
     if (this.held && !this.usable(this.held)) this.held = null; // Günün İnişi'nin günü geçmiş
-    if (this.held) return g.ui.choose(K, 'Yarım kalan bir inişin var Alp. Ne yapalım?', [
+    if (this.held && fresh !== true) return g.ui.choose(K, 'Yarım kalan bir inişin var Alp. Ne yapalım?', [
       { label: 'Kaldığım yerden sürdür', note: this.heldText() },
-      { label: 'Onu bırak, yeni iniş', note: 'Yarım kalan iniş silinir' },
+      { label: 'Onu bırak, yeni iniş', note: 'Yenisine başlayınca eskisi silinir' },
       { label: 'Şimdi değil' },
-    ], (i) => { if (!i) this.resume(); else if (i === 1) { this.held = null; g.save(); this.talk(); } });
+    ], (i) => { if (!i) this.resume(); else if (i === 1) this.talk(true); }); // eski iniş ancak yenisi başlayınca silinir (enter)
     const menu = () => {
       const max = Math.min(5, this.clears), rows = [{ label: 'Yeraltına in', note: this.best ? `En derin: ${this.best}. kat · Zafer: ${this.clears}${max ? ` · Ateş derecesi ${this.heat}` : ''}` : 'Yedi kat, yedi kut. Ölen yitirmez' }];
       const D = this.day?.date === dayKey() ? this.day : null;
@@ -372,6 +373,7 @@ export class Descent {
     if (document.pointerLockElement) document.exitPointerLock();
     const ids = this.deal(), el = document.createElement('div');
     el.className = 'bless'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kut seç');
+    guardTaps(el, 450);
     el.innerHTML = `<h3>Atalar üç kut gösteriyor</h3><div class="bl-row"></div><p></p>`;
     const row = el.querySelector('.bl-row'), own = [...r.powers, ...r.boons];
     const pick = (i) => {

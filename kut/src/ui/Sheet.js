@@ -1,6 +1,7 @@
 import { exportCode, readCode, applyCode, previousHeroes, restorePrevious, dropPrevious, saveReason, saveState } from '../systems/Save.js';
 import { CLASSES } from '../data/classes.js';
 import { makeDuel, readDuel } from '../systems/duel.js';
+import { guardTaps } from './tapGuard.js';
 
 export const URL_TXT = 'https://claude.ai/artifact/NaYtQv8daBTXNh9zzSWULN';
 
@@ -9,6 +10,7 @@ export function openSheet(g, title, html, onClose) {
   document.querySelector('.sheet')?.remove();
   const el = document.createElement('div'), froze = g.state === 'play' && !g.player.dead;
   el.className = 'sheet';
+  guardTaps(el); // dövüş biter bitmez açılan sonuç penceresinde parmak "Yeniden"e denk gelmesin
   el.innerHTML = `<div class="sh-in" role="dialog" aria-modal="true"><h3></h3>${html}<p class="sh-msg" role="status"></p></div>`;
   el.querySelector('h3').textContent = title;
   if (froze) { g.state = 'menu'; if (document.pointerLockElement) document.exitPointerLock(); }

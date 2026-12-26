@@ -1,4 +1,5 @@
 import { openTransfer } from './Sheet.js';
+import { guardTaps } from './tapGuard.js';
 import { RARITY } from '../data/items.js';
 import { DIFFICULTY, DIFF_IDS, lossText, lossPart } from '../data/difficulty.js';
 import * as THREE from 'three';
@@ -149,6 +150,7 @@ export class HUD {
     this.map = $('#minimap');
     this.mapCtx = this.map.getContext('2d');
     this.buildWorldMap();
+    this.calmDialog = guardTaps(this.el.dialog); this.calmDeath = guardTaps(this.el.death, 500);
     this.el.dialog.addEventListener('click', () => this.advanceDialog());
     document.addEventListener('click', (e) => { if (e.target.closest?.('button') && !e.target.closest('#tbtns')) this.game.sfx?.ui(); }, true);
   }
@@ -293,6 +295,7 @@ export class HUD {
   }
   showDeath(on, onRespawn) {
     this.el.death.classList.toggle('hidden', !on);
+    if (on) this.calmDeath();
     const loss = this.$('#death .xploss');
     const n = this.game?.player?.lastXpLoss || 0;
     const L = this.game?.player?.lastLoss, D = this.game?.diff, lvl = this.game?.player?.level;
@@ -312,6 +315,7 @@ export class HUD {
 
   // ---------------------------------------------------------------- diyalog
   openDialog(lines, onDone) {
+    if (!this.dialogOpen) this.calmDialog(120); // açan dokunuş ilk satırı geçmesin
     this.dialog = { lines, i: 0, onDone };
     this.dialogOpen = true;
     this.el.dialog.classList.remove('hidden');
@@ -319,6 +323,7 @@ export class HUD {
   }
   /** Seçimli konuşma: options = [{ label, note }], cb(sıra). Dokunarak ya da 1-4 tuşlarıyla seçilir. */
   choose(who, text, options, cb) {
+    this.calmDialog(350); // hızlı geçen parmak seçim yapmasın
     this.dialog = { lines: [[who, text]], i: 0, options, cb };
     this.dialogOpen = true;
     this.el.dialog.classList.remove('hidden');
@@ -634,9 +639,10 @@ export class HUD {
     } else if (g.quests.allDone()) {
       html = `<div class="qt">BİRİNCİ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
-    for (const sq of g.side?.active() || []) { // yan görevler: kısa satır
+    const lead = g.side?.lead;
+    for (const sq of g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
       const st = g.side.state[sq.id];
-      html += `<div class="qs">◆ ${sq.title}: ${st.status === 'ready' ? (sq.post ? 'tamam, kuzgun geliyor' : 'tamam, obaya dön') : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
+      html += `<div class="qs${sq.id === lead ? ' lead' : ''}">${!lead || sq.id === lead ? '◆' : '◇'} ${sq.title}: ${st.status === 'ready' ? (sq.post ? 'tamam, kuzgun geliyor' : 'tamam, obaya dön') : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
     }
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 

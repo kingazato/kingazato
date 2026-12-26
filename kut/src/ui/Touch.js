@@ -211,7 +211,9 @@ export class TouchControls {
     const g = this.game, P = g.player;
     const active = g.state === 'play' && !g.ui.dialogOpen && !P.dead;
     this.root.classList.toggle('off', !active);
-    this.btn.talk.classList.toggle('hidden', !g.nearestNpc());
+    const who = g.nearestNpc();
+    this.btn.talk.classList.toggle('hidden', !who);
+    if (who && who !== this.who) { this.who = who; this.btn.talk.querySelector('span').innerHTML = `Konuş<small>${who.name.replace('Demirci ', '').replace('Kapıcı ', '')}</small>`; } // düğme kiminle konuşulacağını söyler
     const rk = P.train.rank || 0;
     if (this.cls !== P.cls || this.rk !== rk) { this.cls = P.cls; this.rk = rk; this.face('atk', WEAPON_ICON[P.cls] || 'kilic'); this.btn.atk.querySelector('.rk')?.remove(); if (rk) this.btn.atk.insertAdjacentHTML('afterbegin', rankRing(rk)); }
     this.cool(this.btn.skill, P.skill, P.skillCd, P);

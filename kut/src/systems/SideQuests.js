@@ -66,6 +66,8 @@ export const SIDE = [
   ...TRIAL_DEFS, // mühür bulmacası, lanetli direkler, tutsak kurtarma, gömü avı
 ];
 const RAR = { good: 'iyi eşya', rare: 'nadir eşya', epic: 'destansı eşya' }, GIVER = { basat: BASAT, ayse: AYSE };
+/** Sahada belli bir yeri olan görev türleri (ötekiler her yerde ilerler). */
+const AFIELD = { herb: 1, saga: 1, trial: 1 };
 /** Görevin ödülü, oyuncunun okuyacağı biçimde. */
 export const prize = (q) => [`${q.xp} EXP`, q.gold && `${q.gold} akçe`, q.ore && `${q.ore} demir`, q.item && RAR[q.item], q.reward === 'potion' && 'fazladan kımız tulumu'].filter(Boolean).join(', ');
 
@@ -106,6 +108,7 @@ export class SideQuests {
     for (const q of SIDE) this.state[q.id] = { status: 'locked', progress: 0 };
     this.herbsTaken = [];
     this.told = {};
+    this.track = null; // yönelinen görev: ışık sütunu ve kuzgun onu gösterir
     // Obanın yeni sakinleri: boş yer bulana kadar aday konumları dene
     const spot = (cands) => cands.find(([x, z]) => game.world.isClear(x, z, 1.4)) || cands[0];
     const [bx, bz] = spot([[-4.6, 5.4], [-5.5, 3.5], [-3.5, 7], [-6.5, 6.5]]);
@@ -147,7 +150,7 @@ export class SideQuests {
     g.scene.add(this.herbs);
   }
 
-  serialize() { return { state: JSON.parse(JSON.stringify(this.state)), herbs: this.herbsTaken.slice(), told: { ...this.told } }; }
+  serialize() { return { state: JSON.parse(JSON.stringify(this.state)), herbs: this.herbsTaken.slice(), told: { ...this.told }, track: this.track }; }
 
   load(d) {
     this.saga.clearAll(); this.trials.clearAll();
@@ -155,12 +158,14 @@ export class SideQuests {
     for (const q of SIDE) if (d.state?.[q.id]) this.state[q.id] = { ...d.state[q.id] };
     this.herbsTaken = d.herbs || [];
     this.told = d.told || {};
+    this.track = d.track || null;
+    const s6 = this.state.s6; if (s6.replay && s6.status === 'active') { s6.status = 'done'; s6.progress = 1; } // eski kayıt: tekrar koşu görevi yeniden "sürüyor" yapıyordu
     this.applyRewards();
   }
 
   reset() {
     for (const q of SIDE) this.state[q.id] = { status: 'locked', progress: 0 };
-    this.herbsTaken = []; this.told = {};
+    this.herbsTaken = []; this.told = {}; this.track = null;
     this.saga.clearAll(); this.trials.clearAll();
     this.applyRewards();
   }
@@ -192,41 +197,73 @@ export class SideQuests {
     return null;
   }
 
-  active() { return SIDE.filter((q) => ['active', 'ready'].includes(this.state[q.id].status)); }
+  /** Görev sahada sürüyor mu? (bitmiş koşunun tekrarı da sayılır) */
+  running(id) { const s = this.state[id]; return !!s && (s.status === 'active' || !!s.replay); }
+  /** Yönelinen görev: son kabul edilen ya da seçilen; o bittiyse süren ilk görev. */
+  get lead() { if (this.track && this.running(this.track)) return this.track; for (const q of SIDE) if (AFIELD[q.event] && this.running(q.id)) return q.id; return null; }
+  untrack(id) { if (this.track === id) this.track = null; }
+  /** Göreve yönel: ışık sütunu ve kuzgun artık onu gösterir. */
+  follow(id) {
+    const g = this.game, q = SIDE.find((d) => d.id === id);
+    if (!q || !this.running(id)) return;
+    if (this.lead !== id) g.ui.toast(`Yönelinen görev: ${q.title}`, 'quest', 2.5);
+    this.track = id;
+    if (q.event === 'trial') { const p = this.trials.goal(id); g.raven?.guide(id === 's10' ? { x: p.cx, z: p.cz } : p); } else if (q.event === 'herb') g.raven?.guide(PLACES.lake); else if (q.event === 'saga') this.saga.setup = null;
+    g.saveSoon();
+  }
+  /** Sürenler, yönelinen en üstte. */
+  active() { const L = this.lead; return SIDE.filter((q) => this.state[q.id].status === 'ready' || this.running(q.id)).sort((a, b) => (b.id === L) - (a.id === L)); }
 
+  /** Görevin o anki işi (menüde ve panelde). */
+  task(q) { const st = this.state[q.id]; return q.line ? q.line(st) : q.hint; }
+
+  /**
+   * Yan görev kişisiyle konuşma. Biten görev teslim edilir; onun dışında hiçbir görev kendiliğinden başlamaz ya da değişmez:
+   * birden çok iş varsa liste açılır, yeni görev anlatıldıktan sonra kabul edilip edilmeyeceği sorulur.
+   */
   talk(id) {
     const g = this.game;
     if (id === 'bogac') return this.saga.trade();
     this.refresh();
-    const q = SIDE.find((q) => q.giver === id && this.state[q.id].status === 'ready')
-      || SIDE.find((q) => q.giver === id && this.state[q.id].status === 'active')
-      || SIDE.find((q) => q.giver === id && this.state[q.id].status === 'available');
-    const who = id === 'basat' ? BASAT : AYSE;
-    const race = this.state.s6;
-    if (!q && id === 'basat' && race.status === 'done') {
-      g.ui.choose(BASAT, `Ak Yel Koşusu'nda rekorun ${race.best.toFixed(1)} saniye. Yeniden koşmak ister misin?`, [{ label: 'Koşalım!', note: 'Süreye göre 20-90 akçe' }, { label: 'Başka zaman' }], (i) => { if (!i) this.saga.startAgain(); });
-      return;
+    const who = GIVER[id], mine = SIDE.filter((q) => q.giver === id), ready = mine.find((q) => this.state[q.id].status === 'ready');
+    if (ready) return g.ui.openDialog(typeof ready.done === 'function' ? ready.done(this.state[ready.id]) : ready.done, () => this.complete(ready));
+    const jobs = [];
+    for (const q of mine) {
+      const st = this.state[q.id];
+      if (this.running(q.id)) jobs.push({ label: q.title, note: `Sürüyor · ${this.task(q)}`, go: () => this.remind(q) });
+      else if (st.status === 'available') jobs.push({ label: q.title, note: `Yeni görev · ${prize(q)}`, go: () => this.offer(q) });
+      else if (q.again && st.status === 'done') jobs.push({ label: `${q.title}, yeniden`, note: `Tekrar · rekorun ${(st.best || 180).toFixed(1)} sn · 20-90 akçe`, go: () => this.saga.startAgain() });
     }
-    if (!q) {
-      g.ui.openDialog([[who, id === 'basat' ? 'Kılıcın keskin, yolun açık olsun Alp.' : 'Ateşin başına gel, yorgunluğunu at yavrum.']]);
-      return;
-    }
-    const st = this.state[q.id];
-    if (st.status === 'available') {
-      g.ui.openDialog(q.offer, () => {
-        st.status = 'active'; st.progress = 0;
-        if (q.event === 'herb') { st.progress = this.herbsTaken.length; this.herbs.visible = true; g.raven?.guide(PLACES.lake); }
-        if (q.event === 'trial') this.trials.begin(q.id);
-        g.sfx.quest(); g.ui.banner(`Yan Görev · ${q.title}`, `Ödül: ${prize(q)}`); g.save();
-      });
-    } else if (st.status === 'active') g.ui.openDialog(q.progress);
-    else g.ui.openDialog(typeof q.done === 'function' ? q.done(st) : q.done, () => this.complete(q));
+    if (!jobs.length) return g.ui.openDialog([[who, id === 'basat' ? 'Kılıcın keskin, yolun açık olsun Alp.' : 'Ateşin başına gel, yorgunluğunu at yavrum.']]);
+    if (jobs.length === 1 && !(mine.some((q) => q.again) && this.state.s6.status === 'done')) return jobs[0].go();
+    g.ui.choose(who, id === 'basat' ? 'Buyur Alp. Hangi işi konuşalım?' : 'Gel yavrum, otur. Hangi işi konuşalım?', [...jobs, { label: 'Şimdi değil' }], (i) => jobs[i]?.go());
+  }
+  /** Yeni görevi anlatır, sonra sorar. */
+  offer(q) {
+    const g = this.game, st = this.state[q.id];
+    g.ui.openDialog(q.offer, () => g.ui.choose(GIVER[q.giver], `${q.title}: ${this.task(q)}.`, [
+      { label: 'Kabul ediyorum', note: `Ödül: ${prize(q)}` },
+      { label: 'Şimdi değil', note: 'Görev burada seni bekler' },
+    ], (i) => {
+      if (i || st.status !== 'available') return;
+      st.status = 'active'; st.progress = 0;
+      if (AFIELD[q.event]) this.track = q.id;
+      if (q.event === 'herb') { st.progress = this.herbsTaken.length; this.herbs.visible = true; g.raven?.guide(PLACES.lake); }
+      if (q.event === 'trial') this.trials.begin(q.id);
+      g.sfx.quest(); g.ui.banner(`Yan Görev · ${q.title}`, `Ödül: ${prize(q)}`); g.save();
+    }));
+  }
+  /** Süren görevi hatırlatır ve ona yöneltir; tekrar koşusundan vazgeçilebilir. */
+  remind(q) {
+    const g = this.game, st = this.state[q.id];
+    if (st.replay) return g.ui.choose(GIVER[q.giver], 'Başlangıç kapısı obanın hemen kuzeydoğusunda. Koşacak mısın?', [{ label: 'Evet, yolu göster' }, { label: 'Koşudan vazgeçiyorum', note: 'Rekorun ve ödülün durur' }], (i) => (i ? this.saga.giveUp() : this.follow(q.id)));
+    g.ui.openDialog(q.progress, () => { if (AFIELD[q.event]) this.follow(q.id); });
   }
 
   complete(q) {
     const g = this.game, P = g.player, st = this.state[q.id];
     if (st.status !== 'ready') return; // aynı teslim iki kez işlenmesin
-    st.status = 'done';
+    st.status = 'done'; this.untrack(q.id);
     g.feats?.on('side');
     g.sfx.quest();
     g.ui.banner('Yan Görev Tamamlandı', q.title);

@@ -51,11 +51,12 @@ export class Atlas {
     else if (n) out.push({ title: n.title, line: 'Obadaki Kam Bögü ile konuş', main: true });
     for (const s of SIDE) {
       const st = g.side.state[s.id];
-      if (st?.status === 'active') out.push({ title: s.title, line: s.line ? s.line(st) : s.hint, p: st.progress, n: s.count });
+      if (g.side.running(s.id)) out.push({ id: s.id, lead: g.side.lead === s.id, field: ['herb', 'saga', 'trial'].includes(s.event), title: s.title, line: g.side.task(s), p: st.replay ? undefined : st.progress, n: s.count });
       else if (st?.status === 'ready') out.push({ title: s.title, line: `${s.giver === 'basat' ? 'Basat' : 'Ayşe Ana'}'${s.giver === 'basat' ? 'a' : 'ya'} dön` });
       else if (st?.status === 'available') out.push({ title: s.title, line: `${s.giver === 'basat' ? 'Basat' : 'Ayşe Ana'} ile konuş`, idle: true });
     }
-    return out;
+    const sira = (q) => (q.main ? 0 : q.lead ? 1 : q.idle ? 3 : 2); // elindeki işler üstte, alınmamışlar altta
+    return out.sort((x, y) => sira(x) - sira(y));
   }
   mainDone() { return QUESTS.filter((q) => this.game.quests.state[q.id].status === 'done').length; }
 

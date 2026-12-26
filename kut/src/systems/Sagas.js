@@ -58,6 +58,8 @@ export const SAGA_DEFS = [
 
 const COURSE = [[30, -22], [50, -4], [56, 26], [38, 54], [4, 70], [-32, 62], [-60, 38], [-66, 2], [-44, -32], [-10, -46]];
 const GOLD = 0xffd36a, SOUL = 0xb04bff;
+/** Uzun görevler ve sahadaki işleri. */
+const STAGE = { s4: 'caravan', s5: 'apprentice', s6: 'race' };
 
 export class Sagas {
   constructor(side) {
@@ -72,7 +74,7 @@ export class Sagas {
   }
 
   st(id) { return this.side.state[id]; }
-  on(id) { return this.st(id).status === 'active'; }
+  on(id) { return this.side.running(id); }
 
   /** Noktanın yakınında açık bir yer. */
   clear(x, z, r = 1.6) {
@@ -86,9 +88,12 @@ export class Sagas {
 
   aim(p, color = GOLD) {
     this.target = p;
-    this.beam.visible = !!p;
+    this.beam.visible = !!p && this.lit();
     if (p) { this.beam.position.set(p.x, heightAt(p.x, p.z), p.z); this.beam.material.color.setHex(color); }
   }
+
+  /** Işık sütunu yalnız yönelinen görevindir; süren başka görev varken iki sütun yolu karıştırıyordu. */
+  lit() { const L = this.side.lead; return !L || L === this.cur; }
 
   mapMark() { return this.target ? { x: this.target.x, z: this.target.z, r: 3, color: '#ffd36a' } : null; }
 
@@ -139,13 +144,18 @@ export class Sagas {
     if (this.st('s4').choice === 'obaya' && ['ready', 'done'].includes(this.st('s4').status) && !this.shop) this.settle();
     this.beam.material.opacity = 0.1 + 0.04 * Math.sin(g.time * 3);
     if (P.dead) { if (this.foes.length) this.clearFoes(); this.setup = null; this.stopRace(); return; }
-    let any = false;
-    // Sıra: koşu en öncelikli (bineğin üstünde), sonra kervan, sonra çırak
-    if (this.on('s6') || this.run) { any = true; this.race(dt); }
-    if (!this.run && this.on('s4')) { any = true; this.caravan(dt); }
-    if (!this.run && !this.on('s4') && this.on('s5')) { any = true; this.apprentice(dt); }
-    if (!any && this.target) this.aim(null);
+    // Sahada aynı anda tek uzun görev yürür (hedef, kurulum ve düşmanlar ortak): başlamış koşu, yoksa yönelinen, yoksa süren ilk görev
+    const lead = this.side.lead, cur = this.run ? 's6' : STAGE[lead] ? lead : Object.keys(STAGE).find((id) => this.on(id)) || null;
+    if (cur !== this.cur) this.shift(cur);
+    if (cur) { this[STAGE[cur]](dt); this.beam.visible = !!this.target && this.lit(); } else if (this.target) this.aim(null);
     this.idle(dt);
+  }
+
+  /** Başka göreve geçerken eskisinin sahadaki işi toplanır; ona dönülünce kaldığı adımdan yeniden kurulur. */
+  shift(cur) {
+    this.cur = cur; this.setup = null;
+    this.clearFoes(); this.aim(null);
+    if (this.gates) this.gates.visible = cur === 's6';
   }
 
   near(p, r) { const P = this.game.player.pos; return !this.game.ui.dialogOpen && (P.x - p.x) ** 2 + (P.z - p.z) ** 2 < r * r; }
@@ -413,14 +423,24 @@ export class Sagas {
   mark(i) { this.gates.children.forEach((o, k) => { for (const f of o.userData.flags) f.material = k === i ? this.nextMat : this.flagMat; o.visible = k >= i; }); this.aim(this.course[i]); }
 
   /** Basat'tan yeniden koşu isteği. */
-  startAgain() { this.st('s6').replay = true; this.st('s6').status = 'active'; this.setup = null; this.game.ui.toast('Başlangıç kapısına git', 'quest', 3); }
+  startAgain() {
+    const st = this.st('s6');
+    st.replay = true; st.running = null; this.setup = null; this.side.track = 's6';
+    this.game.sfx.quest(); this.game.ui.banner('Ak Yel Koşusu', 'Bineğinle ışığın altındaki başlangıç kapısına git'); this.game.saveSoon();
+  }
+  /** Tekrar koşudan vazgeçme: görev zaten bitmişti, rekor ve ödül durur. */
+  giveUp() {
+    const st = this.st('s6'); if (!st.replay) return;
+    this.stopRace(); st.replay = false; st.running = null; this.side.untrack('s6');
+    this.game.ui.toast('Koşudan vazgeçtin', 'info', 2); this.game.save();
+  }
 
   stopRace() { if (!this.run) return; this.run = null; this.setup = null; this.st('s6').running = null; }
 
   race(dt) {
     const g = this.game, P = g.player, st = this.st('s6');
     if (!this.run) {
-      if (this.setup !== 's6') { this.setup = 's6'; this.buildGates(); this.gates.visible = true; this.mark(0); st.running = null; }
+      if (this.setup !== 's6') { this.setup = 's6'; this.buildGates(); this.gates.visible = true; this.mark(0); st.running = null; g.raven?.guide(this.course[0]); }
       if (this.near(this.course[0], 4)) {
         if (!P.riding) { this.warnT = (this.warnT || 0) - dt; if (this.warnT <= 0) { this.warnT = 5; g.ui.toast(`Önce bineğine bin (${g.touch ? 'Binek düğmesi' : 'F'})`, 'warn', 2.5); } return; }
         const m = this.medals();
@@ -449,7 +469,7 @@ export class Sagas {
       g.sfx.levelUp();
       g.ui.banner(`${medal} · ${t.toFixed(1)} sn`, rec ? 'Yeni rekor!' : `Rekorun: ${st.best.toFixed(1)} sn`);
       if (st.replay) {
-        st.replay = false; st.status = 'done'; st.progress = 1;
+        st.replay = false; this.side.untrack('s6');
         const gold = { ALTIN: 90, 'GÜMÜŞ': 45, BRONZ: 20 }[medal]; P.gold += gold; g.ui.toast(`+${gold} akçe`, 'quest', 3); g.save();
       } else this.ready('s6');
     }
