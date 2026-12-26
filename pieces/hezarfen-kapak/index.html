@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hezarfen kapak</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  HEZARFEN AHMED ÇELEBİ (short, 9:16, voiced) — he flew, and was exiled for it. Ottoman miniature style (media/minyatur.js):
+//  every shot is a page of the one book that mentions him; near the end we see the book. Prefix hz*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 100, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const OY_SHOTS = [[0, 'kapak']];
+const OY_FLIP = ['eagle', 'test', 'kiosk', 'exile', 'raven'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: { open: 2.3, hookText: 3.3, badgeFrom: 3.7, badgeTo: 7.05, leap: 15.3, land: 18.1, gold: 22.89, shadow: 25.36, dead: 31.1, evliya: 39.07, ask: 42.12, askTo: 45.9, drain: 43.7, sub: 49.71 },
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, B), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+// =====================================================================
+//  media/minyatur.js — "MİNYATÜR" (Ottoman manuscript painting) drawing technique, 2026-12-26.
+//  The film is a page: flat opaque gouache with a fine sepia line, burnished gold leaf, pattern on every cloth, no cast shadows,
+//  far things higher instead of smaller, a ruled and illuminated margin that the important things break out of (mOver).
+//  Prefix m*. Needs kit/core.js. Owns renderFrame.
+//  The piece defines: OY_SHOTS = [[t0, name], ...], OY_SC[name] = (u, t) => draw, OY_CAM[name] = (u, t) => [cx, cy, zoom, rot?], OY_FLIP = [names that start with a page turn]
+// =====================================================================
+const STYLE = { ones: true };
+const MC = { ink: '#2a130b', lapis: '#23479c', night: '#15265e', sky: '#8fbfdd', turq: '#2f9f9a', verm: '#dd4b2b', crim: '#a3242b', pink: '#eda79f', lilac: '#bba6d6', mint: '#a9d1ab', green: '#3a7a4c', olive: '#8c9a45', gold: 'gold', cream: '#f1dfb8', white: '#fdf6e4', saff: '#f0b433', brown: '#84502d', skin: '#f5cfa6', grey: '#98a0b4', steel: '#6d88b4', dark: '#1a1836' };
+const oH = (x, y) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function oN(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); const p = oH(i, j), q = oH(i + 1, j), r = oH(i, j + 1), s = oH(i + 1, j + 1); return p + (q - p) * a + (r - p) * b + (p - q - r + s) * a * b; }
+const oS = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+function oPath(P, closed = true) { ctx.beginPath(); for (let i = 0; i < P.length; i++) i ? ctx.lineTo(P[i][0], P[i][1]) : ctx.moveTo(P[i][0], P[i][1]); if (closed) ctx.closePath(); }
+function oCurve(P, closed = true, n = 8) {
+  const O = [], L = P.length, g = (i) => (closed ? P[(i + L) % L] : P[clamp(i, 0, L - 1)]), end = closed ? L : L - 1;
+  for (let i = 0; i < end; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; O.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } }
+  if (!closed) O.push(P[L - 1]); return O;
+}
+const mHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mMix = (a, b, u) => { const p = mHex(a), q = mHex(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * clamp(u)).toString(16).padStart(2, '0')).join(''); };
+const mCv = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h); const keep = ctx; ctx = cv.getContext('2d'); ctx.lineJoin = ctx.lineCap = 'round'; f(w, h); ctx = keep; return cv; };
+// ---- gold leaf and paper
+let MTX = null;
+function mTex() {
+  if (MTX) return MTX;
+  const gold = mCv(640, 640, (w, h) => { const R = RNG('gold'); ctx.fillStyle = '#dfad42'; ctx.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { const x = R.r(0, w), y = R.r(0, h), r = R.r(30, 120), lt = R.f() < 0.55; for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) { const g = ctx.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); g.addColorStop(0, lt ? 'rgba(255,232,150,0.28)' : 'rgba(150,92,20,0.2)'); g.addColorStop(1, lt ? 'rgba(255,232,150,0)' : 'rgba(150,92,20,0)'); ctx.fillStyle = g; ctx.fillRect(x + a - r, y + b - r, 2 * r, 2 * r); } } ctx.lineWidth = 1.4; for (let k = 0; k < 4; k++) { ctx.strokeStyle = 'rgba(255,240,180,0.25)'; ctx.strokeRect(k % 2 * 320 + 2, Math.floor(k / 2) * 320 + 2, 320, 320); ctx.strokeStyle = 'rgba(120,70,10,0.14)'; ctx.strokeRect(k % 2 * 320 + 5, Math.floor(k / 2) * 320 + 5, 320, 320); } for (let i = 0; i < 2600; i++) { ctx.fillStyle = R.f() < 0.5 ? 'rgba(255,246,200,0.4)' : 'rgba(110,62,8,0.28)'; const r = R.r(0.6, 2); ctx.fillRect(R.r(0, w), R.r(0, h), r, r); } });
+  const paper = mCv(W, H, (w, h) => { const R = RNG('paper'); ctx.fillStyle = '#eed9ac'; ctx.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const x = R.r(0, w), y = R.r(0, h), r = R.r(40, 260), lt = R.f() < 0.5, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, lt ? 'rgba(255,246,214,0.2)' : 'rgba(168,112,48,0.09)'); g.addColorStop(1, 'rgba(255,246,214,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 1500; i++) { ctx.strokeStyle = `rgba(110,64,20,${R.r(0.04, 0.12).toFixed(3)})`; ctx.lineWidth = R.r(0.5, 1.4); const x = R.r(0, w), y = R.r(0, h), a = R.r(0, 6.3), l = R.r(6, 34); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.6) * l * 1.6, y + Math.sin(a + 0.6) * l * 1.6); ctx.stroke(); } });
+  const grain = [0, 1].map((k) => mCv(W, H, () => { const R = RNG('mgr', k); for (let i = 0; i < 9000; i++) { ctx.fillStyle = R.f() < 0.55 ? `rgba(255,246,220,${R.r(0.03, 0.12).toFixed(3)})` : `rgba(50,20,4,${R.r(0.04, 0.12).toFixed(3)})`; const r = R.r(0.6, 2); ctx.fillRect(R.r(0, W), R.r(0, H), r, r); } }));
+  return (MTX = { gold, paper, grain });
+}
+const mInk = (col) => (col === 'gold' ? ctx.createPattern(mTex().gold, 'repeat') : col === 'paper' ? ctx.createPattern(mTex().paper, 'repeat') : col);
+// ---- sprites
+const MSP = {}; let MK = '', MN = 0;
+function mSpr(key, box, fn, R = 1.5) { if (MSP[key]) return MSP[key]; const [x0, y0, x1, y1] = box, w = x1 - x0, h = y1 - y0; const cv = mCv(w * R, h * R, () => { ctx.scale(R, R); ctx.translate(-x0, -y0); const a = MK, b = MN; MK = key; MN = 0; fn(); MK = a; MN = b; }); return (MSP[key] = { cv, x0, y0, w, h }); }
+const mS = (s) => ctx.drawImage(s.cv, s.x0, s.y0, s.w, s.h);
+const mAt = (x, y, r, s, fn, fx = 1, fy = 1) => { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (s !== 1 || fx !== 1 || fy !== 1) ctx.scale(s * fx, s * fy); fn(); ctx.restore(); };
+// ---- a painted shape: flat gouache, faint brush mottling, a tone at the edge, sepia line. o: { w line, ln, flat }
+function mFill(P, col, o = {}) {
+  const R = RNG(MK, MN++); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
+  oPath(P); ctx.fillStyle = mInk(col); ctx.fill();
+  if (!o.flat) { ctx.save(); oPath(P); ctx.clip(); const q = Math.max(14, Math.min(c - a, d - b) * 0.45), n = Math.min(60, 4 + Math.round((c - a) * (d - b) / 5000)); for (let i = 0; i < n; i++) { const x = R.r(a, c), y = R.r(b, d), r = q * R.r(0.5, 1.4), g = ctx.createRadialGradient(x, y, 0, x, y, r), lt = R.f() < 0.5, al = R.r(0.05, 0.15); g.addColorStop(0, lt ? `rgba(255,250,228,${al})` : `rgba(60,20,20,${al})`); g.addColorStop(1, lt ? 'rgba(255,250,228,0)' : 'rgba(60,20,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); } oPath(P); ctx.lineWidth = Math.min(26, q * 0.5); ctx.strokeStyle = 'rgba(60,18,10,0.1)'; ctx.stroke(); ctx.restore(); }
+  if (o.w !== 0) { oPath(P); ctx.lineWidth = o.w ?? 3.6; ctx.strokeStyle = o.ln ?? MC.ink; ctx.stroke(); }
+}
+const mLine = (P, w = 3, col = MC.ink, closed = false) => { oPath(P, closed); ctx.lineWidth = w; ctx.strokeStyle = mInk(col); ctx.stroke(); };
+const mIn = (P, fn, w = 3.6) => { ctx.save(); oPath(P); ctx.clip(); fn(); ctx.restore(); if (w) mLine(P, w, MC.ink, true); };
+const mDot = (x, y, r, col = 'gold', w = 0) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = mInk(col); ctx.fill(); if (w) { ctx.lineWidth = w; ctx.strokeStyle = MC.ink; ctx.stroke(); } };
+const mFlower = (x, y, r, col = MC.verm, c2 = MC.saff, n = 5, a0 = 0.3) => { ctx.fillStyle = mInk(col); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.46, 0, TAU); ctx.fill(); } mDot(x, y, r * 0.3, c2); };
+const mLeaf = (x, y, l, w, a, col) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(l * 0.45, -w, l, 0); ctx.quadraticCurveTo(l * 0.45, w, 0, 0); ctx.fillStyle = mInk(col); ctx.fill(); ctx.restore(); };
+// pattern inside a shape: 'cin' three dots and tiger stripes, 'flo' flowers, 'dal' leaves, 'yil' stars, 'tile' İznik
+function mPat(P, kind, col = 'gold', g = 40, c2 = MC.white) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } ctx.save(); oPath(P); ctx.clip();
+  let j = 0; for (let y = b + g * 0.4; y < d + g; y += g * 0.86, j++) for (let x = a + g * 0.3 + (j % 2) * g / 2; x < c + g; x += g) {
+    if (kind === 'cin') { for (const [p, q] of [[0, -0.16], [-0.15, 0.1], [0.15, 0.1]]) mDot(x + p * g, y + q * g, g * 0.1, col); mLine(oCurve([[x - g * 0.3, y + g * 0.34], [x - g * 0.1, y + g * 0.27], [x + g * 0.1, y + g * 0.36], [x + g * 0.3, y + g * 0.28]], false, 4), g * 0.07, col); }
+    else if (kind === 'flo') { mFlower(x, y, g * 0.24, col, c2, 5, j); mLeaf(x + g * 0.2, y + g * 0.2, g * 0.26, g * 0.08, 0.7, col); mLeaf(x - g * 0.2, y + g * 0.2, g * 0.26, g * 0.08, 2.5, col); }
+    else if (kind === 'dal') { mLeaf(x, y, g * 0.42, g * 0.13, -0.8 + (j % 2) * 1.7, col); mLeaf(x, y, g * 0.42, g * 0.13, 2.4 + (j % 2) * 1.7, col); }
+    else if (kind === 'yil') mFlower(x, y, g * 0.15, col, col, 6);
+    else if (kind === 'tile') { ctx.strokeStyle = c2; ctx.lineWidth = 2; ctx.strokeRect(a + Math.round((x - a) / g) * g, b + Math.round((y - b) / g) * g, g, g); mFlower(x, y, g * 0.3, col, c2, 6); mLeaf(x, y - g * 0.3, g * 0.3, g * 0.1, -1.57, MC.turq); }
+  } ctx.restore();
+}
+const mStitch = (P, gap, r, col = 'gold') => { let acc = gap / 2; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], L = Math.hypot(c - a, d - b); let s = gap - acc; while (s <= L) { mDot(a + (c - a) * s / L, b + (d - b) * s / L, r, col); s += gap; } acc = L - (s - gap); } };
+// one feather from quill to tip
+function mFeather(x0, y0, x1, y1, w, col, tip, ln = 2.6) { const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); const P = oCurve([[0, 0], [L * 0.3, -w * 0.42], [L * 0.78, -w * 0.5], [L * 0.97, -w * 0.2], [L, w * 0.04], [L * 0.9, w * 0.4], [L * 0.4, w * 0.44]], true, 5); mFill(P, col, { w: 0 }); if (tip) { ctx.save(); oPath(P); ctx.clip(); ctx.fillStyle = mInk(tip); ctx.beginPath(); ctx.ellipse(L * 1.02, 0, L * 0.26, w, 0, 0, TAU); ctx.fill(); ctx.restore(); } mLine(P, ln, MC.ink, true); mLine([[L * 0.05, 0], [L * 0.94, w * 0.02]], ln * 0.7); ctx.restore(); }
+// ---- grounds
+const MB = [-420, -420, 1500, 2340];
+const mGround = (kind) => mSpr('gd-' + kind, MB, () => { const P = [[MB[0], MB[1]], [MB[2], MB[1]], [MB[2], MB[3]], [MB[0], MB[3]]], R = RNG('gd', kind);
+  if (kind === 'night') { mFill(P, MC.lapis, { w: 0 }); const g = ctx.createLinearGradient(0, 0, 0, 1700); g.addColorStop(0, 'rgba(10,16,60,0.72)'); g.addColorStop(1, 'rgba(40,90,180,0.15)'); ctx.fillStyle = g; ctx.fillRect(MB[0], MB[1], 1920, 2760); for (let i = 0; i < 420; i++) { const x = R.r(MB[0], MB[2]), y = R.r(MB[1], MB[3]), r = R.r(1.6, 4.4); if (i % 9) mDot(x, y, r); else mFlower(x, y, r * 2.7, 'gold', MC.white, 6); } }
+  else if (kind === 'gold') mFill(P, 'gold', { w: 0, flat: 1 });
+  else if (kind === 'red') { mFill(P, MC.crim, { w: 0 }); mPat(P, 'dal', '#c23a34', 120); }
+  else if (kind === 'day') { mFill(P, '#a9cfe0', { w: 0 }); const g = ctx.createLinearGradient(0, 200, 0, 1400); g.addColorStop(0, 'rgba(90,150,205,0.55)'); g.addColorStop(1, 'rgba(255,240,205,0.85)'); ctx.fillStyle = g; ctx.fillRect(MB[0], MB[1], 1920, 2760); }
+  else mFill(P, kind, { w: 0 }); }, 0.75);
+const mSky = (kind) => mS(mGround(kind));
+// curling cloud
+const mCloud = (key, col = MC.white, c2 = MC.sky) => mSpr('cl-' + key + col, [-330, -170, 330, 130], () => { const R = RNG('cl', key), L = []; for (let i = 0; i < 7; i++) L.push([-170 + i * 56 + R.r(-12, 12), -30 - 55 * Math.sin((i + 0.5) / 7 * Math.PI) + R.r(-14, 14), R.r(44, 66)]); const tail = [oCurve([[-150, 30], [-230, 22], [-316, 52], [-240, 46], [-160, 62]], true, 6), oCurve([[150, 20], [230, 0], [318, 30], [240, 30], [160, 56]], true, 6), oCurve([[-190, 20], [0, 40], [190, 14], [150, 64], [0, 76], [-150, 66]], true, 6)]; ctx.fillStyle = MC.ink; for (const [x, y, r] of L) { ctx.beginPath(); ctx.arc(x, y, r + 3.4, 0, TAU); ctx.fill(); } for (const t of tail) mLine(t, 7, MC.ink, true); ctx.fillStyle = col; for (const [x, y, r] of L) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); } for (const t of tail) { oPath(t); ctx.fill(); }
+  for (const [x, y, r] of L) for (const [q, c, w] of [[0.84, c2, 5], [0.62, MC.ink, 2.2], [0.44, 'gold', 5]]) { ctx.beginPath(); ctx.arc(x + r * 0.05, y + r * 0.05, r * q, 2.7, 6.0 + (1 - q)); ctx.lineWidth = w; ctx.strokeStyle = mInk(c); ctx.stroke(); } }, 1.3);
+// the sea: rows of overlapping scallops, each row one sprite sliding on its own
+const mWave = (col, k) => mSpr('wv-' + col + k, [-440, -60, 1520, 130], () => { const n = 92, P = [[-430, 130]]; for (let x = -430; x < 1520; x += n) { P.push([x, 0]); for (let i = 1; i <= 7; i++) { const a = Math.PI * (1 - i / 7); P.push([x + n / 2 + Math.cos(a) * n / 2, -Math.sin(a) * n * 0.42]); } } P.push([1510, 130]); mFill(P, col, { w: 3.2, ln: '#0e1c46' }); for (let x = -430; x < 1520; x += n) for (const [q, c, w] of [[0.8, MC.white, 3.4], [0.56, '#a8cbe6', 2.6], [0.3, MC.white, 3]]) { ctx.beginPath(); ctx.arc(x + n / 2 + 3, 4, n / 2 * q, Math.PI * 1.04, Math.PI * (1.9 + 0.3 * (1 - q))); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(); } }, 1.1);
+function mSea(y0, y1, o = {}) { const c = o.cols ?? [MC.lapis, '#2f62b4', '#2a549f'], h = o.h ?? 50; let j = 0; for (let y = y0; y < y1; y += h, j++) { const dx = mod((o.v ?? 26) * TT * (1 + j * 0.07) + j * 46 + Math.sin(TT * 1.4 + j) * 12, 92), dy = Math.sin(TT * 1.9 + j * 1.1) * (o.amp ?? 6); ctx.save(); ctx.translate(-dx * (o.dir ?? 1), y + dy); if (o.at) o.at(j); mS(mWave(c[j % c.length], j % 2)); ctx.restore(); if (o.on) o.on(j, y + dy); } }
+// a hill with flowering tufts. pts: ridge from left to right
+const mHill = (key, pts, col, col2, o = {}) => mSpr('hl-' + key, [-420, -700, 1500, 1000], () => { const E = oCurve([[-420, pts[0][1]], ...pts, [1500, pts.at(-1)[1]]], false, 10), P = [...E, [1500, 1000], [-420, 1000]]; mFill(P, col); ctx.save(); oPath(P); ctx.clip(); const R = RNG('hl', key), yAt = (x) => { for (let i = 1; i < E.length; i++) if (E[i][0] >= x) return E[i][1]; return 0; }; for (let i = 0; i < (o.n ?? 120); i++) { const x = R.r(-400, 1480), y = yAt(x) + 26 + Math.pow(R.f(), 1.3) * 900, s = R.r(0.8, 1.4); for (let k = -2; k <= 2; k++) mLeaf(x, y, 26 * s, 4.4 * s, -1.57 + k * 0.36, col2); if (R.f() < 0.55) mFlower(x + R.r(-8, 8), y - 28 * s, 9 * s, R.pick ? R.pick([MC.verm, MC.white, MC.lapis, MC.pink]) : [MC.verm, MC.white, MC.lapis, MC.pink][i % 4]); } ctx.restore(); mLine(E, 4); }, 0.9);
+// ---- wind: gold-white curls that run along their own path
+function mWind(x, y, l, u, s = 1, a = 0.85) { if (u <= 0 || u >= 1) return; const P = []; for (let i = 0; i <= 40; i++) { const q = i / 40; P.push(q < 0.72 ? [x + q / 0.72 * l, y + Math.sin(q * 7) * 16 * s] : (() => { const k = (q - 0.72) / 0.28, an = 1.4 - k * 5.4, r = 52 * s * (1 - k * 0.72); return [x + l + Math.cos(an) * r - 8, y - 52 * s + Math.sin(an) * r + Math.sin(5.04) * 16 * s * (1 - k)]; })()); } const i1 = Math.round(40 * Math.min(1, u * 1.7)), i0 = Math.round(40 * Math.max(0, u * 1.7 - 0.7)), Q = P.slice(i0, i1 + 1); if (Q.length < 2) return; ctx.save(); ctx.globalAlpha = a; mLine(Q, 11 * s, MC.ink); mLine(Q, 6.5 * s, MC.white); ctx.restore(); }
+// a silhouette of whatever fn draws
+let MLAY = null;
+function mSil(fn, col, a = 1, blur = 0) { if (!MLAY) { MLAY = document.createElement('canvas'); MLAY.width = W; MLAY.height = H; } const L = MLAY.getContext('2d'), M = ctx.getTransform(), keep = ctx; L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, W, H); L.setTransform(M); ctx = L; fn(); ctx = keep; L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-in'; L.fillStyle = col; L.fillRect(0, 0, W, H); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; if (blur) ctx.filter = `blur(${blur}px)`; ctx.drawImage(MLAY, 0, 0); ctx.restore(); }
+// ---- the page round the picture
+const MF = { x0: 50, y0: 86, x1: 1030, y1: 1834 };
+let MPG = null;
+function mPage() {
+  if (!MPG) MPG = mCv(W, H, () => { ctx.fillStyle = mInk('paper'); ctx.fillRect(0, 0, W, H); const R = RNG('zer'); for (let i = 0; i < 900; i++) mDot(R.r(0, W), R.r(0, H), R.r(0.8, 3)); const st = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); mLine(oCurve([[-60, 6], [-30, -8], [0, 6], [30, -8], [60, 6]], false, 6), 2.4, 'gold'); for (let k = 0; k < 4; k++) mLeaf(-45 + k * 30, k % 2 ? 4 : -4, 18, 6, k % 2 ? 0.9 : -0.9, 'gold'); mFlower(0, 0, 13, MC.lapis, MC.saff); mFlower(-60, 4, 8, MC.verm, MC.saff); ctx.restore(); }; for (let y = 110; y < H; y += 128) { st(21, y, 1.57); st(W - 21, y, -1.57); } for (let x = 90; x < W; x += 128) { st(x, 40, 0); st(x, H - 42, 0); }
+    const r = (d, w, c) => { ctx.lineWidth = w; ctx.strokeStyle = mInk(c); ctx.strokeRect(MF.x0 - d, MF.y0 - d, MF.x1 - MF.x0 + 2 * d, MF.y1 - MF.y0 + 2 * d); }; r(5, 13, MC.ink); r(5, 9, 'gold'); r(13.5, 3, MC.lapis); r(-3, 2.4, MC.verm); ctx.clearRect(MF.x0, MF.y0, MF.x1 - MF.x0, MF.y1 - MF.y0); });
+  ctx.drawImage(MPG, 0, 0);
+}
+let OVER = [];
+const mOver = (fn) => { const M = ctx.getTransform(); OVER.push(() => { ctx.save(); ctx.setTransform(M); fn(); ctx.restore(); }); };
+// the turning leaf: covers the cut, then folds away to the left
+function mFlip(u) { if (u >= 1) return; const X = lerp(W + 60, -260, EZ.io(u)), b = 150 * Math.sin(u * Math.PI) + 20, P = [[-10, -10]]; for (let i = 0; i <= 20; i++) { const q = i / 20; P.push([X + Math.sin(q * Math.PI) * b * 0.5 + 90 * u * (1 - q), q * (H + 20) - 10]); } P.push([-10, H + 10]); ctx.save(); oPath(P); ctx.shadowColor = 'rgba(20,8,0,0.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetX = 24; ctx.fillStyle = '#e8d0a0'; ctx.fill(); ctx.shadowColor = 'transparent'; ctx.clip(); ctx.drawImage(mTex().paper, 0, 0); for (let j = 0; j < 17; j++) { ctx.beginPath(); for (let i = 0; i < 70; i++) { const x = 70 + i * 14 * (X / W), y = 150 + j * 102 + Math.sin(i * 1.7 + j * 3) * 9 + (oH(i, j) - 0.5) * 22; i && oH(i, j + 40) > 0.16 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(60,28,12,0.5)'; ctx.stroke(); } const g = ctx.createLinearGradient(X - 420, 0, X + 60, 0); g.addColorStop(0, 'rgba(60,26,4,0)'); g.addColorStop(0.72, 'rgba(60,26,4,0.36)'); g.addColorStop(0.9, 'rgba(255,248,220,0.5)'); g.addColorStop(1, 'rgba(60,26,4,0.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+// ---- text
+const EG_FONT = (sz, wt = 900) => `${wt} ${sz}px "Inter Display", "Inter", "DejaVu Sans", sans-serif`;
+const oDefer = (f) => DEFER.push(f);
+function egText(str, x, y, size, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? 0); const sc = o.s ?? 1; ctx.scale(sc, sc); ctx.font = EG_FONT(size, o.wt ?? 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (o.maxW) { const w = ctx.measureText(str).width; if (w > o.maxW) ctx.scale(o.maxW / w, o.maxW / w); }
+  ctx.lineWidth = o.lw ?? size * 0.16; ctx.strokeStyle = o.stroke ?? '#140a1e'; ctx.strokeText(str, 0, 0); ctx.fillStyle = o.fill ?? '#fff'; ctx.fillText(str, 0, 0); ctx.restore();
+}
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c'); ctx = cv.getContext('2d'); F = sub ? t * FPS : mod(Math.round(t * FPS), NFRAMES); TT = F / FPS; B = Math.floor(F / 2); DEFER = []; OVER = [];
+  let i = 0; for (let k = 0; k < OY_SHOTS.length; k++) if (OY_SHOTS[k][0] <= TT + 1e-6) i = k;
+  const [t0, name] = OY_SHOTS[i], t1 = OY_SHOTS[i + 1]?.[0] ?? DURATION, u = clamp((TT - t0) / (t1 - t0)); E0 = t0;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = ctx.lineCap = 'round'; ctx.fillStyle = '#eed9ac'; ctx.fillRect(0, 0, W, H);
+  const [cx, cy, z, r] = OY_CAM[name](u, TT - t0); ctx.translate(W / 2, H / 2); ctx.rotate(r ?? 0); ctx.scale(z, z); ctx.translate(-cx, -cy);
+  OY_SC[name](u, TT - t0); ctx.setTransform(1, 0, 0, 1, 0, 0); mPage(); for (const f of OVER) f(); ctx.drawImage(mTex().grain[Math.floor(TT * 6) % 2], 0, 0); const g = ctx.createRadialGradient(W / 2, H * 0.47, H * 0.34, W / 2, H * 0.5, H * 0.72); g.addColorStop(0, 'rgba(50,20,4,0)'); g.addColorStop(1, 'rgba(50,20,4,0.42)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (OY_FLIP.includes(name)) mFlip((TT - t0) / 0.34); for (const f of DEFER) f(); DEFER = null; ctx.restore();
+}
+window.renderFrame = renderFrame;
+const HZ_WORDS = [[0.145, 0.725, "Galata", 1], [0.725, 1.248, "Kulesi'nden", 1], [1.248, 1.668, "atladı…", 1], [2.008, 2.326, "Ama", 1], [2.338, 2.826, "düşmedi.", 1], [3.47, 3.88, "Dört", 2], [3.925, 4.095, "yüz", 2], [4.095, 4.255, "yıl", 2], [4.255, 4.607, "önce,", 2], [4.755, 5.3, "Hezarfen", 2], [5.3, 5.63, "Ahmed", 2], [5.63, 6.05, "Çelebi,", 2], [6.198, 6.789, "kartalları", 2], [6.789, 7.141, "izleyip", 2], [7.164, 7.482, "kendine", 2], [7.482, 7.8, "kanat", 2], [7.811, 8.186, "yaptı.", 2], [8.72, 9.755, "Okmeydanı'nda,", 3], [9.857, 10.141, "sert", 3], [10.164, 10.72, "rüzgârda,", 3], [10.857, 11.198, "sekiz", 3], [11.198, 11.505, "dokuz", 3], [11.505, 11.686, "kez", 3], [11.686, 12.05, "denedi.", 3], [12.554, 13.031, "Sonra", 4], [13.054, 13.417, "kulenin", 4], [13.417, 13.872, "tepesine", 4], [13.872, 14.247, "çıktı", 4], [14.395, 14.508, "ve", 4], [14.52, 14.872, "kendini", 4], [14.872, 15.281, "boşluğa", 4], [15.281, 15.736, "bıraktı.", 4], [16.096, 16.652, "Lodos", 4], [16.652, 16.811, "onu", 4], [16.811, 17.198, "Boğaz'ın", 4], [17.198, 17.652, "üstünden", 4], [17.675, 18.107, "Üsküdar'a", 4], [18.107, 18.516, "taşıdı.", 4], [19.012, 19.626, "Padişah", 5], [19.626, 20.092, "Dördüncü", 5], [20.092, 20.455, "Murad,", 5], [20.626, 20.796, "onu", 5], [20.796, 21.308, "köşkünden", 5], [21.308, 21.853, "izliyordu.", 5], [22.173, 22.48, "Bir", 5], [22.593, 22.889, "kese", 5], [22.889, 23.264, "altın", 5], [23.264, 23.639, "verdi.", 5], [24.137, 24.387, "Ama", 6], [24.546, 24.91, "sonra", 6], [24.944, 25.364, "ondan", 6], [25.364, 25.808, "korktu:", 6], [26.046, 26.16, "Bu", 6], [26.16, 26.433, "adam", 6], [26.433, 26.83, "istediği", 6], [26.83, 27.046, "her", 6], [27.046, 27.319, "şeyi", 6], [27.319, 27.83, "yapabilir.", 6], [28.345, 28.539, "Ve", 7], [28.63, 28.845, "onu", 7], [28.845, 29.402, "Cezayir'e", 7], [29.402, 29.777, "sürdü.", 7], [30.117, 30.845, "Hezarfen", 7], [30.845, 31.117, "orada", 7], [31.117, 31.435, "öldü.", 7], [31.977, 32.381, "Kuşlar", 8], [32.381, 32.849, "uçunca", 8], [32.862, 33.292, "kimse", 8], [33.292, 33.878, "korkmuyor.", 8], [34.298, 34.754, "İnsan", 8], [34.767, 35.288, "uçunca…", 8], [35.379, 35.939, "sürgün.", 8], [36.47, 36.698, "Ama", 9], [36.845, 37.027, "bir", 9], [37.027, 37.345, "sorun", 9], [37.345, 37.573, "var:", 9], [37.777, 37.925, "Bu", 9], [37.925, 38.277, "uçuşu", 9], [38.277, 38.618, "yazan", 9], [38.63, 38.823, "tek", 9], [38.823, 39.073, "kişi", 9], [39.073, 39.47, "Evliya", 9], [39.482, 39.868, "Çelebi.", 9], [40.208, 40.754, "Başka", 9], [40.754, 41.095, "hiçbir", 9], [41.095, 41.515, "kayıtta", 9], [41.515, 41.72, "yok.", 9], [42.22, 42.675, "Sence", 10], [42.686, 43.266, "Hezarfen", 10], [43.277, 43.845, "gerçekten", 10], [43.845, 44.13, "uçtu", 10], [44.13, 44.3, "mu?", 10], [44.62, 45.29, "Yorumlara", 10], [45.29, 45.586, "yaz!", 10], [46.1, 46.84, "Sıradaki", 11], [46.84, 47.36, "efsane", 11], [47.36, 47.92, "hâlâ", 11], [47.92, 48.08, "bir", 11], [48.08, 48.32, "sır.", 11], [48.57, 48.92, "Tahmin", 11], [48.94, 49.24, "et", 11], [49.56, 49.7, "ve", 11], [49.71, 50.1, "abone", 11], [50.11, 50.32, "ol.", 11]];
+// ---- NAKIŞ: the people, birds and buildings of the page. Figures face RIGHT (three-quarter faces), feet at (0, 0), ~620 tall. Prefix hz*.
+const hC = oCurve;
+// ---- heads: origin at the neck
+const hzEye = (x, y, e, far) => { const w = far ? 11 : 13, h = e === 'fear' ? 11 : 6.5; oPath(hC([[x - w, y + 1], [x, y - h], [x + w, y - 1], [x, y + h * 0.75]], true, 6)); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.save(); ctx.clip(); mDot(x + 3.5, y - 0.5, e === 'fear' ? 5 : 6.2, MC.ink); ctx.restore(); mLine(hC([[x - w - 3, y + 2], [x, y - h], [x + w + 3, y - 2]], false, 6), 3.8); mLine(hC([[x - w, y + 2], [x, y + h * 0.75], [x + w, y]], false, 6), 1.6); };
+const hzBrow = (x, y, e, far) => { const s = far ? -1 : 1, d = e === 'fear' ? 7 : e === 'angry' ? -8 : 0, up = e === 'fear' ? -8 : 0; mLine(hC([[x - 17, y + 4 + up + (far ? -d : 0)], [x, y - 6 + up], [x + 17, y + 3 + up + (far ? 0 : -d)]], false, 6), 5); };
+const hzFace = (col = MC.skin) => { mFill(ellipsePts(-38, -62, 10, 15, 0.1, 16), col); mFill([[-22, -30], [24, -26], [28, 18], [-26, 18]], col, { w: 0 }); mFill(hC([[-36, -60], [-34, -98], [-6, -122], [30, -116], [48, -88], [47, -58], [38, -32], [14, -8], [-12, -14], [-30, -36]], true, 7), col); ctx.globalAlpha = 0.3; mDot(-10, -48, 12, MC.pink); mDot(36, -46, 8, MC.pink); ctx.globalAlpha = 1; };
+const hzFeat = (e) => { hzEye(2, -76, e); hzEye(35, -77, e, true); hzBrow(1, -93, e); hzBrow(35, -94, e, true); mLine(hC([[23, -84], [30, -62], [27, -54], [18, -54]], false, 6), 2.8); if (e === 'fear') { mFill(ellipsePts(23, -34, 8, 10, 0, 16), '#7c1c1c', { w: 2.6 }); } else if (e === 'joy') { mFill(hC([[8, -40], [23, -37], [38, -41], [30, -27], [18, -26]], true, 5), '#a82a26', { w: 2.4 }); } else mFill(hC([[12, -36], [23, -40], [34, -37], [23, -30]], true, 5), '#c8493e', { w: 2 }); };
+const HZH = {
+  hezar(e) { hzFace(); const BE = hC([[-36, -66], [-28, -44], [-6, -24], [22, -22], [42, -40], [44, -26], [30, 4], [10, 10], [-16, -2], [-34, -34]], true, 6); mFill(BE, '#2b1812', { w: 2.6 }); hzFeat(e); for (const s of [-1, 1]) mLine(hC([[23, -47], [23 + s * 12, -48], [23 + s * 22, -41]], false, 5), 5.5, '#2b1812'); },
+  murad(e) { hzFace(); const BE = hC([[-36, -70], [-26, -46], [-4, -26], [22, -24], [42, -42], [48, -20], [40, 20], [16, 38], [-14, 24], [-36, -16]], true, 6); mFill(BE, '#1c100f', { w: 2.6 }); for (let i = 0; i < 5; i++) mLine(hC([[-22 + i * 13, -14], [-14 + i * 11, 6], [-4 + i * 8, 22]], false, 4), 1.6, '#5a4038'); hzFeat(e); for (const s of [-1, 1]) mLine(hC([[23, -47], [23 + s * 14, -50], [23 + s * 28, -40]], false, 5), 7, '#1c100f'); },
+  evliya(e) { hzFace(); const BE = hC([[-36, -66], [-28, -42], [-4, -24], [22, -22], [42, -40], [46, -14], [34, 30], [14, 52], [-10, 34], [-34, -14]], true, 6); mFill(BE, '#8a5a34', { w: 2.6 }); for (let i = 0; i < 5; i++) mLine(hC([[-20 + i * 12, -12], [-10 + i * 9, 14], [2 + i * 5, 34]], false, 4), 1.8, '#5d381c'); hzFeat(e); for (const s of [-1, 1]) mLine(hC([[23, -47], [23 + s * 13, -48], [23 + s * 25, -40]], false, 5), 6, '#6a4020'); },
+  halk(e, k = 0) { hzFace(k % 3 === 2 ? '#e3ae7f' : MC.skin); const c = ['#2b1812', '#6a4020', '#b8b0a4', '#2b1812'][k % 4]; if (k % 2 === 0) mFill(hC([[-36, -62], [-26, -42], [-4, -24], [22, -22], [42, -40], [42, -14], [16, 14], [-16, 4]], true, 6), c, { w: 2.6 }); hzFeat(e); for (const s of [-1, 1]) mLine(hC([[23, -47], [23 + s * 12, -48], [23 + s * 22, -41]], false, 5), 5.5, c); },
+};
+// turbans: a swollen white wrap over a coloured cap
+const hzWrap = (w, h, cap, o = {}) => { mFill(hC([[-26, -170 - h * 0.6], [-16, -206 - h], [6, -216 - h], [28, -206 - h], [36, -170 - h * 0.6]], true, 6), cap); mStitch(hC([[-14, -186 - h], [6, -198 - h], [26, -186 - h]], false, 5), 10, 2.4); const T = hC([[-40, -96], [-w, -118], [-w - 8, -150 - h * 0.4], [-w * 0.6, -182 - h], [6, -192 - h], [w * 0.7, -182 - h], [w + 10, -148 - h * 0.4], [w + 2, -116], [48, -98], [6, -110]], true, 7); mFill(T, MC.white); ctx.save(); oPath(T); ctx.clip(); for (let i = -4; i <= 5; i++) mLine(hC([[-w - 10, -108 - i * 17 - h * 0.1 * i], [0, -128 - i * 19 - h * 0.12 * i], [w + 12, -104 - i * 16 - h * 0.1 * i]], false, 8), 2.4, '#b9a88c'); for (let i = 0; i < 3; i++) mLine(hC([[-w * 0.5 + i * 16, -190 - h], [0 + i * 20, -150], [w * 0.6 + i * 14, -104]], false, 8), 2.6, '#c9b99c'); ctx.restore(); mLine(T, 3.6, MC.ink, true); };
+const HZT = { hezar() { hzWrap(66, 0, MC.verm); }, murad() { hzWrap(84, 34, MC.green); mFill(hC([[34, -170], [30, -240], [48, -322], [74, -350], [64, -270], [52, -180]], true, 6), '#1c100f'); for (let i = 0; i < 4; i++) mLine([[44 + i * 3, -200 - i * 26], [54 + i * 4, -236 - i * 26]], 2.4, 'gold'); mFill(ellipsePts(42, -168, 19, 22, 0, 18), 'gold'); mDot(42, -168, 10, MC.verm, 2.4); }, evliya() { hzWrap(74, 14, MC.lapis); }, halk(k = 0) { if (k % 2) hzWrap(58, -8, [MC.green, MC.crim][k % 4 >> 1]); else { const P = hC([[-40, -96], [-44, -140], [-22, -178], [14, -190], [42, -168], [50, -130], [48, -98], [6, -110]], true, 6); mFill(P, [MC.verm, MC.steel][k % 4 >> 1]); mStitch(hC([[-38, -116], [6, -128], [46, -114]], false, 5), 12, 2.8); } } };
+const HZB = [-150, -400, 150, 90], hzHead = (type, e = 'calm', k = 0) => mSpr(`hd-${type}-${e}-${k}`, HZB, () => HZH[type](e, k)), hzHat = (type, k = 0) => mSpr(`ht-${type}-${k}`, HZB, () => HZT[type](k));
+// ---- robes and limbs
+const hzUp = (key, col, pt) => mSpr('hu-' + key, [-60, -50, 60, 150], () => { const P = hC([[-32, -14], [0, -32], [32, -12], [32, 40], [28, 106], [0, 118], [-28, 106], [-32, 40]], true, 6); mFill(P, col); mPat(P, pt, 'gold', 34); mLine(P, 3.4, MC.ink, true); });
+const hzFore = (key, col, sk = MC.skin, point) => mSpr('hf-' + key + (point ? 'p' : ''), [-60, -40, 80, 190], () => { mFill(hC([[-13, 70], [13, 70], [16, 98], [24, 106], [27, 118], point ? [15, 124] : [24, 144], point ? [13, 168] : [9, 156], point ? [5, 170] : [-9, 154], point ? [2, 128] : [-18, 134], [-16, 104]], true, 5), sk, { w: 3 }); if (!point) { mLine([[-3, 132], [-3, 148]], 2); mLine([[8, 132], [9, 148]], 2); } mFill(hC([[-24, -12], [0, -22], [24, -12], [22, 40], [22, 88], [0, 95], [-20, 88], [-23, 40]], true, 6), col); mFill([[-21, 74], [22, 74], [23, 92], [-21, 92]], 'gold', { w: 2.4 }); });
+const hzRobe = (key, a, pt, b, sash, g = 44) => mSpr('hr-' + key, [-200, -430, 200, 24], () => { for (const x of [-44, 24]) mFill(hC([[x - 18, -34], [x + 26, -34], [x + 34, -14], [x + 66, -10], [x + 74, -20], [x + 58, 5], [x - 20, 5]], true, 5), MC.saff);
+  const P = hC([[-34, -396], [4, -404], [38, -396], [68, -352], [78, -240], [100, -120], [128, -28], [40, -18], [-40, -18], [-124, -28], [-96, -130], [-74, -240], [-64, -352]], true, 7); mFill(P, a); mPat(P, pt, 'gold', g); mIn(P, () => { const Q = [[14, -430], [44, -430], [64, -240], [96, 10], [18, 10], [22, -240]]; mFill(Q, b); mPat(Q, 'dal', MC.white, 26); mLine(Q, 3.4, MC.ink, true); mFill([[-160, -44], [160, -44], [160, 10], [-160, 10]], 'gold', { w: 3 }); mFill([[-120, -262], [120, -252], [120, -210], [-120, -220]], sash); mStitch([[-90, -240], [100, -230]], 16, 3.6); }); mLine(P, 3.8, MC.ink, true); for (let i = 0; i < 4; i++) { mLine([[16, -372 + i * 28], [52, -372 + i * 28]], 4, 'gold'); mDot(34, -372 + i * 28, 4.5, 'gold', 1.6); } mFill(hC([[-34, -396], [4, -404], [40, -394], [30, -374], [6, -366], [-22, -376]], true, 5), b, { w: 3 }); });
+const hzTorso = (key, a, pt, sash) => mSpr('hq-' + key, [-110, -230, 110, 80], () => { const P = hC([[-38, -190], [0, -200], [36, -190], [62, -150], [66, -70], [70, 0], [84, 58], [0, 66], [-82, 58], [-66, 0], [-64, -80], [-60, -150]], true, 6); mFill(P, a); mPat(P, pt, 'gold', 36); mIn(P, () => { mFill([[-100, -34], [100, -28], [100, 8], [-100, 4]], sash); mStitch([[-70, -16], [70, -10]], 15, 3.2); }); for (let i = 0; i < 4; i++) { mLine([[2, -172 + i * 30], [40, -172 + i * 30]], 4, 'gold'); } });
+const hzLeg = (key, col) => mSpr('hl2-' + key, [-80, -50, 120, 260], () => { mFill(hC([[-20, 164], [22, 160], [26, 200], [62, 204], [82, 192], [72, 222], [-20, 226]], true, 5), MC.saff); const P = hC([[-42, -28], [0, -38], [44, -26], [54, 40], [46, 120], [26, 172], [-22, 172], [-46, 110], [-52, 40]], true, 6); mFill(P, col); for (let i = 0; i < 3; i++) mLine(hC([[-24 + i * 22, -10], [-28 + i * 26, 70], [-14 + i * 14, 160]], false, 5), 2.2, 'rgba(42,19,11,0.55)'); });
+const NK = {
+  hezar: { robe: ['hz', MC.turq, 'flo', MC.saff, MC.verm], arm: ['hz', MC.turq, 'flo'], torso: ['hz', MC.turq, 'flo', MC.verm], leg: ['hz', MC.crim] },
+  murad: { robe: ['mu', MC.crim, 'cin', MC.lapis, 'gold', 62], arm: ['mu', MC.crim, 'cin'] },
+  evliya: { robe: ['ev', '#6d4f9c', 'dal', MC.cream, MC.saff], arm: ['ev', '#6d4f9c', 'dal'] },
+  halk: [0, 1, 2, 3].map((k) => ({ robe: ['hk' + k, [MC.saff, MC.lapis, MC.mint, MC.pink][k], ['yil', 'yil', 'dal', 'flo'][k], [MC.lapis, MC.white, MC.crim, MC.green][k], [MC.crim, MC.saff, MC.steel, MC.lapis][k]], arm: ['hk' + k, [MC.saff, MC.lapis, MC.mint, MC.pink][k], 'yil'] })),
+};
+// p: { x, y, s, fx, r, hd, a:[up, fore], b:[..], lean, e, pt, tool, hat }
+function hzMan(type, p, k = 0) {
+  const c = type === 'halk' ? NK.halk[k] : NK[type], arm = (a, tool) => { ctx.rotate(a[0]); mS(hzUp(...c.arm)); ctx.translate(0, 98); ctx.rotate(a[1]); mS(hzFore(c.arm[0], c.arm[1], MC.skin, p.pt)); if (tool) { ctx.translate(2, 128); tool(); } };
+  mAt(p.x ?? 0, p.y ?? 0, p.r ?? 0, p.s ?? 1, () => { ctx.rotate(p.lean ?? 0); if (p.b) mAt(30, -362, 0, 1, () => arm(p.b)); mS(hzRobe(...c.robe)); mAt(4, -388, p.hd ?? 0, 1, () => { mS(hzHead(type, p.e, k)); if (p.hat !== 0) mS(hzHat(type, k)); }); mAt(-24, -360, 0, 1, () => arm(p.a ?? [0.12, -0.2], p.tool)); }, p.fx ?? 1);
+}
+// a sultan on his cushions, seen the old way: knees out, robe spread
+const hzSeat = () => mSpr('seat', [-330, -430, 330, 60], () => { const c = NK.murad.robe, K = hC([[-60, -170], [60, -170], [190, -110], [262, -30], [200, 12], [0, 26], [-200, 12], [-262, -30], [-190, -110]], true, 7); mFill(K, c[1]); mPat(K, 'cin', 'gold', 62); mLine(K, 3.8, MC.ink, true); mLine(hC([[-160, -20], [-40, 0], [40, -70]], false, 7), 3); mLine(hC([[160, -20], [40, 0], [-20, -60]], false, 7), 3); for (const s of [-1, 1]) mFill(hC([[s * 40, 0], [s * 110, -10], [s * 150, 14], [s * 90, 30], [s * 36, 24]], true, 5), MC.saff);
+  const P = hC([[-40, -396], [4, -404], [44, -396], [82, -352], [92, -240], [96, -130], [0, -110], [-96, -130], [-90, -240], [-78, -352]], true, 7); mFill(P, c[1]); mPat(P, 'cin', 'gold', 62); mIn(P, () => { mFill([[8, -430], [46, -430], [60, -240], [62, -90], [14, -90], [18, -240]], MC.lapis); mFill([[-120, -190], [120, -186], [120, -146], [-120, -150]], 'gold'); }); for (let i = 0; i < 5; i++) { mLine([[14, -372 + i * 32], [56, -372 + i * 32]], 5, 'gold'); } mFill(hC([[-42, -396], [4, -406], [48, -392], [34, -368], [6, -358], [-28, -370]], true, 5), '#f8f0dc', { w: 3 }); for (let i = 0; i < 6; i++) mDot(-24 + i * 12, -384 + Math.abs(i - 2.5) * -3, 2.6, MC.ink); });
+function hzSultan(p) { const c = NK.murad, arm = (a) => { ctx.rotate(a[0]); mS(hzUp(...c.arm)); ctx.translate(0, 98); ctx.rotate(a[1]); mS(hzFore('mu', c.arm[1], MC.skin, p.pt)); }; mAt(p.x, p.y, 0, p.s, () => { if (p.b) mAt(48, -356, 0, 1, () => arm(p.b)); mS(hzSeat()); mAt(4, -388, p.hd ?? 0, 1.08, () => { mS(hzHead('murad', p.e)); mS(hzHat('murad')); }); mAt(-44, -354, 0, 1, () => arm(p.a ?? [0.5, -1.5])); }, p.fx ?? 1); }
+// ---- WINGS: eagle feathers on a wooden frame. Root (0, 0), points UP, feathers trail LEFT. k = how many are sewn on (0..1)
+const hzWing = (n = 24, bird = 0) => mSpr(`wing-${n}-${bird}`, [-480, -900, 170, 100], () => { const bone = hC([[0, 20], [52, -110], [62, -260], [20, -410], [-70, -540]], false, 10), at = (q) => { const i = clamp(q) * (bone.length - 1), a = Math.floor(i), b = Math.min(a + 1, bone.length - 1), f = i - a; return [lerp(bone[a][0], bone[b][0], f), lerp(bone[a][1], bone[b][1], f)]; }; const c1 = bird ? '#8a5a34' : '#f3e4c2', t1 = bird ? '#3a2014' : '#4a2a1c', c2 = bird ? '#a8713e' : '#e2a94a', c3 = bird ? '#c9965a' : MC.verm; let d = 0; if (!bird) for (let i = 1; i < 7; i++) { const [x, y] = at(i / 7), a = lerp(3.35, 4.2, i / 7), l = lerp(170, 330, i / 7); mLine([[x, y], [x + Math.cos(a) * l, y + Math.sin(a) * l]], 6, '#6a4020'); }
+  for (let i = 0; i < 13; i++) if (d++ < n) { const q = i / 12, [x, y] = at(0.08 + q * 0.92), a = lerp(2.75, 4.28, Math.pow(q, 1.25)), l = lerp(210, 320, Math.sin(q * 2.2)); mFeather(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 62, c1, t1); }
+  for (let i = 0; i < 11; i++) if (d++ < n + 2) { const q = i / 10, [x, y] = at(0.06 + q * 0.9), a = lerp(2.8, 4.2, q), l = lerp(120, 165, Math.sin(q * 2.4)); mFeather(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 50, c2, bird ? 0 : MC.brown, 2.4); }
+  if (n >= 24) for (let i = 0; i < 10; i++) { const [x, y] = at(0.05 + i / 9 * 0.86), a = lerp(2.9, 4.15, i / 9); mFeather(x, y, x + Math.cos(a) * 70, y + Math.sin(a) * 70, 40, c3, 0, 2.2); } mLine(bone, 26, MC.ink); mLine(bone, 19, bird ? '#8a5a34' : MC.brown); if (!bird) mStitch(bone, 30, 5); });
+// HEZARFEN IN THE AIR. o: { x, y, s, r body (0 = level, head right), open 0..1, fl flap -1..1, e, hd, leg }
+function hzFly(o) {
+  const op = o.open ?? 1, fl = o.fl ?? 0, W1 = hzWing(), wy = lerp(0.42, 1, op) * (1 - 0.62 * (fl * 0.5 + 0.5) * op), t = TT * 7;
+  mAt(o.x, o.y, o.r ?? 0, o.s ?? 1, () => {
+    mAt(34, -20, lerp(-1.25, 0.5 + fl * 0.16, op), 0.9, () => { mS(W1); ctx.save(); ctx.globalAlpha = 0.24; ctx.globalCompositeOperation = 'source-atop'; ctx.restore(); }, lerp(0.45, 1, op), wy);
+    const lg = o.leg ?? 0.16, kick = Math.sin(t) * 0.06; for (const s of [-1, 1]) mAt(-232, -4 + s * 18, Math.PI / 2 - 0.08 + s * (lg + kick), 1, () => mS(hzLeg(...NK.hezar.leg)));
+    // sash tails
+    for (const s of [0, 1]) { const P = [], Q = []; for (let i = 0; i <= 12; i++) { const q = i / 12, x = -120 - q * 250, y = -14 + s * 16 + Math.sin(q * 6 - t * 1.6 + s) * 26 * q - q * 40; P.push([x, y - 12 - q * 6]); Q.push([x, y + 12 + q * 6]); } mFill([...P, ...Q.reverse()], s ? MC.saff : MC.verm, { w: 3, flat: 1 }); }
+    mAt(16, 18, o.arm ?? -1.35, 1, () => { mS(hzUp(...NK.hezar.arm)); ctx.translate(0, 98); ctx.rotate(-0.25); mS(hzFore('hz', MC.turq)); });
+    mAt(-196, 0, Math.PI / 2, 1, () => mS(hzTorso(...NK.hezar.torso)));
+    mAt(8, -6, Math.PI / 2 + (o.hd ?? -1.15), 1, () => { mS(hzHead('hezar', o.e)); mS(hzHat('hezar')); });
+    mAt(-26, -26, lerp(-1.45, -0.32 + fl * 0.14, op), 1, () => mS(W1), lerp(0.5, 1, op), wy);
+    for (const x of [-60, -10]) mLine(hC([[x, -58], [x + 14, 0], [x + 4, 52]], false, 5), 9, MC.brown);
+  });
+}
+// ---- THE RAVEN of this page: indigo with gold-edged feathers, vermilion legs; feet at (0, 0), faces right
+const RVI = '#262a5c', RVJ = '#3b4391';
+const rvB = (fly) => mSpr('mrv-b' + (fly ? 'f' : ''), [-240, -230, 130, 20], () => { ctx.strokeStyle = MC.crim; ctx.lineWidth = 8; if (!fly) for (const x of [2, 34]) { mLine([[x - 4, -50], [x, -4]], 9, MC.crim); mLine([[x + 24, 0], [x, -4], [x - 18, 0]], 6, MC.crim); } for (let i = 0; i < 4; i++) mFeather(-90, -74 + i * 8, -226 + i * 12, -14 + i * 8, 26, RVI, 0, 2.6); const P = hC([[66, -178], [84, -140], [76, -92], [40, -52], [-10, -40], [-60, -44], [-120, -36], [-150, -60], [-104, -106], [-40, -156], [14, -186]], true, 7); mFill(P, RVI); ctx.save(); oPath(P); ctx.clip(); for (let r = 0; r < 6; r++) for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-110 + i * 26 + (r % 2) * 13, -160 + r * 22, 13, 0.1, Math.PI - 0.1); ctx.lineWidth = 2.6; ctx.strokeStyle = mInk('gold'); ctx.stroke(); } ctx.restore(); mLine(P, 3.8, MC.ink, true); });
+const rvW = () => mSpr('mrv-w', [-250, -80, 70, 100], () => { for (let i = 0; i < 6; i++) mFeather(-20 - i * 4, 30 - i * 13, -232 + i * 16, 50 - i * 21, 30, RVJ, '#161838', 2.6); for (let i = 0; i < 5; i++) mFeather(6 - i * 3, 30 - i * 14, -128 + i * 8, 34 - i * 18, 28, '#5560b4', 0, 2.4); const P = hC([[36, -30], [48, 6], [30, 38], [-16, 42], [-40, 10], [-22, -28], [8, -42]], true, 6); mFill(P, RVI); mFlower(4, 2, 24, 'gold', MC.verm, 6); });
+const rvU = () => mSpr('mrv-u', [-230, -280, 90, 40], () => { for (let i = 0; i < 8; i++) { const a = lerp(3.5, 4.85, i / 7), l = lerp(150, 235, Math.sin(i / 7 * 2.4)); mFeather(6, -10, 6 + Math.cos(a) * l, -10 + Math.sin(a) * l, 40, RVJ, '#161838', 2.6); } for (let i = 0; i < 6; i++) { const a = lerp(3.6, 4.8, i / 5); mFeather(8, -4, 8 + Math.cos(a) * 104, -4 + Math.sin(a) * 104, 34, '#5560b4', 0, 2.4); } mFill(ellipsePts(8, -6, 32, 30, 0, 20), RVI); mFlower(8, -6, 20, 'gold', MC.verm, 6); });
+const rvH = () => mSpr('mrv-h', [-90, -120, 180, 80], () => { mFill(hC([[50, -58], [96, -64], [138, -42], [160, -2], [138, -14], [96, -16], [52, -12]], true, 6), '#4b4a5c'); mLine(hC([[66, -38], [104, -40], [138, -18]], false, 6), 3, 'gold'); const P = hC([[-50, 40], [-54, -20], [-30, -66], [14, -80], [52, -66], [70, -44], [64, 4], [44, 40], [0, 54]], true, 7); mFill(P, RVI); ctx.save(); oPath(P); ctx.clip(); for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(-44 + i * 24 + (r % 2) * 12, 0 + r * 20, 12, 0.1, Math.PI - 0.1); ctx.lineWidth = 2.4; ctx.strokeStyle = mInk('gold'); ctx.stroke(); } ctx.restore(); mLine(P, 3.8, MC.ink, true); mDot(26, -34, 21, 'gold', 3); mDot(26, -34, 15, MC.white); mDot(31, -34, 9.5, MC.ink); mDot(35, -38, 3, MC.white); }, 2.4);
+const rvJ = () => mSpr('mrv-j', [-30, -30, 130, 50], () => mFill(hC([[-14, -8], [40, -4], [86, 4], [40, 20], [-10, 22]], true, 5), '#4b4a5c'), 2.4);
+function hzRaven(x, y, s, o = {}) { const op = clamp(o.talk ?? 0), br = Math.sin(TT * 2.6 + 1) * 0.02; mAt(x, y, (o.r ?? 0) + br * 0.5, s, () => { const hd = (o.look ?? 0) * 0.2 - op * 0.14 + br, f = Math.sin(TT * 15 + (o.ph ?? 0)); if (o.fly) mAt(24, -140, 0.6 + f * 0.5, 0.9, () => mS(rvU()), 1, 0.35 + 0.65 * Math.abs(f + 0.3)); mAt(60, -178, hd, 1, () => { mAt(52, -4, op * 0.5, 1, () => mS(rvJ())); mS(rvH()); }); mS(rvB(o.fly)); if (o.fly) mAt(-4, -132, 0.1 + f * 0.6, 1, () => mS(rvU()), 1, 0.4 + 0.6 * Math.abs(f + 0.3)); else mAt(6, -126, 0.02, 1, () => mS(rvW())); }, o.flip ? -1 : 1); }
+// small flying birds, a line each
+const hzBird = (x, y, s, ph, col = MC.white) => { const f = Math.sin(TT * 9 + ph) * 0.8; for (const [w, c] of [[11, MC.ink], [6, col]]) mLine(hC([[x - 46 * s, y - 26 * s * f], [x - 20 * s, y - 12 * s * f - 8 * s], [x, y], [x + 20 * s, y - 12 * s * f - 8 * s], [x + 46 * s, y - 26 * s * f]], false, 5), w * s, c); };
+// ---- the eagle he studied
+function hzEagle(x, y, s, fl, fx = 1) { const w = hzWing(24, 1), wy = 1 - 0.7 * (fl * 0.5 + 0.5); mAt(x, y, 0, s, () => { mAt(30, -10, 0.5, 0.9, () => mS(w), 1, wy); mS(mSpr('eagle', [-300, -110, 200, 110], () => { for (let i = 0; i < 5; i++) mFeather(-120, -8 + i * 6, -286, -44 + i * 24, 34, '#8a5a34', '#3a2014'); const P = hC([[110, -46], [120, 0], [70, 40], [-40, 48], [-140, 20], [-140, -10], [-40, -44], [50, -60]], true, 7); mFill(P, '#a8713e'); mPat(P, 'dal', '#d8a765', 34); mLine(P, 3.8, MC.ink, true); mFill(hC([[84, -50], [120, -76], [156, -60], [160, -30], [130, -6], [96, -10]], true, 6), '#dda85c'); mFill(hC([[152, -56], [184, -44], [186, -16], [172, -26], [152, -28]], true, 5), MC.saff); mDot(134, -46, 7, MC.ink); mLine([[118, -60], [146, -54]], 4); })); mAt(-20, -14, -0.35, 1, () => mS(w), 1, wy); }, fx); }
+// ---- buildings
+const hzTower = () => mSpr('tower', [-250, -1420, 250, 20], () => { const w = [[-150, 0], [-138, -900], [138, -900], [150, 0]]; mFill(w, '#e6cfa2'); ctx.save(); oPath(w); ctx.clip(); for (let r = 0; r < 23; r++) { mLine([[-160, -r * 40], [160, -r * 40]], 2, 'rgba(90,50,20,0.5)'); for (let i = 0; i < 7; i++) mLine([[-150 + i * 48 + (r % 2) * 24, -r * 40], [-150 + i * 48 + (r % 2) * 24, -r * 40 - 40]], 2, 'rgba(90,50,20,0.5)'); } ctx.restore(); mLine(w, 4, MC.ink, true);
+  for (const y of [-180, -420, -640]) for (const x of [-64, 56]) { mFill(hC([[x - 18, y], [x - 18, y - 54], [x, y - 80], [x + 18, y - 54], [x + 18, y]], true, 5), MC.dark); } mFill([[-150, -800], [150, -800], [150, -770], [-150, -770]], MC.lapis); mPat([[-150, -800], [150, -800], [150, -770], [-150, -770]], 'yil', 'gold', 26);
+  // gallery
+  mFill([[-176, -900], [176, -900], [160, -864], [-160, -864]], MC.crim); mFill([[-128, -1080], [128, -1080], [128, -900], [-128, -900]], '#f0dcb2'); for (let i = 0; i < 5; i++) { const x = -96 + i * 48; mFill(hC([[x - 17, -902], [x - 17, -1010], [x, -1050], [x + 17, -1010], [x + 17, -902]], true, 5), i % 2 ? MC.dark : '#3a3060'); } mFill([[-186, -1080], [186, -1080], [170, -1052], [-170, -1052]], 'gold');
+  const c = [[-190, -1080], [0, -1330], [190, -1080]]; mFill(c, MC.steel); ctx.save(); oPath(c); ctx.clip(); for (let i = -6; i <= 6; i++) mLine([[0, -1330], [i * 34, -1070]], 2.4, 'rgba(20,20,60,0.6)'); ctx.restore(); mLine(c, 4, MC.ink, true); mLine([[0, -1330], [0, -1400]], 9); mDot(0, -1352, 13, 'gold', 3); mDot(0, -1384, 9, 'gold', 3);
+  }, 1.4);
+const hzRail = () => mSpr('rail', [-200, -990, 200, -880], () => { mFill([[-182, -968], [182, -968], [182, -952], [-182, -952]], 'gold'); for (let i = 0; i < 13; i++) mFill([[-174 + i * 28, -952], [-162 + i * 28, -952], [-162 + i * 28, -896], [-174 + i * 28, -896]], MC.verm, { w: 2.4 }); mFill([[-184, -900], [184, -900], [184, -886], [-184, -886]], 'gold'); });
+// a mosque: centre at 0, base 0
+const hzMosque = (c1 = '#e9d6ac', c2 = MC.steel) => mSpr('mosq' + c1 + c2, [-330, -700, 330, 20], () => { for (const x of [-262, 262]) { mFill([[x - 14, 0], [x + 14, 0], [x + 12, -480], [x - 12, -480]], '#f4e6c4'); mFill([[x - 24, -350], [x + 24, -350], [x + 18, -330], [x - 18, -330]], 'gold'); mFill([[x - 24, -480], [x, -640], [x + 24, -480]], c2); mDot(x, -650, 8, 'gold', 2.4); } mFill([[-230, 0], [-230, -170], [230, -170], [230, 0]], c1); mPat([[-230, -170], [230, -170], [230, -140], [-230, -140]], 'yil', MC.lapis, 30); for (const x of [-150, 150]) mFill(hC([[x - 78, -170], [x - 66, -226], [x, -262], [x + 66, -226], [x + 78, -170]], true, 6), c2); mFill([[-120, -170], [120, -170], [112, -232], [-112, -232]], c1); mFill(hC([[-116, -232], [-104, -310], [-50, -372], [0, -390], [50, -372], [104, -310], [116, -232]], true, 7), c2); for (let i = -3; i <= 3; i++) mLine(hC([[0, -388], [i * 26, -330], [i * 34, -236]], false, 5), 2, 'rgba(20,20,60,0.45)'); mLine([[0, -390], [0, -430]], 7); mDot(0, -432, 11, 'gold', 3); for (let i = 0; i < 7; i++) { const x = -180 + i * 60; mFill(hC([[x - 17, -10], [x - 17, -76], [x, -108], [x + 17, -76], [x + 17, -10]], true, 5), i === 3 ? MC.crim : MC.dark); } });
+const hzHouse = (k) => mSpr('house' + k, [-90, -260, 90, 10], () => { const c = [MC.pink, MC.cream, MC.mint, MC.lilac, '#e9c98a', MC.white][k % 6], h = 120 + (k * 37) % 60, w = 56 + (k * 13) % 20; mFill([[-w, 0], [w, 0], [w, -h], [-w, -h]], c); if (k % 2) mFill([[-w - 12, -h * 0.55], [w + 12, -h * 0.55], [w + 12, -h], [-w - 12, -h]], c); const R0 = [[-w - 18, -h], [w + 18, -h], [w * 0.6, -h - 46], [-w * 0.6, -h - 46]]; mFill(R0, MC.verm); for (let i = -3; i <= 3; i++) mLine([[i * 16, -h - 44], [i * 22, -h - 2]], 1.8, 'rgba(60,10,0,0.55)'); for (let i = 0; i < 3; i++) mFill([[-34 + i * 27, -h + 22], [-18 + i * 27, -h + 22], [-18 + i * 27, -h + 52], [-34 + i * 27, -h + 52]], MC.dark, { w: 2.2 }); mFill([[-13, 0], [13, 0], [13, -40], [-13, -40]], MC.brown, { w: 2.4 }); });
+// a crowded hillside of houses, 1920 wide; ridge near y = 0, houses run down to y = 460
+const hzCity = (key, mos = [0.5], rows = 4) => mSpr('city-' + key, [-420, -640, 1500, 620], () => { const R = RNG('city', key); let k = 0; for (let r = 0; r < rows; r++) { if (r === 1) for (const m of mos) mAt(lerp(-420, 1500, m), 60, 0, 0.9, () => mS(hzMosque())); for (let x = -420 + (r % 2) * 60; x < 1520; x += R.r(96, 138)) { if (R.f() < 0.13) mAt(x, r * 96 + R.r(-10, 16), 0, 0.42, () => mS(hzCyp())); else mAt(x, r * 96 + R.r(-14, 18), 0, R.r(0.72, 0.92), () => mS(hzHouse(Math.floor(R.r(0, 24))))); k++; } } mFill([[-430, rows * 96 - 60], [1510, rows * 96 - 60], [1510, 620], [-430, 620]], '#d8b98a'); for (let i = 0; i < 40; i++) mLine([[-420 + i * 50, rows * 96 - 56], [-420 + i * 50, rows * 96 - 20]], 2.4, 'rgba(80,40,16,0.6)'); mLine([[-430, rows * 96 - 20], [1510, rows * 96 - 20]], 3); }, 1);
+const hzCyp = () => mSpr('mcyp', [-110, -660, 110, 20], () => { mFill([[-11, -70], [11, -70], [14, 4], [-14, 4]], MC.brown); const P = hC([[0, -640], [36, -500], [70, -330], [80, -180], [50, -62], [0, -44], [-50, -62], [-80, -180], [-70, -330], [-36, -500]], true, 7); mFill(P, MC.green); ctx.save(); oPath(P); ctx.clip(); for (let r = 0; r < 16; r++) for (let i = -2; i <= 2; i++) mLeaf(i * 32 + (r % 2) * 16, -60 - r * 36, 34, 8, -1.57 + i * 0.16, r % 3 ? '#5f9d5c' : '#8fbf6a'); ctx.restore(); mLine(P, 3.8, MC.ink, true); });
+const hzTree = () => mSpr('blossom', [-320, -640, 340, 20], () => { const T = [[[0, 6], [-8, -120], [24, -230], [0, -330], [40, -440]], [[14, -220], [90, -300], [190, -330], [290, -400]], [[6, -300], [-80, -380], [-170, -400], [-260, -470]], [[30, -400], [110, -480], [150, -560]], [[-60, -366], [-90, -460], [-70, -540]]]; T.forEach((b, i) => { const P = hC(b, false, 8); mLine(P, i ? 20 : 38); mLine(P, i ? 14 : 31, '#7a4a30'); }); const R = RNG('bl'); for (let i = 0; i < 95; i++) { const b = hC(T[1 + i % 4], false, 8), p = b[Math.floor(R.r(b.length * 0.2, b.length))], x = p[0] + R.r(-52, 52), y = p[1] + R.r(-46, 40); if (i % 3 === 0) mLeaf(x, y, 30, 9, R.r(0, 6), '#6fa35c'); else { mFlower(x, y, R.r(15, 24), MC.ink, MC.ink); mFlower(x, y, R.r(14, 21), i % 2 ? MC.pink : MC.white, MC.verm); } } });
+// ---- boats
+const hzBoat = () => mSpr('boat', [-200, -110, 220, 60], () => { mFill(hC([[-180, -34], [-100, 0], [80, 4], [150, -14], [206, -64], [176, 8], [90, 42], [-100, 40], [-160, 14]], true, 6), MC.verm); mLine(hC([[-160, -10], [-80, 14], [90, 18], [176, -14]], false, 6), 6, 'gold'); });
+const hzGalley = () => mSpr('galley', [-560, -900, 560, 160], () => { mFill([[-14, -120], [14, -120], [10, -800], [-10, -800]], MC.brown); mLine([[-250, -330], [250, -820]], 22); mLine([[-250, -330], [250, -820]], 15, '#9a6236'); const S1 = hC([[-236, -340], [0, -560], [240, -806], [250, -560], [230, -260], [60, -210], [-120, -250]], true, 8); mFill(S1, MC.cream); ctx.save(); oPath(S1); ctx.clip(); for (let i = 0; i < 9; i++) mFill([[-240 + i * 62, -900], [-210 + i * 62, -900], [-200 + i * 62, -100], [-232 + i * 62, -100]], MC.crim, { w: 0, flat: 1 }); ctx.restore(); mLine(S1, 4, MC.ink, true); mFill(hC([[0, -800], [-60, -830], [-130, -806], [-190, -834], [-180, -790], [-120, -770], [-60, -790]], true, 6), MC.verm);
+  const Hl = hC([[-540, -230], [-470, -120], [-300, -60], [200, -56], [420, -90], [552, -150], [470, -10], [330, 80], [-300, 90], [-440, 40], [-520, -60]], true, 7); mFill(Hl, MC.crim); ctx.save(); oPath(Hl); ctx.clip(); mFill([[-560, -20], [560, -30], [560, 4], [-560, 14]], 'gold', { w: 3 }); mPat([[-560, 16], [560, 10], [560, 90], [-560, 90]], 'dal', '#d45a3a', 50); ctx.restore(); mLine(Hl, 4.4, MC.ink, true); mFill([[-520, -230], [-330, -200], [-330, -60], [-470, -110]], MC.lapis); mPat([[-520, -230], [-330, -200], [-330, -60], [-470, -110]], 'flo', 'gold', 44); mFill([[-544, -262], [-310, -222], [-316, -196], [-540, -232]], 'gold'); }, 1.2);
+const hzPalm = () => mSpr('palm', [-240, -620, 240, 20], () => { const T = hC([[0, 6], [-16, -160], [10, -320], [0, -460]], false, 8); mLine(T, 36); mLine(T, 29, '#a8713e'); for (let i = 0; i < 12; i++) mLine([[-18, -20 - i * 36], [18, -30 - i * 36]], 2.6); for (let i = 0; i < 9; i++) { const a = -2.9 - 0.5 + i * 0.46, l = 200; mFeather(0, -460, Math.cos(a) * l, -460 + Math.sin(a) * l * 0.72 + 40, 48, i % 2 ? MC.green : '#5f9d5c', 0); } mDot(-14, -440, 14, MC.saff, 3); mDot(14, -436, 14, MC.verm, 3); });
+const hzStone = () => mSpr('mstone', [-130, -560, 130, 20], () => { const P = hC([[-62, 0], [-70, -180], [-82, -330], [-54, -372], [54, -372], [82, -330], [70, -180], [62, 0]], true, 4); mFill(P, MC.white); for (let i = 0; i < 5; i++) { mLine(hC([[-46, -300 + i * 58], [-22, -316 + i * 58], [0, -298 + i * 58], [24, -314 + i * 58], [46, -298 + i * 58]], false, 5), 5, MC.lapis); mLine([[-58, -272 + i * 58], [58, -272 + i * 58]], 3, 'gold'); } mFill([[-22, -420], [22, -420], [26, -366], [-26, -366]], MC.white); mAt(-4, -326, 0, 1, () => mS(hzHat('hezar'))); });
+// purse
+const hzPurse = () => mSpr('purse', [-130, -170, 130, 120], () => { const P = hC([[-34, -76], [34, -76], [92, 0], [80, 84], [0, 108], [-80, 84], [-92, 0]], true, 7); mFill(P, MC.crim); mPat(P, 'cin', 'gold', 58); mLine(P, 4, MC.ink, true); mFill(hC([[-46, -128], [-18, -112], [0, -134], [20, -112], [46, -128], [34, -78], [-34, -78]], true, 5), MC.crim); mLine([[-36, -78], [36, -78]], 15); mLine([[-36, -78], [36, -78]], 10, 'gold'); });
+// open book: spine at 0, pages out to ±430; box height 0..-? pic = fn that paints the left page's picture
+const hzBook = (key, txt) => mSpr('book-' + key, [-480, -340, 480, 350], () => { mFill([[-458, -304], [458, -304], [462, 322], [-462, 322]], MC.crim); mStitch([[-440, 308], [440, 308]], 22, 4); for (const s of [-1, 1]) { const P = [...hC([[0, -270], [s * 120, -300], [s * 300, -290], [s * 436, -272]], false, 6), ...hC([[s * 432, 288], [s * 300, 274], [s * 120, 268], [0, 300]], false, 6)]; mFill(P, 'paper'); if (txt) { ctx.save(); oPath(P); ctx.clip(); const R = RNG('txt', key, s); ctx.lineWidth = 3; ctx.strokeStyle = mInk('gold'); ctx.strokeRect(s > 0 ? 54 : -398, -236, 344, 474); if (s > 0 || txt > 1) for (let j = 0; j < 9; j++) { ctx.beginPath(); for (let i = 0; i < 40; i++) { const x = (s > 0 ? 72 : -380) + i * 8, y = -198 + j * 50 + Math.sin(i * 1.7 + j * 3) * 6 + R.r(-9, 9); i && R.f() > 0.17 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.lineWidth = 4.6; ctx.strokeStyle = MC.ink; ctx.stroke(); } ctx.restore(); } const g = ctx.createLinearGradient(0, 0, s * 110, 0); g.addColorStop(0, 'rgba(70,30,6,0.45)'); g.addColorStop(1, 'rgba(70,30,6,0)'); ctx.fillStyle = g; oPath(P); ctx.fill(); } }, 1.5);
+const cu = TIMELINE.cues, OY_SC = {}, OY_CAM = {}, TALK = [8, 11];
+const hzPop = (t0) => EZ.back(seg(TT, t0, t0 + 0.22));
+const shake = (t0, a, d) => { const u = seg(TT, t0, t0 + d), k = u > 0 && u < 1 ? a * (1 - u) : 0; return [Math.sin(TT * 91) * k, Math.cos(TT * 77) * k]; };
+const beak = () => { const w = HZ_WORDS.find(([a, b, , n]) => TALK.includes(n) && TT >= a - 0.02 && TT < b + 0.02); return w ? 0.25 + 0.75 * Math.abs(Math.sin((TT - w[0]) * 17)) : 0; };
+const KEYW = /^(galata|düşmedi|hezarfen|ahmed|çelebi|kanat|sekiz|dokuz|boşluğa|lodos|üsküdar|dördüncü|murad|altın|korktu|cezayir|sürdü|öldü|sürgün|sorun|tek|evliya|başka|yok|abone|ol$)/;
+// ---------------- words on the page: one text at a time
+function hzUI() {
+  const two = (t0, L, sz, col) => oDefer(() => L.forEach((l, i) => { const T0 = t0[i]; if (TT >= T0) egText(l, 540, 340 + i * 128, sz, { fill: i ? col : '#fff', s: T0 <= 0 ? 1 + 0.1 * (1 - EZ.o2(seg(TT, 0, 0.25))) : hzPop(T0), rot: Math.sin(TT * 8 + i) * 0.007, lw: 26, maxW: 880 }); }));
+  if (TT < cu.hookText) return two([0, cu.open - 0.3], ['KULEDEN ATLADI', 'AMA DÜŞMEDİ!'], 122, '#ffd23a');
+  if (TT >= cu.ask && TT < cu.askTo) return two([cu.ask, cu.ask + 0.45], ['HEZARFEN', 'GERÇEKTEN UÇTU MU?'], 116, '#ffd23a');
+  if (TT >= cu.badgeFrom && TT < cu.badgeTo) { const k = Math.min(EZ.back(seg(TT, cu.badgeFrom, cu.badgeFrom + 0.25)), seg(cu.badgeTo - TT, 0, 0.2)); oDefer(() => { const s = 'BU UÇUŞ GERÇEK Mİ?'; ctx.save(); ctx.font = EG_FONT(56, 900); const w = ctx.measureText(s).width + 64; ctx.translate(540, SAFE.top + 64); ctx.scale(k, k); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w / 2 + 6, -38, w, 92, 14); ctx.fill(); ctx.fillStyle = '#c8282a'; ctx.beginPath(); ctx.roundRect(-w / 2, -46, w, 92, 14); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, 0, 4); ctx.restore(); }); }
+  let k = -1; for (let i = 0; i < HZ_WORDS.length; i++) if (HZ_WORDS[i][0] - 0.04 <= TT) k = i; if (k < 0 || TT >= cu.sub + 0.1) return;
+  const [t0, t1, w, n] = HZ_WORDS[k]; if (TT > Math.min(HZ_WORDS[k + 1]?.[0] ?? 99, t1 + 0.4) || t0 < E0 - 0.12) return;
+  const c = w.replace(/[.,:;…]+$/, ''), key = KEYW.test(c.toLocaleLowerCase('tr')), pop = 0.86 + 0.14 * EZ.back(seg(TT, t0 - 0.04, t0 + 0.1));
+  oDefer(() => egText(c, 540, 1480, key ? 126 : 108, { fill: TALK.includes(n) ? '#9fe0ff' : key ? '#ffd23a' : '#fff', s: pop, lw: 22, maxW: 800 }));
+}
+const cloud = (k, x, y, s, v = 14, c, c2) => mAt(mod(x + v * TT + 500, 2080) - 500, y + Math.sin(TT * 0.8 + x) * 5, 0, s, () => mS(mCloud(k, c, c2)));
+const NC = ['#3d5cae', '#7d97d6'];   // night cloud
+const moon = (x, y, r) => { mDot(x, y, r + 26, 'rgba(255,226,140,0.28)'); mDot(x, y, r, 'gold', 4); mDot(x, y, r * 0.86, '#f8ecc4', 3); mLine(hC([[x - r * 0.3, y - r * 0.35], [x, y - r * 0.45], [x + r * 0.25, y - r * 0.3]], false, 5), 3, '#c99a3c'); };
+const sun = (x, y, r) => { ctx.save(); ctx.translate(x, y); ctx.rotate(TT * 0.08); for (let i = 0; i < 24; i++) { ctx.rotate(TAU / 24); mFill(hC([[-r * 0.1, -r * 1.05], [i % 2 ? r * 0.06 : -r * 0.02, -r * (i % 2 ? 1.4 : 1.62)], [r * 0.12, -r * 1.05]], true, 4), i % 2 ? MC.verm : 'gold', { w: 2.6, flat: 1 }); } ctx.restore(); mDot(x, y, r, 'gold', 4); };
+const rays = (x, y, a, n = 26, col = '#fff2c0') => { ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); for (let i = 0; i < n; i++) { ctx.rotate(TAU / n); ctx.beginPath(); ctx.moveTo(-9, -170); ctx.lineTo(0, -1500); ctx.lineTo(9, -170); ctx.fillStyle = col; ctx.fill(); } ctx.restore(); };
+const goldSkyIn = (x, y, u) => { if (u <= 0) return; ctx.save(); ctx.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = u * 2300 * (0.9 + 0.12 * Math.sin(a * 7) + 0.05 * Math.sin(a * 17)); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.clip(); mSky('gold'); rays(x, y, 0.35); ctx.restore(); };
+const gulls = (n, x0, y0, v = 60, col) => { for (let i = 0; i < n; i++) hzBird(mod(x0 + i * 190 + v * TT * (1 + oH(i, 3) * 0.5), 1500) - 200, y0 + oH(i, 7) * 260 + Math.sin(TT * 2 + i) * 14, 0.7 + oH(i, 9) * 0.5, i * 1.7, col); };
+const plume = (x, y, r, s) => mAt(x, y, r, s, () => mS(mSpr('plume', [-10, -40, 200, 40], () => mFeather(0, 0, 180, 0, 44, '#f3e4c2', '#4a2a1c'))));
+
+// ================= 1. HOOK: head first off the tower; then the wings open
+const fallAt = (q) => ({ x: lerp(560, 600, q), y: lerp(860, 1060, q * q), r: 1.02 + 0.14 * q });
+function towerDrop(fall) {   // the night, the tower at the left, roofs rushing up. fall = how far he has come
+  mSky('night'); moon(800, 640, 96); cloud('n1', 300, 760 - fall * 160, 0.9, -16, ...NC); cloud('n2', 980, 1060 - fall * 260, 1.0, -22, ...NC); mAt(0, 1640 - fall * 130, 0, 1, () => mS(hzCity('hk', [0.62, 0.95]))); mAt(196, 1990 - fall * 90, 0, 1.24, () => mS(hzTower()));
+}
+OY_SC.hook = (u, t) => {
+  const o = seg(TT, cu.open, cu.open + 0.16), q = seg(TT, 0, cu.open), g = EZ.o3 ? EZ.o3(seg(TT, cu.open, 3.33)) : EZ.o2(seg(TT, cu.open, 3.33)); towerDrop(q * q); const P = fallAt(q), x = lerp(P.x, 600, g), y = P.y - 190 * EZ.o2(g);
+  goldSkyIn(P.x, P.y, EZ.o2(seg(TT, cu.open, cu.open + 0.4))); if (o > 0) { ctx.save(); ctx.globalAlpha = seg(TT, cu.open, cu.open + 0.2); mAt(0, 1640, 0, 1, () => mS(hzCity('hk', [0.62, 0.95]))); mAt(196, 1990, 0, 1.24, () => mS(hzTower())); ctx.restore(); }
+  if (o <= 0) for (let i = 0; i < 9; i++) { const lx = 330 + oH(i, 1) * 560, ly = mod(oH(i, 2) * 1500 - TT * 2100, 1500) + 260; mLine([[lx, ly], [lx, ly + 150 + 90 * oH(i, 4)]], 7, i % 3 ? MC.white : 'gold'); }
+  const man = () => hzFly({ x, y, s: lerp(1.06, 1.26, EZ.back(o)), r: lerp(P.r + Math.sin(TT * 13) * 0.05, -0.16, EZ.o2(seg(TT, cu.open, cu.open + 0.35))), open: EZ.back(o), fl: o > 0 ? Math.sin((TT - cu.open) * 9 + 1.6) * 0.8 : 0, e: o > 0 ? 'joy' : 'fear', hd: lerp(-0.75, -1.2, o), arm: o > 0 ? -1.35 : -1.9 + Math.sin(TT * 15) * 0.3, leg: o > 0 ? 0.14 : 0.42 }); o > 0 ? mOver(man) : man();
+  hzRaven(lerp(860, 890, q), lerp(1330, 1500, q), 0.62, { flip: true, fly: 1, r: -0.3 }); hzUI();
+};
+OY_CAM.hook = () => { const [a, b] = shake(cu.open, 30, 0.45), q = seg(TT, 0, cu.open); return [540 + a, 960 + b, 1 + 0.05 * q, 0.02 * Math.sin(TT * 2.2)]; };
+// ================= 2. THE MAN WHO WATCHED EAGLES
+const bosfor = () => { mAt(0, 1010, 0, 1, () => mS(mHill('asia', [[-100, 40], [200, -70], [520, 20], [860, -90], [1200, 0]], MC.lilac, MC.green, { n: 60 }))); ctx.save(); ctx.translate(0, 1000); ctx.scale(0.62, 0.62); ctx.translate(300, 90); mS(hzCity('far', [0.3, 0.7], 3)); ctx.restore(); mSea(1210, 1420, { h: 44, amp: 3, v: 14 }); };
+OY_SC.eagle = (u, t) => {
+  mSky('day'); sun(830, 520, 74); cloud('d1', 180, 700, 0.9); cloud('d2', 760, 880, 0.75, 9); bosfor(); mAt(0, 1385, 0, 1, () => mS(mHill('near', [[-200, 30], [180, -40], [520, 0], [900, 40], [1300, 10]], MC.mint, MC.green)));
+  mAt(930, 1440, 0, 0.98, () => mS(hzTree())); hzRaven(850, 1006, 0.62, { flip: true, look: -0.8 + 0.4 * Math.sin(t * 2) });
+  const a = -0.6 + t * 0.95, ex = 560 + Math.cos(a) * 300, ey = 690 - Math.sin(a * 2) * 90, fx = Math.sin(a) > 0 ? -1 : 1; mOver(() => hzEagle(ex, ey, 0.86, Math.sin(t * 5), fx));
+  hzMan('hezar', { x: 310, y: 1660, s: 1.12, hd: -0.2 + (ex - 540) * 0.0002, a: [-2.05 + Math.sin(t * 2) * 0.12, -0.35], b: [-0.6 + 0.15 * Math.sin(t * 3), -1.3], e: 'joy' }); hzUI();
+};
+OY_CAM.eagle = (u) => [540, lerp(1000, 940, EZ.io(u)), lerp(1.1, 1.0, EZ.io(u))];
+// ================= 3. SEWING THE WINGS
+const room = (wall, tile) => { mSky(wall); mS(mSpr('room' + wall, [-420, 900, 1500, 2340], () => { const D = [[-420, 1010], [1500, 1010], [1500, 1340], [-420, 1340]]; mFill(D, MC.white); mPat(D, 'tile', MC.lapis, 82, '#8fbfdd'); mFill([[-420, 990], [1500, 990], [1500, 1014], [-420, 1014]], 'gold'); const F2 = [[-420, 1340], [1500, 1340], [1500, 2340], [-420, 2340]]; mFill(F2, tile); mPat(F2, 'flo', 'gold', 96, MC.white); mFill([[-420, 1340], [1500, 1340], [1500, 1384], [-420, 1384]], MC.lapis); mPat([[-420, 1340], [1500, 1340], [1500, 1384], [-420, 1384]], 'yil', 'gold', 40); }, 0.8)); };
+OY_SC.craft = (u, t) => {
+  room('#e9c98a', MC.crim); const n = Math.min(24, Math.floor(lerp(9, 25, u * 1.15)));
+  mFill([[590, 420], [860, 420], [860, 800], [590, 800]], MC.lapis, { w: 5 }); ctx.save(); ctx.beginPath(); ctx.rect(594, 424, 262, 372); ctx.clip(); mAt(0, 0, 0, 1, () => mSky('night')); moon(780, 520, 42); ctx.restore(); mLine([[590, 420], [860, 420], [860, 800], [590, 800]], 12, 'gold', true);
+  mOver(() => mAt(720, 1440, 0.1 + 0.02 * Math.sin(t * 9), 1.5, () => mS(hzWing(n)))); mOver(() => { mFill([[420, 1440], [1060, 1440], [1060, 1490], [420, 1490]], MC.brown); mFill([[470, 1490], [520, 1490], [520, 1780], [470, 1780]], MC.brown); hzRaven(930, 1440, 0.72, { flip: true, look: 0.8 }); plume(806, 1346, 0.25 + 0.1 * Math.sin(t * 9), 0.8);
+    hzMan('hezar', { x: 262, y: 1800, s: 1.24, hd: 0.06, a: [-1.45 + 0.22 * Math.sin(t * 16), -0.5 - 0.2 * Math.sin(t * 16)], b: [-1.15, -0.4] }); }); hzUI();
+};
+OY_CAM.craft = (u) => [540, 960, lerp(1.0, 1.04, u)];
+// ================= 4. EIGHT, NINE TRIES
+const TRY = [[8.75, 0.62, 470, 90], [9.45, 0.62, 560, 170], [10.15, 0.6, 640, 230], [10.82, 0.34, 420, 150], [11.18, 0.34, 520, 200]];
+OY_SC.test = (u, t) => {
+  mSky('day'); sun(210, 500, 60); cloud('t1', 120, 620, 0.8, 60); cloud('t2', 820, 780, 0.9, 80); mAt(0, 1080, 0, 1, () => mS(mHill('ok', [[-100, -20], [260, -120], [600, -30], [960, -110], [1300, -40]], MC.pink, MC.green, { n: 60 }))); mAt(960, 1120, 0.05 * Math.sin(t * 3) + 0.05, 0.62, () => mS(hzCyp())); mAt(840, 1130, 0.05 * Math.sin(t * 3 + 1) + 0.05, 0.5, () => mS(hzCyp())); mAt(0, 1330, 0, 1, () => mS(mHill('okm', [[-200, 0], [200, 10], [600, -10], [900, 16], [1300, 0]], MC.mint, MC.green)));
+  // the stone pulpit of Okmeydanı
+  mS(mSpr('minber', [30, 960, 420, 1400], () => { mFill([[60, 1060], [230, 1060], [230, 1380], [60, 1380]], MC.white); for (let i = 0; i < 6; i++) mFill([[230, 1090 + i * 48], [262 + i * 26, 1090 + i * 48], [262 + i * 26, 1138 + i * 48], [230, 1138 + i * 48]], MC.cream); mFill([[44, 1040], [246, 1040], [240, 1070], [50, 1070]], 'gold'); mPat([[60, 1070], [230, 1070], [230, 1180], [60, 1180]], 'tile', MC.lapis, 56, '#8fbfdd'); mFill(hC([[110, 1380], [110, 1260], [145, 1216], [180, 1260], [180, 1380]], true, 5), MC.dark); }));
+  for (let i = 0; i < 4; i++) mWind(-160 + i * 240, 560 + i * 170, 430, mod(t * 0.9 + i * 0.27, 1), 0.9); let pose = null, down = 0;
+  for (const [t0, d, L, hgt] of TRY) { const q = seg(TT, t0, t0 + d); if (q > 0) { pose = q < 1 ? { x: 180 + L * q, y: 900 - 4 * hgt * q * (1 - q) + 330 * q * q, r: lerp(-0.25, 0.55, q), fl: Math.sin(q * 22) } : null; down = q >= 1 ? 180 + L : 0; } }
+  const last = seg(TT, 11.55, 12.42); if (last > 0) pose = { x: lerp(190, 700, EZ.io(last)), y: 890 - 330 * EZ.io(last), r: -0.28, fl: Math.sin(TT * 10) }; if (pose) mOver(() => hzFly({ ...pose, s: 0.72, e: last > 0 ? 'joy' : 'fear' })); else if (down) { const w = seg(TT, 0, 60); mAt(0, 0, 0, 1, () => hzFly({ x: down + 40, y: 1318, s: 0.72, r: 0.12, open: 0.5, fl: 0.6, e: 'fear' })); for (let i = 0; i < 3; i++) plume(down + 60 + i * 60, 1210 - i * 34 + 40 * Math.sin(TT * 5 + i), i + TT * 2, 0.4); } else mOver(() => hzMan('hezar', { x: 150, y: 1044, s: 0.62, a: [-1.7, -0.3], b: [-1.7, -0.3] }));
+  // tally strokes
+  const nT = TT < 9.4 ? 1 : TT < 10.1 ? 2 : TT < 10.75 ? 4 : TT < 11.1 ? 6 : TT < 11.5 ? 8 : 9; for (let i = 0; i < nT; i++) mFill([[566 + i * 44, 1596], [582 + i * 44, 1590], [576 + i * 44, 1676], [560 + i * 44, 1680]], i === nT - 1 ? MC.verm : MC.lapis, { w: 3 });
+  hzRaven(332, 1372 - 92, 0.6, { look: 0.4 + 0.5 * Math.sin(t * 6), talk: down ? Math.abs(Math.sin(TT * 12)) : 0 }); hzUI();
+};
+OY_CAM.test = (u) => { let k = [0, 0]; for (const [t0, d] of TRY) { const s = shake(t0 + d, 16, 0.2); k = [k[0] + s[0], k[1] + s[1]]; } return [540 + k[0], 985 + k[1], lerp(1.03, 1.0, u)]; };
+// ================= 5. TO THE TOP, AND OUT
+OY_SC.tower = (u, t) => {
+  const up = EZ.io(seg(TT, 12.45, 14.0)), q = seg(TT, cu.leap, 15.98), wv = EZ.back(seg(TT, 14.35, 14.7)), x = 290, base = 1330 + 1290 * 1.0; mSky('gold'); rays(860, 520, 0.16); sun(860, 520, 86); cloud('g1', 700, 860, 1, -20); cloud('g2', 160, 1220, 1.1, -26); mAt(0, lerp(1500, 1810, up), 0, 1, () => mS(hzCity('tw', [0.6]))); const Y = lerp(1750, 2300, up); mAt(x, Y, 0, 1.36, () => mS(hzTower())); const gy = Y - 900 * 1.36;
+  for (let i = 0; i < 3; i++) mWind(-140 + i * 330, gy - 420 + i * 210, 420, mod(t * 0.85 + i * 0.31, 1), 1);
+  const lean = 0.1 * oS(14.87, 15.2, TT) + 0.25 * q; if (q <= 0) mOver(() => { const mx = x + lerp(-40, 150, EZ.io(seg(TT, 13.5, 14.4))); if (TT > 13.2) { ctx.save(); ctx.globalAlpha = seg(TT, 13.2, 13.35); mAt(mx - 14, gy - 360 * 0.9, -0.5, 0.86, () => mS(hzWing()), lerp(0.35, 1, wv), 1 - 0.1 * Math.sin(t * 8)); hzMan('hezar', { x: mx, y: gy - 6, s: 0.92, lean, hd: 0.12, a: [lerp(-0.2, -1.5, wv), -0.15], b: [lerp(-0.2, -1.5, wv), -0.1], e: TT > 14.8 ? 'fear' : 'calm' }); mAt(mx - 30, gy - 350 * 0.9, -1.15, 0.86, () => mS(hzWing()), lerp(0.35, 1, wv), 1 - 0.1 * Math.sin(t * 8 + 0.6)); ctx.restore(); } mAt(x, Y, 0, 1.36, () => mS(hzRail())); });
+  else mOver(() => { mAt(x, Y, 0, 1.36, () => mS(hzRail())); hzFly({ x: lerp(x + 260, 800, q), y: gy - 330 + 620 * q * q, s: lerp(0.95, 1.25, q), r: lerp(0.1, 0.75, q), open: lerp(1, 0.6, q), fl: 0, e: 'fear' }); });
+  hzRaven(x + 226 - 330, gy - 968 * 1.36 + 900 * 1.36 + 2, 0.62, { look: 0.6, fly: q > 0.2 }); hzUI();
+};
+OY_CAM.tower = (u) => { const q = seg(TT, cu.leap, 15.98); return [lerp(540, 580, q), 960 + 40 * q, lerp(1.0, 1.1, EZ.io(q)), 0.05 * q]; };
+// a round wooded cape that ends a city
+const cape = (x, y, s) => mAt(x, y, 0, s, () => mS(mSpr('cape', [-420, -640, 420, 460], () => { mAt(-90, -170, 0, 0.62, () => mS(hzCyp())); mAt(60, -190, 0, 0.7, () => mS(hzCyp())); const P = hC([[-390, 450], [-340, 160], [-220, -80], [-40, -210], [130, -170], [280, 20], [370, 240], [400, 450]], true, 8); mFill(P, MC.mint); const R = RNG('cape'); for (let i = 0; i < 26; i++) { const x = R.r(-250, 270), y = R.r(-20, 400); for (let k = -2; k <= 2; k++) mLeaf(x, y, 28, 5, -1.57 + k * 0.36, MC.green); if (i % 2) mFlower(x + 8, y - 28, 10, [MC.verm, MC.white, MC.lapis][i % 3]); } })));
+// ================= 6. OVER THE BOSPHORUS
+OY_SC.fly = (u, t) => {
+  const v = 520 * t, dn = EZ.io(seg(TT, 17.75, 18.85)); mSky('gold'); rays(760, 470, 0.14); sun(760, 470, 80); for (let i = 0; i < 4; i++) mAt(mod(i * 520 - v * 0.35 + 500, 2080) - 500, 620 + (i % 2) * 210 + Math.sin(i) * 40, 0, 0.95, () => mS(mCloud('f' + i % 3))); mAt(0, 1130, 0, 1, () => mS(mHill('far2', [[-100, 0], [300, -90], [700, 10], [1100, -70], [1300, 0]], MC.lilac, MC.green, { n: 40 })));
+  mAt(-v * 0.75 - 100, 1130, 0, 0.8, () => mS(hzCity('av', [0.35], 3))); cape(-v * 0.75 + 1090, 1200, 0.9); mAt(lerp(1700, 420, EZ.o2(seg(TT, 16.9, 18.85))), 1140, 0, 0.92, () => mS(hzCity('usk', [0.35, 0.7], 4))); cape(lerp(1700, 420, EZ.o2(seg(TT, 16.9, 18.85))) - 386, 1210, 0.95); gulls(6, 100, 720, -140);
+  mSea(1400, 2000, { v: 330, amp: 11, on: (j, y) => { if (j === 2) { const bx = 1250 - v * 0.95; mAt(bx, y - 6, 0.05 * Math.sin(TT * 3), 0.9, () => { for (let k = 0; k < 3; k++) hzMan('halk', { x: -90 + k * 84, y: 20, s: 0.38, fx: 1, a: [-2.4 + 0.3 * Math.sin(TT * 9 + k), -0.3], b: [-2.2, -0.3], e: 'joy', hd: -0.3 }, k); mS(hzBoat()); }); } } });
+  for (let i = 0; i < 3; i++) mWind(-300 + i * 330, 560 + i * 240, 520, mod(t * 1.1 + i * 0.33, 1), 1.1);
+  mOver(() => hzFly({ x: lerp(430, 600, u), y: lerp(930, 860, EZ.o2(seg(u, 0, 0.5))) + 150 * dn + 26 * Math.sin(t * 2.6), s: 1.32 - 0.1 * dn, r: -0.12 + 0.24 * dn + 0.04 * Math.sin(t * 2.6), fl: Math.sin(t * 7), e: 'joy' })); hzRaven(lerp(860, 905, u), 640 + 30 * Math.sin(t * 3), 0.6, { flip: false, fly: 1, talk: 0.3 }); hzUI();
+};
+OY_CAM.fly = (u) => [540, 960, lerp(1.08, 1.0, EZ.o2(u)), 0.025 * Math.sin(TT * 1.7)];
+// ================= 7. THE SULTAN WATCHES
+const kwall = () => mS(mSpr('kwall', [-420, 0, 1500, 990], () => mPat([[-420, 0], [1500, 0], [1500, 986], [-420, 986]], 'flo', 'gold', 84, MC.saff), 0.8));
+const iwan = (key, fn) => { ctx.save(); const A = hC([[160, 1180], [160, 760], [230, 590], [420, 470], [540, 400], [660, 470], [850, 590], [920, 760], [920, 1180]], false, 8); oPath(A); ctx.clip(); fn(); ctx.restore(); mLine([...A, [160, 1180]], 26, MC.ink); mLine([...A, [160, 1180]], 19, 'gold'); };
+const throne = (x, y, s) => mAt(x, y, 0, s, () => mS(mSpr('throne', [-380, -620, 380, 110], () => { const P = hC([[-250, 20], [-260, -330], [-190, -470], [0, -600], [190, -470], [260, -330], [250, 20]], false, 7); mFill(P, MC.green); mPat(P, 'flo', 'gold', 70); mLine(P, 14, 'gold', true); mLine(P, 3, MC.ink, true); mFill(hC([[-350, 0], [-300, -34], [300, -34], [350, 0], [340, 70], [-340, 70]], true, 5), MC.lapis); mPat([[-340, -20], [340, -20], [340, 64], [-340, 64]], 'cin', 'gold', 60); mFill([[-330, 66], [330, 66], [330, 100], [-330, 100]], 'gold'); }, 1.3)));
+OY_SC.kiosk = (u, t) => {
+  room(MC.crim, '#2f6f63'); kwall(); const X = lerp(120, 880, seg(TT, 19.3, 21.9));
+  iwan('k', () => { mSky('day'); cloud('k1', 260, 640, 0.6); mAt(0, 1000, 0, 0.55, () => { ctx.translate(160, 0); mS(hzCity('kc', [0.2, 0.8], 3)); }); mSea(1050, 1200, { h: 40, amp: 3 }); hzFly({ x: X, y: 740 + 24 * Math.sin(t * 3) + 60 * (X - 500) / 500, s: 0.4, r: 0.05, fl: Math.sin(t * 8), e: 'joy' }); });
+  hzRaven(300, 1186, 0.66, { look: -0.4, talk: 0 }); throne(700, 1700, 1.12); hzSultan({ x: 700, y: 1672, s: 1.12, fx: -1, hd: lerp(0.06, -0.1, seg(TT, 19.3, 21.9)), a: [-1.5, -0.5 - 0.1 * Math.sin(t * 3)], b: [0.4, -1.5], pt: 1, e: TT < 20.6 ? 'calm' : 'fear' }); hzUI();
+};
+OY_CAM.kiosk = (u) => [lerp(560, 530, u), lerp(930, 965, EZ.io(u)), lerp(1.1, 1.0, EZ.io(u))];
+OY_SC.purse = (u, t) => {
+  room(MC.crim, '#2f6f63'); kwall(); throne(850, 1690, 1.14); hzSultan({ x: 850, y: 1662, s: 1.14, fx: -1, hd: 0.04, a: [lerp(-0.7, -1.35, EZ.back(seg(TT, 22.2, 22.6))), -0.2], b: [0.4, -1.5], e: 'calm' });
+  const f = seg(TT, 22.6, cu.gold), px = lerp(560, 452, f), py = lerp(1190, 1345, f * f) - Math.sin(f * Math.PI) * 170; hzMan('hezar', { x: 240, y: 1700, s: 1.1, lean: 0.1, hd: 0.12, a: [-1.25, -0.5], b: [-1.1, -0.5], e: f >= 1 ? 'joy' : 'calm' }); mOver(() => { mAt(px, py - 40, (1 - f) * -2, lerp(0.7, 0.85, f), () => mS(hzPurse())); if (f >= 1) for (let i = 0; i < 26; i++) { const q = TT - cu.gold, a = -Math.PI * (0.1 + 0.8 * oH(i, 5)), v = 700 + 700 * oH(i, 6), x = px + Math.cos(a) * v * q, y = py - 110 + Math.sin(a) * v * q + 1500 * q * q; ctx.save(); ctx.translate(x, y); ctx.scale(Math.abs(Math.cos(TT * 9 + i)) * 0.9 + 0.1, 1); mDot(0, 0, 21, 'gold', 3.4); mDot(0, 0, 13, '#ffe9a0'); ctx.restore(); } });
+  hzRaven(210, 992, 0.66, { look: 0.9 + 0.3 * Math.sin(t * 5) }); hzUI();
+};
+OY_CAM.purse = (u) => { const [a, b] = shake(cu.gold, 14, 0.25); return [540 + a, 960 + b, lerp(1.0, 1.07, u)]; };
+// ================= 8. HE IS AFRAID: the shadow that can do anything
+OY_SC.fear = (u, t) => {
+  const g = EZ.o2(seg(TT, cu.shadow, 27.8)), k = seg(TT, 24.2, 25.2); room(MC.crim, '#4a1430'); ctx.fillStyle = `rgba(30,4,20,${0.12 + 0.3 * k})`; ctx.fillRect(-420, -420, 1920, 2760);
+  const sh = () => { const s = lerp(0.95, 1.62, g), Y = lerp(1330, 1190, g), f = Math.sin(TT * 3.2); mSil(() => { for (const q of [-1, 1]) mAt(540 + q * 40 * s, Y - 340 * s, q * (0.72 + f * 0.09), s * 1.1, () => mS(hzWing()), -q, 1); hzMan('hezar', { x: 540, y: Y, s, a: [0.1, -0.1] }); }, '#160612', 0.9 * k, 3); if (g > 0.2) for (const q of [8, 40]) mDot(540 + q * s, Y - 464 * s, 6.5 * s * oS(0.2, 0.4, g), MC.verm); }; TT > cu.shadow + 0.5 ? mOver(sh) : sh();
+  mOver(() => { const tr = Math.sin(TT * 41) * 3 * k; throne(560 + tr, 1730, 1.2); hzSultan({ x: 560 + tr, y: 1702, s: lerp(1.2, 1.12, g), hd: -0.1 + 0.05 * Math.sin(TT * 23) * k, a: [lerp(0.3, -1.2, seg(TT, 25.3, 25.6)), -1.5], b: [-0.6, -1.3], e: TT > 24.9 ? 'fear' : 'calm' }); hzRaven(900, 1722, 0.7, { flip: true, look: -1 }); }); hzUI();
+};
+OY_CAM.fear = (u) => { const [a, b] = shake(cu.shadow, 22, 0.5); return [540 + a, 960 + b, lerp(1.0, 1.06, EZ.io(u))]; };
+// ================= 9. EXILE
+OY_SC.exile = (u, t) => {
+  mSky('night'); moon(860, 430, 80); cloud('e1', 620, 640, 1.1, -30, ...NC); cloud('e2', 120, 860, 1, -40, ...NC); mAt(lerp(0, -120, u), 1090, 0, 0.5, () => { mAt(560, 330, 0, 0.9, () => mS(hzTower())); ctx.translate(200, 0); mS(hzCity('ex', [0.3, 0.8], 3)); });
+  const sd = ['#1b2f73', '#243f8f', '#1f3680']; mSea(1230, 1420, { cols: sd, amp: 12, v: 60 }); const gx = lerp(470, 640, EZ.io(u)), gy = 1540 + 20 * Math.sin(t * 2.3), gr = 0.045 * Math.sin(t * 2.3 + 1);
+  mAt(gx, gy, gr, 0.94, () => { hzMan('hezar', { x: -400, y: -150, s: 0.72, fx: -1, hd: 0.2, a: [0.05, -0.1], b: [0, -0.1], e: 'calm' }); for (let k = 0; k < 4; k++) hzMan('halk', { x: -150 + k * 130, y: -10, s: 0.46, lean: 0.1 * Math.sin(t * 4), a: [-1.2 + 0.4 * Math.sin(t * 4), -0.4] }, k); mS(hzGalley()); for (let k = 0; k < 9; k++) mAt(-260 + k * 70, 20, 0.5 + 0.35 * Math.sin(t * 4), 1, () => { mLine([[0, 0], [0, 210]], 13); mLine([[0, 0], [0, 210]], 8, '#b98a50'); }); hzRaven(150, -738, 0.7, { flip: true, look: 0.4 }); });
+  mSea(1610, 2000, { cols: sd, amp: 14, v: 110 }); mOver(() => plume(lerp(330, 250, u) + 60 * Math.sin(t * 3), lerp(860, 1330, u), 1 + Math.sin(t * 3), 0.9)); hzUI();
+};
+OY_CAM.exile = (u) => [540, 980, 1.02, 0.018 * Math.sin(TT * 2)];
+OY_SC.grave = (u, t) => {
+  const d = seg(TT, 30.85, 31.15); mSky('#f8ae8c'); sun(760, 640, 110); mAt(0, 1080, 0, 1, () => mS(mHill('cez', [[-100, 0], [260, -80], [700, -10], [1060, -120], [1300, 0]], '#d99a5a', MC.olive, { n: 40 }))); mSea(1120, 1370, { cols: [MC.turq, '#4bb3a8', '#3aa99f'], h: 44, amp: 4 }); mAt(0, 1400, 0, 1, () => mS(mHill('cez2', [[-200, 10], [240, -40], [620, 0], [1000, -30], [1300, 0]], '#ecc98c', MC.olive))); mAt(880, 1450, 0.03 * Math.sin(t * 2), 1.0, () => mS(hzPalm())); mAt(140, 1420, 0.03 * Math.sin(t * 2 + 1), 0.8, () => mS(hzPalm())); gulls(5, 0, 760, 90);
+  if (d < 1) { ctx.save(); ctx.globalAlpha = 1 - d; hzMan('hezar', { x: 500, y: 1600, s: 1.0, fx: 1, hd: -0.22, a: [0.05, -0.15], b: [0, -0.1] }); ctx.restore(); } if (d > 0) { const b = EZ.back(d); mAt(500, 1610, 0, 1.05, () => { ctx.save(); ctx.beginPath(); ctx.rect(-200, -700, 400, 702); ctx.clip(); ctx.translate(0, 600 * (1 - Math.min(1.04, b))); mS(hzStone()); ctx.restore(); mFill(hC([[-150, 20], [-90, -26], [0, -34], [90, -26], [150, 20], [0, 34]], true, 6), MC.olive); mFlower(-60, -4, 13, MC.verm); mFlower(56, 0, 13, MC.white); }); mOver(() => plume(lerp(700, 560, u) + 30 * Math.sin(t * 4), lerp(900, 1500, seg(TT, 31, 31.9)), 0.3 + Math.sin(t * 4) * 0.4, 0.9)); }
+  hzRaven(760, 1420 + 165, 0.72, { flip: true, look: d > 0 ? 1.3 : -0.3 }); hzUI();
+};
+OY_CAM.grave = (u) => [540, lerp(960, 1010, EZ.io(u)), lerp(1.0, 1.08, EZ.io(u))];
+// ================= 10. THE RAVEN
+OY_SC.raven = (u, t) => {
+  mSky('gold'); rays(300, 700, 0.12); cloud('r1', 150, 520, 1.1, 20); cloud('r2', 760, 700, 0.9, 26); const sg = TT > 35.3; for (let i = 0; i < 11; i++) { const q = i - 5; hzBird(mod(140 + t * 190 - Math.abs(q) * 74 + 400, 1900) - 400, 560 + q * 44 + 12 * Math.sin(t * 3 + i), 0.95, i, MC.white); }
+  // the forgotten wing, on the shore
+  mAt(0, 1560, 0, 1, () => mS(mHill('rv', [[-200, 20], [300, -30], [700, 10], [1300, -10]], MC.mint, MC.green))); mOver(() => { mAt(960, 1500, -1.18 + 0.01 * Math.sin(t * 2), 1.5, () => mS(hzWing())); hzRaven(470, 1420, 2.5, { talk: beak(), look: sg ? 0.7 : 0.35 * Math.sin(t * 1.6) - 0.2 }); }); hzUI();
+};
+OY_CAM.raven = (u) => [lerp(540, 556, EZ.io(u)), lerp(965, 945, u), lerp(1.0, 1.07, EZ.io(u))];
+// ================= 11. THE ONLY WITNESS: all this was one page
+const library = () => { mSky('#7a3f26'); mS(mSpr('lib', [-420, 60, 1500, 1500], () => { for (let r = 0; r < 6; r++) { const y = 330 + r * 230; let x = -420, i = 0; while (x < 1500) { const w = 34 + 40 * oH(i, r + 20), h = 130 + 56 * oH(i, r + 30); mFill([[x, y], [x + w, y], [x + w, y - h], [x, y - h]], [MC.crim, MC.lapis, MC.green, '#6d4f9c', MC.saff, MC.brown][Math.floor(oH(i, r) * 6)]); mLine([[x + 6, y - h + 22], [x + w - 6, y - h + 22]], 5, 'gold'); mLine([[x + 6, y - 22], [x + w - 6, y - 22]], 5, 'gold'); x += w + 3; i++; } mFill([[-420, y], [1500, y], [1500, y + 26], [-420, y + 26]], MC.brown); } }, 0.8)); };
+const pagePic = () => { ctx.save(); ctx.beginPath(); ctx.rect(-398, -236, 344, 474); ctx.clip(); ctx.translate(-226, 0); ctx.scale(0.34, 0.34); ctx.translate(-540, -960); mSky('gold'); mAt(500, 700, 0, 1, () => mS(mCloud('p'))); mAt(140, 1750, 0, 1.05, () => mS(hzTower())); mAt(0, 1370, 0, 1, () => mS(hzCity('pg', [0.75], 2))); mSea(1500, 1760, {}); hzFly({ x: 620 + 14 * Math.sin(TT * 2), y: 960 + 18 * Math.sin(TT * 2.6), s: 1.15, r: -0.1, fl: Math.sin(TT * 7), e: 'joy' }); ctx.restore(); ctx.lineWidth = 6; ctx.strokeStyle = mInk('gold'); ctx.strokeRect(-398, -236, 344, 474); };
+OY_SC.book = (u, t) => {
+  library(); const ev = TT > cu.evliya; hzMan('evliya', { x: 560, y: 1690, s: 1.62, hd: ev ? 0 : 0.14 + 0.03 * Math.sin(t * 5), b: [-0.5, -1.0], a: [0.3, -0.9], e: ev ? 'joy' : 'calm' });
+  mFill([[-420, 1230], [1500, 1230], [1500, 2340], [-420, 2340]], '#7a4a2a'); mFill([[-420, 1230], [1500, 1230], [1500, 1262], [-420, 1262]], 'gold'); mAt(540, 1540, 0, 1.06, () => { mS(hzBook('ev', 1)); pagePic(); });
+  // the hand and the reed pen
+  const wx = 640 + mod(t * 170, 210), wy = 1360 + Math.floor(t * 170 / 210) * 53 + 6 * Math.sin(t * 24); mAt(wx, wy, 0.25, 1.1, () => { mLine([[0, 0], [78, -150]], 13); mLine([[0, 0], [78, -150]], 8, MC.saff); mAt(60, -30, 0.9, 1.15, () => { ctx.translate(0, -130); ctx.rotate(0); mAt(0, 0, -2.6, 1, () => 0); }); mAt(196, 60, 2.25, 1.35, () => mS(hzFore('ev', '#6d4f9c'))); });
+  hzRaven(170, 1236, 0.8, { look: 0.6 + 0.3 * Math.sin(t * 2) }); hzUI();
+};
+OY_CAM.book = (u) => { const z = EZ.io(seg(TT, 36.7, 38.7)); return [lerp(300, 540, z), lerp(1540, 960, z), Math.exp(lerp(Math.log(2.95), 0, z))]; };
+// ================= 12. EVERY OTHER BOOK IS SILENT
+OY_SC.blank = (u, t) => {
+  library(); const T = [40.2, 40.72, 41.06, 41.48], at = [[320, 640, -0.08], [770, 860, 0.07], [330, 1120, 0.05], [740, 1290, -0.05]]; at.forEach(([x, y, r], i) => { const q = EZ.back(seg(TT, T[i], T[i] + 0.24)); if (TT < T[i] || q <= 0) return; mAt(x, y, r + (1 - q) * 0.4, 0.62, () => mS(hzBook('no' + i, 0)), Math.max(0.05, q)); if (q > 0) { const e = seg(TT, T[i] + 0.05, T[i] + 0.7); if (e > 0 && e < 1) for (let k = 0; k < 9; k++) { ctx.globalAlpha = 0.6 * (1 - e); const a = k / 9 * TAU; mDot(x + Math.cos(a) * (120 + 200 * e), y + Math.sin(a) * (80 + 120 * e), 16 * (1 - e) + 5, '#f0dcb0'); ctx.globalAlpha = 1; } } });
+  hzRaven(560, 1768, 0.8, { flip: t > 1, look: 0.8 * Math.sin(t * 5) }); mOver(() => 0); hzUI();
+};
+OY_CAM.blank = (u) => [540, 960, lerp(1.0, 1.07, u)];
+// ================= 13. ASK: the colour leaves him; only a drawing remains
+OY_SC.ask = (u, t) => {
+  mSky('day'); cloud('q1', 160, 760, 1, 24); cloud('q2', 760, 980, 0.9, 30); mAt(0, 1390, 0, 0.8, () => { ctx.translate(140, 0); mS(hzCity('as', [0.3, 0.75], 3)); }); mSea(1580, 2000, {}); const y = 1010 + 24 * Math.sin(t * 2.4); hzFly({ x: 560, y, s: 1.24, r: -0.1 + 0.03 * Math.sin(t * 2.4), fl: Math.sin(t * 6), e: TT < cu.drain + 0.4 ? 'joy' : 'calm' }); hzRaven(860, 1330 + 10 * Math.sin(t * 3), 0.66, { flip: true, fly: 1 });
+  const d = EZ.io(seg(TT, cu.drain, cu.drain + 0.9)); if (d > 0) { const X = lerp(-120, W + 120, d); if (!MLAY) { MLAY = document.createElement('canvas'); MLAY.width = W; MLAY.height = H; } const L = MLAY.getContext('2d'); L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.filter = 'grayscale(1) brightness(2.5) contrast(3.2)'; L.drawImage(ctx.canvas, 0, 0); L.filter = 'none'; L.globalCompositeOperation = 'multiply'; L.drawImage(mTex().paper, 0, 0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.moveTo(-10, -10); for (let i = 0; i <= 24; i++) ctx.lineTo(X + 50 * oN(i * 0.7, 3) + 26 * Math.sin(i * 1.9), i * 80); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.clip(); ctx.drawImage(MLAY, 0, 0); ctx.restore(); }
+  hzUI();
+};
+OY_CAM.ask = (u) => [540, 960, lerp(1.0, 1.05, u)];
+// ================= 14. END: on the parapet again, and over
+OY_SC.end = (u, t) => {
+  const go = seg(TT, 50.3, 50.94), q = 0; towerDrop(0); if (go < 1) { }
+  const P = fallAt(0), sit = go <= 0; if (sit) { const gy = 1990 - 900 * 1.24; hzRaven(lerp(1200, 800, EZ.o2(seg(TT, 45.95, 46.7))), lerp(760, 1010, EZ.o2(seg(TT, 45.95, 46.7))), 1.15, { flip: true, fly: 1, talk: beak() }); mOver(() => { mAt(300, gy - 330 * 0.9, -0.5, 0.8, () => mS(hzWing()), 0.8, 0.94 + 0.05 * Math.sin(t * 4)); hzMan('hezar', { x: 320, y: gy - 6, s: 0.92, hd: 0.06 * Math.sin(t * 3), a: [-1.3 + 0.12 * Math.sin(t * 4), -0.3], b: [-1.2, -0.4], e: TT > 48.5 ? 'joy' : 'calm', lean: 0.12 * oS(49.9, 50.3, TT) }); mAt(280, gy - 320 * 0.9, -1.1, 0.8, () => mS(hzWing()), 0.8, 0.94 + 0.05 * Math.sin(t * 4 + 0.7)); mAt(196, 1990, 0, 1.24, () => mS(hzRail())); }); }
+  else { const e = EZ.i2(go); hzFly({ x: lerp(430, P.x, e), y: lerp(640, P.y, e), s: lerp(0.92, 1.06, e), r: lerp(0.3, P.r, e), open: lerp(0.8, 0, go), e: 'fear', hd: -0.75, arm: -1.9, leg: 0.42 }); hzRaven(lerp(800, 860, go), lerp(1010, 1330, go), lerp(1.15, 0.62, go), { flip: true, fly: 1, r: -0.3 * go }); }
+  if (TT >= cu.sub) oDefer(() => { const e = hzPop(cu.sub); ctx.save(); ctx.translate(708, 380); ctx.scale(e, e); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.roundRect(-262, -62, 540, 146, 20); ctx.fill(); ctx.fillStyle = '#d8282a'; ctx.beginPath(); ctx.roundRect(-270, -72, 540, 146, 20); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText('ABONE OL', 708, 385, 84, { s: e, lw: 0.01 }); egText('@KuzgundDefteri', 708, 512, 52, { s: e, fill: '#ffd23a', wt: 800, lw: 14 }); });
+  hzUI();
+};
+OY_CAM.end = () => [540, 960, 1, 0.02 * Math.sin((TT - 50.94) * 2.2)];
+// Cover: he is in the air over the city, wings far outside the frame; the sultan's hand already points him away.
+OY_CAM.kapak = () => [540, 960, 1.0];
+OY_SC.kapak = () => {
+  mSky('gold'); rays(620, 1000, 0.3); mAt(860, 800, 0, 0.8, () => mS(mCloud('kk'))); mAt(0, 1560, 0, 1, () => mS(hzCity('kp', [0.66]))); mAt(150, 2010, 0, 1.0, () => mS(hzTower()));
+  mOver(() => { hzFly({ x: 600, y: 1130, s: 1.56, r: -0.16, fl: -0.75, e: 'fear', hd: -1.05 }); hzRaven(880, 1545, 0.86, { flip: true, fly: 1, ph: -8.62 }); });
+  oDefer(() => { egText('UÇTU…', 540, 300, 190, { lw: 34, maxW: 900 }); egText('SÜRGÜN EDİLDİ!', 540, 480, 150, { fill: '#ff4a2e', lw: 34, maxW: 920 }); });
+};
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "hezarfen-kapak",
+  "title": "hezarfen kapak",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 100,
+    "duration": 1.0,
+    "frames": 24
+  },
+  "storyFormat": "cold-open question + evidence trail, loop",
+  "style": "minyatur",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "../media/minyatur.js",
+    "../hezarfen/src/words.js",
+    "../hezarfen/src/nakis.js",
+    "../hezarfen/src/scenes.js",
+    "src/cover.js",
+    "kit/score-head.js",
+    "kit/score-tail.js"
+  ]
+}

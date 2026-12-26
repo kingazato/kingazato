@@ -1,0 +1,9 @@
+{
+  "name": "hezarfen",
+  "title": "Hezarfen Ahmed Çelebi",
+  "format": { "width": 1080, "height": 1920, "fps": 24, "bpm": 100, "duration": 51.5, "frames": 1236 },
+  "storyFormat": "the legend as a manuscript that turns out to be the only witness, loop",
+  "style": "minyatur",
+  "review": { "safe": { "top": 240, "bottom": 420, "right": 140 }, "refs": {} },
+  "build": ["src/head.html", "kit/core.js", "../media/minyatur.js", "src/words.js", "src/nakis.js", "src/scenes.js", "kit/score-head.js", "src/score.js", "kit/score-tail.js"]
+}

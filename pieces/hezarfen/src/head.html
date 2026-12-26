@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hezarfen Ahmed Çelebi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  HEZARFEN AHMED ÇELEBİ (short, 9:16, voiced) — he flew, and was exiled for it. Ottoman miniature style (media/minyatur.js):
+//  every shot is a page of the one book that mentions him; near the end we see the book. Prefix hz*.
+// =====================================================================
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 100, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 51.5;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const OY_SHOTS = [[0, 'hook'], [3.333, 'eagle'], [7.125, 'craft'], [8.583, 'test'], [12.417, 'tower'], [16.0, 'fly'], [18.875, 'kiosk'], [22.125, 'purse'], [24.0, 'fear'], [28.208, 'exile'], [30.083, 'grave'], [31.833, 'raven'], [36.333, 'book'], [40.167, 'blank'], [42.083, 'ask'], [45.958, 'end']];
+const OY_FLIP = ['eagle', 'test', 'kiosk', 'exile', 'raven'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: { open: 2.3, hookText: 3.3, badgeFrom: 3.7, badgeTo: 7.05, leap: 15.3, land: 18.1, gold: 22.89, shadow: 25.36, dead: 31.1, evliya: 39.07, ask: 42.12, askTo: 45.9, drain: 43.7, sub: 49.71 },
+};
+window.TIMELINE = TIMELINE;

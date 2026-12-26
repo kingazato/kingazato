@@ -1,0 +1,74 @@
+  // ================= HEZARFEN: ud, reed (ney) and frame drum in D; wind under everything; gold = open fifths and F#, fear = Eb. 100 bpm. m = music, s = sfx =================
+  const cues = TIMELINE.cues;
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const S = (fn) => { to = 's'; fn(); to = 'm'; };
+  // sustained noise (sea, wind, rain): a looped source with a slow swell
+  const bedN = (t0, t1, type, f, q, vel, o = {}) => S(() => { const src = ac.createBufferSource(); src.buffer = noise; src.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(), a = o.att ?? 0.15, r = o.rel ?? 0.2; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vel, t0 + a);
+    const p = o.per ?? 1.9; for (let k = 1; t0 + a + k * p / 2 < t1 - r - 0.05; k++) { g.gain.linearRampToValueAtTime(vel * (k % 2 ? 0.45 : 1), t0 + a + k * p / 2); fl.frequency.linearRampToValueAtTime(f * (k % 2 ? 0.75 : 1.2), t0 + a + k * p / 2); } g.gain.linearRampToValueAtTime(0.0001, t1); src.connect(fl); fl.connect(g); out(g, o.pan ?? 0, o.send ?? 0.1); src.start(t0, (t0 * 1.7) % 2); src.stop(t1 + 0.05); });
+  const storm = (t0, t1, v) => { bedN(t0, t1, 'lowpass', 420, 0.6, v, { pan: -0.2 }); bedN(t0, t1, 'bandpass', 620, 1.4, v * 0.5, { per: 2.7, pan: 0.3, send: 0.3 }); bedN(t0, t1, 'highpass', 4200, 0.5, v * 0.12, { per: 3.1 }); };
+  const drum = (t, v) => { sub(t, v); noiseHit(t, 0.28, 'lowpass', 170, 1, v * 0.8, 0, 0.2); };
+  const braam = (t, d, notes, v, cut = 900) => pad(t, t + d, notes, v, { cut, att: 0.03, rel: Math.min(1, d * 0.6), send: 0.35 });
+  const strs = (t0, t1, notes, v, o = {}) => pad(t0, t1, notes, v, { cut: 1500, att: 0.35, rel: 0.4, send: 0.45, ...o });
+  const stac = (t, n, v, pan = 0) => pad(t, t + 0.16, [n], v, { cut: 2300, att: 0.01, rel: 0.1, send: 0.2, pan });
+  const low = (t, n, v) => { pluck(t, nz(n), v, 0, 2.4, 1500, 0.6); drone(t, t + 2.4, nz(n) / 2, v * 0.5, { att: 0.02, rel: 1.6 }); };
+  const lone = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.02, [n], v, { type: 'triangle', cut: 1900, att: 0.09, rel: Math.min(0.3, d * 0.5), send: 0.7 }); t += d; } };
+  const horn = (t, d, v, a = 'D2', b = 'A2') => { pad(t, t + d, [a, b], v, { type: 'sawtooth', cut: 520, att: 0.12, rel: 0.35, send: 0.9 }); drone(t, t + d, nz(a), v * 1.6, { att: 0.1, rel: 0.3 }); };
+  const thud = (t, v) => S(() => { noiseHit(t, 0.3, 'lowpass', 220, 1, v, 0, 0.25); noiseHit(t, 0.05, 'bandpass', 1300, 1.5, v * 0.5, 0, 0.1); });
+  const step = (t, v, p = 0) => S(() => { noiseHit(t, 0.1, 'lowpass', 520, 1.2, v, p, 0.1); noiseHit(t + 0.01, 0.05, 'bandpass', 2400, 1, v * 0.25, p, 0.1); });
+  const tick = (t, v, k) => S(() => { noiseHit(t, 0.035, 'bandpass', k % 2 ? 2100 : 2900, 7, v, 0, 0.25); noiseHit(t, 0.06, 'bandpass', 700, 5, v * 0.8, 0, 0.2); });
+  const heart = (t, v) => S(() => { noiseHit(t, 0.14, 'lowpass', 90, 1, v, 0, 0.1); noiseHit(t + 0.22, 0.13, 'lowpass', 78, 1, v * 0.7, 0, 0.1); });
+  const thunder = (t, v) => S(() => { noiseHit(t, 0.08, 'highpass', 1800, 0.7, v * 0.5, 0.2, 0.3); noiseHit(t + 0.04, 1.8, 'lowpass', 180, 0.9, v, -0.1, 0.5); noiseHit(t + 0.4, 1.4, 'lowpass', 110, 1, v * 0.8, 0.2, 0.5); });
+  const crash = (t, v) => S(() => { noiseHit(t, 1.7, 'lowpass', 900, 0.6, v, 0, 0.4, 220); noiseHit(t, 1.0, 'highpass', 2200, 0.5, v * 0.45, 0.15, 0.4); });
+  const creak = (t, v, f = 420) => S(() => { noiseHit(t, 0.4, 'bandpass', f, 14, v, 0.1, 0.3, f * 1.7); noiseHit(t + 0.2, 0.35, 'bandpass', f * 1.5, 16, v * 0.7, 0.1, 0.3, f * 1.1); });
+  const metal = (t, v) => S(() => { for (const [f, d] of [[310, 1.1], [487, 0.9], [733, 0.8], [1190, 0.5]]) noiseHit(t, d, 'bandpass', f, 24, v, 0.1, 0.5, f * 0.72); noiseHit(t, 0.06, 'highpass', 3000, 0.8, v * 0.6, 0, 0.2); });
+  const flap = (t, v) => S(() => noiseHit(t, 0.12, 'bandpass', 700, 1.5, v, 0.3, 0.1, 1600));
+  const caw = (t, v) => S(() => [0, 0.24].forEach((d) => { noiseHit(t + d, 0.17, 'bandpass', 1150, 9, v, 0.2, 0.4, 800); noiseHit(t + d, 0.17, 'bandpass', 2300, 9, v * 0.6, 0.2, 0.4, 1600); }));
+  const rattle = (t, v) => S(() => [0, 0.05, 0.11].forEach((d) => { noiseHit(t + d, 0.05, 'bandpass', 900, 3, v, 0, 0.2); noiseHit(t + d, 0.09, 'lowpass', 260, 1, v * 0.8, 0, 0.2); }));
+  const whoosh = (t, v, d = 0.6) => S(() => noiseHit(t, d, 'bandpass', 420, 1.2, v, 0.2, 0.3, 1500));
+  // hicaz: D Ds Fs G A As C
+  const ud = (t, n, v, p = 0) => { pluck(t, nz(n), v, p, 0.9, 2600, 0.25); pluck(t + 0.012, nz(n) * 1.004, v * 0.5, p, 0.7, 1800, 0.2); };
+  const def = (t, v, k) => { if (k) { noiseHit(t, 0.06, 'bandpass', 2600, 2, v * 0.5, 0.2, 0.15); noiseHit(t, 0.12, 'highpass', 6500, 1, v * 0.22, 0.2, 0.2); } else { sub(t, v * 0.55); noiseHit(t, 0.2, 'bandpass', 190, 2, v, -0.1, 0.2); } };
+  const reed = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.04, [n], v, { type: 'triangle', cut: 2200, att: 0.07, rel: Math.min(0.25, d * 0.5), send: 0.7 }); S(() => noiseHit(t, d, 'bandpass', nz(n) * 2, 9, v * 0.5, 0, 0.5)); to = 'm'; t += d; } };
+  const DUM = [[0, 0], [0.5, 1], [1, 1], [1.5, 0], [2, 0], [2.5, 1], [3, 1], [3.5, 1]], RIFF = ['D3', 'Ds3', 'Fs3', 'G3', 'A3', 'G3', 'Fs3', 'Ds3', 'D3', 'Fs3', 'A3', 'As3', 'A3', 'G3', 'Fs3', 'Ds3'];
+  const dance = (t0, t1, v, u = 0.05) => { for (let b = 0; t0 + b * BEAT * 4 < t1; b++) for (const [q, k] of DUM) { const t = t0 + (b * 4 + q) * BEAT; if (t < t1 - 0.03) def(t, v * (q === 0 ? 1.15 : 0.85), k); } each(t0, t1, BEAT / 2, (t, k) => ud(t, RIFF[k % 16], u, k % 2 ? 0.25 : -0.2)); };
+  const ha = (t0, t1, v, n = 5) => S(() => { for (let i = 0; i < n; i++) { const r = 5 + (i * 7 % 5) * 0.35, f = [620, 760, 900, 1080, 1300][i % 5], p = -0.5 + i * 0.25; for (let k = 0; t0 + i * 0.09 + k / r < t1; k++) if ((k + i) % 7 !== 6) { const t = t0 + i * 0.09 + k / r; noiseHit(t, 0.1, 'bandpass', f * (1 - (k % 7) * 0.03), 7, v, p, 0.3, f * 0.8); noiseHit(t, 0.09, 'bandpass', f * 2.3, 8, v * 0.4, p, 0.3); } } });
+  const tap = (t, v, p = 0) => S(() => { noiseHit(t, 0.035, 'bandpass', 1500, 5, v, p, 0.15); noiseHit(t, 0.06, 'bandpass', 520, 4, v * 0.8, p, 0.15); });
+  const clank = (t, v, p = 0.2) => S(() => { for (const [f, d] of [[1240, 0.4], [2130, 0.35], [3380, 0.25]]) noiseHit(t, d, 'bandpass', f, 40, v, p, 0.35); noiseHit(t, 0.03, 'highpass', 4000, 1, v * 0.7, p, 0.1); });
+  const axe = (t, v) => { S(() => { noiseHit(t - 0.34, 0.34, 'bandpass', 380, 1.4, v * 0.5, 0.1, 0.2, 2600); }); metal(t, v * 0.5); thud(t, v); drum(t, 0.55); sub(t, 0.6); };
+  const flame = (t0, t1, v) => { bedN(t0, t1, 'bandpass', 420, 0.8, v, { per: 0.7 }); S(() => { for (let t = t0; t < t1; t += 0.19 + 0.23 * Math.abs(Math.sin(t * 7.3))) noiseHit(t, 0.02, 'highpass', 3500, 1, v * 0.7, Math.sin(t * 9) * 0.3, 0.1); }); };
+  const HIT = cues.idam + 0.06, KILL = cues.kill + 0.3;
+  const gust = (t, d, v, a = 300, b = 1400) => S(() => { noiseHit(t, d, 'bandpass', a, 1.1, v, -0.2, 0.4, b); noiseHit(t + d * 0.45, d * 0.7, 'bandpass', b, 1.2, v * 0.8, 0.3, 0.4, a); });
+  const wing = (t, v) => S(() => { noiseHit(t, 0.24, 'bandpass', 520, 0.9, v, -0.1, 0.25, 190); noiseHit(t + 0.02, 0.16, 'lowpass', 220, 0.8, v * 1.2, 0, 0.1); });
+  const page = (t, v) => S(() => { noiseHit(t, 0.3, 'bandpass', 2400, 0.8, v, 0.4, 0.2, 5200); noiseHit(t + 0.2, 0.16, 'highpass', 3000, 0.8, v * 0.7, -0.4, 0.2); }); const gull = (t, v, p = 0) => { for (let i = 0; i < 3; i++) blip(t + i * 0.19, 1500 - i * 60, 980, 0.15, v, p); };
+  const fly = (t0, t1, v) => { const M = ['D4', 'A4', 'D5', 'A4', 'Fs4', 'A4', 'E5', 'D5']; each(t0, t1, BEAT / 4, (t, k) => ud(t, M[k % 8], v, k % 2 ? 0.35 : -0.35)); for (let b = 0; t0 + b * BEAT * 2 < t1 - 0.05; b++) for (const [q, k] of [[0, 0], [0.75, 0], [1, 1], [1.5, 0], [1.75, 1]]) { const t = t0 + (b * 2 + q) * BEAT; if (t < t1 - 0.03) def(t, v * 4, k); } };
+  const quill = (t0, t1, v) => S(() => { for (let t = t0, k = 0; t < t1; t += 0.13, k++) if (k % 6 !== 5) noiseHit(t, 0.08, 'bandpass', 3600 + 700 * (k % 3), 3, v, 0.3, 0.1); });
+  // --- HOOK: the fall; everything opens on "düşmedi"
+  bedN(0, 2.3, 'bandpass', 700, 0.9, 0.12, { per: 0.6 }); gust(0, 1.2, 0.12); riser(0.4, cues.open, 0.05); drone(0, 2.3, nz('D1'), 0.07); each(0.05, 2.25, BEAT / 4, (t, k) => ud(t, ['D5', 'C5', 'As4', 'A4', 'G4', 'Fs4', 'Ds4', 'D4'][k % 8], 0.04 + k * 0.002, k % 2 ? 0.4 : -0.4)); braam(0, 1.8, ['D1', 'D2', 'Ds2'], 0.05, 800); drum(0, 0.4); [0.5, 0.95, 1.4, 1.75, 2.0].forEach((t, i) => drum(t, 0.2 + i * 0.03)); each(0.1, 2.2, 0.11, (t) => flap(t, 0.04)); caw(0.7, 0.022);
+  wing(cues.open - 0.02, 0.5); thud(cues.open, 0.25); drum(cues.open, 0.55); braam(cues.open, 1.1, ['D2', 'A2', 'D3', 'Fs3'], 0.075, 1900); chime(cues.open + 0.03, [nz('D5'), nz('Fs5'), nz('A5'), nz('D6')], 0.035, 0); gust(cues.open, 0.9, 0.16); wing(2.95, 0.25);
+  // --- EAGLES
+  page(3.33, 0.16); dance(3.4, 7.1, 0.13, 0.04); strs(3.4, 7.2, ['D2', 'A2', 'Fs3'], 0.012, { cut: 1000 }); reed(3.7, [['A4', 0.6], ['B4', 0.3], ['A4', 0.3], ['Fs4', 0.6], ['E4', 0.3], ['Fs4', 0.9]], 0.02); [3.9, 5.1, 6.3].forEach((t) => wing(t, 0.13)); S(() => { for (const t of [4.6, 6.3]) sweep(t, t + 0.5, 0.025, 2600, 1700); }); bedN(3.4, 7.1, 'bandpass', 500, 1, 0.03, { per: 1.9 });
+  // --- CRAFT: thread and wood
+  each(7.17, 8.5, 0.187, (t, k) => { tap(t, 0.13, k % 2 ? 0.3 : -0.3); if (k % 2) S(() => noiseHit(t, 0.1, 'bandpass', 3000, 2, 0.06, 0.2, 0.1, 4200)); }); each(7.17, 8.5, BEAT / 4, (t, k) => ud(t, ['D4', 'E4', 'Fs4', 'A4'][k % 4], 0.04)); strs(7.15, 8.6, ['G2', 'D3', 'B3'], 0.012, { cut: 1100 });
+  // --- TRIES: up, thump, up, thump
+  page(8.58, 0.13); bedN(8.6, 12.4, 'bandpass', 620, 0.9, 0.08, { per: 0.8 }); [[8.75, 9.37], [9.45, 10.07], [10.15, 10.75], [10.82, 11.16], [11.18, 11.52]].forEach(([a, b], i) => { wing(a, 0.28); blip(a, 260 + i * 40, 520 + i * 60, b - a, 0.03); thud(b, 0.3); tap(b + 0.04, 0.12); flap(b + 0.08, 0.06); }); dance(8.65, 12.4, 0.15, 0.045); wing(11.6, 0.3); wing(12.0, 0.3); reed(11.55, [['D4', 0.2], ['Fs4', 0.2], ['A4', 0.45]], 0.022); [10.4, 11.55].forEach((t) => caw(t, 0.018));
+  // --- TOWER: steps up, held breath, out
+  each(12.5, 14.0, 0.25, (t, k) => step(t, 0.12)); each(12.5, 14.0, BEAT / 2, (t, k) => ud(t, ['D3', 'E3', 'Fs3', 'G3', 'A3', 'B3'][Math.min(5, k)], 0.055)); strs(12.45, 15.2, ['D2', 'A2', 'D3'], 0.014, { cut: 900, att: 0.6 }); gust(13.2, 1.3, 0.12); wing(14.38, 0.32); riser(14.2, cues.leap, 0.045); heart(14.5, 0.2); heart(15.0, 0.22); bedN(12.4, 16.0, 'bandpass', 520, 0.9, 0.06, { per: 1.1 }); S(() => sweep(cues.leap, 16.0, 0.05, 900, 240)); drum(cues.leap, 0.35); gust(cues.leap, 0.7, 0.18, 1200, 500);
+  // --- FLIGHT: the tune is free
+  wing(16.0, 0.45); drum(16.0, 0.5); braam(16.0, 1.2, ['D2', 'A2', 'D3', 'Fs3'], 0.055, 1700); fly(16.0, 18.85, 0.05); strs(16.0, 18.9, ['D3', 'A3', 'D4', 'Fs4'], 0.013, { cut: 2200 }); reed(16.6, [['A4', 0.6], ['D5', 0.45], ['E5', 0.3], ['Fs5', 0.6], ['E5', 0.2]], 0.019); [16.45, 17.35, 18.25].forEach((t) => wing(t, 0.26)); bedN(16, 18.9, 'bandpass', 900, 0.8, 0.055, { per: 0.9 }); [16.9, 17.8].forEach((t, i) => gull(t, 0.02, i ? 0.5 : -0.5)); S(() => { for (const t of [17.0, 17.5, 18.0]) noiseHit(t, 0.4, 'bandpass', 900, 1.2, 0.035, -0.4, 0.4); });
+  // --- KIOSK
+  page(18.88, 0.12); strs(18.9, 22.1, ['G1', 'D2', 'G2', 'As2'], 0.014, { cut: 800 }); [19, 19.6, 20.2, 20.8, 21.4].forEach((t, i) => def(t, 0.22, i % 2)); each(19, 22, BEAT, (t, k) => ud(t, ['G3', 'As3', 'D4', 'Cs4', 'D4'][k % 5], 0.05)); wing(20.3, 0.06); drum(18.92, 0.3);
+  whoosh(22.6, 0.09, 0.4); S(() => { for (let i = 0; i < 14; i++) for (const f of [3100, 4700]) noiseHit(cues.gold + i * 0.055 + 0.02 * (i % 3), 0.16, 'bandpass', f * (1 + (i % 5) * 0.07), 45, 0.06, (i % 5) * 0.2 - 0.4, 0.3); }); thud(cues.gold, 0.16); chime(cues.gold, [nz('D6'), nz('Fs6')], 0.025, 0.2); strs(22.15, 24.0, ['D2', 'A2', 'Fs3'], 0.013, { cut: 1000 });
+  // --- FEAR: the shadow
+  drone(24.0, 28.2, nz('D1'), 0.07); strs(24.0, 28.2, ['D2', 'Ds2', 'A2'], 0.014, { cut: 700, att: 0.8 }); [24.4, 24.9, 25.3].forEach((t) => heart(t, 0.2)); braam(cues.shadow, 2.4, ['D1', 'Ds2', 'Gs2', 'D2'], 0.075, 1200); drum(cues.shadow, 0.5); wing(cues.shadow, 0.4); [26.05, 26.65, 27.25, 27.55, 27.85].forEach((t, i) => { drum(t, 0.24 + i * 0.04); }); [26.3, 27.3].forEach((t) => wing(t, 0.34)); riser(26.6, 28.15, 0.04);
+  // --- EXILE
+  page(28.2, 0.13); bedN(28.2, 30.1, 'bandpass', 380, 0.8, 0.11, { per: 1.3 }); creak(28.4, 0.06, 300); creak(29.4, 0.05, 340); [28.4, 29.2, 30.0].forEach((t) => { def(t, 0.3, 0); S(() => noiseHit(t + 0.1, 0.5, 'bandpass', 700, 0.9, 0.06, 0, 0.3, 300)); }); reed(28.5, [['A4', 0.45], ['As4', 0.45], ['G4', 0.4], ['Fs4', 0.3]], 0.024); strs(28.25, 31.0, ['D2', 'A2', 'D3'], 0.012, { cut: 700 });
+  bedN(30.1, 31.85, 'bandpass', 600, 0.8, 0.05, { per: 2 }); gull(30.3, 0.014, 0.4); reed(30.15, [['Fs4', 0.35], ['Ds4', 0.35]], 0.02); low(cues.dead - 0.05, 'D1', 0.18); thud(cues.dead - 0.05, 0.3); drum(cues.dead - 0.05, 0.3);
+  // --- RAVEN: room for the voice
+  page(31.83, 0.1); caw(31.86, 0.014); drone(31.9, 36.3, nz('D1'), 0.035); [32.4, 33.0, 33.6, 34.2, 34.8, 35.4, 36.0].forEach((t, i) => ud(t, ['D3', 'A3', 'Fs3', 'A3', 'D3', 'Ds3', 'D3'][i], 0.034)); gust(32, 1.6, 0.03); low(35.4, 'D1', 0.14); [32.1, 33.5].forEach((t) => gull(t, 0.008, 0.5));
+  // --- THE BOOK
+  strs(36.35, 40.1, ['G1', 'D2', 'As2', 'D3'], 0.013, { cut: 900, att: 0.5 }); quill(37.2, 40.0, 0.07); each(36.4, 40.1, BEAT, (t, k) => ud(t, ['G3', 'As3', 'A3', 'G3', 'Fs3', 'D3'][k % 6], 0.05)); S(() => sweep(36.7, 38.6, 0.05, 500, 120)); drum(cues.evliya, 0.28); chime(cues.evliya, [nz('A5'), nz('D6')], 0.02, 0.1);
+  [40.2, 40.72, 41.06, 41.48].forEach((t, i) => { page(t, 0.15); thud(t + 0.1, 0.24); drum(t + 0.1, 0.22 + i * 0.07); }); drone(40.17, 42.1, nz('D1'), 0.05);
+  // --- ASK: the tune loses its colour too
+  fly(42.1, cues.drain + 0.1, 0.045); strs(42.1, 44.0, ['D3', 'A3', 'Fs4'], 0.012, { cut: 1800 }); drum(42.1, 0.4); [42.6, 43.5].forEach((t) => wing(t, 0.22)); S(() => noiseHit(cues.drain, 1.0, 'highpass', 2200, 0.7, 0.07, 0, 0.3, 5000)); quill(44.3, 45.9, 0.05); [44.7, 45.3].forEach((t, i) => ud(t, ['A3', 'D3'][i], 0.05)); wing(44.6, 0.1); wing(45.5, 0.08);
+  // --- END: the parapet, the raven, and over again
+  each(46, 46.7, 0.12, (t) => flap(t, 0.07)); dance(46, 50.25, 0.12, 0.034); strs(46, 50.3, ['D2', 'A2', 'Fs3'], 0.011, { cut: 900 }); bedN(46, DURATION - 0.05, 'bandpass', 600, 0.9, 0.05, { per: 1.2 }); drum(cues.sub, 0.4); braam(cues.sub, 1.1, ['D2', 'A2', 'D3', 'Fs3'], 0.05, 1600); chime(cues.sub, [nz('D6'), nz('Fs6'), nz('A6')], 0.03, 0.5); S(() => { noiseHit(cues.sub, 0.03, 'bandpass', 3000, 2, 0.18); noiseHit(cues.sub + 0.07, 0.03, 'bandpass', 2000, 2, 0.12); }); gust(50.25, 0.9, 0.18, 1000, 400); wing(50.3, 0.2);
