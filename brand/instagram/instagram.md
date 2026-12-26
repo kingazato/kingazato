@@ -65,3 +65,9 @@ Real rest gives you energy. The couch just keeps you.
 Need sleep? Go sleep. Just stuck? Stand up.
 👉 Stand up now and comment UP.
 #motivation #discipline #habits #mindset #animation
+
+### IG 4 Nobody Is Coming (cover ig-4-nobody)
+He waited 365 days. The rope was there on day 1.
+Asking for help counts as climbing too. Waiting doesn't.
+👉 What's your first pull today? Tell me below.
+#motivation #discipline #nevergiveup #mindset #animation
