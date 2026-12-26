@@ -168,6 +168,7 @@ const P=(c,r,h=0)=>P3(c,h,r);
 const MODELS={},CLIPS={};let KS=1,CHAR_H=.6,MH=1;const CS=1.6,HEAD=1.32,PHEAD=1.18;
 const MLIST=[...['floor','wall','wall-window','wall-corner','column','shelf-boxes','shelf-bags','shelf-end','display-bread','display-fruit','freezer','freezers-standing','cash-register','shopping-cart','shopping-basket','bottle-return','fence','character-employee'].map(n=>['market',n]),
  ...['male','female'].flatMap(g=>['a','b','c','d','e','f'].map(l=>['chars',`character-${g}-${l}`]))];
+if(window.__EMB)THREE.DefaultLoadingManager.setURLModifier(u=>{for(const k in window.__EMB)if(u.endsWith(k))return window.__EMB[k];return u});
 async function loadModels(onp){const ld=new GLTFLoader();let n=0;
  const PK=await(await fetch('models/pack.json')).json();onp(.3);
  await Promise.all(MLIST.map(([d,name])=>{const s=atob(PK[d+'/'+name]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return ld.parseAsync(u.buffer,`models/${d}/`).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});MODELS[name]=g;onp(.3+.7*++n/MLIST.length)})}));
