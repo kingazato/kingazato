@@ -10,10 +10,15 @@ export class Tips {
     this.t = 0;
     try { this.seen = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { this.seen = new Set(); }
     this.startLevel = null;
+    this.wait = new Map(); // sırasını bekleyen tek seferlik ipuçları
   }
 
+  /** Koşulu bir daha yoklanmayacak ipucu: ekranda başkası varsa kaybolmaz, sırasını bekler. */
+  queue(id, text) { if (!this.seen.has(id)) this.wait.set(id, text); }
+
   show(id, text) {
-    if (this.seen.has(id)) return;
+    if (this.seen.has(id) || this.game.time < (this.until || 0)) return; // aynı anda tek ipucu; öbürü sırası gelince yeniden çağrılır
+    this.until = this.game.time + 7.5;
     this.seen.add(id);
     try { localStorage.setItem(KEY, JSON.stringify([...this.seen])); } catch { /* özel kip */ }
     this.game.ui.toast('İpucu: ' + text, 'tip', 7);
@@ -27,6 +32,7 @@ export class Tips {
     this.t = 0.3;
     const touch = !!g.touch;
     if (this.startLevel === null) this.startLevel = P.level;
+    for (const [id, text] of this.wait) { this.show(id, text); if (this.seen.has(id)) this.wait.delete(id); }
     // Turuncu parlayan düşman: kusursuz kaçış
     if (g.enemies.some((e) => !e.dead && !e.def.boss && e.state === 'windup' && e.pos.distanceToSquared(P.pos) < 64)) {
       this.show('dodge', `Turuncu parlayan düşman vurmak üzere! ${touch ? 'Kaçış düğmesine' : 'Boşluk\'a'} tam o anda basarsan zaman yavaşlar ve karşı saldırın ağır iner.`);

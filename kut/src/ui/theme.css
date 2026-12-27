@@ -339,3 +339,10 @@ body.touch .ev-me .ev-am { width: 96px; height: 96px; } body.touch .evo [data-ev
 #dialog .choices button, .sheet .buttons button, .bl-card { animation: secim-gel .35s ease-out both; }
 @keyframes secim-gel { from { opacity: .25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #dialog .choices button, .sheet .buttons button, .bl-card { animation: none; } }
+/* V53: büyük duyuru, boss çubuğu ve bildirimler telefonda üst üste binmez */
+@media (orientation: landscape) {
+  body.touch #hud:has(#banner:not(.hidden)) #toasts { top: calc(18% + 98px); }
+  body.touch #hud:has(#boss:not(.hidden)) #banner { top: 130px; padding: 4px 40px; }
+  body.touch #hud:has(#boss:not(.hidden)) #banner .t { font-size: 22px; } body.touch #hud:has(#boss:not(.hidden)) #banner .t::after { display: none; } body.touch #hud:has(#boss:not(.hidden)) #banner .s { font-size: 13px; margin-top: 0; }
+  body.touch #hud:has(#boss:not(.hidden)):has(#banner:not(.hidden)) #toasts { top: 190px; }
+}

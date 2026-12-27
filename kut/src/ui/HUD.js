@@ -666,7 +666,7 @@ export class HUD {
 
     // Boss barı
     const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45);
-    tog(el.boss, 'hidden', !boss);
+    tog(el.boss, 'hidden', !boss); this.bossOn = !!boss;
     if (boss) {
       if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
       bar(el.bossBar, boss.hp / boss.maxHp);
@@ -734,6 +734,7 @@ export class HUD {
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
       const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
+      if (s && g.touch) s[1] = Math.max(s[1], this.bossOn ? 156 : 82); // üst düğmelerin ve boss çubuğunun altında kalmasın
       // Can çubuğu durum panelinin ve küçük haritanın üstüne binmesin
       if (!s || (g.touch && !locked && s[1] < 158 && (s[0] < 250 || s[0] > g.vw - 165))) { hide(); continue; }
       if (!b) {

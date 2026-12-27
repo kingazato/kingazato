@@ -38,9 +38,9 @@ export class Sons extends Field {
       case 'q13': return put('tug' + n, ...TUGS[n], 4);
       case 'q14': return put('komur', PLACES.gate.x + 2, PLACES.gate.z - 12, 3.5);
       case 'q15': return at.ocak ??= { x: 0, y: heightAt(0, 0), z: 0, r: 8 };
-      case 'q16': return put('temir', PLACES.citadel.x, PLACES.citadel.z + 2, 3.5);
+      case 'q16': return put('temir', PLACES.citadel.x - 2, PLACES.citadel.z + 34, 3.5);
       case 'q17': return this.torch(this.have ? n + 1 : n);
-      case 'q18': return put('ucar', PLACES.falls.x - 15, PLACES.falls.z - 6, 3.5);
+      case 'q18': return put('ucar', PLACES.falls.x - 17, PLACES.falls.z + 19, 3.5);
       case 'q19': return put('ata', PLACES.balbal.x + 4, PLACES.balbal.z - 8, 5);
       case 'q20': return put('bin' + n, ...KAPTAN[n], 3);
       default: return put('taht', PLACES.lair.x, PLACES.lair.z, 4);
@@ -60,7 +60,8 @@ export class Sons extends Field {
     this.held = null;
     if (this.st('q16').status === 'ready' && !this.st('q16').choice && !P.dead && !g.ui.dialogOpen && !g.bossFight.cine && (this.askT = (this.askT ?? 1.6) - dt) <= 0) this.verdict();
     if (!id) return this.show(null, 0);
-    if (P.dead || g.descent.run || g.passage.inside) { if (this.site[id]) this.drop(id); this.now = ''; this.have = false; return this.show(null, 0); }
+    if (g.passage.inside) return this.show(null, 0); // inin arkasındaki geçide giren dövüşü sıfırlamaz
+    if (P.dead || g.descent.run) { if (this.site[id]) this.drop(id); this.now = ''; this.have = false; return this.show(null, 0); }
     let p = this.goal(q), d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
     if ((d < 62 || this.site[id]) && !g.ui.dialogOpen && !g.bossFight.cine) {
       if (d > (FAR[id] || 90)) { this.drop(id); this.now = ''; } else this[id](dt, st, p, d);

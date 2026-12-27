@@ -80,7 +80,9 @@ export class Atlas {
       const a = i * 0.785 + (i >> 3) * 0.2, r = (id === 'camp' ? 7 : p.r * 0.75) + (i >> 3) * 1.3, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
       if (!g.world.canWalk(x, z) || !g.world.isClear(x, z, 1.6)) continue;
       let foe = 60; for (const e of g.enemies) if (!e.dead) foe = Math.min(foe, Math.hypot(e.pos.x - x, e.pos.z - z));
-      const s = Math.min(foe, 26) - (i >> 3) * 0.6 - (Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) * 2);
+      const D = Math.hypot(p.x - x, p.z - z) || 1; let wall = 0; // yüzünü döneceği yön açık mı? (Tepegöz İni'nde kayaya bakıyordu)
+      for (let k = 1; k < 6; k++) { const q = (k * 2.2) / D; if (q < 1 && (!g.world.canWalk(x + (p.x - x) * q, z + (p.z - z) * q) || !g.world.isClear(x + (p.x - x) * q, z + (p.z - z) * q, 0.4))) wall += 6 - k; }
+      const s = Math.min(foe, 26) - wall * 1.6 - (i >> 3) * 0.6 - (Math.hypot(heightAt(x + 1.5, z) - heightAt(x - 1.5, z), heightAt(x, z + 1.5) - heightAt(x, z - 1.5)) * 2);
       if (s > score) { score = s; best = [x, z]; }
     }
     if (!best) return false;

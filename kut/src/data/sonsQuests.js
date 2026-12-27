@@ -50,7 +50,7 @@ export const SONS_QUESTS = [
   },
   {
     id: 'q16', title: 'Kırılmayan Kalkan', giver: 'kam', target: 'temirhan', count: 1, xp: 2100, gold: 200, area: PLACES.citadel,
-    hint: 'Demir Kale • Ağır vuruşla kalkanını kır',
+    hint: 'Demir Kale önü • Ağır vuruşla kalkanını kır',
     offer: [
       [KAM, 'Temir Han kardeşlerinin en suskunudur. Derler ki bu savaşı hiç istememiş, ama ağabeyinin sözünden çıkamaz.'],
       [KAM, 'Kalkanı önden gelen hafif vuruşu yutar. Ağır vur, kalkan açılsın. Ya da arkasına dolan.'],

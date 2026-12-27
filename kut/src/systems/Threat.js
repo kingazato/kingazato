@@ -45,12 +45,12 @@ export class Threat {
   tick() {
     const g = this.game;
     if ((this.n = ((this.n || 0) + 1) % 60) === 0) this.update(g.player); // yeraltından ya da meydandan çıkınca
-    if (this.told === null) { this.told = this.stage; if (this.stage >= 2) g.tips.show('karanlik', this.line()); return; }
+    if (this.told === null) { this.told = this.stage; if (this.stage >= 2) g.tips.queue('karanlik', this.line()); return; }
     if (this.stage <= this.told) return;
     if (g.ui.dialogOpen || g.player.combatT < 3 || g.descent.run || g.arena.run || g.bossFight.cine) return;
     this.told = this.stage;
     g.ui.toast(`Karanlık koyulaştı: ${this.stage}. kademe. Düşmanlar biraz güçlendi, EXP ve akçe +%${Math.round((this.gain - 1) * 100)}`, 'quest', 5);
-    g.tips.show('karanlik', this.line());
+    g.tips.queue('karanlik', this.line());
   }
   line() { return 'Sen güçlendikçe bozkırın düşmanları da kademe kademe sertleşir ama hep senden az. Kademeni Çanta\'da görürsün.'; }
   html() {
