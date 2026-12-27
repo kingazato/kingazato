@@ -2,6 +2,15 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Dosyadan (file:) açılan sayfada tarayıcı kayıt deposunu ara sıra boş gösteriyor; veri yerinde duruyor, sonraki yenilemede geri geliyor.
+    // Depo bomboşsa en çok üç kez, kısa arayla yenilenir ki "Devam Et" kaybolmasın. İnternetten ve uygulamadan açılınca hiçbir şey yapmaz.
+    try {
+      var kn = +(location.hash.match(/^#k(\d)$/) || [0, 0])[1];
+      if (location.protocol === 'file:' && !localStorage.length && kn < 3) { window.stop(); setTimeout(function () { location.hash = 'k' + (kn + 1); location.reload(); }, 450); }
+      else if (kn) history.replaceState(null, '', location.href.split('#')[0]); // sonraki yenilemeler de korunsun
+    } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
