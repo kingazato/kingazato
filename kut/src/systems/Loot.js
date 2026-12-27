@@ -57,7 +57,7 @@ export class Loot {
       const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random(), r = 0.6 + Math.random() * (e.def.boss ? 2.5 : 1);
       return new THREE.Vector3(e.pos.x + Math.cos(a) * r, 0, e.pos.z + Math.sin(a) * r);
     };
-    const gold = Math.round((T.gold[0] + Math.random() * (T.gold[1] - T.gold[0])) * (1 + 0.15 * (lvl - 1)) * (1 + luck));
+    const gold = Math.round((T.gold[0] + Math.random() * (T.gold[1] - T.gold[0])) * (1 + 0.15 * (lvl - 1)) * (1 + luck) * (e.def.boss ? 1 : g.threat?.gain || 1));
     this.drop(spot(0, 1), { gold });
     for (let i = 0; i < T.n; i++) {
       if (Math.random() > T.chance) continue;

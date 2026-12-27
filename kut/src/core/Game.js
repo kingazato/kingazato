@@ -35,6 +35,7 @@ import { Surge } from '../systems/Surge.js';
 import { Arena } from '../systems/Arena.js';
 import { Evolution } from '../systems/Evolution.js';
 import { Tips } from '../ui/Tips.js';
+import { Threat } from '../systems/Threat.js';
 import { Fauna } from '../world/fauna.js';
 import { Feats } from '../systems/Feats.js';
 import { openShareCard } from '../ui/ShareCard.js';
@@ -52,6 +53,7 @@ import { TouchControls, isTouchDevice } from '../ui/Touch.js';
 import { openTransfer, openArchiveFull, openSaveTrouble } from '../ui/Sheet.js';
 import { Rescue } from './Rescue.js';
 import { readPref, writePref } from '../util/pref.js';
+import { gpuName, isSoftware, pcLevel } from './gpu.js';
 import { Bench } from '../systems/Bench.js';
 import { Lod } from './Lod.js';
 import { lazyMatrices } from './matrices.js';
@@ -95,10 +97,11 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
     this.touch = isTouchDevice();
     const resume = this.testMode ? null : Rescue.pending(); // grafik kopması ya da hata yüzünden yeniden açıldıysa
-    const q0 = resume?.q || params.get('q') || readPref('kut-quality');
-    const renderer = new Renderer(container, this.scene, this.camera, this.touch, q0);
+    this.gpu = this.touch || this.testMode && !params.has('kare') ? '' : gpuName(); // yalnız bilgisayarda: başlangıç grafiği ekran kartına göre
+    const q0 = resume?.q || params.get('q') || readPref('kut-quality') || (this.gpu ? pcLevel(this.gpu) : null);
+    const renderer = new Renderer(container, this.scene, this.camera, this.touch, q0, isSoftware(this.gpu));
     this.renderer = renderer;
-    this.pace = new Pace(this.touch && (!this.testMode || params.has('kare')), params.get('kare')); // telefonda kare hızı sınırı (ısınma)
+    this.pace = new Pace(!this.testMode || params.has('kare'), params.get('kare'), !this.touch); // kare hızı: telefonda ısınma sınırı, bilgisayarda seçilen hız
     renderer.mobile = this.touch;
     renderer.onTier = (T) => this.tierChanged(T);
     this.cam = { yaw: Math.PI, pitch: 0.255, dist: 5.35, shake: 0, target: new THREE.Vector3() };
@@ -112,6 +115,7 @@ export class Game {
     this.pool = new EnemyPool(this); // çağrılan düşmanlar yeniden kullanılır
     this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff'))]);
     this.setDifficulty(null);
+    this.threat = new Threat(this); // Karanlık: güçlendikçe kademeli sertleşen düşmanlar
     this.ui = new HUD(this);
     this.player = new Player(this);
     this.loot = new Loot(this);
@@ -131,13 +135,13 @@ export class Game {
 
     // Grafik kalitesi: kayıtlı tercih > adres (?q=low|mid|high) > varsayılan yüksek
     const q = q0;
-    this.autoQuality = !q && !this.testMode;
     // Telefonlar düşük kaliteyle başlar (Grafik düğmesiyle yükseltilebilir)
     this.setQuality(LEVELS.includes(q) ? q : this.touch ? 'low' : 'high', false);
     this.touchUI = this.touch ? new TouchControls(this) : null;
     this.ui.setTouch(this.touch);
     this.resize();
-    this.perf = { t: 0, frames: 0 };
+    this.keepTier = !this.touch && !this.testMode ? readPref('kut-basamak') : null; // bilgisayarda bulunan uyum basamağı bir sonraki açılışta da geçerli
+    if (this.keepTier?.startsWith(this.quality + ':')) { const n = Math.min(+this.keepTier.split(':')[1] || 0, renderer.lastTier); if (n) { renderer.setTier(n); renderer.holdT = 45; } }
 
     this.input.onLockChange = (locked) => {
       if (!locked && this.state === 'play' && !this.player.dead) this.pause(true);
@@ -233,22 +237,8 @@ export class Game {
 
   cycleQuality() {
     const next = LEVELS[(LEVELS.indexOf(this.quality) + 1) % LEVELS.length];
-    this.autoQuality = false;
     writePref('kut-quality', next);
     this.setQuality(next);
-  }
-
-  /** İlk saniyelerde kare hızı düşükse kaliteyi kendiliğinden azaltır. */
-  checkPerf(dt) {
-    if (!this.autoQuality || this.state !== 'play') return;
-    const p = this.perf;
-    p.t += dt; p.frames++;
-    if (p.t < 4) return;
-    const fps = p.frames / p.t;
-    p.t = 0; p.frames = 0;
-    const i = LEVELS.indexOf(this.quality);
-    if (fps < Math.min(32, this.pace.target * 0.85) && i > 0) this.setQuality(LEVELS[i - 1]);
-    else this.autoQuality = false; // akıcı: ayarı sabitle
   }
 
   /** Zorluğu seçer (null: kayıtlıyı ya da Normal'i kullanır) ve düşmanları yeniden ölçekler. */
@@ -356,6 +346,8 @@ export class Game {
       for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) part(() => this[k].load(s[k]));
       this.cam.yaw = this.player.facing;
     }
+    this.threat.told = null;
+    for (const e of this.enemies) if (!e.dead) { e.rescale(); e.hp = e.maxHp; } // düşmanlar açılışta 1. seviyeye göre kuruldu: kaydın seviyesine ve eşyasına getir
     this.chapter.sync();
     this.passage.sync();
     this.ui.hideSelect();
@@ -464,7 +456,7 @@ export class Game {
   }
 
   onEnemyKilled(e) {
-    this.player.gainXp(e.def.xp * (e.elite ? 3 : 1));
+    this.player.gainXp(Math.round(e.def.xp * (e.elite ? 3 : 1) * (e.def.boss || e.arena ? 1 : this.threat.gain)));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     this.loot.roll(e);
     this.player.fx.kill(e); this.surge.on('kill');
@@ -745,13 +737,14 @@ export class Game {
     this.renderer.render();
     for (const m of hidden) m.visible = true;
     hidden.length = 0;
+    if (this.state === 'play') this.threat.tick();
     this.pace.watch(this, rawDt);
     if (!this.testMode && this.state === 'play' && !this.pace.cap && !this.bench.run) {
       const r = this.renderer.adapt(rawDt, this.pace);
-      if (r === 'kilit') this.ui.toast("Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ayarlar > Kare hızı)", 'info', 4);
+      if (r === 'kilit') this.ui.toast(this.touch ? "Telefon ısınmasın diye kare hızı 30'a sabitlendi (Ayarlar > Kare hızı)" : "Takılmasın diye kare hızı 30'a sabitlendi (Esc > Ayarlar > Kare hızı)", 'info', 4);
       if (r === 'seviye') { this.setQuality(LEVELS[LEVELS.indexOf(this.quality) - 1], false); writePref('kut-quality', this.quality); this.ui.toast(`Oyun akıcı kalsın diye grafik ${QUALITY[this.quality].name} yapıldı`, 'info', 4); }
+      if (!this.touch) { const k = `${this.quality}:${this.renderer.tier}`; if (k !== this.keepTier) writePref('kut-basamak', this.keepTier = k); }
     }
-    this.checkPerf(rawDt);
   }
 
   /** Uzakta ya da kameranın görmediği yerde kendi hâlinde dolaşan düşman dört karede bir güncellenir (süre birikir, hızı değişmez). */

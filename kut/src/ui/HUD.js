@@ -5,6 +5,8 @@ import { DIFFICULTY, DIFF_IDS, lossText, lossPart } from '../data/difficulty.js'
 import * as THREE from 'three';
 import { heightAt, slopeAt, groundColor, WORLD, PLACES } from '../world/Terrain.js';
 import { QUALITY } from '../core/Renderer.js';
+import { isSoftware } from '../core/gpu.js';
+import { toggleFullscreen } from './Touch.js';
 import { CLASSES, CLASS_IDS, PALETTE } from '../data/classes.js';
 import { icon, skillIcon, WEAPON_ICON, badge } from './icons.js';
 import { readPref, writePref } from '../util/pref.js';
@@ -124,7 +126,7 @@ export class HUD {
       <div id="pause" class="screen hidden"><div class="inner frame">
         <div class="set-top"><h2>Ayarlar</h2><p>Oyun duraklatıldı</p><button id="btn-resume" class="pri">${icon('oyna')}Oyuna Dön</button></div>
         <div class="set-grid">
-          <section class="touch-only"><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-ctrl" class="set">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span>Telefonu Ölç</span><b>40 sn</b></button></section>
+          <section><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-meter" class="set desk-only"></button><button id="btn-ctrl" class="set touch-only">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span class="olc-ad">Telefonu Ölç</span><b>40 sn</b></button></section>
           <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
           <section><h4>Oyun</h4><div class="diff-row"></div><button id="btn-up" class="set hidden">${icon('geri')}<span>Yeraltından Çık</span></button><button id="btn-photo" class="set">${icon('foto')}<span>Fotoğraf Modu</span></button><button id="btn-share" class="set">${icon('paylas')}<span>Destanını Paylaş</span></button><button id="btn-code" class="set">${icon('tasi')}<span>Kaydı Taşı</span></button></section>
         </div>
@@ -162,6 +164,12 @@ export class HUD {
     c.classList.toggle('hidden', !hasSave);
     c.onclick = onContinue;
     this.$('#btn-new').onclick = onNew;
+    if (isSoftware(this.game.gpu || '') && !this.$('.gpu-uyari')) { // tarayıcı ekran kartını kullanmıyor: oyun ne ayarlanırsa ayarlansın kasar
+      const d = document.createElement('div'); d.className = 'gpu-uyari';
+      d.innerHTML = '<b>Tarayıcın ekran kartını kullanmıyor, oyun bu yüzden kasar.</b><span>Tarayıcının Ayarlar > Sistem bölümünden grafik (donanım) hızlandırmayı aç, sonra tarayıcıyı kapatıp yeniden aç.</span><button type="button">Tamam</button>';
+      d.querySelector('button').onclick = (e) => { e.stopPropagation(); d.remove(); };
+      this.el.title.appendChild(d);
+    }
   }
   /** Karakter oluşturma: sınıf + isim + renkler. cb: { pick(id), look(look), start(name), back() } */
   showSelect(state, cb) {
@@ -269,10 +277,13 @@ export class HUD {
       bq.onclick = (ev) => { ev.stopPropagation(); g.cycleQuality(); ql(); };
       const bf = this.$('#btn-fps'), fl = () => { setRow(bf, 'hiz', 'Kare hızı', g.pace.name); }; fl();
       bf.onclick = (ev) => { ev.stopPropagation(); g.pace.cycle(); g.renderer.settle(); fl(); };
+      const bm = this.$('#btn-meter'), ml = () => setRow(bm, 'hedef', 'Kare sayacı', g.bench.meter ? 'Açık' : 'Kapalı'); ml();
+      bm.onclick = (ev) => { ev.stopPropagation(); g.bench.showMeter(!g.bench.meter); ml(); };
+      if (!g.touch) this.$('.olc-ad').textContent = 'Bilgisayarı Ölç';
       this.$('#btn-bench').onclick = (ev) => { ev.stopPropagation(); g.bench.start(); };
       const bt = this.$('#btn-full'), tl = () => { setRow(bt, 'ekran', 'Tam ekran', document.fullscreenElement ? 'Açık' : 'Kapalı'); }; tl();
       if (!document.fullscreenEnabled) bt.style.display = 'none';
-      else { bt.onclick = (ev) => { ev.stopPropagation(); g.touchUI?.fullscreen(); }; document.onfullscreenchange = tl; }
+      else { bt.onclick = (ev) => { ev.stopPropagation(); toggleFullscreen(); }; document.onfullscreenchange = tl; }
       this.$('#btn-share').onclick = (ev) => { ev.stopPropagation(); g.shareStory(); };
       this.$('#btn-code').onclick = (ev) => { ev.stopPropagation(); openTransfer(g, false); };
       this.$('#btn-photo').onclick = (ev) => { ev.stopPropagation(); g.photo.enter(); };

@@ -101,7 +101,7 @@ export class CharMenu {
         ${st('Saldırı hızı', '%' + Math.round((P.gear.atkSpd || 0) + (P.attrFx.atkSpd || 0)))}${st('Koşu hızı', '%' + (P.gear.speed || 0))}${st('Can emme', '%' + Math.round(P.leech * 100))}${st('Kut', P.maxKut)}</div>
         <button class="cm-best"${this.bestGear().length ? '' : ' disabled'}>En iyileri kuşan</button></div>
       <div class="cm-right"><div class="cm-grid">${bag.join('')}</div>
-        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div></div>
+        <div class="cm-row"><span>${P.inv.length}/${INV_MAX}</span><button class="cm-sellc">Sıradan ve İyi'leri sat</button></div>${this.game.threat.html()}</div>
       <div class="cm-detail">${this.detail()}</div></div>`;
     b.querySelectorAll('.cm-cell').forEach((c) => { c.onclick = () => { if (!c.classList.contains('empty')) { this.sel = c.dataset.k; this.refresh(); } }; });
     b.querySelector('.cm-best').onclick = () => {

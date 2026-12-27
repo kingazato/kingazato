@@ -188,9 +188,11 @@ export class Player {
     const base = def.combo || (def.ranged ? COMBO.map((d) => ({ ...d, anim: 'cast', bolts: d.finisher ? 3 : 1, spread: 0.22, yaw: null, fx: null })) : COMBO);
     this.combos = base.map((d) => scaleDef(d, k));
     this.heavyDef = scaleDef({ ...HEAVY, ...(def.heavy || {}) }, k);
+    this.atkK = k;
     if (this.hp > this.maxHp) this.hp = this.maxHp;
     if (this.sta > this.maxSta) this.sta = this.maxSta;
     if (this.kut > this.maxKut) this.kut = this.maxKut;
+    this.game.threat?.update(this);
   }
 
   get skillCd() { return this.skillCds[0]; }

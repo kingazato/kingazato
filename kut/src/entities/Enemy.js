@@ -196,10 +196,12 @@ export class Enemy {
       const hp = this.maxHp * B.hp, dmg = this.dmg * B.dmg;
       const tough = (P?.maxHp || 100) / (1 - Math.min(0.75, P?.armor || 0));
       this.maxHp = Math.round(Math.max(hp, Math.sqrt(hp * (P?.dmg || 0) * B.gear)));
-      this.dmg = Math.max(dmg, Math.sqrt(dmg * tough * B.bite));
+      this.dmg = Math.max(dmg, dmg * ((tough * B.bite) / dmg) ** 0.62);
       if (this.phase >= 3) this.tempo *= 0.9;
       this.hp = Math.max(1, Math.round(this.maxHp * frac));
     }
+    const T = !this.def.boss && !this.arena && this.game.threat; // Karanlık: kahramanın eşyası ve eğitimiyle kademeli sertleşme
+    if (T) { this.maxHp = Math.round(this.maxHp * T.hpK); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= T.dmgK; this.tempo *= T.tempo; }
     const F = this.game.finale; // Destan+
     if (F?.ngp) { this.maxHp = Math.round(this.maxHp * F.hpK); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= F.dmgK; }
     if (this.waveK) { this.maxHp = Math.round(this.maxHp * this.waveK[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg = Math.round(this.dmg * this.waveK[1]); }
@@ -212,7 +214,7 @@ export class Enemy {
 
   /** Doğarken seçkin olup olmayacağını belirler (boss ve çağrılanlar hariç). */
   rollElite() {
-    const d = this.def, ch = this.game.testMode ? 0 : this.game.diff?.elite ?? 0.1;
+    const d = this.def, ch = this.game.testMode ? 0 : (this.game.diff?.elite ?? 0.1) + (this.game.threat?.elite || 0);
     const keys = Object.keys(ELITE);
     this.setElite(!d.boss && !this.summoned && Math.random() < ch ? keys[Math.floor(Math.random() * keys.length)] : null);
   }

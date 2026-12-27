@@ -8,6 +8,13 @@ export function isTouchDevice() {
   return new URLSearchParams(location.search).has('touch') || (navigator.maxTouchPoints > 0 && !fine) || coarse;
 }
 
+/** Tam ekranı açar/kapatır (telefonda ekranı yan kilitler). */
+export function toggleFullscreen() {
+  const el = document.documentElement;
+  const p = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' });
+  p?.then(() => { if (!document.body.classList.contains('touch')) return null; return screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+}
+
 // Düğme → girdi eşlemesi: tap = fare tıkı, key = klavye tuşu
 const BUTTONS = [
   { id: 'atk', label: 'Saldır', cls: 'big', tap: 0, hold: true, ic: 'kilic' },
@@ -183,11 +190,7 @@ export class TouchControls {
     canvas.addEventListener('touchcancel', end);
   }
 
-  fullscreen() {
-    const el = document.documentElement;
-    const p = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.({ navigationUI: 'hide' });
-    p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
-  }
+  fullscreen() { toggleFullscreen(); }
 
   face(id, ic) { this.btn[id].querySelector('q').innerHTML = icon(ic); }
   /** Yetenek düğmesi: ad, simge, dolan bekleme halkası ve kalan saniye. Yalnız değişen değer yazılır. */
