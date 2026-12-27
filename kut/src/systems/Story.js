@@ -161,7 +161,9 @@ export class Story extends Field {
   puff(p, color) { const g = this.game; g.particles.shockwave(V.set(p.x, heightAt(p.x, p.z), p.z).clone(), 7, color); g.particles.burst(V.set(p.x, heightAt(p.x, p.z) + 1, p.z).clone(), { count: 34, color, speed: 4, up: 4, gravity: -0.6, size: 0.14, life: 1.3, spread: 0.8 }); }
   /** Görev kişisini noktanın yanına koyar. */
   stand(kind, p, off = 0) {
-    const m = person(kind), q = off ? this.clear(p.x + off, p.z - off * 0.6, 0.7) : p;
+    // Kişi bir kez kurulur: sahne her kalkıp kurulduğunda yeniden yapılmaz (bellek ve takılma)
+    const m = (this.cast ??= {})[kind] ??= person(kind), q = off ? this.clear(p.x + off, p.z - off * 0.6, 0.7) : p;
+    m.v = m.stuck = m.hold = m.jam = m.turns = 0; m.tx = m.want = undefined; m.mesh.rotation.set(0, 0, 0);
     m.pos.set(q.x, heightAt(q.x, q.z), q.z); m.mesh.position.copy(m.pos); m.face = m.mesh.rotation.y = Math.atan2(this.game.player.pos.x - m.pos.x, this.game.player.pos.z - m.pos.z);
     this.site.s.root.add(m.mesh);
     return m;

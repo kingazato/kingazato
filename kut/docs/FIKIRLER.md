@@ -10,7 +10,9 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 ## Tanrıya evrilme (25 Aralık 2026)
 **İstek:** Karakter en üst seviyeye gelince, bütün başarımları açınca ve her şeyi en iyi yapınca evrim geçirip ilgili tanrıya dönüşsün.
 
-**Koddaki durum:** Seviye üst sınırı 999 (fiilen ulaşılmaz), derece V 18. seviyede açılıyor, 45 başarım var ve başarımlar bütün kahramanlarda ortak.
+**V54'te kolaylaştırıldı (27 Aralık 2026, istek: "30 başarım olsun ve yapılması basit olanlar olsun"):** 12, 18 ve 25. seviye; 30 kolay başarım; 3 ve 9 Boss Anıları kademesi. Ayrıntı: `docs/v54/CHANGELOG-V54.md`.
+
+**V51'deki durum:** Seviye üst sınırı 999 (fiilen ulaşılmaz), derece V 18. seviyede açılıyor, 45 başarım var ve başarımlar bütün kahramanlarda ortak.
 
 **Öneri (onaylandı ve V51'de yapıldı):**
 - Eşleşme: Altı kahramanın üçer görünüşü kuruldu (ortak kurulum ve Kızagan `src/entities/godForm.js`, öbür beşi `godKits.js`, araçlar `godTools.js`); görüntüler `docs/ekran/v51-evrim-*.jpg`. Şimdilik yalnız deneme adresiyle açılır (`?test=1&cls=<kahraman>&tanri=1|2|3`); oyuncunun oyununda görünmez.
@@ -44,3 +46,9 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
 ## Binekler aşamasında düzeltilecek (25 Aralık 2026'da bulundu)
 - **Dizgin görünmüyor:** `src/entities/reins.js` yalnız `cm.trimMesh` varken çalışıyor. Bu ağ eski kahraman modellerindeki "KutDetail" parçasıydı; altı kahraman yeni modellere geçince (V51'den önce) kayboldu ve dizgin kodu sessizce devre dışı kaldı. Bütün binekleri etkiler. Düzeltirken kol ve parmak duruşu yeni iskeletlere göre yeniden ayarlanmalı.
+
+## Sonraki hikâyeler (27 Aralık 2026)
+Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te yapıldı. Sıraya bırakılanlar:
+- **Toprağın Sahipleri:** temizlenen bölgeye koruyucu ruh gelir, orası kayıt noktası olur (yukarıdaki istekle aynı).
+- **Kahramanın Geçmişi:** altı kahramanın her birine kendi kısa hikâyesi.
+- **Demir Dağ (Ergenekon):** yeni bir bölge ve bölüm.
