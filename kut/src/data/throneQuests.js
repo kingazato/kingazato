@@ -125,8 +125,8 @@ export const THRONE_QUESTS = [
     ],
     progress: [[KAM, 'Demir Kale kuzeyde. Toyun üç gündür ağzına lokma koymadı.']],
     steps: [
-      { t: 'look', at: ['citadel', -14, 13], prop: 'dugum', hint: 'Demir Kale\'nin çevresinde zindanın yolunu ara', say: [[SEN, 'Kırmızı bir ip parçası. Duvarın dibine bırakılmış, yolu göstermek için. Çocuk akıllıymış.']] },
-      { t: 'track', kind: 'ayak', hint: 'İpin gösterdiği izi sür', prop: 'dugum', pts: [['citadel', -14, 13], [-26, -92], [-22, -114]], says: ['Bir ip parçası daha. Doğru yoldasın.'], say: [[SEN, 'Zindancının sesi. Birini azarlıyor. Daha yaşıyor!']] },
+      { t: 'look', at: ['citadel', -21, 21], prop: 'dugum', hint: 'Demir Kale\'nin çevresinde zindanın yolunu ara', say: [[SEN, 'Kırmızı bir ip parçası. Duvarın dibine bırakılmış, yolu göstermek için. Çocuk akıllıymış.']] },
+      { t: 'track', kind: 'ayak', hint: 'İpin gösterdiği izi sür', prop: 'dugum', pts: [['citadel', -21, 21], [-30, -88], [-24, -114]], says: ['Bir ip parçası daha. Doğru yoldasın.'], say: [[SEN, 'Zindancının sesi. Birini azarlıyor. Daha yaşıyor!']] },
       { t: 'rescue', at: [-18, -124], who: 'alaca', foes: ['nobetci', 'nobetci', 'okcu', 'kirici'], cap: { type: 'kirici', name: 'Zindancı Karaçomak', elite: 'demir' }, hint: 'Zindancıyı devir, kafesi kır', say: [[ALA, 'Babam mı yolladı seni? Bana onun beni unuttuğunu söylediler. Her gece.'], [SEN, 'Unutmadı. Unutamadığı için yaptı ne yaptıysa.'], [ALA, 'Yürürüm. Bacağım tutmazsa bile yürürüm.']] },
       { t: 'escort', at: [-18, -124], to: [10, -20], who: 'alaca', name: 'Alaca', v: 5.4, ambush: [['boru', 'boru', 'boru'], ['golge', 'golge', 'nobetci'], ['suvari', 'okcu']], hint: 'Alaca\'yı babasına götür', say: [
         [TOY, 'Alaca...'], [ALA, 'Baba. İpi hiç çözmedim.'], [TOY, 'Gel. Gel oğlum. Üşümüşsün.'] ] },
@@ -345,10 +345,10 @@ export const THRONE_QUESTS = [
     ],
     progress: [[KAM, 'Ruhlar atın hızına yetişemez. Yayan götür, sağ salim götür.']],
     steps: [
-      { t: 'souls', at: [-66, 46], to: [-92, 100], n: 5, where: 'Kül Kapısı\'na', hint: 'Balbal Ovası\'nda şaşkın ruhları topla', ambush: [['karakam', 'boru', 'boru'], ['golge', 'golge', 'okcu']], say: [
+      { t: 'souls', at: [-66, 46], to: [-92, 100], clr: 3.4, n: 5, where: 'Kül Kapısı\'na', hint: 'Balbal Ovası\'nda şaşkın ruhları topla', ambush: [['karakam', 'boru', 'boru'], ['golge', 'golge', 'okcu']], say: [
         ['Aykut\'un Ruhu', 'Sen Alp\'sin. Basat\'a söyle, sapanım onda kalsın. Anama da söyle... çorbası güzeldi.'],
         ['Aykut\'un Ruhu', 'Aşağıda bir yer var, çok sessiz. Herkes ona bakıyor. Kimse oturmuyor ama herkes ona bakıyor.'] ] },
-      { t: 'look', at: [-92, 100], prop: 'kapi', fx: '#6affc8', hint: 'Kapının ardına bak', say: [
+      { t: 'look', at: [-92, 100], clr: 3.4, prop: 'kapi', fx: '#6affc8', hint: 'Kapının ardına bak', say: [
         [SEN, 'Kapının ardında bir salon görünüyor. Dokuz basamak. Boş bir taht. Çevresinde binlerce gölge, hepsi ayakta bekliyor.'],
         [SIN, 'Bakma öyle Alp. İnsan baktığı yere oturmak ister. Ben çok baktım, oradan biliyorum.'] ] },
     ],
@@ -365,8 +365,8 @@ export const THRONE_QUESTS = [
     ],
     progress: [[KAM, 'Kapı düşerse oba düşer. Geri çekilecek yerimiz yok.']],
     steps: [
-      { t: 'defend', at: [-92, 100], prop: 'kapi', core: 'Kapı', sub: 'Aşağıdakiler yukarı koşuyor', fall: 'Kapı taştı', hint: 'Kül Kapısı\'nı tut', waves: [['abasi', 'abasi', 'golge', 'golge', 'boru'], ['nobetci', 'okcu', 'okcu', 'albasti', 'golge'], ['kirici', 'karakam', 'suvari', 'nobetci', 'golge', 'boru']], cap: { type: 'suvari', name: 'Kapı Kıran', elite: 'demir', k: [2.3, 1.15] } },
-      { t: 'look', at: [-92, 100], prop: 'muhur', fx: '#ffc46a', hold: 2.4, hint: 'Kam Bögü\'nün mührünü yerine koy', say: [[KAM, 'Tuttu! Ama bu mühür bir ay dayanır, belki az. Boş tahtın çağrısını üç mühür birden susturur ancak.'], [SEN, 'Kapıdan biri çıktı. Savaşmıyor. Elinde beyaz bir keçe var.']] },
+      { t: 'defend', at: [-92, 100], clr: 3.4, prop: 'kapi', core: 'Kapı', sub: 'Aşağıdakiler yukarı koşuyor', fall: 'Kapı taştı', hint: 'Kül Kapısı\'nı tut', waves: [['abasi', 'abasi', 'golge', 'golge', 'boru'], ['nobetci', 'okcu', 'okcu', 'albasti', 'golge'], ['kirici', 'karakam', 'suvari', 'nobetci', 'golge', 'boru']], cap: { type: 'suvari', name: 'Kapı Kıran', elite: 'demir', k: [2.3, 1.15] } },
+      { t: 'look', at: [-92, 100], clr: 3.4, prop: 'muhur', fx: '#ffc46a', hold: 2.4, hint: 'Kam Bögü\'nün mührünü yerine koy', say: [[KAM, 'Tuttu! Ama bu mühür bir ay dayanır, belki az. Boş tahtın çağrısını üç mühür birden susturur ancak.'], [SEN, 'Kapıdan biri çıktı. Savaşmıyor. Elinde beyaz bir keçe var.']] },
     ],
     done: [
       [KAM, 'Beyaz keçe elçi demektir. Elçiye zeval olmaz ama bu elçi obaya değil, doğuya gidiyor.'],
@@ -402,17 +402,17 @@ export const THRONE_QUESTS = [
       : [[KAM, 'Temir Han öldü ama ocağı sönmemiş. Zırhı kendi kendine yürüyor diyorlar.'], [KAM, 'Mührü o zırhın göğsünde taşırdı. Al onu.']]),
     progress: [[KAM, 'Demir Kale kuzeyde. Örsün sesini duyarsın.']],
     steps: (g) => (spared(g) ? [
-      { t: 'ask', at: ['citadel', 15, 15], who: 'temir', prop: 'muhur', hint: 'Demir Kale\'de Temir Han\'ı bul', say: [
+      { t: 'ask', at: ['citadel', 21, 21], who: 'temir', prop: 'muhur', hint: 'Demir Kale\'de Temir Han\'ı bul', say: [
         [TMR, 'Geldin. Hiçbir hana borçlu kalmadım, sana kaldım. Üç mevsimdir örsün başında bunu düşünüyorum.'],
         [TMR, 'Mührü isteyeceksin. Al, ama soğumuş. Yeniden dövmem gerek. Kardeşimin adamları da bunu biliyor.'] ], ask: { who: TMR, text: 'Örsü bırakamam, mühür yarım kalırsa kırılır. Beni korur musun?', opts: [
         { id: 'koru', label: 'Sen döv, ben tutarım', note: 'Omuz omuza', say: [[TMR, 'Bunu bana hiçbir kardeşim demedi.']] },
         { id: 'borc', label: 'Borcunu ödüyorsun, unutma', note: 'Söz sözdür', say: [[TMR, 'Unutmam. Zaten unutmadığım için buradayım.']] },
       ] } },
-      { t: 'defend', at: ['citadel', 15, 15], who: 'temir', prop: 'muhur', core: 'Örs', sub: 'Şıngay\'ın demir hırsızları', fall: 'Örs devrildi', hint: 'Temir Han mührü döverken onu koru', waves: [['nobetci', 'nobetci', 'okcu', 'golge'], ['kirici', 'okcu', 'suvari', 'golge'], ['kirici', 'nobetci', 'nobetci', 'karakam', 'okcu']], cap: { type: 'nobetci', name: 'Örs Çalan', elite: 'demir', k: [2.3, 1.1] }, say: [
+      { t: 'defend', at: ['citadel', 21, 21], who: 'temir', prop: 'muhur', core: 'Örs', sub: 'Şıngay\'ın demir hırsızları', fall: 'Örs devrildi', hint: 'Temir Han mührü döverken onu koru', waves: [['nobetci', 'nobetci', 'okcu', 'golge'], ['kirici', 'okcu', 'suvari', 'golge'], ['kirici', 'nobetci', 'nobetci', 'karakam', 'okcu']], cap: { type: 'nobetci', name: 'Örs Çalan', elite: 'demir', k: [2.3, 1.1] }, say: [
         [TMR, 'Bitti. Bak, üstünde senin damgan da var. İlk kez bir şeyi birlikte dövdüm.'], [TMR, 'Taht benim değil Alp. Hiç olmadı. Ama bir gün birinin orada nöbet tutması gerekirse... örsümü taşırım.'] ] },
     ] : [
-      { t: 'look', at: ['citadel', 15, 15], prop: 'kul', hint: 'Demir Kale\'de sönmeyen ocağa bak', say: [[SEN, 'Ocak yanıyor, başında kimse yok. Ama örsün üstünde taze çekiç izi var.'], ['Boş Zırh', 'Kim... vurdu... bana. Sen vurdun. Dizim yerdeydi.']] },
-      { t: 'fight', at: ['citadel', 15, 15], prop: 'muhur', waves: [['nobetci', 'nobetci', 'okcu'], ['nobetci', 'kirici', 'golge', 'golge']], cap: { type: 'kirici', name: 'Temir\'in Boş Zırhı', elite: 'demir', k: [3, 1.25] }, hint: 'Boş zırhı durdur', title: 'Zırh ayağa kalktı', sub: 'İçinde kimse yok, öfkesi var', say: [['Boş Zırh', 'Söz verecektim. Dinlemedin. Al... mührü al. Bari biri tutsun sözünü.'], [SEN, 'Bunu taşıyacağım. Mührü de, sözü de.']] },
+      { t: 'look', at: ['citadel', 21, 21], prop: 'kul', hint: 'Demir Kale\'de sönmeyen ocağa bak', say: [[SEN, 'Ocak yanıyor, başında kimse yok. Ama örsün üstünde taze çekiç izi var.'], ['Boş Zırh', 'Kim... vurdu... bana. Sen vurdun. Dizim yerdeydi.']] },
+      { t: 'fight', at: ['citadel', 21, 21], prop: 'muhur', waves: [['nobetci', 'nobetci', 'okcu'], ['nobetci', 'kirici', 'golge', 'golge']], cap: { type: 'kirici', name: 'Temir\'in Boş Zırhı', elite: 'demir', k: [3, 1.25] }, hint: 'Boş zırhı durdur', title: 'Zırh ayağa kalktı', sub: 'İçinde kimse yok, öfkesi var', say: [['Boş Zırh', 'Söz verecektim. Dinlemedin. Al... mührü al. Bari biri tutsun sözünü.'], [SEN, 'Bunu taşıyacağım. Mührü de, sözü de.']] },
     ]),
     done: [
       [KAM, 'Demir mühür elimizde. Sıradaki suda.'],

@@ -16,6 +16,8 @@ const LIST = [
   { id: 'temirhan', at: 'Kırılmayan Kalkan görevinde yen', open: () => false },
   { id: 'ucarhan', at: 'Göğün Haydudu görevinde yen', open: () => false },
   { id: 'karashan', at: 'Karaş Han görevinde yen', open: () => false },
+  { id: 'badishan', at: 'Badış Han görevinde yen', open: () => false },
+  { id: 'singayhan', at: 'Şıngay Han görevinde yen', open: () => false },
 ];
 const TIERS = [
   { name: 'I', k: [1.25, 1.15], gold: 120, xp: 1200, loot: 'rare' },

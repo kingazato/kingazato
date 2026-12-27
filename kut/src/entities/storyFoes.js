@@ -40,7 +40,7 @@ ENEMY_TYPES.badishan = {
 const E = ENEMY_TYPES.erlik;
 ENEMY_TYPES.singayhan = {
   ...E, ...B, name: 'Şıngay Han', scale: 1.7, radius: 1.1, hp: 1080, dmg: 26, speed: 2.1, run: 5.6, range: 4, xp: 1100, fx: '#8dffb0', blood: '#2aa86a', next: undefined, memK: [0.8, 0.95],
-  equip: tint('#86b795'),
+  equip: tint('#a8e0b8'),
   weapons: [{ build: 'kozHancer', hand: 'R', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.03] }, { build: 'kozHancer', hand: 'L', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.03] }],
   moves: {
     sag: cut({ pose: 'cut', windup: 0.5, recover: 0.22 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.34, recover: 0.22, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 1.05, recover: 0.8 }),
@@ -76,7 +76,7 @@ export const mirrorType = (cls) => 'golgeben_' + cls;
 export function registerMirrors() {
   for (const cls of Object.keys(CLASSES)) {
     const G = ENEMY_TYPES[trialType(cls)]; if (!G || ENEMY_TYPES[mirrorType(cls)]) continue;
-    ENEMY_TYPES[mirrorType(cls)] = { ...G, name: 'Tahtın Gölgesi', god: 0, tier: 3, hp: 1350, dmg: 27, scale: 1.3, radius: 0.85, xp: 1600, fx: '#8dffb0', blood: '#2a1a3a', equip: tint('#4a4458') };
+    ENEMY_TYPES[mirrorType(cls)] = { ...G, name: 'Tahtın Gölgesi', god: 0, tier: 3, hp: 1350, dmg: 27, scale: 1.3, radius: 0.85, xp: 1600, fx: '#8dffb0', blood: '#2a1a3a', equip: tint('#6e6688') };
     BOSS_LORE[mirrorType(cls)] = { ...BOSS_LORE[trialType(cls)], title: 'Tahta En Çok Yakışan', sub: 'Senin yüzün, senin silahın, senin olmayan gözler', hazard: 'shade', tint: '#8dffb0', wave: '#8dffb0', waveName: 'Boş Söz', summon: undefined };
   }
 }

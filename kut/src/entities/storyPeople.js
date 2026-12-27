@@ -13,7 +13,7 @@ const feather = (f, c, x, y, z, dx, dy, dz, w = 0.03) => f.tube(c, [[x, y, z], [
 /** Kerey Han: Erlik'in dokuzuncu oğlu. Kara saç, ince altın alınlık, omuzdan yere inen kuzgun tüyü pelerin. */
 export function makeKerey() {
   return makeForgedNpc({
-    face: 'basat', robe: 0x191d28, trims: [0xb99548, 0x3b4c6e], sleeve: 0x141822, hand: 0xc79a78, collar: 0x232a3a, legs: [0x14161c, 0x0c0d11, 0xb99548], noButtons: true,
+    face: 'kerey', robe: 0x191d28, trims: [0xb99548, 0x3b4c6e], sleeve: 0x141822, hand: 0xb98a6a, collar: 0x232a3a, legs: [0x14161c, 0x0c0d11, 0xb99548], noButtons: true,
     hat: (a) => {
       a.egg(0x0d0e13, 0, 1.735, -0.03, 0.124, 0.128, 0.122, 0, 14, 9); // saç
       for (let q = 0; q < 15; q++) { const an = 1.0 + (q / 14) * (TAU - 2.0); a.tube(q % 3 ? 0x0d0e13 : 0x1b2030, [[0.112 * sin(an), 1.74, 0.112 * cos(an) - 0.02], [0.128 * sin(an), 1.62, 0.12 * cos(an) - 0.03], [0.12 * sin(an) + 0.01 * sin(q * 3), 1.4 - 0.04 * (q % 3), 0.11 * cos(an) - 0.06]], (t) => 0.021 * (1 - 0.55 * t), 6, 8); }
@@ -34,7 +34,7 @@ export function makeKerey() {
 /** Alaca: üç kış yeraltında kalmış genç; solgun giysi, omzunda yamalı şal. */
 export function makeAlaca() {
   return makeForgedNpc({
-    face: 'basat', robe: 0x6f7682, trims: [0x9aa6b4, 0x4b5668], sleeve: 0x5f6672, hand: 0xc9b2a0, legs: [0x3a3f48, 0x25282e, 0x6a6f78], noButtons: true, collar: 0x8a94a2,
+    face: 'genc', robe: 0x6f7682, trims: [0x9aa6b4, 0x4b5668], sleeve: 0x5f6672, hand: 0xc4a48e, legs: [0x3a3f48, 0x25282e, 0x6a6f78], noButtons: true, collar: 0x8a94a2,
     hat: (a) => { a.egg(0x5a5048, 0, 1.738, -0.028, 0.122, 0.122, 0.12, 0, 12, 8); for (let q = 0; q < 13; q++) { const an = 0.9 + (q / 12) * (TAU - 1.8); a.tube(q % 2 ? 0x5a5048 : 0x6e645a, [[0.11 * sin(an), 1.74, 0.11 * cos(an) - 0.02], [0.124 * sin(an), 1.64, 0.118 * cos(an) - 0.03], [0.118 * sin(an), 1.55 - 0.02 * (q % 3), 0.11 * cos(an) - 0.035]], (t) => 0.02 * (1 - 0.6 * t), 5, 6); } },
     body: (s) => { s.tube(0x4a3a52, [[-0.27, 1.5, 0.02], [-0.1, 1.4, 0.2], [0.14, 1.3, 0.2], [0.27, 1.46, 0.02], [0.1, 1.5, -0.2], [-0.2, 1.52, -0.14]], 0.055, 8, 22, 0.5); for (const k of S2) s.ring(0x3a3438, 0.24, 0.085, 0.09, 0.01, 0.014, k * 0.1, 12); }, // ayak bileğinde kopuk pranga
   });
@@ -57,7 +57,7 @@ export function makeTemirKisi() {
 }
 
 const MAKE = { toyun: makeKapici, temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
-const SCALE = { temir: 1.28, hood: 1.02, atli: 1 };
+const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04 };
 
 /** Sahada duran ya da yürüyen kişi. */
 export function person(kind) {

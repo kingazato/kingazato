@@ -316,8 +316,8 @@ let tx = 0xa6c2cc;
 let nx = 6304032;
 let rx = [-1, 1];
 let ix = (e) => (t) => e * (1 - t * 0.992);
-// Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal)
-const BEARD = { temur: [0x5a2f1a, 0x7d4526, 0.17, 0xa86a44], kapici: [0x3c3a42, 0x5a5862, 0.2, 0x8d7a72], kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
+// Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal). Beşinci sayı 1 ise sakalsız, 2 ise yalnız bıyıklı
+const BEARD = { genc: [0x5a5048, 0x6e645a, 0, 0xc4a48e, 1], kerey: [0x0f1016, 0x1b2030, 0, 0xb98a6a, 2], temur: [0x5a2f1a, 0x7d4526, 0.17, 0xa86a44], kapici: [0x3c3a42, 0x5a5862, 0.2, 0x8d7a72], kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
 function addFace(e, t) {
   let n = t === `ayca` || t === `ana`, // ana: kadın yüzü, taçsız ve örgüsüz (yaşmak altında)
     aycaHair = t === `ayca`,
@@ -360,7 +360,7 @@ function addFace(e, t) {
         e.egg(n ? 1540999 : 6500895, t * 0.042, 1.682, 0.109, 0.008, 0.008, 0.004),
         e.egg(b8, t * 0.042, 1.682, 0.112, 0.005, 0.006, 0.002),
         e.tube(
-          r ? y8 : b8,
+          bd[4] ? a : y8,
           [
             [t * 0.011, 1.701, 0.108],
             [t * 0.045, 1.713, 0.103],
@@ -371,7 +371,7 @@ function addFace(e, t) {
           7,
         ),
         e.egg(i, t * 0.097, 1.662, 0.01, 0.022, 0.036, 0.019));
-      for (let n = 0; n < 8; n++) {
+      for (let n = 0; n < (bd[4] ? 0 : 8); n++) {
         let i = t * (0.006 + 0.012 * n);
         e.tube(
           n % 3 ? a : r ? bd[1] : 5388332,
@@ -385,7 +385,7 @@ function addFace(e, t) {
           7,
         );
       }
-      e.tube(
+      if (bd[4] !== 1) e.tube(
         a,
         [
           [t * 0.001, 1.632, 0.117],

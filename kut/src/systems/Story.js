@@ -77,7 +77,7 @@ export class Story extends Field {
     this.held = null;
     if (!S) return this.show(null, 0);
     if (g.descent.run) { if (g.descent.run.story !== this) { if (this.site.s) this.wipe(); } return this.show(null, 0); }
-    if (g.passage.inside) return this.show(null, 0);
+    if (g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) return this.show(null, 0);
     if (P.dead) { if (this.site.s) this.wipe(); return this.show(null, 0); }
     let p = this.goal(q), d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
     this.now ||= S.hint;
@@ -129,7 +129,7 @@ export class Story extends Field {
   talk(id) {
     const S = this.step, g = this.game; if (!this.wants(id)) return false;
     if (S.t === 'talk') { this.end(S); return true; }
-    if (S.t === 'below') { this.speak(S.pre, () => g.ui.choose('Kapıcı Toyun', S.gate || 'Kapı açık Alp. İniyor musun?', [{ label: 'İniyorum', note: S.note || 'Yaraların kapanır, tulumun dolar' }, { label: 'Hazır değilim' }], (i) => i === 0 && this.dive(S))); return true; }
+    if (S.t === 'below') { this.speak(S.pre, () => g.ui.choose('Kapıcı Toyun', S.gate || 'Kapı açık Alp. İniyor musun?', [{ label: 'İniyorum', note: S.note || 'Yaraların kapanır, tulumun dolar' }, { label: 'Yedi katın kapısını aç', note: 'Hikâye dışı iniş' }, { label: 'Hazır değilim' }], (i) => (i === 0 ? this.dive(S) : i === 1 && g.descent.talk()))); return true; }
     const st = this.st(this.q.id), all = Object.keys(S.who);
     this.speak(S.who[id], () => {
       st.heard = [...new Set([...(st.heard || []), id])]; g.sfx.quest(); g.saveSoon();
@@ -261,7 +261,7 @@ export class Story extends Field {
     const D = Math.hypot(P.pos.x - m.pos.x, P.pos.z - m.pos.z), far = Math.min(1, Math.max(0, (D - 9) / 14)), ride = P.riding;
     // Soluğu tükenince yavaşlar; atlıysan o da var gücüyle kaçar
     if (T.tired > 0) { T.tired -= dt; if (T.tired <= 0) T.breath = 75; } else { T.breath -= (D < 16 ? 9 : 4) * dt; if (T.breath <= 0) { T.tired = 3.2; g.ui.toast('Soluğu kesildi, yetiş!', 'quest', 1.6); } }
-    let v = (ride ? 9.4 : 5.7) * (1 - 0.32 * far); if (T.tired > 0) v *= 0.55; if (T.free > 0) { T.free -= dt; v = ride ? 14 : 10.5; }
+    let v = (ride ? 9.4 : 6.4) * (1 - 0.32 * far); if (T.tired > 0) v *= 0.55; if (T.free > 0) { T.free -= dt; v = ride ? 17 : 14; }
     if (this.steer(m, this.spot(S.pts[T.i], S.clr), v, dt)) { m.stuck = 0; T.i = (T.i + 1) % S.pts.length; }
     walk(m, v, dt); this.live = { x: m.pos.x, y: m.pos.y, z: m.pos.z };
     if (S.foes && !T.spr && T.hits >= 1) { T.spr = true; this.spawn('s', m.pos, S.foes, { r: 7, chase: true, min: 6 }); g.ui.toast('Yolunu kesmeye geldiler!', 'warn', 2.5); g.sfx.howl?.(); }
@@ -271,7 +271,7 @@ export class Story extends Field {
     if (D < (ride ? 3.6 : 2.7) && T.free <= 0) {
       T.hits++; g.cam.shake = 0.25;
       if (T.hits >= (S.hits || 3)) { this.clearFoes('s'); g.particles.burst(m.pos.clone().setY(m.pos.y + 1), { count: 26, color: '#d8c6a0', speed: 4, up: 3, size: 0.18, life: 0.9, spread: 0.6 }); return this.end(S); }
-      T.free = 1.5; T.breath = 85; T.tired = 0; g.sfx.dodge?.(); g.particles.burst(m.pos.clone().setY(m.pos.y + 1), { count: 22, color: '#3a3444', speed: 3.4, up: 2, gravity: -0.4, size: 0.3, life: 0.9, spread: 0.6 });
+      T.free = 2; T.breath = 85; T.tired = 0; g.sfx.dodge?.(); g.particles.burst(m.pos.clone().setY(m.pos.y + 1), { count: 22, color: '#3a3444', speed: 3.4, up: 2, gravity: -0.4, size: 0.3, life: 0.9, spread: 0.6 });
       g.ui.toast(`Elinden sıyrıldı! ${T.hits}/${S.hits || 3}`, 'warn', 1.8);
     }
   }
@@ -313,7 +313,7 @@ export class Story extends Field {
   // ------------------------------------------------------------------ kurtarma ve eşlik
   s_rescue(dt, S, p, d) {
     const g = this.game; let T = this.site.s;
-    if (!T) { T = this.root('s'); T.c = this.cage(T.root, p); T.m = this.stand(S.who, p); T.m.mesh.scale.multiplyScalar(0.92); T.walls = [g.world.addCollider(p.x, p.z, 1)]; T.at = Object.assign(this.clear(p.x, p.z + 2.3, 0.5), {}); this.spawn('s', p, S.foes, { r: 7 }); if (S.cap) { const [c] = this.spawn('s', p, [S.cap.type], { r: 5 }); this.crown(c, S.cap); } }
+    if (!T) { T = this.root('s'); T.c = this.cage(T.root, p); T.m = this.stand(S.who, p); T.walls = [g.world.addCollider(p.x, p.z, 1)]; T.at = Object.assign(this.clear(p.x, p.z + 2.3, 0.5), {}); this.spawn('s', p, S.foes, { r: 7 }); if (S.cap) { const [c] = this.spawn('s', p, [S.cap.type], { r: 5 }); this.crown(c, S.cap); } }
     T.t += dt; walk(T.m, 0, dt, g.player.pos); T.m.mesh.rotation.z = 0.02 * Math.sin(T.t * 3);
     const n = this.left('s'); this.now = d > 26 ? S.hint : n ? `Bekçileri yen · kalan ${n}` : 'Kafesin önündeki halkada dur, kilidi kır';
     if (n || d > 18) return;
@@ -404,19 +404,20 @@ export class Story extends Field {
     const g = this.game, P = g.player, N = S.n || 5; let T = this.site.s;
     if (!T) {
       T = this.root('s'); T.end = this.spot(S.to, S.clr); T.hp = P.hp; T.sp = 0; T.L = [];
-      const geo = mergeGeometries([new THREE.SphereGeometry(0.2, 10, 8), new THREE.ConeGeometry(0.17, 0.62, 8).rotateX(Math.PI).translate(0, -0.34, 0)]), mat = (this.soulMat ??= glow(0x9fffe0, 0.8));
+      const geo = mergeGeometries([new THREE.SphereGeometry(0.27, 12, 9), new THREE.ConeGeometry(0.24, 0.95, 9).rotateX(Math.PI).translate(0, -0.5, 0)]), mat = (this.soulMat ??= glow(0x9fffe0, 0.8));
       for (let i = 0; i < N; i++) { const a = (i / N) * TAU + 0.4, q = this.clear(p.x + Math.sin(a) * (8 + (i % 3) * 5), p.z + Math.cos(a) * (8 + (i % 3) * 5), 0.8), o = this.add(T.root, geo, mat, q.x, q.y + 1.2, q.z); o.castShadow = false; T.L.push({ o, home: q, on: false, t: i }); }
     }
-    T.t += dt; const mine = T.L.filter((s) => s.on), left = Math.hypot(P.pos.x - T.end.x, P.pos.z - T.end.z);
+    T.t += dt; let mine = T.L.filter((s) => s.on); const left = Math.hypot(P.pos.x - T.end.x, P.pos.z - T.end.z);
     let prev = P.pos;
     for (const s of T.L) {
       s.t += dt; const o = s.o.position;
       if (!s.on) { o.set(s.home.x + Math.sin(s.t * 0.7) * 1.6, heightAt(s.home.x, s.home.z) + 1.25 + 0.15 * Math.sin(s.t * 2), s.home.z + Math.cos(s.t * 0.9) * 1.6); if (!P.riding && (o.x - P.pos.x) ** 2 + (o.z - P.pos.z) ** 2 < 6) { s.on = true; g.sfx.tone?.(520 + mine.length * 70, 0.5, 'sine', 0.16); g.particles.burst(o.clone(), { count: 14, color: '#9fffe0', speed: 1.6, up: 1.6, gravity: 0, size: 0.1, life: 0.9, spread: 0.2 }); g.ui.toast(`Ruh eline tutundu: ${mine.length + 1}/${N}`, 'quest', 1.8); } } else { const dx = prev.x - o.x, dz = prev.z - o.z, k = Math.hypot(dx, dz), m = Math.max(0, k - 1.3) * Math.min(1, dt * 5) / Math.max(k, 0.01); o.x += dx * m; o.z += dz * m; o.y += (P.pos.y + 1.25 + 0.14 * Math.sin(s.t * 3) - o.y) * Math.min(1, dt * 5); prev = o; }
       s.o.rotation.y += dt;
     }
+    mine = T.L.filter((s) => s.on);
     if (P.hp < T.hp - P.maxHp * 0.03 && mine.length) { const s = mine[mine.length - 1]; s.on = false; const q = this.clear(P.pos.x + (Math.random() - 0.5) * 8, P.pos.z + (Math.random() - 0.5) * 8, 0.8); s.home = q; g.ui.toast('Bir ruh ürktü, geri al', 'warn', 2); }
     T.hp = P.hp;
-    const all = mine.length === N; this.live = all ? { x: T.end.x, y: T.end.y, z: T.end.z } : null;
+    const all = T.L.every((s) => s.on); this.live = all ? { x: T.end.x, y: T.end.y, z: T.end.z } : null;
     if (all) { // yolda iki pusu
       T.D ??= left; const A = S.ambush?.[T.sp]; if (A && !this.left('s') && left < T.D * (1 - (T.sp + 1) / (S.ambush.length + 1))) { T.sp++; const a = Math.atan2(T.end.x - P.pos.x, T.end.z - P.pos.z); this.spawn('s', V.set(P.pos.x + Math.sin(a) * 13, 0, P.pos.z + Math.cos(a) * 13).clone(), A, { r: 4, chase: true, min: 8 }); g.ui.toast('Ruh avcıları! Vurulursan ruhlar ürker', 'warn', 3); g.sfx.howl?.(); }
     } else { const s = T.L.filter((x) => !x.on).sort((a, b) => a.o.position.distanceToSquared(P.pos) - b.o.position.distanceToSquared(P.pos))[0]; this.live = { x: s.o.position.x, y: s.home.y, z: s.o.position.z }; }
@@ -425,21 +426,21 @@ export class Story extends Field {
   }
 
   // ------------------------------------------------------------------ savunma
-  s_defend(dt, S, p, d) {
+  s_defend(dt, S, p, d, st) {
     const g = this.game, P = g.player; let T = this.site.s;
-    if (!T) { T = this.root('s'); T.p = this.prop(T.root, S.prop, p); T.w = 0; T.can = 100; T.at = Object.assign(this.clear(p.x, p.z + 3.2, 0.6), {}); if (S.who) T.m = this.stand(S.who, p, 1.9); }
+    if (!T) { T = this.root('s'); T.p = this.prop(T.root, S.prop, p); T.w = st.sub || 0; T.can = 100; T.at = Object.assign(this.clear(p.x, p.z + 3.2, 0.6), {}); if (S.who) T.m = this.stand(S.who, p, 1.9); }
     T.t += dt; T.p?.(T.t, dt); if (T.m) walk(T.m, 0, dt, P.pos);
     if (!T.go) { this.now = d < 16 ? `${S.hint} · halkada dur, başlat` : S.hint; if (d > 22) return; if (!this.hold('sav', T.at, 2.2, 1.5, dt)) { this.held ??= { p: T.at, r: 2.2, k: 0 }; return; } T.go = true; T.up = false; T.wait = 0; g.sfx.drum(); return; }
     if (!T.up) { if ((T.wait -= dt) > 0) { this.now = `Hazırlan: ${Math.ceil(T.wait)}`; return; } T.up = true; const a = Math.random() * TAU, W = S.waves[T.w], h = Math.ceil(W.length / 2); this.spawn('s', p, W.slice(0, h), { r: 24, chase: true, a0: a, arc: 1.4 }); this.spawn('s', p, W.slice(h), { r: 24, chase: true, a0: a + 2.6, arc: 1.4 }); if (S.cap && T.w === S.waves.length - 1) { const [c] = this.spawn('s', p, [S.cap.type], { r: 25, chase: true, a0: a + 1.3 }); this.crown(c, S.cap); } g.ui.banner(`${T.w + 1}. Akın`, S.sub); g.sfx.howl?.(); }
-    let on = 0;
-    for (const e of this.foes.s) { if (e.dead) continue; const dx = p.x - e.pos.x, dz = p.z - e.pos.z, k = Math.hypot(dx, dz); if (k < 4.2) on++; else if (!e.def.keep && e.state === 'chase' && P.pos.distanceTo(e.pos) > 7) { const a = Math.atan2(dx, dz); e.facing = a; g.world.move(e.pos, Math.sin(a) * 2.7 * dt, Math.cos(a) * 2.7 * dt, e.radius); } }
-    T.can = Math.max(0, Math.min(100, T.can + (on ? -4 * on : 1.5) * dt));
+    let on = 0; // oyuncuyla uğraşan düşman ortadakine pek zarar veremez
+    for (const e of this.foes.s) { if (e.dead) continue; const dx = p.x - e.pos.x, dz = p.z - e.pos.z, k = Math.hypot(dx, dz); if (k < 4.2) on += P.pos.distanceTo(e.pos) < 5.5 ? 0.12 : 1; else if (!e.def.keep && e.state === 'chase' && P.pos.distanceTo(e.pos) > 7) { const a = Math.atan2(dx, dz); e.facing = a; g.world.move(e.pos, Math.sin(a) * 2.7 * dt, Math.cos(a) * 2.7 * dt, e.radius); } }
+    T.can = Math.max(0, Math.min(100, T.can + (on ? -3 * on : 1.5) * dt));
     const n = this.left('s'); this.now = `${S.core} %${Math.round(T.can)} · akın ${T.w + 1}/${S.waves.length} · kalan ${n}`;
-    if (T.can <= 0) { this.wipe(); g.ui.banner(S.fall || 'Savunma kırıldı', 'Halkada dur, yeniden başla'); g.sfx.slam(); return; }
+    if (T.can <= 0) { this.wipe(); g.ui.banner(S.fall || 'Savunma kırıldı', 'Halkada dur, kaldığın akından sürdür'); g.sfx.slam(); return; }
     if (n) return;
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3);
     if (++T.w >= S.waves.length) { this.puff(p, '#ffe39a'); return this.end(S); }
-    T.up = false; T.wait = 3; g.ui.toast(`Akın kırıldı. Kalan: ${S.waves.length - T.w}`, 'quest', 2.5);
+    this.sub(st, T.w); T.can = Math.min(100, T.can + 30); T.up = false; T.wait = 3; g.ui.toast(`Akın kırıldı. Kalan: ${S.waves.length - T.w}`, 'quest', 2.5);
   }
 
   // ------------------------------------------------------------------ atlı koşu
@@ -529,7 +530,7 @@ export class Story extends Field {
     if (B.S.scene === 'yol') {
       if ((B.wait -= dt) <= 0 && left < 3) { const W = B.S.waves[B.w % B.S.waves.length]; B.w++; B.wait = 7; for (const t of W) D.spawn(t, { a: Math.random() * TAU }); }
       if (D.realm.updateFires(dt, P.pos)) { for (const e of r.alive) if (!e.dead) e.takeDamage(e.hp + 1, 0, 2); this.rise(B); return ''; }
-      return `Ruh ateşi ${D.realm.lit}/3 · yanında dur, yak`;
+      return `Ruh ateşi ${D.realm.lit}/3`;
     }
     if (!B.e) { if ((B.wait -= dt) > 0) return ''; B.e = D.spawn(B.S.scene === 'singay' ? 'singayhan' : mirrorType(P.cls), { a: Math.PI, d: 7, hp: 0.62, dmg: 0.78, elite: null }); if (B.S.scene === 'golge') { B.e.title = `${P.name || 'Alp'}, Tahtın Gölgesi`; } return ''; }
     const e = B.e, k = e.hp / e.maxHp;
@@ -540,10 +541,10 @@ export class Story extends Field {
         g.ui.banner('Üç Şıngay!', 'Suretleri dağıt: onlar yaşarken aslına vuruşun yarım işler'); g.ui.flash(); g.sfx.thunder(); g.particles.shockwave(e.pos.clone(), 9, '#8dffb0');
       }
       const n = (B.L || []).filter((x) => !x.dead).length; if (!n && !B.help && k < 0.5) this.aid(B, e);
-      return n ? `Önce suretler: ${n}` : 'Işıldayan gözü aslını ele verir';
+      return n ? `Suret: ${n}` : 'Aslına vur';
     }
     if (!B.help && k < 0.5) this.aid(B, e);
-    return 'Kendi hamlelerini tanı: ne yapacağını sen biliyorsun';
+    return 'Gölgeni yen';
   }
   /** Yarı canda Kerey yetişir: gövdesini aldıysa boss sersemler, kuzgun kaldıysa yaraların kapanır. */
   aid(B, e) {
