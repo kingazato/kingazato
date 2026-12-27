@@ -243,11 +243,19 @@ export class Story extends Field {
   // ------------------------------------------------------------------ kovalama
   /** Engellerin yanından dolanarak yürütür; takılırsa sıradaki noktaya geçer. */
   steer(m, to, v, dt) {
-    const w = this.game.world, x0 = m.pos.x, z0 = m.pos.z, a = Math.atan2(to.x - x0, to.z - z0), s = v * dt;
-    for (const o of [0, 0.7, -0.7, 1.4, -1.4]) { w.move(m.pos, Math.sin(a + o) * s, Math.cos(a + o) * s, 0.45); if (Math.hypot(m.pos.x - x0, m.pos.z - z0) > s * 0.45) break; m.pos.x = x0; m.pos.z = z0; }
+    const w = this.game.world, x0 = m.pos.x, z0 = m.pos.z, a = Math.atan2(to.x - x0, to.z - z0), s = v * dt, k = m.side || 1, far = () => Math.hypot(to.x - m.pos.x, to.z - m.pos.z);
+    if (Math.hypot(to.x - (m.tx ?? 1e9), to.z - (m.tz ?? 0)) > 12) { m.near = 1e9; m.jam = m.turns = 0; m.tx = to.x; m.tz = to.z; }
+    // Engele değince bir yanı seçip kısa süre o yandan dolanır; yoksa köşede ileri geri sallanırdı
+    const held = m.hold > 0; if (held) m.hold -= dt; let pick = 0;
+    for (const o of held ? [0.7 * k, 1.4 * k, 2.1 * k, 0] : [0, 0.7 * k, -0.7 * k, 1.4 * k, -1.4 * k, 2.1 * k, -2.1 * k]) {
+      w.move(m.pos, Math.sin(a + o) * s, Math.cos(a + o) * s, 0.45); pick = o; if (Math.hypot(m.pos.x - x0, m.pos.z - z0) > s * 0.45) break; m.pos.x = x0; m.pos.z = z0;
+    }
+    if (pick && !held) { m.side = Math.sign(pick); m.hold = 0.4; }
+    const D = far(); if (D < m.near - 0.6) { m.near = D; m.jam = m.turns = 0; } else if (m.hold > 0) m.jam += dt; else m.jam = Math.max(0, m.jam - dt * 0.4);
     m.pos.y = heightAt(m.pos.x, m.pos.z); m.want = Math.atan2(m.pos.x - x0, m.pos.z - z0);
     m.stuck = Math.hypot(m.pos.x - x0, m.pos.z - z0) < s * 0.3 ? (m.stuck || 0) + dt : 0;
-    return Math.hypot(to.x - m.pos.x, to.z - m.pos.z) < 2.2 || m.stuck > 1.2;
+    if (m.jam > 2.2) { m.jam = 0; m.side = -k; m.hold = 1.4; if (++m.turns > 2) { m.turns = 0; m.stuck = 9; } } // iki yan da çıkmazsa takılmış sayılır
+    return D < 2.2 || m.stuck > 1.2;
   }
   s_chase(dt, S, p, d) {
     const g = this.game, P = g.player; let T = this.site.s;
