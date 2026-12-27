@@ -42,5 +42,10 @@ Kayıp Çoban, Devin İzi, Mezarcının Kandili, Zehri Taşıyan, Kaçan Ulak, T
 - Ruh toplama görevi son ruhta hata veriyordu.
 - Savunma görevinde düşünce bütün akınlar baştan başlıyordu; artık kaldığın akından sürer.
 - Menzilli boss'lar yalnız uzaktan saldırıyordu, yakındaki hamlelerini hiç kullanmıyordu.
+- Boss yakındayken hamlesinin adı, boss'un adının ve can çubuğunun üstüne biniyordu.
+- **İndirilen HTML dosyasında "Devam Et" düğmesinin ara sıra görünmemesi.** Tarayıcı, dosyadan açılan sayfaya kayıt deposunu bazen boş gösteriyor. Kayıt silinmiyor, sonraki yenilemede yerinde duruyor. Oyun artık depo boş görünürse kısa arayla en çok üç kez yeniden bakar. Yine de "Devam Et" yoksa sayfayı yenile, yeni oyuna başlama. Uygulama ve bağlantı bundan etkilenmez.
+
+## Deneme dosyası
+`Kut-Hikaye-Deneme-V54.html` doğrudan Bölüm V'ten başlar; hangi perdeden başlayacağını sorar. Kaydı ayrı tutulur, asıl oyununa dokunmaz.
 
 Yeni model, ses ya da resim dosyası eklenmedi. Yeni kişiler ve boss'lar oyundaki parçalardan kodla kuruldu; lisans listesi değişmedi.

@@ -464,7 +464,7 @@ export class HUD {
     d.textContent = value;
     if (color) d.style.color = color;
     this.el.floaters.appendChild(d);
-    this.floaters.push({ el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30 });
+    this.floaters.push({ el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30, call: kind === 'emove' });
   }
 
   // ------------------------------------------------------------- mini harita
@@ -702,7 +702,12 @@ export class HUD {
       f.t += dt;
       const s = this.project(f.pos, camera);
       if (f.t > 1 || !s) { f.el.remove(); this.floaters.splice(i, 1); continue; }
-      f.el.style.transform = `translate(${s[0] + f.dx * f.t}px, ${s[1] - f.t * 60}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
+      let y = s[1] - f.t * 60;
+      if (f.call && this.bossOn) { // hamle adı boss'un adının ve can çubuğunun üstüne binmesin
+        if (this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
+        y = Math.max(y, this.barB);
+      }
+      f.el.style.transform = `translate(${s[0] + f.dx * f.t}px, ${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
     }
   }
