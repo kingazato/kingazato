@@ -52,3 +52,40 @@ Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te
 - **Toprağın Sahipleri:** temizlenen bölgeye koruyucu ruh gelir, orası kayıt noktası olur (yukarıdaki istekle aynı).
 - **Kahramanın Geçmişi:** altı kahramanın her birine kendi kısa hikâyesi.
 - **Demir Dağ (Ergenekon):** yeni bir bölge ve bölüm.
+
+## 24 saatlik destan ve tanrı dostluğu (27 Aralık 2026)
+**İstek:** "Oyunun hikâyesi en az 24 saat almalı, Türk mitolojisini anlatsın; tanrı olduktan sonra tanrılarla konuşma, anlaşma, düşman ya da dost olma gibi özellikler için fikir listesi yaz, belirlediklerimizi sırayla oyuna ekleyelim."
+
+**Durum: seçim bekleniyor. Aşağıdakilerin hiçbiri henüz oyunda yok.**
+
+### Bugünkü süre (hesap)
+- Bölüm V ve altı ara görev (30 görev): sınama programının yürüyüşü ve adımları 24 dakika (ölçüm), konuşmaların okunması yaklaşık 24 dakika (21.800 harf, saniyede 15 harf varsayımı). Dövüşler ölçülmedi, 30-35 dakika sayıldı (tahmin).
+- Eski 21 görev ve Yedi Kat: 1,5 saat sayıldı (tahmin).
+- Toplam yaklaşık 3 saat. Bir görev ortalama 3 dakika sürüyor; bu boyla 24 saat 480 görev eder. Bu yüzden yeni destanlarda görev 12-15 dakikalık kurulacak: yol, keşif, bulmaca, konuşma ve dövüş bir arada.
+
+### Destanlar (süreler hedeftir, oynanarak ölçülecek)
+| No | Destan | Hedef saat | Dayanağı |
+|---|---|---|---|
+| D1 | Toprağın Sahipleri: bölgelerin iyeleri, temizlenen yer kayıt noktası | 2,5 | Yer-su ve iye inancı |
+| D2 | Kahramanın Geçmişi: altı kahramana ayrı hikâye | 1,5 (kahraman başına) | Özgün |
+| D3 | Demir Dağ | 3 | Ergenekon |
+| D4 | Kutlu Kaya | 2 | Uygur Göç Destanı |
+| D5 | Ay'ı Yutan | 2 | Yelbegen, Ay Ata, Gün Ana |
+| D6 | Yerin Altındaki Yer | 2,5 | Er Töştük |
+| D7 | Su Ülkesi | 2,5 | Ural Batır ve Akbuzat (Başkurt) |
+| D8 | Canın Bedeli | 1 | Deli Dumrul (Dede Korkut); can alıcı olarak Azrail değil, Altay inancındaki bir ruh kullanılacak, adı yazılmadan önce doğrulanacak |
+| D9 | Gök Kurultayı (tanrılık) | 3 | Göğün katları; olay özgün |
+| D10 | Kalgançı Çak (tanrılık, büyük son) | 3 | Altay kıyamet anlatısı: Karaş ile Kerey yeryüzüne çıkar, Mangdaşire ile May-Tere gökten iner |
+
+Bugünkü 3 saatle toplam hedef 26 saat.
+
+### Tanrı özellikleri
+T1 tanrı konuşmaları · T2 gönül (kanlı, düşman, yabancı, dost, kandaş) · T3 and içme (savaş, barış, armağan andı; bozmanın bedeli) · T4 rakip tanrılar · T5 düşman tanrının akını ve düellosu · T6 dost tanrıyı dövüşe çağırma · T7 saçı (armağan) · T8 insanların duaları · T9 bölgeye koruyucu ruh atama · T10 Gök Kurultayı'nda oy · T11 ihanet ve barışma · T12 Destan Defteri (her varlığın kaynağı ve bizim yorumumuz ayrı yazılır)
+
+Açılma: Uyanış'ta sesler duyulur, Yarı Tanrı'da yüz yüze konuşulur ve and içilir, Tanrı'da kurultay ve savaşlar açılır. Kahramanın dönüştüğü tanrı karşısına çıkmaz, öbür beşi çıkar.
+
+### Kaynak durumu
+Dayanaklar arama sonuçlarındaki özetlerden alındı; makalelerin tam metni bu ortamda açılamadı. Her destan yazılmadan önce kaynağı ayrıca doğrulanacak.
+
+### Önerilen sıra
+V55: T12 + D1 (T9 ile) · V56: T1, T2, T3, T7 · V57: D3 · V58: T4, T5, T6, T11 · V59: D5 · V60: D6 · V61: D4 · V62: D7 · V63: D2, D8 · V64: T8, T10, D9 · V65: D10
