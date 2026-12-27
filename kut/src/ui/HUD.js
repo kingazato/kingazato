@@ -132,7 +132,7 @@ export class HUD {
         </div>
         <div class="pause-stats"></div><div class="pause-feats"></div></div></div>
       <div id="rotate"><div><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 52a22 22 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M46 46l4 6-7 1" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>Bozkıra geniş bak: telefonu yan çevir</p><small>Böyle devam et</small></div></div>
-      <div id="death" class="screen hidden"><div class="inner">${icon('zorluk', 'skull')}<h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-respawn" class="pri">Obada Yeniden Doğ</button></div></div></div>
+      <div id="death" class="screen hidden"><div class="inner">${icon('zorluk', 'skull')}<h2 class="red">Erlik'in karanlığı seni aldı...</h2><p>Ama Tengri seni henüz bırakmadı.</p><p class="xploss hidden"></p><div class="buttons"><button id="btn-stone" class="pri hidden"></button><button id="btn-respawn" class="pri">Obada Yeniden Doğ</button></div></div></div>
     `;
     document.getElementById('app').appendChild(root);
     this.root = root;
@@ -304,7 +304,8 @@ export class HUD {
     // Yalnız "Oyuna Dön" düğmesi ve çerçevenin dışı oyunu sürdürür: ayarlarken yanlış dokunuş oyunu başlatmasın
     this.el.pause.onclick = (e) => { if (e.target === this.el.pause || e.target.closest?.('#btn-resume')) onResume(); };
   }
-  showDeath(on, onRespawn) {
+  /** alt: yakındaki iye taşı ({ label, note, go }); ikinci düğme olarak görünür. */
+  showDeath(on, onRespawn, alt) {
     this.el.death.classList.toggle('hidden', !on);
     if (on) this.calmDeath();
     const loss = this.$('#death .xploss');
@@ -316,6 +317,7 @@ export class HUD {
       : `${D?.name} · ölüm cezası ${lossText(L.rate)}: −${n} EXP. Seviyen (${lvl}) ve eşyan duruyor.`;
     loss.classList.toggle('hidden', !on);
     this.$('#btn-respawn').onclick = onRespawn;
+    const b = this.$('#btn-stone'); b.classList.toggle('hidden', !alt); b.onclick = alt ? (e) => { e.stopPropagation(); alt.go(); } : null; if (alt) b.innerHTML = `${alt.label}<small>${alt.note}</small>`;
   }
   toggleHelp() { this.el.help.classList.toggle('hidden'); }
   setTouch(on) {
@@ -442,6 +444,12 @@ export class HUD {
     clearTimeout(this.bannerT);
     this.bannerT = setTimeout(() => b.classList.add('hidden'), 3200);
   }
+  /** İyenin fısıltısı: dövüşü durdurmayan alt yazı. */
+  whisper(who, text, color = '#ffe39a') {
+    const w = (this.whisp ??= this.el.hud.appendChild(Object.assign(document.createElement('div'), { id: 'fisilti' })));
+    w.style.setProperty('--k', color); w.innerHTML = '<b></b><span></span>'; w.firstChild.textContent = who; w.lastChild.textContent = text;
+    w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); clearTimeout(this.whispT); this.whispT = setTimeout(() => w.classList.remove('on'), 3600 + text.length * 45);
+  }
   prompt(text) {
     if (this.promptOn !== !!text) { this.promptOn = !!text; this.el.prompt.classList.toggle('hidden', !text); }
     if (text && this.el.prompt.textContent !== text) this.el.prompt.textContent = text;
@@ -552,7 +560,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || [])]) if (ev) {
+    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || []), ...(g.land?.marks() || [])]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -640,6 +648,7 @@ export class HUD {
     const q = g.quests.current();
     let html = '';
     if (g.prologue?.on) html = `<div class="qt">BASKIN</div><div class="qn">Obayı koru</div><div class="qh">Abasıları ocaktan uzak tut</div>`;
+    else if (g.land?.busy) { const L = g.land.q, st = g.land.st(L.id); html = `<div class="qt">TOPRAĞIN SAHİPLERİ</div><div class="qn">${L.title}</div><div class="qp">Perde: ${Math.min(L.count, st.progress + 1)} / ${L.count}</div><div class="qh">${g.land.now}</div>`; }
     else if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
@@ -651,7 +660,7 @@ export class HUD {
       html = `<div class="qt">ÜÇ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     const lead = g.side?.lead;
-    for (const sq of g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
+    for (const sq of g.land?.busy ? [] : g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
       const st = g.side.state[sq.id];
       html += `<div class="qs${sq.id === lead ? ' lead' : ''}">${!lead || sq.id === lead ? '◆' : '◇'} ${sq.title}: ${st.status === 'ready' ? (sq.post ? 'tamam, kuzgun geliyor' : 'tamam, obaya dön') : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
     }
@@ -665,10 +674,10 @@ export class HUD {
     if (place !== this.lastPlace) { el.place.textContent = place; this.lastPlace = place; }
 
     // Boss barı
-    const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45);
+    const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45) || (g.land?.champ && !g.land.champ.dead ? g.land.champ : null);
     tog(el.boss, 'hidden', !boss); this.bossOn = !!boss;
     if (boss) {
-      if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = boss.def.name.toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
+      if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = (boss.champ ? boss.title.replace('★ ', '') : boss.def.name).toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
       bar(el.bossBar, boss.hp / boss.maxHp);
       txt(el.bossPct ||= el.boss.querySelector('.bar em'), `%${Math.max(1, Math.ceil((boss.hp / boss.maxHp) * 100))}`);
       // Hasar izi: açık renkli çubuk kısa bir gecikmeyle asıl canın peşinden iner
@@ -678,8 +687,8 @@ export class HUD {
       const gw = Math.round(this.ghostF * 1000);
       if (gw !== this.ghostW) { this.ghostW = gw; (el.bossGhost ||= el.boss.querySelector('.ghost')).style.width = gw / 10 + '%'; }
       bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
-      tog(el.boss, 'stunned', boss.state === 'stun');
-      const ph = boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
+      tog(el.boss, 'stunned', boss.champ ? g.land.phase.startsWith('AÇIK') : boss.state === 'stun'); tog(el.boss, 'iye', !!boss.champ);
+      const ph = boss.champ ? g.land.phase : boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
       if (this.lastPhase !== ph) { el.bphase.textContent = ph; this.lastPhase = ph; }
     }
 
@@ -735,7 +744,7 @@ export class HUD {
       let b = this.bars.get(e);
       if (b) b._n = n;
       const locked = g.lockTarget === e;
-      const show = !e.dead && (locked || (!e.def.boss && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
+      const show = !e.dead && (locked || (!e.def.boss && !(e.champ && !g.land.site.s?.comb) && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
       const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);

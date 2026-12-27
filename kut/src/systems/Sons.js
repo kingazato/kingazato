@@ -59,7 +59,7 @@ export class Sons extends Field {
     if (this.cur !== id) { if (this.site[this.cur]?.tug?.dead) this.ash(this.cur); if (this.cur) this.drop(this.cur); this.cur = id; this.now = ''; this.have = false; }
     this.held = null;
     if (this.st('q16').status === 'ready' && !this.st('q16').choice && !P.dead && !g.ui.dialogOpen && !g.bossFight.cine && (this.askT = (this.askT ?? 1.6) - dt) <= 0) this.verdict();
-    if (!id) return this.show(null, 0);
+    if (!id || g.land?.busy) return this.show(null, 0);
     if (g.passage.inside) return this.show(null, 0); // inin arkasındaki geçide giren dövüşü sıfırlamaz
     if (P.dead || g.descent.run) { if (this.site[id]) this.drop(id); this.now = ''; this.have = false; return this.show(null, 0); }
     let p = this.goal(q), d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);

@@ -6,6 +6,7 @@ import { STEEDS } from '../world/mounts.js';
 import { PLACES, WORLD } from '../world/Terrain.js';
 import { QUESTS } from './Quests.js';
 import { SIDE } from './SideQuests.js';
+import { LANDS, GUARDS } from '../data/landQuests.js';
 
 /**
  * Kayıt şeması (V50): kaydın her alanını türüne ve oyundaki sınırına göre denetler. Bozuk alan atılmaz,
@@ -191,6 +192,23 @@ function repairDescent(d, F) {
   return o;
 }
 
+/** Toprağın Sahipleri: koruyucusu okunamayan toprak temizlenmiş sayılır ama koruyucusu yeniden atanır. */
+export function repairLand(s, F) {
+  if (s == null) return s;
+  if (!isObj(s)) { F.note('toprak'); return undefined; }
+  const st = F.obj(s, 'state', 'toprak'), o = { ...s, state: {} }, gods = Object.keys(GUARDS);
+  LANDS.forEach((L, i) => {
+    const v = st[L.id]; if (v === undefined) return;
+    if (!isObj(v)) { F.note('toprak'); return; }
+    const done = v.status === 'done', r = (o.state[L.id] = { ...v, status: done ? 'done' : 'idle', progress: done ? L.count : F.num(v, 'progress', 0, 0, L.count, true, 'toprak') });
+    if (has(v, 'sub')) r.sub = F.num(v, 'sub', 0, 0, 255, true, 'toprak');
+    if (done && !gods.includes(v.god)) { F.note('toprak'); r.god = gods[i % gods.length]; }
+  });
+  for (const [k, v] of Object.entries(st)) if (!has(o.state, k) && !LANDS.some((L) => L.id === k) && isObj(v)) o.state[k] = v; // yeni sürümün toprağı korunur
+  o.lead = LANDS.some((L) => L.id === s.lead) ? s.lead : null;
+  return o;
+}
+
 export function repairSave(d) {
   const F = new Fixer(), s = { ...d };
   s.player = repairPlayer(isObj(d.player) ? d.player : (F.note('kahraman'), {}), F);
@@ -200,6 +218,8 @@ export function repairSave(d) {
   s.descent = repairDescent(d.descent, F);
   if (d.smith != null && !isObj(d.smith)) { F.note('demirci'); s.smith = undefined; }
   if (d.finale != null) { const f = isObj(d.finale) ? d.finale : (F.note('destan'), {}); s.finale = { ...f, ngp: F.num(f, 'ngp', 0, 0, 999, true, 'destan'), time: F.num(f, 'time', 0, 0, 1e9, false, 'destan') }; }
+  if (d.land !== undefined) s.land = repairLand(d.land, F);
+  if (d.lore != null && !isObj(d.lore)) { F.note('söylence'); s.lore = undefined; }
   if (d.atlas != null) {
     const a = isObj(d.atlas) ? d.atlas : (F.note('harita'), {}), pin = a.pin;
     s.atlas = { ...a, seen: F.arr(a, 'seen', 'harita').filter((id) => typeof id === 'string' && has(PLACES, id)), pin: isObj(pin) && Number.isFinite(pin.x) && Number.isFinite(pin.z) ? pin : pin == null ? null : (F.note('harita'), null) };

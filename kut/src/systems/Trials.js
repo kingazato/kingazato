@@ -123,6 +123,7 @@ export class Trials extends Field {
   update(dt) {
     const g = this.game, P = g.player;
     this.held = null;
+    if (g.land?.busy) return this.show(null, 0);
     const lead = this.side.lead; let aim = null, best = 0;
     if (P.dead) { for (const q of TRIAL_DEFS) if (this.on(q.id)) this.drop(q.id); } // düşülürse bölüm baştan kurulur
     else for (const q of TRIAL_DEFS) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } from './person.js';
+import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } from './person.js';
 import { ENEMY_TYPES } from './Enemy.js';
 
 /**
@@ -56,8 +56,8 @@ export function makeTemirKisi() {
   });
 }
 
-const MAKE = { toyun: makeKapici, temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
-const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04 };
+const MAKE = { toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
+const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3 };
 
 /** Sahada duran ya da yürüyen kişi. */
 export function person(kind) {

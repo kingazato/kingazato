@@ -164,10 +164,10 @@ export class Enemy {
     this.rocks.length = 0;
   }
   /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
-  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && !this.def.model) o.geometry.dispose(); }); this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
-    Object.assign(this, { pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
+    Object.assign(this, { champ: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
     this.home.set(x, heightAt(x, z), z);
     this.game.scene.add(this.mesh); if (this.ring) { this.ring.visible = false; this.game.scene.add(this.ring); } if (this.aim) { this.aim.visible = false; this.game.scene.add(this.aim); }
     if (this.wardRing) this.wardRing.visible = false;
@@ -367,7 +367,7 @@ export class Enemy {
         break;
       }
       case 'chase': {
-        if (P.dead || fromHome > 48 || (P.stealthed && !d.boss)) { this.setState('return'); break; }
+        if (P.dead || fromHome > 48 || (P.stealthed && !d.boss && !this.champ)) { this.setState('return'); break; }
         if (d.still) { // kara tuğ: yerinden kıpırdamaz, menziline girilince düzenli aralıkla yere vurur
           const pt = dist < d.range && this.stateT > 0.6 && this.pickPattern(P.radius, false);
           if (pt) this.startPattern(pt);
@@ -429,7 +429,7 @@ export class Enemy {
         if (this.stateT >= (this.recoverDur ?? d.recover)) this.setState(d.skirmish && Math.random() < 0.75 ? 'circle' : 'chase');
         break;
       case 'circle': { // vur-kaç: geri çekilip oyuncunun çevresinde döner, sonra yeniden dalar
-        if (P.dead || fromHome > 48 || P.stealthed) { this.setState('return'); break; }
+        if (P.dead || fromHome > 48 || (P.stealthed && !this.champ)) { this.setState('return'); break; }
         const wh = d.wheel || 0, away = dist < 5.5 + wh ? 2.5 : dist > 8 + wh ? 0.7 : 1.5; // atlı daha geniş döner
         this.facing = dampAngle(this.facing, toP + this.side * away, 9, dt);
         speed = d.run * 0.8;
@@ -751,7 +751,7 @@ export class Enemy {
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
     if (this.ward && this.warded) {
-      amount = Math.max(1, Math.round(amount * 0.5));
+      amount = Math.max(1, Math.round(amount * (this.wardK || 0.5)));
       if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KORUNUYOR', 'emove', '#c79aff'); }
     }
     if (this.guardUp && !tick) {

@@ -16,6 +16,7 @@ import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture, barkTextures } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
+import { LANDS } from '../data/landQuests.js';
 import { buildGrove, buildOcclusion } from './grove.js';
 import { buildWilds } from './wilds.js';
 import { buildLivingWorld, applySurface, projectUV, surfaceTextures } from './living.js';
@@ -78,6 +79,10 @@ function installAtmosphere(sunDir) {
   #endif`;
 }
 
+/** İye taşlarının çevresi ağaçsızdır: dövüş alanı ve kamera açık kalır. */
+const GLADES = LANDS.map((L) => [PLACES[L.place].x + L.at[1], PLACES[L.place].z + L.at[2], L.glade || 11]);
+const glade = (x, z) => GLADES.some((g) => (x - g[0]) ** 2 + (z - g[1]) ** 2 < g[2] * g[2]);
+
 export class World {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -121,8 +126,9 @@ export class World {
     // Mağara ağızlarının kapladığı yere düşen ağaç ve taşlar çizilmez; çarpıştırıcıları da kapanır
     // (rastgele dizi bozulmasın diye yerleştirmeden sonra elenir: ormanın geri kalanı aynı kalır)
     for (const c of this.colliders.slice(from, to)) if (mouthZone(c.x, c.z, c.r)) c.r = -9;
+    for (const c of this.felledCols) c.r = -9; // iye taşlarının çevresi açıklıktır
     buildOcclusion(this);
-    this.relief.value = makeReliefTexture(this.terrain.userData.grid, this.treeSpots); // uzak gölge ve göl yansıması
+    this.relief.value = makeReliefTexture(this.terrain.userData.grid, this.treeSpots.filter((t) => !glade(t.x, t.z))); // uzak gölge ve göl yansıması
     this.buildRoadPebbles();
     this.buildPollen();
     this.buildButterflies();
@@ -665,8 +671,9 @@ export class World {
    * o uzaklıktan sonraki bölgeler gizlenir (küçük ayrıntılar: çimen, çakıl, çalı).
    */
   instanced(geo, material, list, colors, shadow = true, cell = 64, maxDist = 0, loGeo = undefined, loDist = 110) {
-    const cells = new Map();
+    const cells = new Map(); let felled = 0;
     list.forEach((m, i) => {
+      if (this.felling && glade(m.elements[12], m.elements[14])) { felled++; return; }
       if (!material.userData.keep && (mouthZone(m.elements[12], m.elements[14], 0.6) || paved(m.elements[12], m.elements[14]))) return;
       const k = `${Math.floor(m.elements[12] / cell)},${Math.floor(m.elements[14] / cell)}`;
       if (!cells.has(k)) cells.set(k, []);
@@ -710,6 +717,7 @@ export class World {
       this.scene.add(im);
       out.push(im);
     }
+    if (Array.isArray(colors)) while (felled--) this.rng(); // çizilmeyen ağaç rastgele diziyi kaydırmasın
     return out;
   }
 
@@ -717,7 +725,7 @@ export class World {
     const T = treeTypes();
     const lists = Object.fromEntries(Object.keys(T).map((k) => [k, []]));
     const bushes = [], bushCols = [];
-    this.treeSpots = [];
+    this.treeSpots = []; this.felledCols = []; this.felling = true;
     const dummy = new THREE.Object3D();
     const L = PLACES.lake;
     for (let i = 0; i < 9000 && Object.values(lists).reduce((a, l) => a + l.length, 0) < 675; i++) {
@@ -752,7 +760,7 @@ export class World {
       dummy.updateMatrix();
       lists[type].push(dummy.matrix.clone());
       this.treeSpots.push({ x, z, s, type });
-      this.addCollider(x, z, (type === 'broad' ? 0.55 : 0.4) * s);
+      const col = this.addCollider(x, z, (type === 'broad' ? 0.55 : 0.4) * s); if (glade(x, z)) this.felledCols.push(col);
       // Ağaç diplerine çalı
       if (type !== 'dead' && this.rng() < 0.4) {
         const a = this.rng() * 6.28, rr = 1.6 + this.rng() * 1.8;
@@ -783,7 +791,7 @@ export class World {
       this.canopies.push(t.canopy);
     }
     // Çalılar küçük: gölge düşürmeleri gereksiz maliyet
-    this.instanced(bushGeo(), foliageMaterial(), bushes, (i, c) => c.copy(bushCols[i]), false, 48, 120);
+    this.instanced(bushGeo(), foliageMaterial(), bushes, (i, c) => c.copy(bushCols[i]), false, 48, 120); this.felling = false;
     this.treeCounts = Object.fromEntries(Object.entries(lists).map(([k, l]) => [k, l.length]));
     this.treeCounts.bush = bushes.length;
   }

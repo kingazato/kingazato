@@ -32,7 +32,8 @@ export class Tips {
     this.t = 0.3;
     const touch = !!g.touch;
     if (this.startLevel === null) this.startLevel = P.level;
-    for (const [id, text] of this.wait) { this.show(id, text); if (this.seen.has(id)) this.wait.delete(id); }
+    if (!g.land?.cur) for (const [id, text] of this.wait) { // bölge dövüşünün ortasında bekler
+      this.show(id, text); if (this.seen.has(id)) this.wait.delete(id); }
     // Turuncu parlayan düşman: kusursuz kaçış
     if (g.enemies.some((e) => !e.dead && !e.def.boss && e.state === 'windup' && e.pos.distanceToSquared(P.pos) < 64)) {
       this.show('dodge', `Turuncu parlayan düşman vurmak üzere! ${touch ? 'Kaçış düğmesine' : 'Boşluk\'a'} tam o anda basarsan zaman yavaşlar ve karşı saldırın ağır iner.`);

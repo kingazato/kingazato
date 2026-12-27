@@ -19,7 +19,7 @@ import { throne } from '../world/throne.js';
  */
 const V = new THREE.Vector3(), TAU = Math.PI * 2;
 const FAR = { chase: 160, fly: 160, follow: 90, escort: 400, souls: 400, race: 400, track: 400, watch: 120, seek: 120 };
-const glow = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+export const glow = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
 const wayOf = (dx, dz) => ['kuzeye', 'kuzeydoğuya', 'doğuya', 'güneydoğuya', 'güneye', 'güneybatıya', 'batıya', 'kuzeybatıya'][Math.round((Math.atan2(dx, -dz) / TAU) * 8 + 8) % 8];
 const TONES = [392, 494, 587, 784], CHIME = [0xff8a5a, 0xffd36a, 0x7ed8a0, 0x7ab8ff];
 
@@ -75,7 +75,7 @@ export class Story extends Field {
     this.sync();
     if (this.key !== key) { this.wipe(); this.key = key; }
     this.held = null;
-    if (!S) return this.show(null, 0);
+    if (!S || g.land?.busy) return this.show(null, 0); // iyenin dövüşü sürerken hikâye bekler
     if (g.descent.run) { if (g.descent.run.story !== this) { if (this.site.s) this.wipe(); } return this.show(null, 0); }
     if (g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) return this.show(null, 0);
     if (P.dead) { if (this.site.s) this.wipe(); return this.show(null, 0); }

@@ -2,10 +2,10 @@
 
 Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
-## Koruyucu ruhlar ve kayıt noktaları (24 Aralık 2026)
+## Koruyucu ruhlar ve kayıt noktaları (24 Aralık 2026) · V55'te yapıldı
+Bölgeye hangi tanrının bakacağını oyuncu seçiyor. Ayrıntı: `docs/v55/CHANGELOG-V55.md`.
 - Belli bölgeler düşmanlardan temizlenince orası kayıt noktası olur.
 - Türk mitolojisindeki tanrılar, temizlenen bölgelerin koruyucu ruhu olur.
-- Hangi bölgeye hangi tanrının geleceği henüz kararlaştırılmadı.
 
 ## Tanrıya evrilme (25 Aralık 2026)
 **İstek:** Karakter en üst seviyeye gelince, bütün başarımları açınca ve her şeyi en iyi yapınca evrim geçirip ilgili tanrıya dönüşsün.
@@ -49,19 +49,25 @@ Buradakiler henüz yapılmadı; oyun sahibi "yap" deyince başlanır.
 
 ## Sonraki hikâyeler (27 Aralık 2026)
 Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te yapıldı. Sıraya bırakılanlar:
-- **Toprağın Sahipleri:** temizlenen bölgeye koruyucu ruh gelir, orası kayıt noktası olur (yukarıdaki istekle aynı).
+- **Toprağın Sahipleri:** V55'te yapıldı.
 - **Kahramanın Geçmişi:** altı kahramanın her birine kendi kısa hikâyesi.
 - **Demir Dağ (Ergenekon):** yeni bir bölge ve bölüm.
 
 ## 24 saatlik destan ve tanrı dostluğu (27 Aralık 2026)
 **İstek:** "Oyunun hikâyesi en az 24 saat almalı, Türk mitolojisini anlatsın; tanrı olduktan sonra tanrılarla konuşma, anlaşma, düşman ya da dost olma gibi özellikler için fikir listesi yaz, belirlediklerimizi sırayla oyuna ekleyelim."
 
-**Durum: seçim bekleniyor. Aşağıdakilerin hiçbiri henüz oyunda yok.**
+**Kural (27 Aralık 2026, istek: "1,5 saat sürmesi sıkar, oyuncular aksiyonu da bir arada ister, görevler Türk mitolojisini de anlatsın"):**
+- Hiçbir parça uzun sürmez. Bir görev en çok 5-8 dakikadır ve kendi başına biter.
+- Dövüş ilk dakikada başlar, uzun yürüyüş ve uzun konuşma yoktur.
+- Söylence dövüşün içindedir: kuralı söylenceden gelir, iye dövüş sürerken kısa kısa anlatır.
+- 24 saat, böyle kısa parçaların toplamı olarak uzun vadeli hedeftir.
+
+**Durum:** D1, T9 ve T12 V55'te yapıldı. Kalanlar henüz oyunda yok.
 
 ### Bugünkü süre (hesap)
 - Bölüm V ve altı ara görev (30 görev): sınama programının yürüyüşü ve adımları 24 dakika (ölçüm), konuşmaların okunması yaklaşık 24 dakika (21.800 harf, saniyede 15 harf varsayımı). Dövüşler ölçülmedi, 30-35 dakika sayıldı (tahmin).
 - Eski 21 görev ve Yedi Kat: 1,5 saat sayıldı (tahmin).
-- Toplam yaklaşık 3 saat. Bir görev ortalama 3 dakika sürüyor; bu boyla 24 saat 480 görev eder. Bu yüzden yeni destanlarda görev 12-15 dakikalık kurulacak: yol, keşif, bulmaca, konuşma ve dövüş bir arada.
+- Toplam yaklaşık 3 saat. Bir görev ortalama 3 dakika sürüyor; bu boyla 24 saat 480 görev eder. Süreyi görevi uzatarak değil, kısa ve hareketli parça ekleyerek büyüteceğiz.
 
 ### Destanlar (süreler hedeftir, oynanarak ölçülecek)
 | No | Destan | Hedef saat | Dayanağı |

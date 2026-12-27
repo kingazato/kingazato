@@ -3,6 +3,7 @@ import { PLACES, WORLD, heightAt, groundColor } from '../world/Terrain.js';
 import { BEASTS, RANK_DMG, RANK_NAME, nextRank, rankOf } from '../data/bestiary.js';
 import { FEATS, EASY } from '../systems/Feats.js';
 import { QUESTS } from '../systems/Quests.js';
+import { LANDS, GUARDS } from '../data/landQuests.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -38,11 +39,12 @@ export function drawMap(menu) {
   const g = menu.game, A = g.atlas, b = menu.body, why = A.blocked();
   const rows = Object.entries(PLACES).sort((p, q) => A.seen.has(q[0]) - A.seen.has(p[0])).map(([id, p]) => {
     const on = A.seen.has(id), d = Math.round(Math.hypot(p.x - g.player.pos.x, p.z - g.player.pos.z));
-    return `<button class="mp-row${on ? '' : ' no'}" data-p="${id}"${on && !why ? '' : ' disabled'}><b>${on ? p.name : 'Keşfedilmedi'}</b><small>${on ? `${d} adım` : ''}</small></button>`;
+    const L = on && LANDS.find((x) => x.place === id), G = L && g.land.isDone(L.id) && GUARDS[g.land.st(L.id).god], iye = L && !G && g.land.open(L.id);
+    return `<button class="mp-row${on ? '' : ' no'}" data-p="${id}"${on && !why ? '' : ' disabled'}><b>${on ? p.name : 'Keşfedilmedi'}${G ? `<em style="--k:${G.color}">${G.name}</em>` : iye ? `<em style="--k:${L.color}">iyesi bekliyor</em>` : ''}</b><small>${on ? `${d} adım` : ''}</small></button>`;
   }).join('');
   b.innerHTML = `<div class="mp"><div class="mp-l"><canvas class="mp-c" width="720" height="720" role="img" aria-label="Bozkır haritası"></canvas></div>
     <div class="mp-r"><p class="mp-note">${why || 'Yolculuk için bir bölgeye dokun. Haritaya dokunursan işaret konur.'}</p><div class="mp-list">${rows}</div>
-    <div class="mp-key"><span style="--k:#ffd75a">Görev</span><span style="--k:#ff7a3a">Olay</span><span style="--k:#7fe5ff">İşaretin</span></div></div></div>`;
+    <div class="mp-key"><span style="--k:#ffd75a">Görev</span><span style="--k:#ff7a3a">Olay</span><span style="--k:#7fe5ff">İşaretin</span><span style="--k:#fff0b8">Kayıt taşı</span></div></div></div>`;
   b.querySelectorAll('[data-p]').forEach((x) => { x.onclick = () => { menu.close(); A.travel(x.dataset.p); }; });
   const c = b.querySelector('canvas'), S = c.width, k = S / (2 * U), to = (x, z) => [(x + U) * k, (z + U) * k];
   c.onclick = (e) => {
@@ -70,6 +72,7 @@ export function drawMap(menu) {
       const [x, y] = to(m.x, m.z);
       if (m.kind === 'goal') { ctx.setLineDash([9, 7]); ctx.lineWidth = 4; ctx.strokeStyle = m.color; ctx.beginPath(); ctx.arc(x, y, Math.max(15, m.r * k), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
       else if (m.kind === 'event') { ctx.fillStyle = m.color; ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke(); }
+      else if (m.kind === 'tas') { ctx.fillStyle = m.color; ctx.strokeStyle = '#1c1006'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y - 17); ctx.lineTo(x + 9, y); ctx.lineTo(x, y + 11); ctx.lineTo(x - 9, y); ctx.closePath(); ctx.stroke(); ctx.fill(); }
       else if (m.kind === 'pin') { ctx.fillStyle = m.color; ctx.strokeStyle = '#0e2630'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 17, y - 19, x - 11, y - 35, x, y - 35); ctx.bezierCurveTo(x + 11, y - 35, x + 17, y - 19, x, y); ctx.fill(); ctx.stroke(); }
     }
     for (const [id, p] of Object.entries(PLACES)) if (A.seen.has(id)) {
@@ -86,6 +89,17 @@ export function drawMap(menu) {
   paint(); buildBig(() => { if (c.isConnected) paint(); });
 }
 
+/** Bölge iyeleri: temizlenen, bekleyen ve uyuyan topraklar. */
+function landRows(g) {
+  const T = g.land, rank = (L) => (T.cur === L.id ? 0 : T.open(L.id) ? 1 : T.isDone(L.id) ? 2 : 3);
+  return LANDS.filter((L) => g.atlas.seen.has(L.place)).sort((a, b) => rank(a) - rank(b)).map((L) => {
+    const s = T.st(L.id), r = rank(L), name = PLACES[L.place].name, G = GUARDS[s.god];
+    const line = r === 0 ? T.now : r === 1 ? `${name} · ${s.progress ? `${s.progress + 1}. perdede kaldın` : `iyesi seni bekliyor, yaklaşık ${L.min} dakika`}` : r === 2 ? `${name} · koruyucu ${G.name}: ${G.note}` : `${name} · ${L.why}`;
+    const btn = r === 1 ? `<button data-land="${L.id}">${T.lead === L.id ? 'Işığı söndür' : 'Taşın yerini göster'}</button>` : r === 2 && !T.busy ? `<button data-land="${L.id}">Koruyucuyu değiştir</button>` : '';
+    return `<div class="cx-q land${r === 2 ? ' done' : r === 3 ? ' idle' : ''}"><b>${esc(L.title)}</b><span>${esc(line)}</span>${btn}</div>`;
+  }).join('') || '<div class="mp-note">Yeni yerler keşfettikçe toprakların iyeleri burada görünür.</div>';
+}
+
 /** Destan Defteri sekmesi: görevler, düşman bilgisi, unvanlar. */
 export function drawCodex(menu) {
   const g = menu.game, b = menu.body, F = g.feats, part = (menu.part ||= 'gorev');
@@ -95,7 +109,10 @@ export function drawCodex(menu) {
     const L = g.atlas.quests();
     html = `<p class="mp-note">Ana destan: ${g.atlas.mainDone()}/${QUESTS.length} · Keşfedilen yer: ${g.atlas.seen.size}/${Object.keys(PLACES).length} · Tamga: ${g.arena.tamgas.length}/12 · En derin kat: ${g.descent.best}/7</p>
       ${L.length ? L.map((q) => `<div class="cx-q${q.main ? ' main' : ''}${q.idle ? ' idle' : ''}"><b>${esc(q.title)}</b><span>${esc(q.line || '')}</span>${q.field ? `<button data-lead="${q.id}"${q.lead ? ' disabled' : ''}>${q.lead ? 'Işık bunu gösteriyor' : 'Işık bunu göstersin'}</button>` : ''}${q.n > 1 && q.p !== undefined ? `<i style="--w:${Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.p}/${q.n}</small>` : ''}</div>`).join('') : '<p>Şu an açık görevin yok.</p>'}
+      <div class="tr-sec">TOPRAĞIN SAHİPLERİ · ${g.land.doneN}/${LANDS.length}</div>${landRows(g)}
       <div class="tr-sec">GÜNÜN SINAVLARI</div>${F.dailyDefs().map((q) => `<div class="cx-q${q.done ? ' done' : ''}"><b>${esc(q.text(q.n))}</b><span>+${q.gold} akçe, +${q.xp} EXP</span><i style="--w:${q.done ? 100 : Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.done ? 'Tamam' : `${Math.min(q.p, q.n)}/${q.n}`}</small></div>`).join('')}`;
+  } else if (part === 'soylence') {
+    html = g.lore.html();
   } else if (part === 'dusman') {
     html = `<div class="cx-grid">${Object.entries(BEASTS).map(([id, B]) => {
       const n = F.stats['kill_' + id] || 0, r = rankOf(id, n), nx = nextRank(id, r);
@@ -108,8 +125,10 @@ export function drawCodex(menu) {
       <div class="cx-t"><button data-u="" class="${g.player.title ? '' : 'on'}">Unvansız</button>${got.map((f) => `<button data-u="${f.id}" class="${g.player.title === f.id ? 'on' : ''}"><b>${esc(f.name)}</b><small>${esc(f.desc)}</small></button>`).join('')}</div>
       <p class="mp-note">${F.easy}/${EASY.length} ün · ${got.length - F.easy}/${FEATS.length - EASY.length} usta işi</p>`;
   }
-  b.innerHTML = `<div class="cx-tabs">${tab('gorev', 'Görevler')}${tab('dusman', 'Düşmanlar')}${tab('unvan', 'Unvanlar')}</div>${html}`;
+  b.innerHTML = `<div class="cx-tabs">${tab('gorev', 'Görevler')}${tab('dusman', 'Düşmanlar')}${tab('soylence', `Söylenceler${g.lore.fresh.size ? '<i class="new"></i>' : ''}`)}${tab('unvan', 'Unvanlar')}</div>${html}`;
   b.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { menu.part = x.dataset.q; menu.refresh(); b.scrollTop = 0; }; });
+  g.lore.bind(b);
+  b.querySelectorAll('[data-land]').forEach((x) => { x.onclick = () => { const id = x.dataset.land; if (g.land.isDone(id)) { menu.close(); g.land.swap(id); } else { g.land.follow(id); menu.refresh(); } }; });
   b.querySelectorAll('[data-lead]').forEach((x) => { x.onclick = () => { g.side.follow(x.dataset.lead); menu.refresh(); }; });
   b.querySelectorAll('[data-u]').forEach((x) => { x.onclick = () => { g.player.title = x.dataset.u; g.ui.setTitle(titleOf(g)); menu.refresh(); g.save(); }; });
 }
