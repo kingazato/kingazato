@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { makeCoban } from '../entities/person.js';
 import { sealRing } from '../world/monuments.js';
+import { Field } from './Field.js';
 
 /**
  * Bozkırın Sırları (V50): dövüş dışında da iş isteyen dört yan görev.
@@ -82,18 +83,9 @@ const CLUES = [
 ];
 const V = new THREE.Vector3();
 
-export class Trials {
-  constructor(side) {
-    this.side = side; this.game = side.game;
-    this.site = {}; // görev → { root, ... }
-    this.foes = {}; // görev → düşmanlar
-    const M = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, ...o });
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.75, 46, 10, 1, true).translate(0, 23, 0), M({ color: 0xffd36a, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
-    // Bekleme halkası: dış çember sabit, iç yuvarlak doldukça büyür
-    this.ring = new THREE.Group();
-    this.ring.add(new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 40).rotateX(-Math.PI / 2), M({ color: 0xffe2a0, opacity: 0.75 })), new THREE.Mesh(new THREE.CircleGeometry(0.94, 32).rotateX(-Math.PI / 2), M({ color: 0xffd36a, opacity: 0.28 })));
-    for (const o of [this.beam, this.ring]) { o.visible = false; o.frustumCulled = false; this.game.scene.add(o); }
-  }
+export class Trials extends Field {
+  constructor(side) { super(side.game); this.side = side; }
+  clear(x, z, r) { return this.side.saga.clear(x, z, r); }
 
   st(id) { return this.side.state[id]; }
   on(id) { return this.st(id)?.status === 'active'; }
@@ -109,42 +101,16 @@ export class Trials {
   /** Görevin sıradaki yeri. */
   goal(id) {
     const n = Math.min(2, this.st(id).progress), at = (this.spots ??= {});
-    if (id === 's7') return (at.s7 ??= this.side.saga.clear(12, 98, 6));
-    if (id === 's8') return (at['s8' + n] ??= this.side.saga.clear(...[[40, -50], [100, -14], [-36, -64]][n], 4));
-    if (id === 's9') return (at.s9 ??= this.side.saga.clear(116, 22, 5));
+    if (id === 's7') return (at.s7 ??= this.clear(12, 98, 6));
+    if (id === 's8') return (at['s8' + n] ??= this.clear(...[[40, -50], [100, -14], [-36, -64]][n], 4));
+    if (id === 's9') return (at.s9 ??= this.clear(116, 22, 5));
     const k = 's10' + n;
-    if (!at[k]) { const [x, z] = CLUES[n].at(), p = this.side.saga.clear(x, z, 1.4); at[k] = Object.assign(p, { cx: p.x + (n - 1) * 9 + 5, cz: p.z + 8 - n * 6 }); } // halkanın ortası gömü değil
+    if (!at[k]) { const [x, z] = CLUES[n].at(), p = this.clear(x, z, 1.4); at[k] = Object.assign(p, { cx: p.x + (n - 1) * 9 + 5, cz: p.z + 8 - n * 6 }); } // halkanın ortası gömü değil
     return at[k];
   }
 
   clearAll() { for (const q of TRIAL_DEFS) this.drop(q.id); this.beam.visible = this.ring.visible = false; }
-  /** Görevin sahadaki her şeyini kaldırır. */
-  drop(id) {
-    NOW[id] = '';
-    const S = this.site[id];
-    if (S) { for (const c of S.walls || []) this.game.world.removeCollider(c); S.root.removeFromParent(); S.root.traverse((o) => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); delete this.site[id]; }
-    this.clearFoes(id);
-  }
-  clearFoes(id) {
-    for (const e of this.foes[id] || []) if (!e.dead) { e.dead = true; e.hp = 0; e.mesh.visible = false; e.stateT = 99; e.respawnT = Infinity; if (e.ring) e.ring.visible = false; if (e.aim) e.aim.visible = false; }
-    this.foes[id] = [];
-  }
-  left(id) { let n = 0; for (const e of this.foes[id] || []) if (!e.dead) n++; return n; }
-
-  /** Oyuncudan uzakta, merkezin çevresinde n düşman. */
-  spawn(id, c, types, { r = 11, chase = false } = {}) {
-    const g = this.game, a0 = Math.random() * 6.28, L = (this.foes[id] ??= []);
-    types.forEach((t, i) => {
-      const a = a0 + (i / types.length) * 6.28, q = this.side.saga.clear(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, 1.2), p = g.safeSpot(q.x, q.z, 11), e = g.pool.take(t, p.x, p.z);
-      e.summoned = true; e.saga = true; e.respawnT = Infinity;
-      e.home.set(c.x, heightAt(c.x, c.z), c.z); e.pos.set(p.x, heightAt(p.x, p.z), p.z); e.mesh.position.copy(e.pos);
-      g.enemies.push(e); L.push(e);
-      if (chase) e.aggro();
-      g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 14, color: '#3a3040', speed: 3, up: 2, size: 0.2, life: 0.8, spread: 1 });
-    });
-  }
-  /** Seviyeye uygun düşman türleri. */
-  types(n) { const L = this.game.player.level, pool = L >= 9 ? ['nobetci', 'golge', 'abasi', 'okcu', 'boru'] : L >= 6 ? ['abasi', 'okcu', 'boru', 'albasti'] : ['abasi', 'boru', 'abasi']; return Array.from({ length: n }, (_, i) => pool[i % pool.length]); }
+  drop(id) { NOW[id] = ''; super.drop(id); }
 
   step(id, n, text) {
     const g = this.game;
@@ -153,20 +119,6 @@ export class Trials {
     g.sfx.quest(); g.save();
   }
   finish(id) { const q = TRIAL_DEFS.find((d) => d.id === id); this.drop(id); this.side.ready(q); }
-
-  /** (p) çevresinde r içinde t saniye bekleme: true dönerse doldu. Halka ilerlemeyi gösterir. */
-  hold(key, p, r, t, dt) {
-    const P = this.game.player, inside = !P.dead && !P.riding && (P.pos.x - p.x) ** 2 + (P.pos.z - p.z) ** 2 < r * r;
-    if (this.block === key) { if (inside) return false; this.block = null; } // yanlış taş: halkadan çıkmadan yeniden sayılmaz
-    if (this.hk !== key) { if (!inside) return false; this.hk = key; this.ht = 0; }
-    this.ht = Math.max(0, this.ht + (inside ? dt : -dt * 2));
-    this.held = { p, r, k: Math.min(1, this.ht / t) };
-    if (this.ht >= t) { this.hk = null; this.held = null; return true; }
-    if (!inside && this.ht === 0) { this.hk = null; this.held = null; }
-    return false;
-  }
-
-  near(p, r) { const P = this.game.player.pos; return (P.x - p.x) ** 2 + (P.z - p.z) ** 2 < r * r; }
 
   update(dt) {
     const g = this.game, P = g.player;
@@ -179,16 +131,8 @@ export class Trials {
       if (d < 70 || this.site[q.id]) { if (!g.ui.dialogOpen) this[q.id](dt, p, d); if (d > 95) this.drop(q.id); }
       if (q.id === lead && this.on(q.id) && (q.id !== 's10' || (this.site.s10?.t || 0) > 70)) { best = d; aim = p; }
     }
-    this.beam.visible = !!aim; // sütun yalnız yönelinen görevindir
-    if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(g.time * 3)) * Math.min(1, Math.max(0, (best - 7) / 14)); } // yaklaşınca söner, önünü kapatmaz
-    const H = this.held; this.ring.visible = !!H;
-    if (H) { this.ring.position.set(H.p.x, heightAt(H.p.x, H.p.z) + 0.16, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.setScalar(Math.max(0.02, H.k)); }
+    this.show(aim, best); // sütun yalnız yönelinen görevindir
   }
-
-  // ------------------------------------------------------------------ yapılar
-  mat(c, o = {}) { const k = c + JSON.stringify(o); return ((this.mats ??= {})[k] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true, ...o })); }
-  add(root, geo, mat, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.own = true; root.add(o); return o; }
-  root(id, p) { const G = new THREE.Group(); if (p) G.position.copy(p); this.game.scene.add(G); return (this.site[id] = { root: G, t: 0 }); }
 
   // ------------------------------------------------------------------ s7 Göğün Dört Damgası
   rune(kind) {
@@ -300,7 +244,7 @@ export class Trials {
       S = this.root('s9'); S.cages = []; S.can = 100; if (st.progress === 2) { st.progress = 1; S.redo = true; }
       const wood = this.mat(0x5a4028), bars = mergeGeometries([...Array.from({ length: 14 }, (_, i) => new THREE.CylinderGeometry(0.04, 0.045, 2.1, 5).translate(Math.sin(i * 0.449) * 0.85, 1.05, Math.cos(i * 0.449) * 0.85)), new THREE.TorusGeometry(0.85, 0.05, 5, 18).rotateX(Math.PI / 2).translate(0, 0.15, 0), new THREE.TorusGeometry(0.85, 0.05, 5, 18).rotateX(Math.PI / 2).translate(0, 1.6, 0), new THREE.ConeGeometry(1, 0.6, 9, 1, true).translate(0, 2.35, 0)].map((q) => q.toNonIndexed()));
       [[-2.6, 1], [2.8, -0.6]].forEach(([x, z], i) => {
-        const c = this.side.saga.clear(p.x + x, p.z + z, 1), cage = this.add(S.root, bars, wood, c.x, c.y, c.z), m = makeCoban(i);
+        const c = this.clear(p.x + x, p.z + z, 1), cage = this.add(S.root, bars, wood, c.x, c.y, c.z), m = makeCoban(i);
         m.position.copy(c); m.rotation.y = i ? -0.6 : 0.6; m.scale.setScalar(0.92); S.root.add(m);
         S.cages.push({ c, cage, m, open: false, t: i * 2 });
       });

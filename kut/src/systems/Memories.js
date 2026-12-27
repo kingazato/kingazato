@@ -12,6 +12,10 @@ const LIST = [
   { id: 'gulyabani', at: 'Gölge mezarında yen', open: (g) => g.quests.state.q7.status === 'done' },
   { id: 'sahmeran', at: 'Şahmeran’ın Ahdi görevinde yen', open: (g) => g.quests.state.q9.status === 'done' },
   { id: 'erlik', at: 'Yeraltının yedinci katında yen', open: (g) => g.quests.state.q12.status === 'done' },
+  { id: 'komurhan', at: 'Kömür Han görevinde yen', open: () => false },
+  { id: 'temirhan', at: 'Kırılmayan Kalkan görevinde yen', open: () => false },
+  { id: 'ucarhan', at: 'Göğün Haydudu görevinde yen', open: () => false },
+  { id: 'karashan', at: 'Karaş Han görevinde yen', open: () => false },
 ];
 const TIERS = [
   { name: 'I', k: [1.25, 1.15], gold: 120, loot: 'rare' },
@@ -25,7 +29,7 @@ export class Memories {
   serialize() { return this.rec; }
   load(d) { this.rec = d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : {}; }
   isOpen(b) { return b.open(this.game) || !!this.game.feats.stats['boss_' + b.id]; }
-  /** Beş bossta geçilmiş kademelerin toplamı (en çok 15). */
+  /** Bütün bosslarda geçilmiş kademelerin toplamı. */
   get total() { return LIST.reduce((n, b) => n + Math.min(TIERS.length, this.tier(b.id)), 0); }
   /** Bu bossta geçilmiş kademe sayısı. */
   tier(id) { return this.rec[id]?.t || 0; }

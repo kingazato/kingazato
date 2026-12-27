@@ -16,6 +16,11 @@ const TABLE = {
   gulyabani: { gold: [125, 170], chance: 1, n: 3, min: 'rare' }, // V23 Bölüm II bossları
   sahmeran: { gold: [170, 230], chance: 1, n: 4, min: 'rare' },
   tepegoz: { gold: [90, 140], chance: 1, n: 3, min: 'rare' },
+  karatug: { gold: [20, 35], chance: 1, n: 1 }, // Bölüm IV
+  komurhan: { gold: [180, 240], chance: 1, n: 3, min: 'rare' },
+  temirhan: { gold: [190, 250], chance: 1, n: 3, min: 'rare' },
+  ucarhan: { gold: [200, 260], chance: 1, n: 3, min: 'rare' },
+  karashan: { gold: [300, 400], chance: 1, n: 5, min: 'rare' },
 };
 const LUCK = { kolay: 0, normal: 0.15, zor: 0.35, efsane: 0.5 };
 

@@ -1,3 +1,4 @@
+import { SONS_QUESTS } from '../data/sonsQuests.js';
 import { PLACES } from '../world/Terrain.js';
 
 const KAM = `Kam Bögü`;
@@ -218,6 +219,9 @@ export const QUESTS = [
     ],
   },
 ];
+QUESTS.push(...SONS_QUESTS);
+const say = (lines, g) => (typeof lines === 'function' ? lines(g) : lines);
+
 export class Quests {
   constructor(e) {
     ((this.game = e), (this.state = {}));
@@ -230,7 +234,8 @@ export class Quests {
   load(e) {
     if (e) {
       for (let t of QUESTS) e[t.id] && (this.state[t.id] = { ...e[t.id] });
-      (this.state.q9.status === `done` && this.state.q10.status === `locked` && (this.state.q10.status = `available`),
+      (this.state.q12.status === `done` && this.state.q13.status === `locked` && (this.state.q13.status = `available`), // Bölüm IV: destanı bitirmiş kahraman kaldığı yerden sürer
+        this.state.q9.status === `done` && this.state.q10.status === `locked` && (this.state.q10.status = `available`),
         this.state.q5.status === `done` && this.state.q6.status === `locked` && (this.state.q6.status = `available`),
         this.state.q3.status === `done` && this.state.q4.status === `locked` && (this.state.q4.status = `available`));
     }
@@ -275,16 +280,19 @@ export class Quests {
           { label: `Final sahnesini yeniden izle` },
           { label: `Şimdi değil` },
         ], (i) => {
-          if (i === 1) return t.finale.play();
-          if (i === 0) t.ui.choose(KAM, `Bütün hikâye en baştan başlayacak. Emin misin Alp?`, [
-            { label: `Evet, Destan+ başlasın`, note: `Gücün ve eşyan kalır, düşmanlar güçlenir` },
-            { label: `Vazgeçtim` },
-          ], (k) => k === 0 && t.finale.plus());
+          if (i === 1) return t.finale.play(2);
+          if (i === 0) this.askPlus();
         });
       t.ui.openDialog([[KAM, `Tengri yar ve yardımcın olsun.`]]);
       return;
     }
     let r = this.state[n.id];
+    if (n.id === `q13` && r.status === `available`) // birinci destan bitti: yeni destan ya da Destan+
+      return t.ui.choose(KAM, `Uyku girmiyor gözüme Alp. Erlik diz çöktü ama yeraltında dokuz oğlu uyandı.`, [
+        { label: `Anlat Kam Bögü`, note: `İkinci Destan · Bölüm IV: Erlik’in Oğulları` },
+        { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir` },
+        { label: `Sonra konuşalım` },
+      ], (i) => (i === 0 ? this.accept(n) : i === 1 && this.askPlus()));
     n.id === `q3` && r.status === `ready`
       ? t.ui.openDialog([[KAM, `Tepegöz’ün ininin arkasında bir geçit açıldı. Altın damgayı bul ve mağaradan geç.`]], () =>
           t.raven.guide(t.passage.goal),
@@ -293,7 +301,14 @@ export class Quests {
         ? this.accept(n)
         : r.status === `active`
           ? t.ui.openDialog(n.progress)
-          : r.status === `ready` && t.ui.openDialog(n.done, () => this.finish(n));
+          : r.status === `ready` && t.ui.openDialog(say(n.done, t), () => this.finish(n));
+  }
+  askPlus() {
+    const t = this.game;
+    t.ui.choose(KAM, `Bütün hikâye en baştan başlayacak. Emin misin Alp?`, [
+      { label: `Evet, Destan+ başlasın`, note: `Gücün ve eşyan kalır, düşmanlar güçlenir` },
+      { label: `Vazgeçtim` },
+    ], (k) => k === 0 && t.finale.plus());
   }
   /** Görevi başlatır (Kam Bögü'yle konuşarak ya da kuzgunla). */
   accept(n) {
@@ -312,12 +327,17 @@ export class Quests {
     const t = this.game, r = this.state[n.id];
     if (r.status !== `ready`) return; // aynı teslim iki kez işlenmesin
     r.status = `done`; t.sfx.quest(); t.ui.banner(`Görev Tamamlandı`, n.title); t.player.gainXp(n.xp);
+    if (n.gold) t.player.gold += n.gold;
+    if (n.ore) t.player.ore.demir += n.ore;
+    if (n.item) t.loot.grant(n.item);
+    if (n.gold) t.ui.toast(`+${n.gold} akçe${n.ore ? ` · +${n.ore} demir` : ``}${n.item ? ` · ${n.item === `epic` ? `destansı` : `nadir`} eşya` : ``}`, `quest`, 3.5);
     const e = QUESTS.indexOf(n);
     if (QUESTS[e + 1]) this.state[QUESTS[e + 1].id].status = `available`;
     if (n.id === `q2` && this.state.q3.slain) { this.state.q3.status = `ready`; this.state.q3.progress = 1; t.raven.guide(t.passage.goal); }
     t.chapter.sync();
     t.save();
     if (n.id === `q12`) { t.feats?.on(`final`); t.finale.play(); }
+    if (n.id === `q21`) { t.feats?.on(`final2`); t.finale.play(2); }
   }
 
   // ------------------------------------------------------------------ kuzgunla teslim (V50)
@@ -337,7 +357,7 @@ export class Quests {
   letter(q) {
     const t = this.game;
     t.raven?.caw();
-    t.ui.openDialog([[`Kuzgun`, `Kuzgun omzuna konuyor. Gagasını araladığında Kam Bögü’nün sesi duyuluyor...`], ...q.done], () => {
+    t.ui.openDialog([[`Kuzgun`, `Kuzgun omzuna konuyor. Gagasını araladığında Kam Bögü’nün sesi duyuluyor...`], ...say(q.done, t)], () => {
       this.finish(q);
       const n = this.nextAvailable();
       if (!n) return;

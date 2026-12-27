@@ -39,7 +39,7 @@ export class Evolution {
     if (K === 1) add('Tepegöz\'ü devir', plus || Q.q3.status === 'done' || Q.q3.slain || g.feats.stats.boss_tepegoz ? 1 : 0, 1, 'Tepegöz İni');
     if (K >= 2) add('Birinci Destan\'ı bitir', plus || Q.q12.status === 'done' ? 1 : 0, 1, 'Ana görevler');
     if (K === 3) add('Yedi Kat Yeraltı\'nı aş', Math.max(g.descent.best || 0, g.descent.clears ? 7 : 0), 7, 'Obadaki yeraltı kapısı');
-    if (K >= 2) add(K === 2 ? 'Boss Anıları\'nda 5 kademe geç' : 'Bütün Boss Anıları\'nı geç', g.arena.mem.total, K === 2 ? 5 : 15, 'Kazan Bey, Boss Anıları');
+    if (K >= 2) add(K === 2 ? 'Boss Anıları\'nda 5 kademe geç' : 'Boss Anıları\'nda 15 kademe geç', g.arena.mem.total, K === 2 ? 5 : 15, 'Kazan Bey, Boss Anıları');
     if (K === 3) { const F = FEATS.filter((f) => f.id !== FEAT_SKIP); add('Başarımlar (Meydan Okuyan hariç)', F.filter((f) => g.feats.got.has(f.id)).length, F.length, 'Duraklat, Ün'); }
     return L;
   }

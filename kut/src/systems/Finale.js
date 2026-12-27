@@ -99,8 +99,8 @@ export class Finale {
   }
 
   // ------------------------------------------------------------------ bitiş sahnesi
-  play() {
-    const g = this.game, P = g.player;
+  play(part = 1) {
+    const g = this.game, P = g.player, two = part === 2;
     if (document.querySelector('.finale')) return;
     if (document.pointerLockElement) document.exitPointerLock();
     if (P.riding) P.dismount();
@@ -109,13 +109,14 @@ export class Finale {
     g.state = 'title'; g.orbitR = 13; document.body.classList.add('cine', 'ending');
     g.music?.victory();
     const T = Math.round(this.time / 60), kills = g.feats?.stats.kill || 0;
-    const lines = ['Ozan der ki:', 'Yedi kat aşıldı, dokuz kilit kırıldı; Erlik Han dizini yere koydu.', 'O gece obada hiçbir ocak sönmedi, hiçbir çocuk ağlamadı.',
+    const lines = two ? ['Ozan der ki:', 'Dokuz oğul uyandı, üç tuğ dikildi, gökten yıldız eksildi.', g.sons.mercy ? 'Biri kılıçla devrildi, biri sözle kazanıldı; demir bile bağışlanınca yumuşadı.' : 'Kömür söndü, demir kırıldı, kanat yere indi; Karaş Han atsız kaldı.',
+      `${P.name || 'Alp'} çerağı avucunda taşıdı, ataların önünde durdu, taht kurulan ini boş bıraktı.`, 'Güneş o sabah vaktinden önce doğdu. Kimse ona neden erken geldin demedi.', '"Yeriniz yurdunuz hep şen, ocağınız hep yanar olsun. Bu destan da senindir."'] : ['Ozan der ki:', 'Yedi kat aşıldı, dokuz kilit kırıldı; Erlik Han dizini yere koydu.', 'O gece obada hiçbir ocak sönmedi, hiçbir çocuk ağlamadı.',
       `${P.name || 'Alp'} ateşin başına oturdu. Kimse nasıl olduğunu sormadı, herkes anlattı.`, 'Dede Korkut geldi, kopuzunu aldı eline:', '"Ölüm geldiğinde arı imandan ayırmasın. Bu destan senindir."'];
     const el = document.createElement('div');
     el.className = 'finale'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Destanın sonu');
-    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>BİRİNCİ DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
+    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>${two ? 'İKİNCİ' : 'BİRİNCİ'} DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
       <div class="buttons"><button data-x="share">Destanını Paylaş</button><button data-x="plus">Destan+ Başlat</button><button data-x="stay">Bozkırda Kal</button></div>
-      <p>Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
+      <p>${two ? '' : 'Yeni: bozkırda kalırsan Kam Bögü ikinci destanı anlatır. '}Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
     const box = el.querySelector('.fn-text');
     lines.forEach((l, i) => { const p = document.createElement('p'); p.textContent = l; p.style.animationDelay = `${0.4 + i * 2.1}s`; box.appendChild(p); });
     el.querySelector('h2').textContent = P.name || 'Alp';
@@ -144,7 +145,7 @@ export class Finale {
   plus() {
     const g = this.game, P = g.player;
     this.ngp++;
-    g.quests.restart();
+    g.quests.restart(); g.sons.reset();
     g.chapter.waves = new Set(); g.chapter.spawned = false;
     for (const e of g.enemies) {
       if (['kor', 'kirici', 'golge', 'gulyabani', 'engerek', 'sahmeran'].includes(e.type)) { e.dead = true; e.hp = 0; e.respawnT = Infinity; e.stateT = 9; e.mesh.visible = false; if (e.ring) e.ring.visible = false; }

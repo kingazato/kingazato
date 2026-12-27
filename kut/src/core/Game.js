@@ -21,6 +21,7 @@ import { Controls, GestureBar } from '../ui/Controls.js';
 import { Descent } from '../systems/Descent.js';
 import { Prologue } from '../systems/Prologue.js';
 import { Finale } from '../systems/Finale.js';
+import { Sons } from '../systems/Sons.js';
 import { prefetchParts } from '../entities/CharacterModel.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
@@ -170,6 +171,7 @@ export class Game {
     this.descent = new Descent(this); // Erlik'in yedi katı
     this.prologue = new Prologue(this); // baskınlı başlangıç
     this.finale = new Finale(this); // Bölüm III, bitiş, Destan+
+    this.sons = new Sons(this); // Bölüm IV: Erlik'in Oğulları
     this.evo = new Evolution(this); // tanrıya evrilme: koşullar, son sınav, dönüşüm sahnesi
     this.atlas = new Atlas(this); // keşif, harita, yolculuk
     this.controls = new Controls(this);
@@ -330,7 +332,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier || this.player.god !== this.player.modelGod) this.player.loadModel();
       this.side.reset();
-      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.quests.restart();
+      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -458,7 +460,7 @@ export class Game {
   onEnemyKilled(e) {
     this.player.gainXp(Math.round(e.def.xp * (e.elite ? 3 : 1) * (e.def.boss || e.arena ? 1 : this.threat.gain)));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
-    this.loot.roll(e);
+    if (!e.def.next) this.loot.roll(e); // atından düşen Karaş Han ganimeti yaya düşünce bırakır
     this.player.fx.kill(e); this.surge.on('kill');
     if (e.elite && !this.descent.run) this.player.ore.demir += 2;
     this.feats.on('kill', e);
@@ -485,7 +487,8 @@ export class Game {
       if (q3.status === 'available') { q3.progress = 1; q3.status = 'ready'; }
       if (q3.status === 'ready') { this.ui.banner('Tepegöz yenildi', 'Altın damgalı mağaradan geç'); this.raven.guide(this.passage.goal); }
       else this.ui.banner('Tepegöz yenildi', 'Obada Kam Bögü ile konuş');
-    } else if (e.def.boss) this.ui.banner(e.def.name + ' Yenildi!', 'Bozkır derin bir nefes aldı');
+    } else if (e.def.next) this.ui.banner(`${e.def.name} atından düştü!`, 'Dövüş bitmedi');
+    else if (e.def.boss) this.ui.banner(e.def.name + ' Yenildi!', 'Bozkır derin bir nefes aldı');
     if (e.def.boss) this.saveSoon();
   }
 
@@ -644,6 +647,7 @@ export class Game {
       this.safe('ipuçları', () => this.tips.update(rawDt));
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
+      this.safe('oğullar', () => this.sons.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
       this.gestures.update(rawDt);
       if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
@@ -845,9 +849,9 @@ export class Game {
         const rr = a.radius + b.radius;
         const d2 = dx * dx + dz * dz;
         if (d2 < rr * rr && d2 > 1e-6) {
-          const d = Math.sqrt(d2), push = (rr - d) / 2;
-          a.pos.x -= (dx / d) * push; a.pos.z -= (dz / d) * push;
-          b.pos.x += (dx / d) * push; b.pos.z += (dz / d) * push;
+          const d = Math.sqrt(d2), ka = a.def.still ? 0 : b.def.still ? 1 : 0.5, pa = (rr - d) * ka, pb = (rr - d) * (1 - ka); // kara tuğ yerinden oynamaz
+          a.pos.x -= (dx / d) * pa; a.pos.z -= (dz / d) * pa;
+          b.pos.x += (dx / d) * pb; b.pos.z += (dz / d) * pb;
         }
       }
       // Oyuncuyla çakışma: düşman itilir
@@ -855,6 +859,7 @@ export class Game {
       const rr = a.radius + P.radius, d2 = dx * dx + dz * dz;
       if (!P.dead && d2 < rr * rr && d2 > 1e-6) {
         const d = Math.sqrt(d2);
+        if (a.def.still) { P.pos.x -= (dx / d) * (rr - d); P.pos.z -= (dz / d) * (rr - d); continue; }
         a.pos.x += (dx / d) * (rr - d); a.pos.z += (dz / d) * (rr - d);
       }
     }

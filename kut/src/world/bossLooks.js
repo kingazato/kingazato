@@ -244,11 +244,23 @@ function cobraCrest(parent, scaleMat) {
   const skin = new THREE.Mesh(geo, scaleMat); skin.castShadow = true; skin.receiveShadow = true; parent.add(skin);
   return f.mesh(parent).material;
 }
-const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)) };
+const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)),
+  // Bölüm IV: Erlik'in Oğulları
+  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null),
+  ucarhan: (e) => spiritLook(e.body, 0x9fd8ff, [0.1, 0.32, 0.6], 1.5, 0.9), karasatli: (e) => spiritLook(e.body, 0xa98bff, [0.34, 0.16, 0.7], 1.4, 1.1) };
+/** Dövme gövdeli hanlar: çevresinde dönen ruh alevleri; kenar ışığı aşamayla güçlenir. */
+function spiritLook(body, color, rim, y, r) {
+  const g = new THREE.Group(), lights = []; body.add(g);
+  for (let i = 0; i < 5; i++) { const w = halo(color, 0.32, 0.7); g.add(w); lights.push(w); }
+  return { glows: [], lights, rim: new THREE.Color(...rim), update(time, pow) { g.children.forEach((w, i) => { const a = time * (0.8 + pow * 0.6) + (i * TAU) / 5; w.position.set(sin(a) * r, y + 0.5 * sin(time * 1.1 + i * 1.7), cos(a) * r); }); } };
+}
 
 /** Adım 30: kendi GLB modeli olan bosslar. Kemik adına göre ışık lekeleri; doku ışığı ve kenar rengi aşamayla güçlenir. */
 // halos: [kemik, renk, boy, saydamlık, dünya ekseninde kayma x,y,z (m)]
 const ERLIK_LOOK = { rim: [0.6, 0.12, 0.05], halos: [['Chest', '#ff3a16', 0.9, 0.3, 0, 0.12, 0.22], ['Hand.R', '#5dffb0', 0.7, 0.4, -0.05, -0.2, 0.6], ['Hand.R', '#5dffb0', 0.55, 0.35, -0.1, -0.28, 1.1]] };
+const KOMUR_LOOK = { rim: [0.8, 0.26, 0.03], halos: [['Chest', '#ff7a1c', 1, 0.45, 0, 0.05, 0.28], ['Head', '#ffae3a', 0.5, 0.45, 0, 0.12, 0.2]], orbit: ['#ff8a3a', '#ffc06a'] };
+const TEMIR_LOOK = { rim: [0.5, 0.42, 0.26], halos: [['Chest', '#ffd08a', 0.8, 0.32, 0, 0.05, 0.25], ['Head', '#ffe2a8', 0.45, 0.4, 0, 0.1, 0.18]] };
+const KARAS_LOOK = { rim: [0.34, 0.16, 0.75], halos: [['Chest', '#a98bff', 0.95, 0.4, 0, 0.12, 0.22], ['Hand.R', '#b79cff', 0.7, 0.4, -0.05, -0.2, 0.6]], orbit: ['#a98bff', '#6a4aff'] };
 const GUL_LOOK = { rim: [0.2, 0.3, 0.6], halos: [['Head', '#7fb8ff', 0.55, 0.4, 0, 0.2, 0.2], ['Chest', '#8f7bff', 0.95, 0.5, 0, 0.1, 0.12]], orbit: ['#b9a6ff', '#8fd8ff'] };
 const SAH_LOOK = { rim: [0.06, 0.42, 0.28], hood: [0, 0, 0], halos: [['Head', '#6dffd2', 1.1, 0.28, 0, 0.12, -0.18], ['Hand.L', '#6dffd2', 0.4, 0.4, 0.05, 0, 0.05], ['Hand.R', '#6dffd2', 0.4, 0.4, -0.05, 0, 0.05]] };
 const BAS_LOOK = { rim: [0.7, 0.24, 0.04], halos: [['Chest', '#ff7a1c', 0.7, 0.45, 0.03, 0.02, 0.24], ['Hips', '#ff7a1c', 0.5, 0.4, 0.03, 0, 0.24]] };

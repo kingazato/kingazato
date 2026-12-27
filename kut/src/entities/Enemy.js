@@ -249,7 +249,7 @@ export class Enemy {
     this.attackCount = 0;
     this.pattern = null; this.move = null; this.cds = {}; this.dot = null;
     this.knock.set(0, 0);
-    this.side = Math.random() < 0.5 ? -1 : 1; this.rnd = Math.random(); this.guardT = 0; this.hurtDur = 0;
+    this.side = Math.random() < 0.5 ? -1 : 1; this.rnd = Math.random(); this.guardT = 0; this.shieldT = 0; this.hurtDur = 0;
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
     this.mesh.position.copy(this.pos);
@@ -292,6 +292,7 @@ export class Enemy {
     }
     for (const k in this.cds) this.cds[k] -= dt;
     if (this.guardT > 0) this.guardT -= dt;
+    if (this.shieldT > 0) this.shieldT -= dt;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
       if (this.flash > 0 || !this.enraged) setFlash(this.mats, this.flash * 6);
@@ -335,6 +336,7 @@ export class Enemy {
     }
 
     // Geri itilme
+    if (this.def.still) this.knock.set(0, 0);
     if (this.knock.lengthSq() > 0.01) {
       g.world.move(this.pos, this.knock.x * dt, this.knock.y * dt, this.radius);
       this.knock.multiplyScalar(Math.exp(-8 * dt));
@@ -351,7 +353,7 @@ export class Enemy {
         this.wanderT -= dt;
         if (this.wanderT <= 0) {
           const a = Math.random() * Math.PI * 2, r = Math.random() * 8;
-          this.wander = { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r };
+          if (!d.still) this.wander = { x: this.home.x + Math.cos(a) * r, z: this.home.z + Math.sin(a) * r };
           this.wanderT = 4 + Math.random() * 4;
         }
         if (this.wander) {
@@ -366,6 +368,11 @@ export class Enemy {
       }
       case 'chase': {
         if (P.dead || fromHome > 48 || (P.stealthed && !d.boss)) { this.setState('return'); break; }
+        if (d.still) { // kara tuğ: yerinden kıpırdamaz, menziline girilince düzenli aralıkla yere vurur
+          const pt = dist < d.range && this.stateT > 0.6 && this.pickPattern(P.radius, false);
+          if (pt) this.startPattern(pt);
+          break;
+        }
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : d.turn || 7, dt);
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
         if (d.keep) { speed = this.kite(dist, toP, dt); break; }
@@ -647,7 +654,8 @@ export class Enemy {
   /** Darbesi karşılandı (k: 1) ya da kusursuz bloklandı (k: 0,65): sıradan düşman uzun sendeler, bossun dengesi sarsılır. */
   parried(k = 1) {
     const g = this.game;
-    this.pattern = null; this.move = null; this.guardT = 3;
+    this.pattern = null; this.move = null;
+    if (this.def.boss) { if (this.def.guard) this.shieldT = 3; } else this.guardT = 3; // bossta guardT kabuk demektir (hasar düşer): karşılamak onu açmamalı
     if (this.ring) this.ring.visible = false;
     if (this.def.boss) {
       if (this.poiseMax && this.state !== 'stun') { this.poiseIdle = 0; this.poise = Math.min(this.poiseMax, this.poise + this.poiseMax * 0.3 * k); if (this.poise >= this.poiseMax && g.bossFight) { g.bossFight.stun(this); return; } }
@@ -656,7 +664,7 @@ export class Enemy {
   }
 
   /** Kalkan önden gelen hafif vuruşu karşılıyor mu? */
-  get guardUp() { return !!this.def.guard && ['chase', 'circle', 'recover', 'chain'].includes(this.state) && !(this.guardT > 0) && !(this.state === 'recover' && this.move?.wave); }
+  get guardUp() { return !!this.def.guard && ['chase', 'circle', 'recover', 'chain'].includes(this.state) && !((this.def.boss ? this.shieldT : this.guardT) > 0) && !(this.state === 'recover' && this.move?.wave); }
 
   /** Kalıbı olmayan düşmanlar için eski tek vuruş. */
   doStrikeOld() {
@@ -682,13 +690,13 @@ export class Enemy {
     const from = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
     const to = (target || P.pos).clone();
     to.y = heightAt(to.x, to.z);
-    const mesh = new THREE.Mesh(ROCK_GEO, m.venom ? VENOM_MAT : ROCK_MAT);
+    const pool = this.def.pool, mesh = new THREE.Mesh(ROCK_GEO, m.venom ? (pool ? tintMat(pool) : VENOM_MAT) : ROCK_MAT);
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
     if (this.def.hero) { mesh.material = tintMat(this.def.fx); mesh.scale.setScalar(0.18 * m.rock.radius); mesh.castShadow = false; mesh.visible = !m.rock.sky; }
     const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
     ring.rotation.x = -Math.PI / 2;
-    if (m.venom) ring.material.color.setHex(0x8cff34);
+    if (m.venom) ring.material.color.set(pool || '#8cff34');
     ring.position.copy(to).setY(to.y + 0.2);
     g.scene.add(mesh, ring);
     this.rocks.push({ venom: m.venom, sky: m.rock.sky, mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
@@ -705,7 +713,7 @@ export class Enemy {
         r.next -= dt;
         if (r.next <= 0) {
           r.next = 0.86;
-          g.particles.burst(r.to.clone(), { count: 10, color: '#98fa50', speed: 2.4, up: 1.5, gravity: 0, size: 0.11, life: 0.7, spread: r.R * 0.55 });
+          g.particles.burst(r.to.clone(), { count: 10, color: this.def.pool || '#98fa50', speed: 2.4, up: 1.5, gravity: 0, size: 0.11, life: 0.7, spread: r.R * 0.55 });
           if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R) P.takeDamage(Math.ceil(r.dmg * 0.36));
         }
         continue;
@@ -718,7 +726,7 @@ export class Enemy {
       r.ring.scale.setScalar(r.R * (0.3 + 0.7 * k));
       r.ring.material.opacity = 0.3 + 0.5 * k;
       if (k >= 1) {
-        g.particles.shockwave(r.to, r.R, r.venom ? '#75fa38' : this.def.hero ? this.def.fx : '#ff8a4a');
+        g.particles.shockwave(r.to, r.R, r.venom ? this.def.pool || '#75fa38' : this.def.hero ? this.def.fx : '#ff8a4a');
         if (r.sky) { g.particles.lightning(r.to); g.sfx.at(this.pos, () => g.sfx.thunder()); }
         g.particles.burst(r.to.clone().setY(r.to.y + 0.4), { count: 22, color: '#7a6a58', speed: 7, up: 4, gravity: -12, size: 0.2, life: 0.8, spread: 1 });
         g.sfx.at(this.pos, () => g.sfx.slam());
@@ -750,7 +758,7 @@ export class Enemy {
       const P = g.player, front = Math.abs(angleDiff(this.facing, dir + Math.PI)) < 1.15;
       const heavy = g.heavyBlast || P.action?.type === 'heavy' || P.action?.type === 'skill' || P.riding;
       if (front && heavy) { // kalkan kırıldı: uzun sendeleme
-        this.guardT = 3; this.hurtDur = 1.5;
+        if (this.def.boss) this.shieldT = 5; else { this.guardT = 3; this.hurtDur = 1.5; } // kalkanlı boss sendelemez, beş nefes açık kalır
         g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KALKAN KIRILDI', 'emove', '#ffd36a');
         g.particles.burst(this.pos.clone().setY(this.pos.y + 1.2), { count: 26, color: '#ffcf7a', speed: 7, up: 3, gravity: -9, size: 0.09, life: 0.6, spread: 0.5 });
         g.sfx.gong?.();

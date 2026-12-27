@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PLACES, WORLD, heightAt, groundColor } from '../world/Terrain.js';
 import { BEASTS, RANK_DMG, RANK_NAME, nextRank, rankOf } from '../data/bestiary.js';
 import { FEATS } from '../systems/Feats.js';
+import { QUESTS } from '../systems/Quests.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -92,7 +93,7 @@ export function drawCodex(menu) {
   let html = '';
   if (part === 'gorev') {
     const L = g.atlas.quests();
-    html = `<p class="mp-note">Ana destan: ${g.atlas.mainDone()}/9 · Keşfedilen yer: ${g.atlas.seen.size}/${Object.keys(PLACES).length} · Tamga: ${g.arena.tamgas.length}/12 · En derin kat: ${g.descent.best}/7</p>
+    html = `<p class="mp-note">Ana destan: ${g.atlas.mainDone()}/${QUESTS.length} · Keşfedilen yer: ${g.atlas.seen.size}/${Object.keys(PLACES).length} · Tamga: ${g.arena.tamgas.length}/12 · En derin kat: ${g.descent.best}/7</p>
       ${L.length ? L.map((q) => `<div class="cx-q${q.main ? ' main' : ''}${q.idle ? ' idle' : ''}"><b>${esc(q.title)}</b><span>${esc(q.line || '')}</span>${q.field ? `<button data-lead="${q.id}"${q.lead ? ' disabled' : ''}>${q.lead ? 'Işık bunu gösteriyor' : 'Işık bunu göstersin'}</button>` : ''}${q.n > 1 && q.p !== undefined ? `<i style="--w:${Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.p}/${q.n}</small>` : ''}</div>`).join('') : '<p>Şu an açık görevin yok.</p>'}
       <div class="tr-sec">GÜNÜN SINAVLARI</div>${F.dailyDefs().map((q) => `<div class="cx-q${q.done ? ' done' : ''}"><b>${esc(q.text(q.n))}</b><span>+${q.gold} akçe, +${q.xp} EXP</span><i style="--w:${q.done ? 100 : Math.min(100, (q.p / q.n) * 100)}%"></i><small>${q.done ? 'Tamam' : `${Math.min(q.p, q.n)}/${q.n}`}</small></div>`).join('')}`;
   } else if (part === 'dusman') {

@@ -74,7 +74,7 @@ export class Chapter {
     this.block = gate.G;
   }
   goal(e) {
-    return e.target === `seal` ? this.stones[this.g.quests.state.q4.progress] : this.g.finale?.goal(e) || null;
+    return e.target === `seal` ? this.stones[this.g.quests.state.q4.progress] : this.g.finale?.goal(e) || this.g.sons?.goal(e) || null;
   }
   sync() {
     this.g.finale?.sync();
