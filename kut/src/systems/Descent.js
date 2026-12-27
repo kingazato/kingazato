@@ -421,7 +421,7 @@ export class Descent {
     r.state = 'won'; r.cp = null; // zafer: yarım iniş kalmadı, ödüller doğrudan kayda geçer
     this.clears++; this.best = 7;
     this.gain({ gold: Math.round(220 * (1 + 0.1 * P.level) * (1 + 0.3 * r.heat)), demir: 12 + 3 * r.heat, kor: 3 + r.heat });
-    P.gainXp(Math.round(300 * (1 + 0.12 * P.level)));
+    P.gainXp(Math.round((first ? 1600 : 800) * (1 + 0.08 * P.level)));
     for (const e of r.alive) if (!e.dead) e.takeDamage(e.hp + 1, 0, 0);
     g.loot.grant(first || r.rnd() < 0.3 + 0.12 * r.heat ? 'legend' : 'epic');
     g.feats?.on('floor', 7); g.feats?.on('descent'); g.quests.reach('kat', 7); g.quests.reach('erlikhan', 1);

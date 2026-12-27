@@ -18,9 +18,9 @@ const LIST = [
   { id: 'karashan', at: 'Karaş Han görevinde yen', open: () => false },
 ];
 const TIERS = [
-  { name: 'I', k: [1.25, 1.15], gold: 120, loot: 'rare' },
-  { name: 'II', k: [1.6, 1.35], gold: 240, loot: 'epic' },
-  { name: 'III', k: [2.1, 1.6], gold: 420, loot: 'epic' },
+  { name: 'I', k: [1.25, 1.15], gold: 120, xp: 1200, loot: 'rare' },
+  { name: 'II', k: [1.6, 1.35], gold: 240, xp: 2000, loot: 'epic' },
+  { name: 'III', k: [2.1, 1.6], gold: 420, xp: 3000, loot: 'epic' },
 ];
 export const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
@@ -81,18 +81,19 @@ export class Memories {
     if (rec) R.best[r.i] = Math.round(r.t * 10) / 10;
     R.t = Math.max(R.t, r.i + 1);
     const gold = first ? T.gold : Math.round(T.gold / 4);
+    const xp = first ? T.xp : Math.round(T.xp / 4); P.gainXp(xp);
     P.gold += gold; if (first) { g.loot.grant(T.loot); P.ore.kor += r.i + 1; }
     g.feats?.on('memory', this.total);
     this.end(null);
     g.save();
-    if (!g.testMode || g.sheetInTest) P.later(3.2, () => { if (g.state === 'play' && !P.dead) this.result(r, { gold, first, rec, old }); });
+    if (!g.testMode || g.sheetInTest) P.later(3.2, () => { if (g.state === 'play' && !P.dead) this.result(r, { gold, xp, first, rec, old }); });
     return true;
   }
 
   result(r, o) {
     const g = this.game, D = ENEMY_TYPES[r.id], T = TIERS[r.i], next = r.i < 2;
     const S = openSheet(g, `${D.name} Devrildi`, `<div class="sh-score"><b>${fmt(r.t)}</b><span>${T.name}. kademe</span></div>
-      <p>${o.rec ? (o.old ? `Yeni rekor! Eskisi ${fmt(o.old)} idi.` : 'İlk rekorun yazıldı.') : `En iyi süren ${fmt(o.old)}.`} +${o.gold} akçe${o.first ? ' ve ilk zafer ganimeti' : ''}.</p>
+      <p>${o.rec ? (o.old ? `Yeni rekor! Eskisi ${fmt(o.old)} idi.` : 'İlk rekorun yazıldı.') : `En iyi süren ${fmt(o.old)}.`} +${o.gold} akçe, +${o.xp} EXP${o.first ? ' ve ilk zafer ganimeti' : ''}.</p>
       <div class="buttons">${next ? `<button data-x="next">${TIERS[r.i + 1].name}. Kademeye Çık</button>` : ''}<button data-x="again">Yeniden</button><button data-x="share">Paylaş</button><button data-x="close">Kapat</button></div>`);
     if (next) S.$('[data-x="next"]').onclick = () => { S.close(); this.start(r.id, r.i + 1); };
     S.$('[data-x="again"]').onclick = () => { S.close(); this.start(r.id, r.i); };

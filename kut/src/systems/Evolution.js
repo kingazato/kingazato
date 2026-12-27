@@ -2,17 +2,18 @@ import { Enemy } from '../entities/Enemy.js';
 import { heightAt } from '../world/Terrain.js';
 import { CLASSES } from '../data/classes.js';
 import { RANKS, ROMAN } from '../data/ranks.js';
-import { STEPS, EVO_FX, GOD_INFO, FEAT_SKIP, evoMount } from '../data/evolution.js';
+import { STEPS, EVO_FX, GOD_INFO, evoMount } from '../data/evolution.js';
 import { registerGods, trialType } from '../entities/godFoes.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
-import { FEATS } from './Feats.js';
+import { EASY } from './Feats.js';
 import { SURGES } from './Surge.js';
 import { GOD_SURGES } from './godSurge.js';
 import { fmt } from './Memories.js';
 import { EvoScene } from './EvoScene.js';
 
-const TRIAL = [2.6, 1.9]; // son sınavın can ve hasar katı: Boss Anıları'nın son kademesinden (2,1 ve 1,6) zor
+const TRIAL = [2.1, 1.6]; // son sınavın can ve hasar katı (Boss Anıları'nın son kademesi kadar)
+const LV = [0, 12, 18, 25], SOFT = 0.07; // V54: adımların seviyesi; ilk zaferden önceki her yenilgi sınavı bu kadar yumuşatır (en çok dört kez)
 
 /**
  * Evrim: her şeyi en üst düzeye getiren kahraman üç adımda kendi tanrısına dönüşür (Uyanış, Yarı Tanrı, Tanrı).
@@ -34,13 +35,13 @@ export class Evolution {
   needs(K) {
     const g = this.game, P = g.player, Q = g.quests.state, plus = (g.finale?.ngp || 0) > 0, L = [];
     const add = (t, v, n, how) => L.push({ t, v: Math.min(v, n), n, ok: v >= n, how });
-    add(`${[0, 15, 28, 40][K]}. seviye`, P.level, [0, 15, 28, 40][K], 'Düşman yen, görev bitir');
+    add(`${LV[K]}. seviye`, P.level, LV[K], 'Görev bitir, Boss Anıları\'nda ve Yedi Kat\'ta dövüş');
     add(`${K === 1 ? 'III' : 'V'}. derece: ${RANKS[P.cls].names[K === 1 ? 3 : 5]}`, P.train.rank || 0, K === 1 ? 3 : 5, 'Eğitim, Derece');
     if (K === 1) add('Tepegöz\'ü devir', plus || Q.q3.status === 'done' || Q.q3.slain || g.feats.stats.boss_tepegoz ? 1 : 0, 1, 'Tepegöz İni');
     if (K >= 2) add('Birinci Destan\'ı bitir', plus || Q.q12.status === 'done' ? 1 : 0, 1, 'Ana görevler');
     if (K === 3) add('Yedi Kat Yeraltı\'nı aş', Math.max(g.descent.best || 0, g.descent.clears ? 7 : 0), 7, 'Obadaki yeraltı kapısı');
-    if (K >= 2) add(K === 2 ? 'Boss Anıları\'nda 5 kademe geç' : 'Boss Anıları\'nda 15 kademe geç', g.arena.mem.total, K === 2 ? 5 : 15, 'Kazan Bey, Boss Anıları');
-    if (K === 3) { const F = FEATS.filter((f) => f.id !== FEAT_SKIP); add('Başarımlar (Meydan Okuyan hariç)', F.filter((f) => g.feats.got.has(f.id)).length, F.length, 'Duraklat, Ün'); }
+    if (K >= 2) add(`Boss Anıları'nda ${K === 2 ? 3 : 9} kademe geç`, g.arena.mem.total, K === 2 ? 3 : 9, 'Kazan Bey, Boss Anıları');
+    if (K === 3) { const no = EASY.filter((f) => !g.feats.got.has(f.id)); add(`${EASY.length} ün kazan`, EASY.length - no.length, EASY.length, no.length ? `Sırada: ${no.slice(0, 2).map((f) => f.desc).join(' · ')}` : ''); }
     return L;
   }
   /** Sıradaki adımın koşulları tamam mı? (3. adımda bu, son sınavı açar) */
@@ -106,7 +107,8 @@ export class Evolution {
     P.hp = P.maxHp; P.kut = P.maxKut; P.sta = P.maxSta; P.potions = P.maxPotions;
     const e = new Enemy(g, type, c.x, c.z - 7);
     e.summoned = e.arena = e.memory = e.trial = true; e.respawnT = Infinity;
-    e.waveK = TRIAL; e.maxHp = 0; e.rescale(); e.hp = e.maxHp; e.facing = 0;
+    const soft = this.step < 3 ? 1 - SOFT * Math.min(4, P.train.godL || 0) : 1;
+    e.waveK = TRIAL.map((k) => k * soft); e.maxHp = 0; e.rescale(); e.hp = e.maxHp; e.facing = 0;
     A.ring.visible = true;
     this.run = { e, cls, t: 0, wait: 0, on: false };
     g.ui.banner('Son Sınav', `${e.def.name} meydana iniyor. Çemberin içinde kal`);
@@ -132,7 +134,7 @@ export class Evolution {
     if (rec) P.train.godT = t;
     this.endTrial(null);
     if (first) {
-      P.train.god = 3; delete P.train.form; // sahneden önce yazılır: oyun kapansa da zafer kaybolmaz
+      P.train.god = 3; delete P.train.form; delete P.train.godL; // sahneden önce yazılır: oyun kapansa da zafer kaybolmaz
       P.trainFor = { ...(P.trainFor || {}), [P.cls]: P.train };
       g.ui.banner('Sınavı Geçtin', `${e.def.name} diz çöktü. Gücü sana geçiyor`);
       g.save();
@@ -151,7 +153,7 @@ export class Evolution {
     if (this.after && !P.dead && (this.after.t -= dt) <= 0) { const K = this.after.K, same = this.after.cls === P.cls; this.after = null; if (same) this.evolve(K); }
     if (!r) return false;
     const A = g.arena, c = A.center;
-    if (P.dead) { this.endTrial(`${r.e.def.name} bu kez üstün geldi`); return true; }
+    if (P.dead) { if (r.on && this.step < 3) P.train.godL = Math.min(4, (P.train.godL || 0) + 1); this.endTrial(`${r.e.def.name} bu kez üstün geldi${this.step < 3 ? '. Ama gücünün bir kısmı kırıldı' : ''}`); return true; }
     if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) > 27) { this.endTrial('Meydandan uzaklaştın'); return true; }
     if (!r.on) { // tanrının modeli hazır olunca iner: boş meydanda sahne oynamaz
       r.wait += dt;

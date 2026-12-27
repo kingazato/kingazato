@@ -1,6 +1,6 @@
 /**
  * Başarımlar (Ün) ve Günlük Sınavlar — oyuncuyu geri getiren hedefler.
- *  - 18 başarım: ilk açıldığında altın çerçeveli bildirim ve ses. Kayıttan bağımsız (localStorage 'kut-feats'),
+ *  - 30 kolay başarım (Ün) ve isteğe bağlı usta işleri: ilk açıldığında altın çerçeveli bildirim ve ses. Kayıttan bağımsız (localStorage 'kut-feats'),
  *    böylece yeni oyunda da kalır.
  *  - Her gün tarihe göre seçilen 3 sınav (herkes için aynı gün aynı sınavlar): akçe ve tecrübe ödülü.
  * Olaylar: kill(e), perfect, stun, wave(n), tamga(n), level(n), side, elite, boss(type)
@@ -10,51 +10,53 @@ const KEY = 'kut-feats';
 export const FEATS = [
   { id: 'ilkkan', name: 'İlk Kan', desc: 'İlk düşmanını yen', stat: 'kills', goal: 1 },
   { id: 'avci', name: 'Bozkır Avcısı', desc: '100 düşman yen', stat: 'kills', goal: 100 },
-  { id: 'alp', name: 'Alp Er', desc: '500 düşman yen', stat: 'kills', goal: 500 },
+  { id: 'alp', name: 'Alp Er', desc: '500 düşman yen', stat: 'kills', goal: 500, hard: true },
   { id: 'tepegoz', name: 'Tek Gözü Kör Eden', desc: 'Tepegöz\'ü yen', stat: 'boss_tepegoz', goal: 1 },
   { id: 'gulyabani', name: 'Gölge Avcısı', desc: 'Gulyabani\'yi yen', stat: 'boss_gulyabani', goal: 1 },
   { id: 'sahmeran', name: 'Yılan Kıran', desc: 'Şahmeran\'ı yen', stat: 'boss_sahmeran', goal: 1 },
   { id: 'kacis', name: 'Rüzgâr Gibi', desc: '10 kusursuz kaçış yap', stat: 'perfect', goal: 10 },
-  { id: 'kacis50', name: 'Değmez Kılıç', desc: '50 kusursuz kaçış yap', stat: 'perfect', goal: 50 },
-  { id: 'karsila', name: 'Çelik Bilek', desc: '20 darbeyi karşıla (tam vuruş anında ağır vur)', stat: 'parry', goal: 20 },
-  { id: 'gokavi', name: 'Gök Avcısı', desc: '25 Karakuş yen', stat: 'kill_karakus', goal: 25 },
+  { id: 'kacis50', name: 'Değmez Kılıç', desc: '50 kusursuz kaçış yap', stat: 'perfect', goal: 50, hard: true },
+  { id: 'karsila', name: 'Çelik Bilek', desc: '10 darbeyi karşıla (tam vuruş anında ağır vur)', stat: 'parry', goal: 10 },
+  { id: 'gokavi', name: 'Gök Avcısı', desc: '10 Karakuş yen', stat: 'kill_karakus', goal: 10 },
   { id: 'kat3', name: 'Kapıdan Dönen', desc: 'Erlik\'in 3. katını aş', stat: 'floor', goal: 3, max: true },
   { id: 'kat7', name: 'Yedi Kat İnen', desc: 'Erlik Han\'ı kendi otağında devir', stat: 'floor', goal: 7, max: true },
-  { id: 'inis5', name: 'Yeraltının Korkusu', desc: 'Yedi katı 5 kez aş', stat: 'descent', goal: 5 },
-  { id: 'demir5', name: 'Demire Can Veren', desc: 'Bir eşyayı +5\'e çıkar', stat: 'forge', goal: 5, max: true },
-  { id: 'demir10', name: 'Ergenekon Ustası', desc: 'Bir eşyayı +10\'a çıkar', stat: 'forge', goal: 10, max: true },
+  { id: 'inis5', name: 'Yeraltının Korkusu', desc: 'Yedi katı 5 kez aş', stat: 'descent', goal: 5, hard: true },
+  { id: 'demir5', name: 'Demire Can Veren', desc: 'Bir eşyayı +3\'e çıkar', stat: 'forge', goal: 3, max: true },
+  { id: 'demir10', name: 'Ergenekon Ustası', desc: 'Bir eşyayı +10\'a çıkar', stat: 'forge', goal: 10, max: true, hard: true },
   { id: 'gezgin', name: 'Yedi İklim Gezgini', desc: 'Haritadaki bütün bölgeleri keşfet', stat: 'places', goal: 12, max: true },
-  { id: 'dost5', name: 'At Dostu', desc: 'Bir binekle dostluğunu 5. dereceye çıkar', stat: 'bond', goal: 5, max: true },
-  { id: 'dost10', name: 'Tulpar Yoldaşı', desc: 'Bir binekle dostluğunu 10. dereceye çıkar', stat: 'bond', goal: 10, max: true },
-  { id: 'oyun', name: 'Toyun Neşesi', desc: '10 el hareketi yap', stat: 'gesture', goal: 10 },
-  { id: 'sersem', name: 'Dev Devirici', desc: 'Bir bossu 5 kez sersemlet', stat: 'stun', goal: 5 },
-  { id: 'secki', name: 'Seçkin Avı', desc: '10 seçkin düşman yen', stat: 'elite', goal: 10 },
+  { id: 'dost5', name: 'At Dostu', desc: 'Bir binekle dostluğunu 3. dereceye çıkar', stat: 'bond', goal: 3, max: true },
+  { id: 'dost10', name: 'Tulpar Yoldaşı', desc: 'Bir binekle dostluğunu 10. dereceye çıkar', stat: 'bond', goal: 10, max: true, hard: true },
+  { id: 'oyun', name: 'Toyun Neşesi', desc: '5 el hareketi yap', stat: 'gesture', goal: 5 },
+  { id: 'sersem', name: 'Dev Devirici', desc: 'Bossları 3 kez sersemlet', stat: 'stun', goal: 3 },
+  { id: 'secki', name: 'Seçkin Avı', desc: '5 seçkin düşman yen', stat: 'elite', goal: 5 },
   { id: 'meydan5', name: 'Meydan Eri', desc: 'Er Meydanı\'nda 5. dalgayı geç', stat: 'wave', goal: 5, max: true },
-  { id: 'meydan10', name: 'Meydan Beyi', desc: 'Er Meydanı\'nda 10. dalgayı geç', stat: 'wave', goal: 10, max: true },
-  { id: 'meydan15', name: 'Meydan Hanı', desc: 'Er Meydanı\'nda 15. dalgayı geç', stat: 'wave', goal: 15, max: true },
+  { id: 'meydan10', name: 'Meydan Beyi', desc: 'Er Meydanı\'nda 10. dalgayı geç', stat: 'wave', goal: 10, max: true, hard: true },
+  { id: 'meydan15', name: 'Meydan Hanı', desc: 'Er Meydanı\'nda 15. dalgayı geç', stat: 'wave', goal: 15, max: true, hard: true },
   { id: 'tamga3', name: 'Tamga Arayıcı', desc: '3 Tamga Taşı bul', stat: 'tamga', goal: 3, max: true },
-  { id: 'tamga12', name: 'Boyların Bilgesi', desc: '12 Tamga Taşının hepsini bul', stat: 'tamga', goal: 12, max: true },
+  { id: 'tamga12', name: 'Boyların Bilgesi', desc: '12 Tamga Taşının hepsini bul', stat: 'tamga', goal: 12, max: true, hard: true },
   { id: 'seviye10', name: 'Yiğitlik Yolu', desc: '10. seviyeye ulaş', stat: 'level', goal: 10, max: true },
   { id: 'seviye20', name: 'Destan Kahramanı', desc: '20. seviyeye ulaş', stat: 'level', goal: 20, max: true },
-  { id: 'infaz', name: 'Cellat', desc: '25 düşmanı infaz et (sendeleyene ağır vuruş)', stat: 'exec', goal: 25 },
-  { id: 'cosku', name: 'Kutu Taşan', desc: '10 kez Kut Coşkusu kullan', stat: 'surge', goal: 10 },
+  { id: 'infaz', name: 'Cellat', desc: '10 düşmanı infaz et (sendeleyene ağır vuruş)', stat: 'exec', goal: 10 },
+  { id: 'cosku', name: 'Kutu Taşan', desc: '5 kez Kut Coşkusu kullan', stat: 'surge', goal: 5 },
   { id: 'ani1', name: 'Anıların Alpı', desc: 'Boss Anıları\'nda 3 kademe geç', stat: 'memory', goal: 3, max: true },
-  { id: 'ani15', name: 'Devlerin Kâbusu', desc: 'Boss Anıları\'nda 15 kademe geç', stat: 'memory', goal: 15, max: true },
-  { id: 'raid', name: 'Oba Bekçisi', desc: 'İlk gecede baskını püskürt', stat: 'raid', goal: 1 },
+  { id: 'ani15', name: 'Devlerin Kâbusu', desc: 'Boss Anıları\'nda 15 kademe geç', stat: 'memory', goal: 15, max: true, hard: true },
+  { id: 'raid', name: 'Oba Bekçisi', desc: 'İlk gecede baskını püskürt', stat: 'raid', goal: 1, hard: true },
   { id: 'final', name: 'Göğün Kılıcı', desc: 'Birinci Destan\'ı bitir', stat: 'final', goal: 1 },
-  { id: 'final2', name: 'Dokuz Oğlun Korkusu', desc: 'İkinci Destan\'ı bitir', stat: 'final2', goal: 1 },
-  { id: 'firtina', name: 'Bozkır Fırtınası', desc: '4 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 4, max: true },
+  { id: 'final2', name: 'Dokuz Oğlun Korkusu', desc: 'İkinci Destan\'ı bitir', stat: 'final2', goal: 1, hard: true },
+  { id: 'firtina', name: 'Bozkır Fırtınası', desc: '3 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 3, max: true },
   { id: 'foto', name: 'Bozkır Ressamı', desc: 'Fotoğraf modunda bir kare çek', stat: 'photo', goal: 1 },
-  { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '5 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 5, max: true },
+  { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '3 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 3, max: true },
   { id: 'secim', name: 'Yazgı Yazan', desc: 'İki yan görevde yazgıyı sen seç', stat: 'choice', goal: 2 },
-  { id: 'kosu', name: 'Ak Yel', desc: 'Ak Yel Koşusu\'nu altın sürede bitir', stat: 'race', goal: 1 },
-  { id: 'duello', name: 'Meydan Okuyan', desc: 'Bir arkadaşının meydan puanını geç', stat: 'duel', goal: 1 },
-  { id: 'ocak', name: 'Ocağı Sönmeyen', desc: '7 gün üst üste oyna', stat: 'streak', goal: 7, max: true },
+  { id: 'kosu', name: 'Ak Yel', desc: 'Ak Yel Koşusu\'nu altın sürede bitir', stat: 'race', goal: 1, hard: true },
+  { id: 'duello', name: 'Meydan Okuyan', desc: 'Bir arkadaşının meydan puanını geç', stat: 'duel', goal: 1, hard: true },
+  { id: 'ocak', name: 'Ocağı Sönmeyen', desc: '7 gün üst üste oyna', stat: 'streak', goal: 7, max: true, hard: true },
   { id: 'usta', name: 'Yolunu Seçen', desc: 'Üç yetenek için uzmanlık seç', stat: 'spec', goal: 3 },
-  { id: 'atli', name: 'Atından Eden', desc: '15 Kara Atlı devir', stat: 'kill_suvari', goal: 15 },
-  { id: 'suru', name: 'Sürü Kıran', desc: '30 Kara Börü yen', stat: 'kill_boru', goal: 30 },
+  { id: 'atli', name: 'Atından Eden', desc: '15 Kara Atlı devir', stat: 'kill_suvari', goal: 15, hard: true },
+  { id: 'suru', name: 'Sürü Kıran', desc: '30 Kara Börü yen', stat: 'kill_boru', goal: 30, hard: true },
   { id: 'yan', name: 'Obanın Dostu', desc: '3 yan görevi tamamla', stat: 'side', goal: 3 },
 ];
+/** Ün: oynarken kendiliğinden gelen 30 başarım (Tanrı olmanın koşulu). Usta işi: isteğe bağlı, hiçbir şeyi kilitlemez. */
+export const EASY = FEATS.filter((f) => !f.hard), HARD = FEATS.filter((f) => f.hard);
 
 /** Günlük sınav havuzu: { id, text(n), stat, n, gold, xp } */
 const DAILY = [
@@ -90,15 +92,19 @@ export class Feats {
     this.got = new Set(s.got || []);
     this.daily = s.daily || null;
     this.streak = s.streak || null;
-    this.rollDaily();
+    this.settle(); this.rollDaily();
   }
+
+  /** Eşiği düşen başarımlar (V54): sayacı çoktan yetmiş olanlar sessizce sayılır. */
+  settle() { for (const f of FEATS) if ((this.stats[f.stat] || 0) >= f.goal) this.got.add(f.id); }
+  get easy() { return EASY.filter((f) => this.got.has(f.id)).length; }
 
   /** Kayıt kodu yüklenince depodan yeniden oku. */
   reload() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* bozuk kayıt */ }
     this.stats = s.stats || {}; this.got = new Set(s.got || []); this.daily = s.daily || null; this.streak = s.streak || null;
-    this.rollDaily();
+    this.settle(); this.rollDaily();
   }
 
   /** Ocak ateşi: üst üste oynanan günler. Günün ilk girişinde ödül; 7 günde bir nadir eşya. */
@@ -154,8 +160,8 @@ export class Feats {
       if (x.p >= q.n) {
         x.done = true;
         const g = this.game, P = g.player;
-        P.gold += q.gold; P.gainXp(q.xp);
-        g.ui.toast(`Günlük sınav tamam: ${q.text(q.n)} · +${q.gold} akçe, +${q.xp} EXP`, 'quest', 4);
+        P.gold += q.gold; const xp = Math.round(q.xp * (1 + 0.12 * P.level)); P.gainXp(xp);
+        g.ui.toast(`Günlük sınav tamam: ${q.text(q.n)} · +${q.gold} akçe, +${xp} EXP`, 'quest', 4);
         g.sfx.quest();
       }
     }
@@ -194,8 +200,8 @@ export class Feats {
   html() {
     const d = this.dailyDefs();
     const daily = d.map((q) => `<li class="${q.done ? 'done' : ''}"><span>${q.text(q.n)}</span><em>${q.done ? '✔' : `${Math.min(q.p, q.n)}/${q.n}`}</em></li>`).join('');
-    const feats = FEATS.map((f) => `<li class="${this.got.has(f.id) ? 'got' : ''}" title="${f.desc}"><b>${f.name}</b><small>${f.desc}</small></li>`).join('');
+    const row = (L) => L.map((f) => `<li class="${this.got.has(f.id) ? 'got' : ''}" title="${f.desc}"><b>${f.name}</b><small>${f.desc}${f.goal > 1 && !this.got.has(f.id) ? ` · ${Math.min(f.goal, this.stats[f.stat] || 0)}/${f.goal}` : ''}</small></li>`).join('');
     return `<div class="fx-col"><div class="sw-title">Günlük Sınavlar${this.streak ? ` · Ocak ateşi ${this.streak.n} gün` : ''}</div><ul class="daily">${daily}</ul></div>`
-      + `<div class="fx-col"><div class="sw-title">Ün · ${this.count}/${FEATS.length}</div><ul class="feats">${feats}</ul></div>`;
+      + `<div class="fx-col"><div class="sw-title">Ün · ${this.easy}/${EASY.length}</div><ul class="feats">${row(EASY)}</ul><div class="sw-title feats-h">Usta işi · ${this.count - this.easy}/${HARD.length} · isteğe bağlı</div><ul class="feats">${row(HARD)}</ul></div>`;
   }
 }

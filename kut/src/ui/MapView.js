@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PLACES, WORLD, heightAt, groundColor } from '../world/Terrain.js';
 import { BEASTS, RANK_DMG, RANK_NAME, nextRank, rankOf } from '../data/bestiary.js';
-import { FEATS } from '../systems/Feats.js';
+import { FEATS, EASY } from '../systems/Feats.js';
 import { QUESTS } from '../systems/Quests.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -106,7 +106,7 @@ export function drawCodex(menu) {
     const got = FEATS.filter((f) => F.got.has(f.id));
     html = `<p class="mp-note">Kazandığın her ün bir unvandır. Seçtiğin unvan adının altında ve destan kartında görünür.</p>
       <div class="cx-t"><button data-u="" class="${g.player.title ? '' : 'on'}">Unvansız</button>${got.map((f) => `<button data-u="${f.id}" class="${g.player.title === f.id ? 'on' : ''}"><b>${esc(f.name)}</b><small>${esc(f.desc)}</small></button>`).join('')}</div>
-      <p class="mp-note">${got.length}/${FEATS.length} ün</p>`;
+      <p class="mp-note">${F.easy}/${EASY.length} ün · ${got.length - F.easy}/${FEATS.length - EASY.length} usta işi</p>`;
   }
   b.innerHTML = `<div class="cx-tabs">${tab('gorev', 'Görevler')}${tab('dusman', 'Düşmanlar')}${tab('unvan', 'Unvanlar')}</div>${html}`;
   b.querySelectorAll('[data-q]').forEach((x) => { x.onclick = () => { menu.part = x.dataset.q; menu.refresh(); b.scrollTop = 0; }; });

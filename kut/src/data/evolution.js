@@ -5,8 +5,6 @@
 export const STEPS = ['', 'Uyanış', 'Yarı Tanrı', 'Tanrı'];
 /** Her adımın kalıcı etkisi (yüzde; Player.recalc). */
 export const EVO_FX = { dmgPct: 3, hpPct: 3 };
-/** Başarımlardan evrime sayılmayan: başka bir oyuncuya bağlı olduğu için. */
-export const FEAT_SKIP = 'duello';
 
 /** Bineğin evrilmiş adları (2. ve 3. adım; ilk adımda adı aynı kalır). */
 const BINEK = { yigit: ['Kor Yeleli Boz At', 'Kızıl Buğra'], barbar: ['Kor Ayı', 'Evren'], suikast: ['Gece Tengriki', 'Kara Barak'], saman: ['Işık Boynuzlu Ak Geyik', 'Gök Maralı'], ayca: ['Dolunay Tulparı', 'Gümüş Yeleli Kısrak'], demir: ['Demir Diken', 'Gök Öküz'] };

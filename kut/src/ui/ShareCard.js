@@ -1,7 +1,7 @@
 import { RANKS } from '../data/ranks.js';
 import { titleOf } from './MapView.js';
 import { CLASSES } from '../data/classes.js';
-import { FEATS } from '../systems/Feats.js';
+import { FEATS, EASY } from '../systems/Feats.js';
 
 /**
  * Destan kartı (paylaşım): oyunun o anki görüntüsü üstüne karakterin adı, sınıfı, seviyesi, ünleri,
@@ -67,7 +67,7 @@ export function drawCard(g) {
   x.fillText(`${titleOf(g) ? titleOf(g) + ' · ' : ''}${CLASSES[P.cls]?.name || ''} · ${P.level}. seviye${P.train.rank ? ` · ${RANKS[P.cls].names[P.train.rank]}` : ''}`, W / 2, 852);
   x.shadowBlur = 0;
   // 5) değerler kutuları
-  const stats = [['Ün', `${F.count}/${FEATS.length}`], ['Er Meydanı', A.best ? `${A.best}. dalga` : '—'], ['Tamga', `${A.tamgas.length}/12`],
+  const stats = [['Ün', `${F.easy}/${EASY.length}`], ['Er Meydanı', A.best ? `${A.best}. dalga` : '—'], ['Tamga', `${A.tamgas.length}/12`],
     ['Görev', `${Object.values(g.quests.state).filter((s) => s.status === 'done').length}`]];
   const bw = 220, gap = 20, bx0 = (W - (bw * 4 + gap * 3)) / 2;
   stats.forEach(([k2, v], i) => {

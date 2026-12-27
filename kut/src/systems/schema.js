@@ -86,6 +86,7 @@ function repairTrain(t, F) {
   if (has(t, 'rank')) o.rank = F.num(t, 'rank', 0, 0, RANK_MAX, true, 'eğitim');
   if (has(t, 'god')) o.god = F.num(t, 'god', 0, 0, 3, true, 'evrim');
   if (has(t, 'form')) { o.form = F.num(t, 'form', 0, 0, 3, true, 'evrim'); if (!(o.form < (o.god || 0))) delete o.form; } // gösterilen eski kademe
+  if (has(t, 'godL')) o.godL = F.num(t, 'godL', 0, 0, 4, true, 'evrim');
   if (has(t, 'godT')) { const v = F.num(t, 'godT', 0, 0, 1e5, false, 'evrim'); if (v > 0) o.godT = v; else delete o.godT; }
   if (has(t, 'spec')) o.spec = [0, 1, 2].map((i) => { const v = Array.isArray(t.spec) ? t.spec[i] : null; return Number.isInteger(v) && v >= 0 && v < 8 ? v : v == null ? null : (F.note('eğitim'), null); });
   return o;
