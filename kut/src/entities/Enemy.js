@@ -570,7 +570,7 @@ export class Enemy {
     this.facing = dampAngle(this.facing, toP, 6, dt);
     if (dist < 4 && !d.noBlink && (this.cds.blink ?? 0) <= 0 && this.blink(toP)) return 0;
     if (dist <= d.range && this.stateT > 0.35 && this.attackersNear() < (g.diff?.tokens ?? 2) + 1) {
-      const pt = this.pickPattern(P.radius, false);
+      const pt = this.pickPattern(d.boss ? dist : P.radius, false);
       if (pt) { this.startPattern(pt); return 0; }
     }
     // Yüzü oyuncuya dönük kalarak kayar

@@ -126,9 +126,9 @@ export const THRONE_QUESTS = [
     progress: [[KAM, 'Demir Kale kuzeyde. Toyun üç gündür ağzına lokma koymadı.']],
     steps: [
       { t: 'look', at: ['citadel', -21, 21], prop: 'dugum', hint: 'Demir Kale\'nin çevresinde zindanın yolunu ara', say: [[SEN, 'Kırmızı bir ip parçası. Duvarın dibine bırakılmış, yolu göstermek için. Çocuk akıllıymış.']] },
-      { t: 'track', kind: 'ayak', hint: 'İpin gösterdiği izi sür', prop: 'dugum', pts: [['citadel', -21, 21], [-30, -88], [-24, -114]], says: ['Bir ip parçası daha. Doğru yoldasın.'], say: [[SEN, 'Zindancının sesi. Birini azarlıyor. Daha yaşıyor!']] },
-      { t: 'rescue', at: [-18, -124], who: 'alaca', foes: ['nobetci', 'nobetci', 'okcu', 'kirici'], cap: { type: 'kirici', name: 'Zindancı Karaçomak', elite: 'demir' }, hint: 'Zindancıyı devir, kafesi kır', say: [[ALA, 'Babam mı yolladı seni? Bana onun beni unuttuğunu söylediler. Her gece.'], [SEN, 'Unutmadı. Unutamadığı için yaptı ne yaptıysa.'], [ALA, 'Yürürüm. Bacağım tutmazsa bile yürürüm.']] },
-      { t: 'escort', at: [-18, -124], to: [10, -20], who: 'alaca', name: 'Alaca', v: 5.4, ambush: [['boru', 'boru', 'boru'], ['golge', 'golge', 'nobetci'], ['suvari', 'okcu']], hint: 'Alaca\'yı babasına götür', say: [
+      { t: 'track', kind: 'ayak', hint: 'İpin gösterdiği izi sür', prop: 'dugum', pts: [['citadel', -21, 21], [-36, -84], [-42, -102]], says: ['Bir ip parçası daha. Doğru yoldasın.'], say: [[SEN, 'Zindancının sesi. Birini azarlıyor. Daha yaşıyor!']] },
+      { t: 'rescue', at: [-44, -108], who: 'alaca', foes: ['nobetci', 'nobetci', 'okcu', 'kirici'], cap: { type: 'kirici', name: 'Zindancı Karaçomak', elite: 'demir' }, hint: 'Zindancıyı devir, kafesi kır', say: [[ALA, 'Babam mı yolladı seni? Bana onun beni unuttuğunu söylediler. Her gece.'], [SEN, 'Unutmadı. Unutamadığı için yaptı ne yaptıysa.'], [ALA, 'Yürürüm. Bacağım tutmazsa bile yürürüm.']] },
+      { t: 'escort', at: [-44, -108], to: [6, -21], who: 'alaca', name: 'Alaca', v: 5.4, ambush: [['boru', 'boru', 'boru'], ['golge', 'golge', 'nobetci'], ['suvari', 'okcu']], hint: 'Alaca\'yı babasına götür', say: [
         [TOY, 'Alaca...'], [ALA, 'Baba. İpi hiç çözmedim.'], [TOY, 'Gel. Gel oğlum. Üşümüşsün.'] ] },
     ],
     done: [

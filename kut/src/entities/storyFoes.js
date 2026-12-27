@@ -27,14 +27,15 @@ ENEMY_TYPES.badishan = {
     ok: arrow({}), hizli: arrow({ windup: 0.5, recover: 0.3, mult: 0.5 }, { n: 1, speed: 26 }), yelpaze: arrow({ windup: 1.05, recover: 0.8 }, { n: 9, spread: 0.13, speed: 18 }),
     yagmur: { anim: 'attack', windup: 1, strike: 0.2, recover: 0.7, mult: 0.9, rock: { n: 5, radius: 2.1, time: 1.1, spread: 5 } },
     sicra: { anim: 'thrust', windup: 0.6, strike: 0.4, recover: 0.6, mult: 0.9, range: 3, arc: 2.4, lunge: 17, trail: '#ffb86a' },
+    geri: { anim: 'thrust', windup: 0.18, strike: 0.36, recover: 0.2, mult: 0, range: 0, arc: 0, lunge: -19, trail: '#ffb86a' }, // tekmeden sonra geriye sıçrar
     tekme: slam(4.8, { windup: 0.85, mult: 1, recover: 0.8 }),
   },
   patterns: [
-    { name: 'Üç Tüy', moves: ['ok', 'hizli', 'hizli'], min: 5, max: 26, w: 3 },
+    { name: 'Üç Tüy', moves: ['ok', 'hizli', 'hizli'], min: 3.5, max: 26, w: 3 },
     { name: 'Turna Yelpazesi', moves: ['yelpaze'], min: 5, max: 24, cd: 6, w: 3 },
     { name: 'Ok Yağmuru', moves: ['yagmur', 'ok'], min: 6, max: 26, cd: 7, w: 3 },
     { name: 'Av Sıçrayışı', moves: ['sicra', 'hizli'], min: 4, max: 14, cd: 6, w: 2 },
-    { name: 'Uzak Dur', moves: ['tekme'], max: 5, cd: 3, w: 5 },
+    { name: 'Uzak Dur', moves: ['tekme', 'geri', 'hizli'], min: 0.1, max: 5.5, cd: 5, w: 6 },
   ],
 };
 const E = ENEMY_TYPES.erlik;
@@ -43,13 +44,13 @@ ENEMY_TYPES.singayhan = {
   equip: tint('#a8e0b8'),
   weapons: [{ build: 'kozHancer', hand: 'R', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.03] }, { build: 'kozHancer', hand: 'L', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.03] }],
   moves: {
-    sag: cut({ pose: 'cut', windup: 0.5, recover: 0.22 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.34, recover: 0.22, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 1.05, recover: 0.8 }),
+    sag: cut({ pose: 'cut', windup: 0.55, recover: 0.24, mult: 0.62 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.4, recover: 0.24, mult: 0.62, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 0.95, recover: 1.15 }),
     slam: slam(5.8, { pose: 'slam', jump: 0.3 }), gecis: { pose: 'cut', anim: 'thrust', windup: 0.6, strike: 0.36, recover: 0.35, mult: 0.95, range: 3.2, arc: 2.5, lunge: 23, trail: '#8dffb0' },
-    ates: { pose: 'cast', anim: 'cast', windup: 0.7, strike: 0.2, recover: 0.3, mult: 0.5, bolt: { n: 6, spread: 0.32, speed: 10, size: 0.2, homing: 0.35 } },
+    ates: { pose: 'cast', anim: 'cast', windup: 0.7, strike: 0.2, recover: 0.3, mult: 0.5, bolt: { n: 5, spread: 0.36, speed: 10, size: 0.2, homing: 0.35 } },
     yarik: { pose: 'cast', anim: 'cast', windup: 0.9, strike: 0.2, recover: 0.6, mult: 0.95, rock: { n: 4, radius: 2.4, time: 1.1, spread: 5 } },
   },
   patterns: [
-    { name: 'İkiz Kargaşa', moves: ['sag', 'sol', 'sag', 'son'], w: 3 },
+    { name: 'İkiz Kargaşa', moves: ['sag', 'sol', 'sag', 'son'], w: 3, cd: 3.5 },
     { name: 'Yarım Söz', moves: ['sag', 'sol', 'slam'], w: 2, cd: 6 },
     { name: 'Kapıdan Kapıya', moves: ['gecis', 'gecis', 'son'], min: 5, max: 18, cd: 5, w: 4 },
     { name: 'Dönen Ateş', moves: ['ates', 'ates'], min: 5, max: 24, cd: 5, w: 3 },
@@ -58,7 +59,7 @@ ENEMY_TYPES.singayhan = {
 };
 /** Suret: aynı gövde, daha soluk; boss değildir, bir iki vuruşta dağılır. */
 ENEMY_TYPES.singaysuret = {
-  ...ENEMY_TYPES.singayhan, name: 'Şıngay\'ın Sureti', boss: false, hp: 120, dmg: 13, xp: 60, equip: tint('#5f7f8f'), fx: '#7fb8c8',
+  ...ENEMY_TYPES.singayhan, name: 'Şıngay\'ın Sureti', boss: false, hp: 110, dmg: 10, xp: 60, equip: tint('#5f7f8f'), fx: '#7fb8c8',
   moves: { sag: ENEMY_TYPES.singayhan.moves.sag, sol: ENEMY_TYPES.singayhan.moves.sol, gecis: ENEMY_TYPES.singayhan.moves.gecis },
   patterns: [{ moves: ['sag', 'sol'], w: 3 }, { moves: ['gecis'], min: 5, max: 16, cd: 6, w: 2 }],
 };
