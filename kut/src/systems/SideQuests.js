@@ -175,7 +175,8 @@ export class SideQuests {
     const P = this.game.player, s5 = this.state.s5, s6 = this.state.s6;
     P.maxPotions = 3 + (this.state.s2.status === 'done' ? 1 : 0);
     // Seçimlerin kalıcı sonuçları (Player.recalc kullanır)
-    P.sagaFx = { kut: s5.choice === 'bagisla' ? 0.12 : 0, regen: s5.choice === 'bagisla' ? 0.3 : 0, dmg: s5.choice === 'damga' ? 0.06 : 0, mount: s6.best ? 0.06 : 0 };
+    const end = this.game.finale?.end; // üçüncü destanın sonu (Bölüm V)
+    P.sagaFx = { kut: (s5.choice === 'bagisla' ? 0.12 : 0) + (end === 'kir' ? 0.1 : 0), hp: end === 'birak' ? 0.08 : 0, regen: s5.choice === 'bagisla' ? 0.3 : 0, dmg: (s5.choice === 'damga' ? 0.06 : 0) + (end === 'otur' ? 0.05 : 0), mount: s6.best ? 0.06 : 0 };
     P.recalc();
   }
 
@@ -299,7 +300,7 @@ export class SideQuests {
     if (this.wait < 3) return;
     this.wait = 0;
     g.raven?.caw();
-    g.ui.openDialog([['Kuzgun', `Kuzgun bir armağan taşıyor. Kanadının altından ${GIVER[q.giver]} konuşuyor sanki...`], ...(typeof q.done === 'function' ? q.done(this.state[q.id]) : q.done)], () => this.complete(q));
+    g.ui.openDialog([g.raven?.away ? ['Rüzgâr', `Rüzgâr bir ses taşıyor: ${GIVER[q.giver]} konuşuyor sanki...`] : ['Kuzgun', `Kuzgun bir armağan taşıyor. Kanadının altından ${GIVER[q.giver]} konuşuyor sanki...`], ...(typeof q.done === 'function' ? q.done(this.state[q.id]) : q.done)], () => this.complete(q));
   }
 
   update(dt) {

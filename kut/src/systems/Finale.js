@@ -22,8 +22,8 @@ export class Finale {
     this.beam.visible = false; this.beam.frustumCulled = false;
     game.scene.add(this.beam);
   }
-  serialize() { return { ngp: this.ngp, time: Math.round(this.time) }; }
-  load(d) { this.ngp = Math.max(0, d?.ngp | 0); this.time = +d?.time || 0; this.clearFoes(); }
+  serialize() { return { ngp: this.ngp, time: Math.round(this.time), end: this.end || undefined }; }
+  load(d) { this.ngp = Math.max(0, d?.ngp | 0); this.time = +d?.time || 0; this.end = ['otur', 'birak', 'kir'].includes(d?.end) ? d.end : null; this.clearFoes(); }
   reset() { this.load(null); }
 
   site(i) {
@@ -100,7 +100,7 @@ export class Finale {
 
   // ------------------------------------------------------------------ bitiş sahnesi
   play(part = 1) {
-    const g = this.game, P = g.player, two = part === 2;
+    const g = this.game, P = g.player, two = part === 2, three = part === 3, S = g.quests.state;
     if (document.querySelector('.finale')) return;
     if (document.pointerLockElement) document.exitPointerLock();
     if (P.riding) P.dismount();
@@ -109,14 +109,15 @@ export class Finale {
     g.state = 'title'; g.orbitR = 13; document.body.classList.add('cine', 'ending');
     g.music?.victory();
     const T = Math.round(this.time / 60), kills = g.feats?.stats.kill || 0;
-    const lines = two ? ['Ozan der ki:', 'Dokuz oğul uyandı, üç tuğ dikildi, gökten yıldız eksildi.', g.sons.mercy ? 'Biri kılıçla devrildi, biri sözle kazanıldı; demir bile bağışlanınca yumuşadı.' : 'Kömür söndü, demir kırıldı, kanat yere indi; Karaş Han atsız kaldı.',
+    if (three) { this.end = S.q45.pick || 'kir'; g.side.applyRewards(); }
+    const lines = three ? this.thirdEnd() : two ? ['Ozan der ki:', 'Dokuz oğul uyandı, üç tuğ dikildi, gökten yıldız eksildi.', g.sons.mercy ? 'Biri kılıçla devrildi, biri sözle kazanıldı; demir bile bağışlanınca yumuşadı.' : 'Kömür söndü, demir kırıldı, kanat yere indi; Karaş Han atsız kaldı.',
       `${P.name || 'Alp'} çerağı avucunda taşıdı, ataların önünde durdu, taht kurulan ini boş bıraktı.`, 'Güneş o sabah vaktinden önce doğdu. Kimse ona neden erken geldin demedi.', '"Yeriniz yurdunuz hep şen, ocağınız hep yanar olsun. Bu destan da senindir."'] : ['Ozan der ki:', 'Yedi kat aşıldı, dokuz kilit kırıldı; Erlik Han dizini yere koydu.', 'O gece obada hiçbir ocak sönmedi, hiçbir çocuk ağlamadı.',
       `${P.name || 'Alp'} ateşin başına oturdu. Kimse nasıl olduğunu sormadı, herkes anlattı.`, 'Dede Korkut geldi, kopuzunu aldı eline:', '"Ölüm geldiğinde arı imandan ayırmasın. Bu destan senindir."'];
     const el = document.createElement('div');
     el.className = 'finale'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Destanın sonu');
-    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>${two ? 'İKİNCİ' : 'BİRİNCİ'} DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
+    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>${three ? 'ÜÇÜNCÜ' : two ? 'İKİNCİ' : 'BİRİNCİ'} DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
       <div class="buttons"><button data-x="share">Destanını Paylaş</button><button data-x="plus">Destan+ Başlat</button><button data-x="stay">Bozkırda Kal</button></div>
-      <p>${two ? '' : 'Yeni: bozkırda kalırsan Kam Bögü ikinci destanı anlatır. '}Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
+      <p>${three ? { otur: 'Kalıcı kazanç: vuruş gücün %5 arttı. ', birak: 'Kalıcı kazanç: canın %8 arttı. ', kir: 'Kalıcı kazanç: kut kapasiten %10 arttı. ' }[this.end] : `Yeni: bozkırda kalırsan Kam Bögü ${two ? 'üçüncü' : 'ikinci'} destanı anlatır. `}Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
     const box = el.querySelector('.fn-text');
     lines.forEach((l, i) => { const p = document.createElement('p'); p.textContent = l; p.style.animationDelay = `${0.4 + i * 2.1}s`; box.appendChild(p); });
     el.querySelector('h2').textContent = P.name || 'Alp';
@@ -141,11 +142,21 @@ export class Finale {
     return el;
   }
 
+  /** Üçüncü destanın sözü: verilen kararlara göre kurulur. */
+  thirdEnd() {
+    const g = this.game, S = g.quests.state, ad = g.player.name || 'Alp', spared = S.q16.choice === 'bagis';
+    return ['Ozan der ki:', S.q24.pick === 'kapici' ? 'Hain dediler, o babaydı; yalan dediler, o korkuydu.' : 'Yanlış ada damga vuruldu, sonra o damga herkesin önünde silindi.',
+      S.q27.pick === 'bagis' ? 'Toyun ateşin başına oturdu, tuzu uzatan el önce titredi, sonra titremedi.' : 'Toyun ateşe uzaktan baktı, oğlu her gece avucunda bir köz taşıdı.',
+      S.q35.pick === 0 ? 'Bir kuzgun yirmi yıl sonra parmaklarını saydı: on taneydi.' : 'Bir han göğü seçti; adı var, sesi var, gölgesi yerde.',
+      { otur: `${ad} tahta oturdu, ama yalnız dolunayda. Öteki geceler ocağın başındaki yeri hiç soğumadı.`, birak: spared ? 'Tahtın yanına bir örs kondu. Gelen ölüye yol, bir de çivi verildi.' : 'Tahtın kolluğuna bir kanat gölgesi düştü. Ölüler artık yolu sormadı.', kir: 'Demir çatladı, su yürüdü, ateş yuttu. Boş taht artık boş bile değil: yok.' }[this.end],
+      '"Oturacak yeri olana taht gerekmez. Bu destan da senindir."'];
+  }
+
   /** Destan+: hikâye sıfırlanır; seviye, eşya, ün, binek ve demirci kalır. */
   plus() {
     const g = this.game, P = g.player;
     this.ngp++;
-    g.quests.restart(); g.sons.reset();
+    g.quests.restart(); g.sons.reset(); g.story.reset();
     g.chapter.waves = new Set(); g.chapter.spawned = false;
     for (const e of g.enemies) {
       if (['kor', 'kirici', 'golge', 'gulyabani', 'engerek', 'sahmeran'].includes(e.type)) { e.dead = true; e.hp = 0; e.respawnT = Infinity; e.stateT = 9; e.mesh.visible = false; if (e.ring) e.ring.visible = false; }

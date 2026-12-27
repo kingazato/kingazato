@@ -584,7 +584,7 @@ export class HUD {
       ctx.fillStyle = '#ffd75a';
       ctx.font = 'bold 14px "Alegreya Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(g.ownerOf(n.id).markerFor(n.id) || '•', nx, nz + 4);
+      ctx.fillText(g.markOf(n.id) || '•', nx, nz + 4);
     }
     // Oyuncu oku
     ctx.translate(half, half);
@@ -643,12 +643,12 @@ export class HUD {
     else if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
-        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? 'Kuzgun haberi götürüyor' : 'Obaya dön, Kam Bögü ile konuş'}</div>`
-        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || q.label || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${g.sons?.now || q.hint}</div>`;
+        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? `${q.raven === false ? 'Rüzgâr' : 'Kuzgun'} haberi götürüyor` : 'Obaya dön, Kam Bögü ile konuş'}</div>`
+        : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || q.label || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${(q.steps ? g.story.now : g.sons?.now) || q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">${g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">İKİ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">ÜÇ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     const lead = g.side?.lead;
     for (const sq of g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli

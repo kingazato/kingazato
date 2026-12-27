@@ -155,7 +155,7 @@ export class Passage {
   finishQuest() {
     const g = this.g, st = g.quests.state;
     st.q3.status = 'done'; st.q4.status = 'active'; st.q4.progress = 0;
-    g.player.gainXp(QUESTS[2].xp); g.chapter.sync(); g.sfx.quest(); g.save();
+    g.player.gainXp(QUESTS.find((q) => q.id === 'q3').xp); g.chapter.sync(); g.sfx.quest(); g.save();
     g.ui.toast('Tepegöz\'ün laneti geride kaldı. Mağaranın öbür ucuna yürü.', 'quest', 5);
   }
   cross() {

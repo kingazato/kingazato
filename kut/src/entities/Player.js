@@ -169,9 +169,9 @@ export class Player {
     for (const [k, v] of Object.entries(EVO_FX)) A[k] = (A[k] || 0) + v * this.evolved; // evrim
     this.fx.collect();
     this.critMul = 1.8 + (A.critDmg || 0) / 100;
-    this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100));
+    const S = this.sagaFx || {}; // yan görev ve hikâye seçimlerinin kalıcı etkisi
+    this.maxHp = Math.round((s.hp + l * Math.round(s.hp * 0.18) + (G.hp || 0)) * (1 + (A.hpPct || 0) / 100 + (S.hp || 0)));
     this.maxSta = s.sta + l * 4 + (G.sta || 0);
-    const S = this.sagaFx || {}; // yan görev seçimlerinin kalıcı etkisi
     this.maxKut = Math.round((s.kut + l * 6 + (G.kut || 0)) * (1 + (A.kutPct || 0) / 100 + (S.kut || 0)));
     this.dmg = Math.round((s.dmg + l * Math.round(s.dmg * 0.28) + (G.dmg || 0)) * (1 + (A.dmgPct || 0) / 100));
     this.armor = Math.min(0.75, ((G.armor || 0) + (A.armor || 0)) / 100);

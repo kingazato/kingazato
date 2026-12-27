@@ -91,7 +91,7 @@ export class Raven {
     const P = this.game.player.pos;
     const d = this.tmp.set(target.x - P.x, 0, target.z - P.z);
     const len = d.length();
-    if (len < 6) return;
+    if (len < 6 || this.away) return;
     d.multiplyScalar(Math.min(len, 32) / len);
     this.guideTo.set(P.x + d.x, 0, P.z + d.z);
     this.guideTo.y = heightAt(this.guideTo.x, this.guideTo.z) + 9;
@@ -100,7 +100,7 @@ export class Raven {
     if (caw) this.caw();
   }
 
-  caw() { this.game.sfx.caw?.(); }
+  caw() { if (!this.away) this.game.sfx.caw?.(); }
 
   enemyNear(r) {
     const P = this.game.player.pos;
@@ -110,7 +110,7 @@ export class Raven {
   update(dt, t) {
     const g = this.game;
     const P = g.player.pos;
-    const show = g.state !== 'select';
+    const show = g.state !== 'select' && !this.away; // away: Bölüm V'te kuzgun bir süre obada değildir
     this.root.visible = show;
     if (!show) return;
 
@@ -124,6 +124,7 @@ export class Raven {
     }
     this.lastP.copy(P);
     const riding = g.state === 'play' && g.player.riding && !g.player.dead;
+    if (this.lead) this.mode = 'lead'; else if (this.mode === 'lead') { this.mode = 'circle'; this.ang = 0; }
     if (riding && this.mode === 'circle') this.mode = 'follow';
     if (!riding && this.mode === 'follow') { this.mode = 'circle'; this.ang = Math.atan2(this.pos.x - P.x, this.pos.z - P.z); }
     this.still = moved > dt * 0.6 ? 0 : this.still + dt;
@@ -173,6 +174,10 @@ export class Raven {
       // Binicinin başının üstünde kalır, yerden de en az 2.4 m yüksekte
       const fy = Math.max(heightAt(fx, fz), WORLD.water, P.y + 1.4) + 2.4 + Math.sin(t * 2.1) * 0.35;
       want.set(fx, fy, fz);
+    }
+    if (this.mode === 'lead') { // hikâye: gösterilen yere uçar, orada küçük daireler çizerek bekler
+      const k = Math.hypot(this.lead.x - this.pos.x, this.lead.z - this.pos.z) < 5 ? 1.4 : 0;
+      want.set(this.lead.x + Math.sin(t * 1.7) * k, this.lead.y, this.lead.z + Math.cos(t * 1.7) * k); speed = this.fast ? 11 : 7;
     }
     if (this.mode === 'perch') {
       want.copy(this.perchAt);

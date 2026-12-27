@@ -1177,7 +1177,7 @@ export function makeKam() {
  * Obadaki diğer NPC'ler (Basat, Ayşe Ana, Kazan Bey): Kam Bögü ile aynı dövme yöntemiyle çizilir.
  * o = { face, robe: [renk, ...profil?], trims: [renk, renk], sleeve, hand, hat(forge), body(forge), propL(forge,e), propR(forge,e), legs }
  */
-function makeForgedNpc(o) {
+export function makeForgedNpc(o) {
   let e = new THREE.Group(), t = new THREE.Group(), n = new THREE.Group(), r = new THREE.Group(), i = new THREE.Group();
   e.add(t); t.position.y = 1.05; t.add(n, r, i); n.position.y = 0.51;
   let a = new Forge();

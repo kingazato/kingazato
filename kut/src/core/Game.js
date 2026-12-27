@@ -22,6 +22,8 @@ import { Descent } from '../systems/Descent.js';
 import { Prologue } from '../systems/Prologue.js';
 import { Finale } from '../systems/Finale.js';
 import { Sons } from '../systems/Sons.js';
+import { Story } from '../systems/Story.js';
+import { registerMirrors } from '../entities/storyFoes.js';
 import { prefetchParts } from '../entities/CharacterModel.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
@@ -172,7 +174,9 @@ export class Game {
     this.prologue = new Prologue(this); // baskınlı başlangıç
     this.finale = new Finale(this); // Bölüm III, bitiş, Destan+
     this.sons = new Sons(this); // Bölüm IV: Erlik'in Oğulları
+    this.story = new Story(this); // Bölüm V: Boş Taht ve ara görevler
     this.evo = new Evolution(this); // tanrıya evrilme: koşullar, son sınav, dönüşüm sahnesi
+    registerMirrors(); // Tahtın Gölgesi, tanrı kalıplarından kurulur
     this.atlas = new Atlas(this); // keşif, harita, yolculuk
     this.controls = new Controls(this);
     this.gestures = new GestureBar(this);
@@ -332,7 +336,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier || this.player.god !== this.player.modelGod) this.player.loadModel();
       this.side.reset();
-      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart();
+      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart(); this.story.reset();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -346,6 +350,7 @@ export class Game {
       this.evo.reset();
       part(() => this.player.load(s.player));
       for (const k of ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale']) part(() => this[k].load(s[k]));
+      part(() => { this.story.reset(); this.side.applyRewards(); });
       this.cam.yaw = this.player.facing;
     }
     this.threat.told = null;
@@ -559,7 +564,7 @@ export class Game {
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
-        if (n) this.ownerOf(n.id).talk(n.id);
+        if (n && !this.story.talk(n.id)) this.ownerOf(n.id).talk(n.id); // hikâyenin sözü önce gelir
       }
     }
 
@@ -618,7 +623,7 @@ export class Game {
       if (this.state !== 'title') this.player.update(dt);
       const deep = this.passage.deep; // mağaranın derininde bozkır bekler
       if (!deep) { this.updateEnemies(dt); this.separate(); }
-      for (const n of this.npcs) { n.update(dt); n.setMarker(this.ownerOf(n.id).markerFor(n.id)); }
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.markOf(n.id)); }
       this.safe('silah izi', () => this.trails.update(dt));
       this.projectiles.update(dt);
       this.loot.update(dt);
@@ -648,6 +653,7 @@ export class Game {
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
       this.safe('oğullar', () => this.sons.update(rawDt));
+      this.safe('hikâye', () => this.story.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
       this.gestures.update(rawDt);
       if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
@@ -825,10 +831,14 @@ export class Game {
   /** Konuşulan kişinin bağlı olduğu sistem. */
   ownerOf(id) { return [this.side, this.arena, this.smith, this.descent].find((o) => o.owns(id)) || this.quests; }
 
+  /** Kişinin başındaki işaret. */
+  markOf(id) { return this.story.wants(id) ? '?' : this.ownerOf(id).markerFor(id); }
+
   nearestNpc() {
     if (this.player.dead || this.descent.run) return null;
     let best = null, bd = 3.6;
     for (const n of this.npcs) {
+      if (n.away) continue;
       const d = n.pos.distanceTo(this.player.pos);
       if (d < bd) { bd = d; best = n; }
     }

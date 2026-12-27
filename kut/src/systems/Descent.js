@@ -309,6 +309,12 @@ export class Descent {
     this.realm.keepIn(P.pos, 0.6); for (const e of g.enemies) if (!e.dead) this.realm.keepIn(e.pos, 0.4);
     if (r.state !== 'play') return;
     r.t += dt; r.time += dt;
+    if (r.story) { // Bölüm V sahneleri: akışı Story.js yürütür
+      const s = r.story.tick(dt, r), t = `${r.story.below?.F.name || ''}${s ? ` · ${s}` : ''}`;
+      if (this.hud._t !== t) { this.hud._t = t; this.hud.textContent = t; }
+      this.hud.classList.toggle('hidden', g.state !== 'play' && g.state !== 'paused');
+      return;
+    }
     const F = FLOORS[r.floor - 1], left = r.alive.filter((e) => !e.dead).length;
     r.spawnT -= dt;
     if (r.goal === 'kill') { if (r.done < r.waves && (r.spawnT <= 0 && (r.done === 0 || left <= 1))) { this.wave(); r.spawnT = 2; } else if (r.done >= r.waves && !left) return this.floorDone(); }
@@ -446,6 +452,7 @@ export class Descent {
     this.trash = []; this.boss = this.guard = null;
     this.sweep();
     this.run = null;
+    r.story?.closed(why);
     if (r.daily) { // önce kat, sonra süre
       const f = why === 'zafer' ? 7 : r.floor - 1, D = this.day?.date === dayKey() ? this.day : null;
       if (f > 0 && (!D || f > D.floor || (f === D.floor && r.time < D.time))) { this.day = { date: dayKey(), floor: f, time: +r.time.toFixed(1) }; r.record = true; }
@@ -461,7 +468,7 @@ export class Descent {
     g.cam.vyaw = undefined; g.cam.collDist = undefined;
     g.ui.flash();
     g.save();
-    if (!g.testMode || g.sheetInTest) this.report(r, why);
+    if (!r.story && (!g.testMode || g.sheetInTest)) this.report(r, why);
   }
 
   report(r, why) {
