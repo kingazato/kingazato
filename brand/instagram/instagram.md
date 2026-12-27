@@ -71,3 +71,9 @@ He waited 365 days. The rope was there on day 1.
 Asking for help counts as climbing too. Waiting doesn't.
 👉 What's your first pull today? Tell me below.
 #motivation #discipline #nevergiveup #mindset #animation
+
+### IG 5 Text Them (cover ig-5-text-them)
+Someone just came to your mind. That's your sign.
+One line. Five seconds. "hey. thinking of you."
+👉 Send this to them. That counts too.
+#motivation #friendship #kindness #mentalhealth #animation
