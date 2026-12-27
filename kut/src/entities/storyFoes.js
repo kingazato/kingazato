@@ -40,17 +40,17 @@ ENEMY_TYPES.badishan = {
 };
 const E = ENEMY_TYPES.erlik;
 ENEMY_TYPES.singayhan = {
-  ...E, ...B, name: 'Şıngay Han', scale: 1.7, radius: 1.1, hp: 1080, dmg: 26, speed: 2.1, run: 5.6, range: 4, xp: 1100, fx: '#8dffb0', blood: '#2aa86a', next: undefined, memK: [0.8, 0.95],
+  ...E, ...B, name: 'Şıngay Han', scale: 1.7, radius: 1.1, hp: 1080, dmg: 22.5, speed: 2.1, run: 5.6, range: 4, xp: 1100, fx: '#8dffb0', blood: '#2aa86a', next: undefined, memK: [0.8, 0.95],
   equip: tint('#a8e0b8'),
   weapons: [{ build: 'kozHancer', hand: 'R', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.03] }, { build: 'kozHancer', hand: 'L', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.03] }],
   moves: {
-    sag: cut({ pose: 'cut', windup: 0.55, recover: 0.24, mult: 0.62 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.4, recover: 0.24, mult: 0.62, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 0.95, recover: 1.15 }),
-    slam: slam(5.8, { pose: 'slam', jump: 0.3 }), gecis: { pose: 'cut', anim: 'thrust', windup: 0.6, strike: 0.36, recover: 0.35, mult: 0.95, range: 3.2, arc: 2.5, lunge: 23, trail: '#8dffb0' },
-    ates: { pose: 'cast', anim: 'cast', windup: 0.7, strike: 0.2, recover: 0.3, mult: 0.5, bolt: { n: 5, spread: 0.36, speed: 10, size: 0.2, homing: 0.35 } },
+    sag: cut({ pose: 'cut', windup: 0.55, recover: 0.24, mult: 0.5 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.4, recover: 0.24, mult: 0.5, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 0.95, recover: 1.15 }),
+    slam: slam(5.8, { pose: 'slam', jump: 0.3 }), gecis: { pose: 'cut', anim: 'thrust', windup: 0.6, strike: 0.36, recover: 0.4, mult: 0.8, range: 3.2, arc: 2.5, lunge: 23, trail: '#8dffb0' },
+    ates: { pose: 'cast', anim: 'cast', windup: 0.7, strike: 0.2, recover: 0.4, mult: 0.42, bolt: { n: 5, spread: 0.36, speed: 10, size: 0.2, homing: 0.35 } },
     yarik: { pose: 'cast', anim: 'cast', windup: 0.9, strike: 0.2, recover: 0.6, mult: 0.95, rock: { n: 4, radius: 2.4, time: 1.1, spread: 5 } },
   },
   patterns: [
-    { name: 'İkiz Kargaşa', moves: ['sag', 'sol', 'sag', 'son'], w: 3, cd: 3.5 },
+    { name: 'İkiz Kargaşa', moves: ['sag', 'sol', 'sag', 'son'], w: 3, cd: 4.5 },
     { name: 'Yarım Söz', moves: ['sag', 'sol', 'slam'], w: 2, cd: 6 },
     { name: 'Kapıdan Kapıya', moves: ['gecis', 'gecis', 'son'], min: 5, max: 18, cd: 5, w: 4 },
     { name: 'Dönen Ateş', moves: ['ates', 'ates'], min: 5, max: 24, cd: 5, w: 3 },
