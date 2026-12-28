@@ -174,6 +174,12 @@ export class Land extends Story {
     g.story.wipe(); g.story.key = null; // bozkırda aynı anda tek dövüş kurulur
     this.cur = L.id; this.st(L.id).status = 'active'; this.key = null; this.t0 = g.time; this.lead = null; this.fell = null;
     this.hide(); g.sfx.drum(); g.sfx.gong(); g.saveSoon();
+    // Yerin büyük boss'u (Tepegöz) görev sürerken inine çekilir: yoksa bir ok, bir sıçrayan darbe onu uyandırıp dövüşe katıyordu. Görev bitince geri gelir (Game.respawnSpot).
+    for (const e of g.enemies) if (e.def.boss && !e.saga && !e.dead && this.dist(e.pos) < 80) {
+      if (e.engaged) g.bossFight.resetBoss(e); if (g.lockTarget === e) g.lockTarget = null;
+      this.puff(e.pos, '#8a8076'); Object.assign(e, { dead: true, hp: 0, stateT: 9, respawnT: 6 }); e.mesh.visible = false; for (const k of ['ring', 'aim', 'wardRing']) if (e[k]) e[k].visible = false;
+      g.ui.toast(`${e.def.name} inine çekildi`, 'info', 3);
+    }
   }
   pass() {
     const g = this.game, L = this.q, st = L && this.st(L.id); if (!L) return;

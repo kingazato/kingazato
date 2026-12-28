@@ -121,7 +121,7 @@ export const LANDS = [
     steps: [
       { t: 'wolves', hint: 'Sürüyle birlikte tuzakları bas', ring: [[20, 20], [38, 2], [24, -14], [6, -2]], waves: [['okcu', 'abasi', 'abasi', 'abasi'], ['okcu', 'nobetci', 'okcu'], ['boru', 'boru', 'okcu', 'boru'], ['suvari', 'okcu', 'abasi', 'abasi']],
         fis: ['Düşman bir soyu kırdı, tek bir oğlan sağ kaldı. Onu bataklıkta bir dişi kurt buldu, etle besledi.', 'Kurt dağdaki mağaraya sığındı, orada on oğul doğurdu. Göktürkler soylarını ona bağlar.', 'Bu yüzden tuğlarının tepesine altından bir kurt başı koydular.', 'Dede Korkut kitabında da geçer: kurt yüzü mübarektir, der Salur Kazan.'] },
-      { t: 'champ', bait: 'suru', cap: { type: 'suvari', name: 'Kurt Kıran', k: [2.1, 0.45] }, foes: ['abasi', 'boru', 'abasi', 'okcu'], hint: 'Kurt Kıran atının üstünde', rule: 'Adamlarını düşür: üçüncüsünde sürü üstüne atlar',
+      { t: 'champ', bait: 'suru', cap: { type: 'suvari', name: 'Kurt Kıran', k: [2.1, 0.45] }, foes: ['abasi', 'boru', 'boru', 'abasi'], hint: 'Kurt Kıran atının üstünde', rule: 'Adamlarını düşür: üçüncüsünde sürü üstüne atlar',
         fis: ['Oğuz Kağan\'ın ordusu da gök tüylü bir kurdun ardından yürümüştü.'],
         say: [['Bu gece uluduğumuzda korkma. Senin adını söylüyor olacağız.'], ['Sürü göçer, kayalık kalır. Buraya göz kulak olacak bir tanrı seç.']] },
     ],

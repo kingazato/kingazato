@@ -62,6 +62,7 @@ Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
 - Haritadan yolculuk edince gölgeler bir kare geç geliyordu.
 - Kale yolunun ortasında ot öbekleri bitiyordu.
 - Çantada iki cümle birbirine yapışıktı.
+- Tepegöz İni'ndeki bölge görevinde Tepegöz'ün kendisi dövüşe karışabiliyordu. Artık görev sürerken inine çekiliyor, bitince dönüyor. Kurt Kıran'ın yanındaki okçular da kalktı.
 - İye taşının yanından haritayla ayrılıp dönünce taş bir daha sormuyordu (V55'te arada bir görülen, nedeni bulunamayan hata buydu).
 - Modeli henüz yüklenmemiş düşman görünmeden saldırabiliyordu. Artık görünene kadar bekliyor.
 - Telefon kısa bir an takılırsa çift dokunuşla kamerayı ortalama sayılmıyordu.

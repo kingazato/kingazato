@@ -840,6 +840,7 @@ export class Game {
   }
   /** Ölen düşmanın doğabileceği yer (kendi yuvası ya da yakınında bir nokta), uygun yer yoksa null. Oyuncunun yanında ve gözünün önünde belirmez. */
   respawnSpot(e) {
+    if (e.def.boss && this.land?.cur) return null; // bölge görevi sürerken büyük boss dönmez
     const P = this.player.pos, h = e.home, d = Math.hypot(h.x - P.x, h.z - P.z), w = this.world;
     if (d > 35 && (d > 80 || !this.inView(h.x, h.z))) return h;
     if (!this.wanted(e)) return null;
