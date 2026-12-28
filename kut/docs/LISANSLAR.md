@@ -37,7 +37,8 @@
 | Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
 | Tanrı binekleri: Kızıl Buğra, Evren, Kara Barak, Gök Maralı, Gümüş Yeleli Kısrak, Gök Öküz (`src/assets/models/{bugra,evren,barak,maral,kisrak,okuz}.glb`) | Bu proje için kodla yontuldu (`tools/yontu/`); yapay zekâ modeli ve dış dosya kullanılmadı | Projeye ait | Yürüyüşleri bugünkü bineklerin iskeletinden gelir; o dosyaların belgesi yukarıdaki gibi eksik |
-| Göktürk harfleri (`godTools.js`, silah yazısı, hâle ve halka) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | On sekiz harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor |
+| Göktürk harfleri (`godTools.js`; silah yazısı, hâle, halka, bengü taşlar) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | On sekiz harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor. V57: Z harfinin kolları eğik ve kaydırılmış biçimde yeniden çizildi, küçükken başka bir işarete benzemesin diye |
+| V57: Gök Sofrası, gök sahnesi, bulut denizi, bengü taşlar, tuğlar, can kuşları, yanık ağaçlar, önderlerin takıları (`src/world/sofra.js`, `skyrealm.js`, `skythemes.js`, `src/systems/GodFights.js`, `champs.js`) | Bu proje için kodla üretildi (oyun açılırken kurulur) | Projeye ait | Serbest; hazır model, doku ya da ses kullanılmadı |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bulunmadı**.

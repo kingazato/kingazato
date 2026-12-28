@@ -62,7 +62,7 @@ Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te
 - Söylence dövüşün içindedir: kuralı söylenceden gelir, iye dövüş sürerken kısa kısa anlatır.
 - 24 saat, böyle kısa parçaların toplamı olarak uzun vadeli hedeftir.
 
-**Durum:** D1, T9 ve T12 V55'te yapıldı. Kalanlar henüz oyunda yok.
+**Durum:** D1, T9 ve T12 V55'te; T1, T2, T3 ve T7 V57'de yapıldı (ayrıntı: `docs/v57/CHANGELOG-V57.md`). Kalanlar henüz oyunda yok.
 
 ### Bugünkü süre (hesap)
 - Bölüm V ve altı ara görev (30 görev): sınama programının yürüyüşü ve adımları 24 dakika (ölçüm), konuşmaların okunması yaklaşık 24 dakika (21.800 harf, saniyede 15 harf varsayımı). Dövüşler ölçülmedi, 30-35 dakika sayıldı (tahmin).
@@ -86,12 +86,12 @@ Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te
 Bugünkü 3 saatle toplam hedef 26 saat.
 
 ### Tanrı özellikleri
-T1 tanrı konuşmaları · T2 gönül (kanlı, düşman, yabancı, dost, kandaş) · T3 and içme (savaş, barış, armağan andı; bozmanın bedeli) · T4 rakip tanrılar · T5 düşman tanrının akını ve düellosu · T6 dost tanrıyı dövüşe çağırma · T7 saçı (armağan) · T8 insanların duaları · T9 bölgeye koruyucu ruh atama · T10 Gök Kurultayı'nda oy · T11 ihanet ve barışma · T12 Destan Defteri (her varlığın kaynağı ve bizim yorumumuz ayrı yazılır)
+T1 tanrı konuşmaları · T2 gönül (kanlı, düşman, yabancı, dost, kandaş) · T3 ant içme (savaş, barış, armağan andı; bozmanın bedeli) · T4 rakip tanrılar · T5 düşman tanrının akını ve düellosu · T6 dost tanrıyı dövüşe çağırma · T7 saçı (armağan) · T8 insanların duaları · T9 bölgeye koruyucu ruh atama · T10 Gök Kurultayı'nda oy · T11 ihanet ve barışma · T12 Destan Defteri (her varlığın kaynağı ve bizim yorumumuz ayrı yazılır)
 
-Açılma: Uyanış'ta sesler duyulur, Yarı Tanrı'da yüz yüze konuşulur ve and içilir, Tanrı'da kurultay ve savaşlar açılır. Kahramanın dönüştüğü tanrı karşısına çıkmaz, öbür beşi çıkar.
+Açılma: Uyanış'ta sesler duyulur, Yarı Tanrı'da ant içilir, Tanrı'da kandaş olunur; kurultay ve savaşlar sonraki sürümlerde açılacak. (V57: tanrıyla yüz yüze gelmek, göğünü ilk kez kazanınca olur.) Kahramanın dönüştüğü tanrı karşısına çıkmaz, öbür beşi çıkar.
 
 ### Kaynak durumu
 Dayanaklar arama sonuçlarındaki özetlerden alındı; makalelerin tam metni bu ortamda açılamadı. Her destan yazılmadan önce kaynağı ayrıca doğrulanacak.
 
 ### Önerilen sıra
-V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 · V58: D3 · V59: T4, T5, T6, T11 · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10
+V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 ve altı kısa gök dövüşü (Gök Sofrası), bitti · V58: D3 · V59: T4, T5, T6, T11 · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10

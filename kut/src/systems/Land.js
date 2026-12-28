@@ -19,8 +19,8 @@ import '../entities/stake.js';
 const V = new THREE.Vector3(), TAU = Math.PI * 2, { sin, cos, hypot, atan2, max, min, abs } = Math;
 const REST_R = 2.6, FAR = 66, FAR_BY = { wolves: 95 };
 const OATHS = [
-  { id: 'kimiz', label: 'Kımız içmeyeceğim', note: 'İçersen and bozulur' },
-  { id: 'cember', label: 'Çemberden çıkmayacağım', note: 'Kılıçların dışına adım atarsan and bozulur' },
+  { id: 'kimiz', label: 'Kımız içmeyeceğim', note: 'İçersen ant bozulur' },
+  { id: 'cember', label: 'Çemberden çıkmayacağım', note: 'Kılıçların dışına adım atarsan ant bozulur' },
   { id: 'yetenek', label: 'Yetenek kullanmayacağım', note: 'Yalnız silahın ve kaçışın' },
 ];
 
