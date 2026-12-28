@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildFalls } from './falls.js';
 import { buildCliff } from './cliff.js';
 import { grassTuft } from './meadow.js';
+import { buildFlame } from './flame.js';
 import { addWind } from './wind.js';
 import dagRenk from '../assets/doku/dag-renk.webp?inline';
 import dagYon from '../assets/doku/dag-yon.webp?inline';
@@ -92,54 +93,6 @@ export function surfaceTextures(kind) {
   const out = { map: tex(color), normalMap: tex(normal), normalScale: new THREE.Vector2(0.66, 0.66) };
   surfaceCache.set(kind, out);
   return out;
-}
-
-/**
- * Oba ateşi alevi (V12): kameraya dönük tek düzlemde, gürültüyle kıvrılan alev ve üstünde ince duman.
- * Eski 36 parçalı alev dillerinin yerine; her kare yalnız bir saat değeri değişir.
- */
-function buildFlame(parent) {
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { clock: { value: 0 } },
-    vertexShader: `varying vec2 coord;
-     void main(){
-       coord=uv;
-       vec4 base=modelViewMatrix*vec4(0.,0.,0.,1.);
-       base.xy+=position.xy;
-       gl_Position=projectionMatrix*base;
-     }`,
-    fragmentShader: `varying vec2 coord; uniform float clock;
-   float hash(vec2 p){
-     vec3 h=fract(p.xyx*.1031);
-     h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);
-   }
-   float noise2d(vec2 p){
-     vec2 a=floor(p),s=fract(p);s=s*s*(3.-2.*s);
-     return mix(mix(hash(a),hash(a+vec2(1.,0.)),s.x),
-                mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),s.x),s.y);
-   }
-   void main(){
-     float y=coord.y*4.2,x=(coord.x-.5)*3.4;
-     vec2 p=vec2(x*4.,y*1.8-clock*3.7);
-     float curl=noise2d(p)*.57+noise2d(p*2.4+clock*.7)*.28+noise2d(p*5.1)*.15;
-     float bend=x-y*.12-y*.135*sin(y*2.-clock*2.2)-.31*(curl-.5);
-     float core=.69-abs(bend)*1.42-y*.62+1.43*(curl-.49);
-     vec3 fire=mix(vec3(2.4,.19,.006),vec3(5.4,2.35,.18),smoothstep(.0,.39,core));
-     fire+=vec3(3.8,3.1,1.9)*smoothstep(.39,.8,core);
-     float alpha=smoothstep(-.14,.11,core)*smoothstep(.0,.18,y);
-     float smoke=(1.-smoothstep(.05,.19+.24*y,abs(bend)))*smoothstep(.52,1.5,y)*(1.-smoothstep(1.6,4.1,y))*smoothstep(.32,.74,curl)*.24;
-     gl_FragColor=vec4(mix(vec3(.146,.129,.12),fire,alpha),max(alpha,smoke));
-     #include <tonemapping_fragment>
-     #include <colorspace_fragment>
-   }`,
-  });
-  mat.forceSinglePass = true;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.2).translate(0, 2.1, 0), mat);
-  mesh.position.y = 0.13;
-  mesh.frustumCulled = false;
-  parent.add(mesh);
-  return (t, visible) => { mesh.visible = visible; mat.uniforms.clock.value = t; };
 }
 
 /** Malzemeye yüzey dokusu ekler; birleştirmede (mergeStatics) geometriye uv yansıtılır. */
@@ -365,6 +318,16 @@ export function buildLivingWorld(world) {
   const TAU = Math.PI * 2;
   const mats = new Map();
   const glow = new THREE.MeshBasicMaterial({ color: 0xffbc53 });
+  const lamp = new THREE.MeshBasicMaterial({ vertexColors: true });
+  /** Fener camı (V56): düz kare yerine ortası alev sıcaklığında, kenarı koyulan ışık (köşe renginde). */
+  function lit(p, w, h, x, y, z, d = 0) {
+    const g = d ? new THREE.BoxGeometry(w, h, d, 4, 6, 1) : new THREE.CylinderGeometry(w * 0.85, w, h, 14, 6, true), P = g.attributes.position, c = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      const v = P.getY(i) / h + 0.12, u = d ? P.getX(i) / w : Math.sin(Math.atan2(P.getZ(i), P.getX(i)) * 3) * 0.16, k = Math.exp(-(u * u * 7 + v * v * 11));
+      c[i * 3] = 0.62 + 2.1 * k; c[i * 3 + 1] = 0.15 + 1.25 * k * k + 0.12 * k; c[i * 3 + 2] = 0.02 + 0.5 * k * k * k;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return add(p, g, lamp, x, y, z);
+  }
 
   /** Ağ ekler: renk numarası verilirse renk başına ortak malzeme (yüzey dokusuyla). */
   function add(parent, geo, colorOrMat, x, y, z) {
@@ -439,7 +402,7 @@ export function buildLivingWorld(world) {
     world.addCollider(sx * 4, -21, 0.46);
     world.addCamCyl(sx * 4, -21, 0.4, heightAt(sx * 4, -21), heightAt(sx * 4, -21) + 6.3);
     box(g, WOOD, 0, 5.68, 0, 2.8, 0.24, 0.26).rotation.z = 0.23 * sx;
-    cyl(g, glow, 0, 2, 0.52, 0.2, 0.24, 0.52);
+    lit(g, 0.24, 0.52, 0, 2, 0.52);
   }
   const arch = spot(0, -21);
   { const y = arch.position.y; world.addCamBox(-5, 5, y + 5, y + 6, -21.3, -20.7); }
@@ -478,7 +441,7 @@ export function buildLivingWorld(world) {
     }
     for (const sx of [-1, 1]) {
       box(yard, WOOD, sx * 0.64, 0.76, 3.16, 0.12, 1.65, 0.26);
-      cyl(yard, glow, sx * 0.84, 1.45, 3.23, 0.11, 0.13, 0.29);
+      lit(yard, 0.13, 0.29, sx * 0.84, 1.45, 3.23);
     }
     for (const sx of [-1, 1]) {
       const g = new THREE.Group();
@@ -537,7 +500,7 @@ export function buildLivingWorld(world) {
     cyl(g, WOOD, 0, h + 1.3, 0, 3, 3, 2.6, 8);
     for (let i = 0; i < 8; i++) { // ışıklı pencereler
       const a = ((i + 0.5) * TAU) / 8;
-      box(g, glow, Math.sin(a) * 2.8, h + 1.3, Math.cos(a) * 2.8, 0.38, 1.15, 0.1).rotation.y = a;
+      lit(g, 0.38, 1.15, Math.sin(a) * 2.8, h + 1.3, Math.cos(a) * 2.8, 0.1).rotation.y = a;
     }
     roof(g, h + 2.6, 4.3, 8);
     banner(g, 0, h - 2, 3.34, RED, 1.3);
@@ -590,7 +553,7 @@ export function buildLivingWorld(world) {
     const w = 8 - i * 2;
     box(keep, WOOD, 0, 3 + 7 * i, 0, w * 1.4, 6, w * 1.4);
     roof(keep, 6 + 7 * i, w + 2);
-    for (let k = -2; k <= 2; k++) box(keep, glow, k * 1.6, 4 + 7 * i, w * 0.7, 0.52, 1.65, 0.1);
+    for (let k = -2; k <= 2; k++) lit(keep, 0.52, 1.65, k * 1.6, 4 + 7 * i, w * 0.7, 0.1);
   }
   world.addCollider(0, -96, 7.5).camBox = true;
   { // saray: alt kat + geniş saçak, üst kat + çatı

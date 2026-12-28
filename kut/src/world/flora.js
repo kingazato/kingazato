@@ -148,7 +148,10 @@ function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, lig
 const limbTo = (from, [x, y, z], r0, r1 = 0.02, seg = 6) => ({ pts: [from, [lerp(from[0], x, 0.42), lerp(from[1], y, 0.36), lerp(from[2], z, 0.42)], [lerp(from[0], x, 0.8), lerp(from[1], y, 0.82), lerp(from[2], z, 0.8)], [x, y + 0.15, z]], r: [r0, r1], seg, steps: 5, flare: 0.5 });
 
 /** Ağaç türleri: { trunk, canopy, lo, trunkColor, colors } */
-export function treeTypes() {
+let TYPES = null;
+/** Ağaç türleri; bir kez kurulur (görevlerdeki fidan aynı huşu kullanır). */
+export function treeTypes() { return (TYPES ??= makeTreeTypes()); }
+function makeTreeTypes() {
   const pine = pineTree({ height: 7, seed: 11 });
   const spruce = larch({ height: 8.8, radius: 2.0, start: 0.75, whorls: 17, boughs: 5, seed: 23 });
   // Meşe/kayın: çatallanan kalın gövde, geniş kabarık taç

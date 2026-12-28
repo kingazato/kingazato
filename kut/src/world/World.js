@@ -1024,6 +1024,18 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       color: '#ffe7a6', size: 0.13, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55,
       depthWrite: false, blending: THREE.AdditiveBlending,
     });
+    // V56: gece çoğu söner, kalanı yanıp sönen ateş böceğidir; kameranın dibindeki zerre iri bir top gibi görünmez
+    const U = (this.pollenUni = { kutNight: { value: 0 }, kutT: { value: 0 } });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'uniform float kutNight, kutT; varying vec4 vZ;\n' + sh.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+        { float id = float(gl_VertexID), r = fract(sin(id * 12.9898) * 43758.5453), fly = step(.72, r);
+          float blink = smoothstep(.25, .95, sin(kutT * (1.1 + r) + id * 1.7)) * fly;
+          float near = smoothstep(.8, 3.2, -mvPosition.z);
+          gl_PointSize = min(gl_PointSize * mix(1., 2.1, kutNight), 30.);
+          vZ = vec4(mix(vec3(1.), vec3(.62, 1.05, .05), kutNight), near * mix(1., blink * 1.35, kutNight)); }`);
+      sh.fragmentShader = 'varying vec4 vZ;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor *= vZ;');
+    };
     this.pollen = new THREE.Points(g, m);
     this.pollen.frustumCulled = false;
     this.pollenBase = pos.slice();
@@ -1114,7 +1126,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     }
     this.lairLight.intensity = 60 + Math.sin(t * 2.1) * 15;
     // Polen: oyuncunun etrafında sarılan, yavaş süzülen noktalar (yağmurda söner)
-    this.pollen.material.opacity = 0.55 * (1 - Math.min(1, (this.storm || 0) * 1.6)); this.pollen.visible = this.pollen.material.opacity > 0.02;
+    this.pollen.material.opacity = 0.55 * (1 - Math.min(1, (this.storm || 0) * 1.6)); this.pollen.visible = this.pollen.material.opacity > 0.02; this.pollenUni.kutNight.value = 1 - THREE.MathUtils.smoothstep(this.daylight ?? 1, 0.15, 0.55); this.pollenUni.kutT.value = t;
     const p = this.pollen.geometry.attributes.position, b = this.pollenBase;
     for (let i = 0; i < p.count; i++) {
       const bx = b[i * 3] + Math.sin(t * 0.3 + i) * 1.5 + t * 0.6;

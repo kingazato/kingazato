@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../util/noise.js';
-import { nearFade } from './foliage.js';
+import { nearFade, bark, foliageMaterial } from './foliage.js';
+import { treeTypes } from './flora.js';
+import { smallFlame } from './flame.js';
 import { rockGeo, rockMaterial } from './rock.js';
 import { Mason } from './mason.js';
 
@@ -14,7 +16,7 @@ const { sin, cos, PI } = Math, TAU = PI * 2;
 const SOLID = nearFade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true })); // kameranın dibindeki taş görüşü kapatmaz
 const STONE = rockMaterial({ kind: 'kaya', scale: 1.5, moss: 0.35, carved: true, peek: true }); // V56: taş parçalar gerçek kaya biçiminde ve dokusunda
 const METAL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.65, flatShading: true });
-const cache = new Map();
+const cache = new Map(), TRUNK = {};
 
 /** Tek renge boyanmış, taşınmış parça. */
 const C = new THREE.Color();
@@ -53,10 +55,11 @@ const KIT = {
   gok: () => ({ body: [part(slab(1, 2.35, 0.48, '#a39c8c', { taper: 0.1, seed: 21, chip: 0.07 }), '', 0, -0.14, 0, 0.02, 0, 0.02), ...ring(6, 0.72, 0.2, ['#8d877c', '#9d9585'])],
     lit: [cyl(0.03, 0.03, 1.15, 5).translate(0, 1.05, 0.24), new THREE.ConeGeometry(0.12, 0.3, 4).translate(0, 1.75, 0.24), box(0.2, 0.05, 0.03).rotateZ(0.6).translate(-0.06, 0.52, 0.24), box(0.2, 0.05, 0.03).rotateZ(-0.6).translate(0.06, 0.52, 0.24)] }),
   ocak: () => ({ body: [...ring(10, 0.86, 0.27, ['#5a544e', '#6b635b', '#4a4540']), ...[0, 1, 2, 3].map((i) => part(cyl(0.08, 0.1, 1.1, 6), '#2a211b', 0, 0.2, 0, 1.25, i * 0.8))],
-    lit: [new THREE.ConeGeometry(0.42, 1.35, 7).translate(0, 0.85, 0), new THREE.ConeGeometry(0.28, 0.95, 6).translate(0.22, 0.62, 0.1), new THREE.ConeGeometry(0.24, 0.8, 6).translate(-0.2, 0.55, -0.12)], color: '#ff8a2a' }),
+    lit: Array.from({ length: 11 }, (_, i) => ball(0.05 + 0.035 * (i % 3), 1).scale(1.3, 0.7, 1).translate(0.4 * sin(i * 2.4) * ((i % 4) + 1) / 4, 0.16 + 0.05 * (i % 2), 0.4 * cos(i * 2.4) * ((i % 4) + 1) / 4)), flames: [[0, 0.1, 0, 0.62], [0.26, 0.08, 0.14, 0.36], [-0.25, 0.08, -0.1, 0.4]], color: '#ff5a1a' }),
   goze: () => ({ body: [...ring(13, 1.05, 0.28, ['#7f8a80', '#6d776f', '#93a094']), part(cyl(0.95, 0.95, 0.1, 18), '#4a2f66', 0, 0.06, 0), ...[[0.3, 0.2, 0.11], [-0.35, 0.1, 0.15], [0.05, -0.4, 0.12], [-0.1, 0.5, 0.08], [0.55, -0.2, 0.07]].map(([x, z, r]) => part(ball(r, 1).scale(1, 0.6, 1), '#9a5fc8', x, 0.11, z))], lit: [new THREE.CylinderGeometry(0.93, 0.93, 0.03, 20).translate(0, 0.16, 0), new THREE.TorusGeometry(0.5, 0.025, 4, 24).rotateX(PI / 2).translate(0, 0.24, 0)], color: '#7fe0ff' }),
-  fidan: () => ({ body: [part(cyl(0.05, 0.1, 1.9, 6), '#e6e0d2', 0, 0.9, 0, 0.03), ...[0.35, 0.8, 1.2].map((y) => part(cyl(0.105 - y * 0.035, 0.108 - y * 0.035, 0.05, 6), '#3a342e', 0, y, 0)), ...[[0, 2.05, 0, 0.5], [0.38, 1.7, 0.1, 0.36], [-0.34, 1.62, -0.12, 0.38], [0.05, 1.55, -0.38, 0.32], [-0.06, 1.75, 0.38, 0.34]].map(([x, y, z, r], i) => part(ball(r, 1).scale(1, 0.86, 1), ['#8fbf5a', '#a4cf6a', '#7fae4e'][i % 3], x, y, z, i, i, 0))], lit: [new THREE.TorusGeometry(0.75, 0.02, 4, 30).rotateX(PI / 2).translate(0, 0.12, 0)], color: '#ffe3a6' }),
-  mum: () => ({ body: [part(cyl(0.13, 0.17, 0.42, 8), '#8d877c', 0, 0.18, 0), part(cyl(0.06, 0.06, 0.24, 7), '#e8dcc0', 0, 0.48, 0)], lit: [new THREE.ConeGeometry(0.075, 0.28, 6).translate(0, 0.76, 0)], color: '#ffd38a' }),
+  // Genç huş: ormandaki huşla aynı gövde ve yaprak, küçük boyda
+  fidan: () => ({ body: [...ring(9, 0.5, 0.13, ['#7f8a80', '#8d877c', '#6d776f'])], tree: ['birch', 0.34], lit: [new THREE.TorusGeometry(0.75, 0.02, 4, 30).rotateX(PI / 2).translate(0, 0.12, 0)], color: '#ffe3a6' }),
+  mum: () => ({ body: [part(cyl(0.13, 0.17, 0.42, 8), '#8d877c', 0, 0.18, 0), part(cyl(0.06, 0.06, 0.24, 7), '#e8dcc0', 0, 0.48, 0)], lit: [ball(0.045, 1).translate(0, 0.62, 0)], flames: [[0, 0.57, 0, 0.115]], color: '#ffb45a' }),
   kilic: () => ({ metal: true, body: [part(box(0.09, 1.15, 0.025), '#c4ccd6', 0, 0.62, 0), part(box(0.34, 0.06, 0.07), '#a8803c', 0, 1.22, 0), part(cyl(0.03, 0.03, 0.26, 6), '#4a2f22', 0, 1.38, 0), part(ball(0.05, 0), '#a8803c', 0, 1.54, 0)] }),
   kaya: () => ({ body: [part(rock(1.15, 5).scale(1.05, 0.95, 1), '#857d70'), part(rock(0.5, 4), '#736c61', 0.7, 0.3, 0.3)] }),
   tarak: () => ({ metal: true, body: [part(box(0.62, 0.11, 0.05), '#f4c24a', 0, 0.16, 0), ...Array.from({ length: 8 }, (_, i) => part(box(0.034, 0.3, 0.036), '#ffd768', -0.27 + i * 0.077, -0.02, 0)), part(ball(0.07, 0), '#8fe8ff', 0, 0.25, 0)], lit: [new THREE.TorusGeometry(0.46, 0.035, 5, 28), box(0.62, 0.13, 0.07).translate(0, 0.16, 0), ...[-0.27, -0.116, 0.038, 0.192].map((x) => box(0.05, 0.3, 0.05).translate(x, -0.02, 0)), new THREE.CylinderGeometry(0.16, 0.05, 4.2, 7, 1, true).translate(0, 2.4, 0)], color: '#ffb93a' }),
@@ -67,14 +70,19 @@ export function landProp(kind) {
   if (!K) {
     const D = KIT[kind](), pick = (t) => { const L = D.body.filter((g) => !!g.tas === t), o = L.length ? mergeGeometries(L) : null; o?.computeBoundingSphere(); return o; }, body = pick(false), stone = pick(true);
     const join = (L) => { const o = L && mergeGeometries(L.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; })); o?.computeBoundingSphere(); return o; };
-    cache.set(kind, (K = { body, stone, lit: join(D.lit), spin: join(D.spin), metal: D.metal, grow: D.grow, color: D.color || '#ffffff' }));
+    cache.set(kind, (K = { body, stone, lit: join(D.lit), spin: join(D.spin), metal: D.metal, grow: D.grow, tree: D.tree, flames: D.flames, color: D.color || '#ffffff' }));
   }
   const G = new THREE.Group(), b = new THREE.Group(); G.add(b);
   for (const [g, m] of [[K.body, K.metal ? METAL : SOLID], [K.stone, STONE]]) if (g) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; b.add(o); }
+  if (K.tree) {
+    const [kind, s] = K.tree, t = treeTypes()[kind], one = (g, m, c) => { const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, new THREE.Matrix4().makeScale(s, s, s)); if (c) o.setColorAt(0, new THREE.Color(c)); o.computeBoundingSphere(); o.castShadow = true; o.receiveShadow = true; b.add(o); };
+    one(t.trunk, (TRUNK[kind] ??= new THREE.MeshStandardMaterial({ ...bark(t.bark), color: t.trunkColor, roughness: 0.95 }))); one(t.canopy, foliageMaterial(), '#b4cf62');
+  }
+  const flames = (K.flames || []).map((f) => { const o = smallFlame(...f); G.add(o); return o; });
   if (K.lit) {
     const m = new THREE.Mesh(K.lit, new THREE.MeshBasicMaterial({ color: K.color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); G.add(m); G.userData.lit = m;
     if (K.spin) m.add((G.userData.spin = new THREE.Mesh(K.spin, m.material))); // dönen halka, aynı ışık
-    G.userData.glow = (v) => { m.visible = v > 0.02; m.material.opacity = 0.9 * v; };
+    G.userData.glow = (v) => { m.visible = v > 0.02; m.material.opacity = 0.9 * v; for (const f of flames) { f.visible = m.visible; f.scale.setScalar(f.userData.size * (0.35 + 0.65 * Math.min(1.2, v))); } };
   }
   if (K.grow) G.userData.grow = (k) => { b.scale.set(0.75 + 0.25 * k, k, 0.75 + 0.25 * k); };
   return G;
