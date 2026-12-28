@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LEAF_MATS } from './foliage.js';
-import { heightAt, WORLD, mouthZone, paved, under } from './Terrain.js';
+import { groundColor, heightAt, WORLD, mouthZone, paved, under } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
 
@@ -86,47 +86,64 @@ function meadowCard() {
   return { geo, mat: new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.29, alphaToCoverage: true, side: THREE.DoubleSide }) };
 }
 
-const CELL = 6, GRID = 7, PER = 288;
+const { min } = Math, { lerp } = THREE.MathUtils, TINT = 0.5;
+const GRID = 7;
+/**
+ * Üç kuşak (V56): dipte sık çayır, onun bittiği yerde daha iri ve seyrek öbekler. Kuşaklar birbirine boy değiştirerek
+ * geçer (biri inerken öteki çıkar); böylece oyuncunun çevresinde "ot halkası" görünmez. Her renk altındaki zeminden türer.
+ * cell: hücre (m) · per: hücredeki öbek · in: çıktığı uzaklık · out: indiği uzaklık · w/h: öbek ölçüsü
+ */
+const RINGS = [
+  { cell: 6, per: 288, in: null, out: [10, 18.4], w: 1, h: 1 },
+  { cell: 12, per: 300, in: [8.5, 16], out: [27, 41], w: 1.75, h: 1.12 },
+];
 
 /**
- * Kameranın çevresinde 7×7 hücrelik (6 m) kayan çayır. Kamera hücre değiştirince yalnız
- * yeni giren hücreler yeniden doldurulur. Dönen fonksiyon her kare çağrılır: (kameraKonumu, yoğunluk).
+ * Kameranın çevresinde 7×7 hücrelik kayan çayır. Kamera hücre değiştirince yalnız yeni giren hücreler
+ * yeniden doldurulur (uzak kuşakta kare başına en çok iki hücre). Dönen fonksiyon her kare çağrılır: (kameraKonumu, yoğunluk).
  */
 export function buildMeadow(scene) {
-  const meshes = [];
-  const { geo, mat } = meadowCard();
+  const card = meadowCard(), rings = RINGS.map((r, i) => ring(scene, card, r, i));
+  return (cam, density = 1) => { for (const r of rings) r(cam, density); };
+}
+
+function ring(scene, { geo, mat: base }, R, order) {
+  const CELL = R.cell, PER = R.per, meshes = [], mat = base.clone(), f = (v) => v.toFixed(2);
   LEAF_MATS.push(mat);
   addWind(mat, 0.096, 0.52, true);
   const windCompile = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     windCompile(sh);
-    // Yapraklar zemin gibi aydınlansın; kameradan uzaklaştıkça boyları sıfıra insin
+    // Yapraklar zemin gibi aydınlansın; kuşağın kenarında boyları sıfıra insin (her öbek biraz farklı uzaklıkta: sınır çizgisi oluşmaz)
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
       `#include <normal_fragment_begin>
  normal = normalize( ( viewMatrix * vec4(0.,1.,0.,0.) ).xyz );`);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
-     float rangeToEye=distance(cameraPosition.xz,instanceMatrix[3].xz);
-     transformed.y*=1.-smoothstep(11.,17.8,rangeToEye);
+     { float eyeD = distance(cameraPosition.xz, instanceMatrix[3].xz) + 5. * (fract(sin(dot(instanceMatrix[3].xz, vec2(12.99, 78.23))) * 43758.5) - .5);
+     transformed.y *= (1. - smoothstep(${f(R.out[0])}, ${f(R.out[1])}, eyeD))${R.in ? ` * smoothstep(${f(R.in[0])}, ${f(R.in[1])}, eyeD)` : ''}; }
      #include <project_vertex>`);
   };
-  mat.customProgramCacheKey = () => 'kut-meadow';
-  const dummy = new THREE.Object3D(), green = new THREE.Color('#608342'), straw = new THREE.Color('#cca856'), c = new THREE.Color();
+  mat.customProgramCacheKey = () => `kut-meadow${order}`;
+  const dummy = new THREE.Object3D(), green = new THREE.Color('#5f7d40'), straw = new THREE.Color('#c2a45a'), c = new THREE.Color(), soil = new THREE.Color();
   for (let i = 0; i < GRID * GRID; i++) {
     const m = new THREE.InstancedMesh(geo, mat, PER);
     m.receiveShadow = true;
     m.setColorAt(0, green);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.visible = false; m.count = 0;
     meshes.push(m);
     scene.add(m);
   }
-  let lastX = null, lastZ = null, dens = 1;
+  let lastX = null, lastZ = null, dens = 1; const wait = [];
 
   function fill(mesh, cx, cz) {
-    const rng = mulberry32((cx * 0xec4ba7) ^ (cz * 32452843));
+    const rng = mulberry32((cx * 0xec4ba7) ^ (cz * 32452843) ^ (order * 7919));
     const x0 = cx * CELL, z0 = cz * CELL;
     mesh.userData.key = cx + ',' + cz;
-    const H = [];
+    const H = [], G = []; // yükseklik: 1 m ızgara; zemin rengi: 3 m ızgara
     for (let j = 0; j <= CELL; j++) for (let i = 0; i <= CELL; i++) H.push(heightAt(x0 + i, z0 + j));
+    const GN = CELL / 3;
+    for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const a = H[min(CELL, j * 3) * (CELL + 1) + min(CELL, i * 3)], b = H[min(CELL, j * 3 + 1) * (CELL + 1) + min(CELL, i * 3)], e = H[min(CELL, j * 3) * (CELL + 1) + min(CELL, i * 3 + 1)]; G.push(groundColor(x0 + i * 3, z0 + j * 3, a, Math.hypot(a - b, a - e), new THREE.Color())); }
     let n = 0;
     for (let k = 0; k < Math.round(PER * dens); k++) {
       const lx = rng() * CELL, lz = rng() * CELL, x = x0 + lx, z = z0 + lz;
@@ -137,17 +154,21 @@ export function buildMeadow(scene) {
       if (mouthZone(x, z) || paved(x, z)) continue;
       if (dc < 4.2 || road < 1.62 + rng() * 0.7 || dk < 0.43 || Math.abs(dc - 11) < 0.38 + rng() * 0.33 || rng() > 0.54 + 0.65 * patch) continue;
       const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix, fx = lx - ix, fz = lz - iz;
-      const y = THREE.MathUtils.lerp(THREE.MathUtils.lerp(H[b], H[b + 1], fx), THREE.MathUtils.lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
+      const y = lerp(lerp(H[b], H[b + 1], fx), lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
       if (y < WORLD.water + 0.26 || y > 29 || Math.abs(H[b] - H[b + CELL + 2]) > 1.12) continue;
       const fade = Math.min(1, (dc - 4) * 0.54, dk * 0.69, (road - 1.35) * 0.65);
-      const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade;
+      const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade * R.h;
       dummy.position.set(x, y - 0.087, z);
       dummy.rotation.y = rng() * Math.PI * 2;
-      dummy.scale.set(0.73 + rng() * 0.44, h, 0.73 + rng() * 0.44);
+      dummy.scale.set((0.73 + rng() * 0.44) * R.w, h, (0.73 + rng() * 0.44) * R.w);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
-      c.copy(green).lerp(straw, THREE.MathUtils.clamp(fbm(x * 0.047, z * 0.047, 2, 33) * 0.68 + 0.38 * (1 - patch) + rng() * 0.33 - 0.36, 0, 1))
-        .multiplyScalar(0.67 + rng() * 0.62);
+      const gx = min(GN - 1, (lx / 3) | 0), gz = min(GN - 1, (lz / 3) | 0), u = lx / 3 - gx, v = lz / 3 - gz, q = gz * (GN + 1) + gx;
+      soil.copy(G[q]).lerp(G[q + 1], u * (1 - v)).lerp(G[q + GN + 1], v * (1 - u)).lerp(G[q + GN + 2], u * v);
+      c.copy(green).lerp(straw, THREE.MathUtils.clamp(fbm(x * 0.047, z * 0.047, 2, 33) * 0.68 + 0.38 * (1 - patch) + rng() * 0.33 - 0.36, 0, 1));
+      // Zeminin tonu: parlaklığı otun parlaklığına eşitlenir, rengi yarı yarıya karışır
+      const lum = (o) => o.r * 0.3 + o.g * 0.6 + o.b * 0.1 + 1e-4; soil.multiplyScalar(lum(c) / lum(soil));
+      c.lerp(soil, TINT).multiplyScalar(0.72 + rng() * 0.56);
       mesh.setColorAt(n++, c);
     }
     mesh.count = n;
@@ -161,14 +182,16 @@ export function buildMeadow(scene) {
     const cx = Math.floor(cam.x / CELL), cz = Math.floor(cam.z / CELL);
     // Düşük kalitede yakın çayır kapalı (alfa testli yapraklar telefonda pahalı)
     const d = density < 0.5 ? 0 : density < 1 ? 0.72 : 1;
-    if (lastX === cx && lastZ === cz && d === dens) return;
-    if (d === 0) { for (const m of meshes) { m.visible = false; m.count = 0; m.userData.key = null; } lastX = cx; lastZ = cz; dens = d; return; }
-    const all = d !== dens, cave = under.f; under.f = null; // ot mağara zeminine değil araziye dikilir
-    lastX = cx; lastZ = cz; dens = d;
+    const work = (max) => { const cave = under.f; under.f = null; for (let k = 0; k < max && wait.length; k++) { const [m, i, j] = wait.shift(); if (m.userData.key !== i + ',' + j) fill(m, i, j); } under.f = cave; }; // ot mağara zeminine değil araziye dikilir
+    if (lastX === cx && lastZ === cz && d === dens) { if (wait.length) work(2); return; }
+    const jump = lastX === null || Math.abs(lastX - cx) + Math.abs(lastZ - cz) > 2 || d !== dens;
+    if (d === 0) { wait.length = 0; for (const m of meshes) { m.visible = false; m.count = 0; m.userData.key = null; } lastX = cx; lastZ = cz; dens = d; return; }
+    if (d !== dens) for (const m of meshes) m.userData.key = null;
+    lastX = cx; lastZ = cz; dens = d; wait.length = 0;
     for (let j = cz - 3; j <= cz + 3; j++) for (let i = cx - 3; i <= cx + 3; i++) {
       const m = meshes[(((i % GRID) + GRID) % GRID) + GRID * (((j % GRID) + GRID) % GRID)];
-      if (all || m.userData.key !== i + ',' + j) fill(m, i, j);
+      if (m.userData.key !== i + ',' + j) wait.push([m, i, j]);
     }
-    under.f = cave;
+    work(!order || jump ? 99 : 2);
   };
 }

@@ -8,12 +8,12 @@ import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mo
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
-import { foliageMaterial, birchBark, nearFade } from './foliage.js';
+import { foliageMaterial, bark, nearFade } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
-import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture, barkTextures } from './textures.js';
+import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
 import { LANDS } from '../data/landQuests.js';
@@ -514,7 +514,7 @@ export class World {
     this.addCollider(-4, -3.5, 0.3);
     {
       const w = makeWishTree();
-      w.mesh(w.trunk, new THREE.MeshStandardMaterial({ ...barkTextures(), color: '#a5815f', roughness: 0.95 }));
+      w.mesh(w.trunk, new THREE.MeshStandardMaterial({ ...bark('pine'), color: '#c9ab8c', roughness: 0.95 }));
       w.mesh(w.ropes, new THREE.MeshStandardMaterial({ color: '#a58a5c', roughness: 1 }));
       w.mesh(w.rags, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
       this.place(w.group, -9.5, 7.5, 0.4);
@@ -781,11 +781,11 @@ export class World {
       for (let k = 0; k < n; k++) this.pushBush(bushes, bushCols, x + (this.rng() - 0.5) * 2.5, z + (this.rng() - 0.5) * 2.5, 0.45 + this.rng() * 0.75, dummy);
     }
 
-    this.canopies = []; const wood = barkTextures(2);
+    this.canopies = [];
     for (const [k, t] of Object.entries(T)) {
       const list = lists[k];
       if (!list.length) continue;
-      this.instanced(t.trunk, nearFade(new THREE.MeshStandardMaterial({ ...wood, ...(t.bark ? { map: birchBark() } : {}), color: t.trunkColor, roughness: 0.95 })), list, null, true, 64, 0, t.lo.trunk);
+      this.instanced(t.trunk, nearFade(new THREE.MeshStandardMaterial({ ...bark(t.bark), color: t.trunkColor, roughness: 0.95 })), list, null, true, 64, 0, t.lo.trunk);
       // Bütün taçlar ve çalılar tek yaprak malzemesini paylaşır (src/world/foliage.js)
       this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy);
       this.canopies.push(t.canopy);
@@ -995,7 +995,7 @@ export class World {
     for (const c of this.lodChunks) c.dist = q.treeLod ?? c.base;
     // Düşük/orta kalitede yaprak kartlarının bir kısmı çizilmez (kartlar karışık sıralı: taç eşit seyrelir)
     const leaf = (q.grass ?? 1) < 0.5 ? 0.62 : (q.grass ?? 1) < 0.9 ? 0.7 : 1;
-    for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'needle' ? 0.16 : 0)) / 6) * 6);
+    for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'larch' || g.userData.kind === 'pine' ? 0.12 : 0)) / 6) * 6);
     this.terrain.lodScale = q.terrLod ?? 1;
     if (this.waterUni) { this.waterUni.uGlitter.value = q.glitter ?? 0; this.waterUni.uMirror.value = (q.grass ?? 1) < 0.5 ? 0 : 1; }
     // Uzak gölge yalnız efektli kalitede: gölge haritasının bittiği yerden sonra arazi kendi yükseltisiyle gölgelenir

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, hillAt, HILL, slopeAt, WORLD, PLACES, mouthZone, paved } from './Terrain.js';
 import { mulberry32, fbm } from '../util/noise.js';
-import { Canopy, crownShade, foliageMaterial, woodGeo } from './foliage.js';
+import { Canopy, bark, crownShade, foliageMaterial, woodGeo } from './foliage.js';
 import { grassTuft } from './meadow.js';
 import { surfaceTextures } from './living.js';
 import { addWind } from './wind.js';
@@ -18,9 +18,9 @@ const { sin, cos, PI, hypot, max, min } = Math, T = PI * 2, V = (x, y, z) => new
 
 /** Eğrelti otu: gövdeden kavislenerek açılan iğneli yapraklar. */
 function fernGeo() {
-  const c = new Canopy('needle', 9), shade = crownShade(V(0, 0.1, 0), 0.9, 0, 0.6, 0.55, 1.25);
+  const c = new Canopy('fern', 9), shade = crownShade(V(0, 0.1, 0), 0.9, 0, 0.6, 0.55, 1.25);
   shade.normal = (p) => V(p.x * 0.5, 1, p.z * 0.5).normalize();
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, up = 0.85 + (i % 3) * 0.45; c.card(V(sin(a) * 0.04, -0.03, cos(a) * 0.04), V(sin(a), up, cos(a)), 0.34 + (i % 2) * 0.06, 0.85 + (i % 4) * 0.08, { bend: 0.62, seg: 3, shade }); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, up = 0.85 + (i % 3) * 0.45; c.card(V(sin(a) * 0.04, -0.03, cos(a) * 0.04), V(sin(a), up, cos(a)), 0, 0.88 + (i % 4) * 0.09, { bend: 0.62, seg: 4, shade }); }
   return c.build();
 }
 

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { rockGeo, rockMaterial } from './rock.js';
-import { nearFade, throughLight } from './foliage.js';
-import { barkTextures } from './textures.js';
+import { bark, foliageAtlas, nearFade, sprigGeo, throughLight, woodGeo } from './foliage.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt } from './Terrain.js';
 import { mulberry32 } from '../util/noise.js';
@@ -13,44 +12,6 @@ import { addWind } from './wind.js';
  * yapraklar / kayalar / çiçekler birer InstancedMesh: toplam 5 çizim.
  * Kalite ayarı için `(q) => void` döndürür (yaprak gölgesi yalnız yüksek çimde).
  */
-
-/** Yaprak kartı dokusu: dallanan sap üzerine gri tonlu yapraklar (renk örnekten gelir). */
-function leafTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 512;
-  const g = cv.getContext('2d');
-  const rnd = mulberry32(692);
-  function branch(x, y, ang, len, depth) {
-    const ex = x + Math.sin(ang) * len, ey = y - Math.cos(ang) * len;
-    g.strokeStyle = '#4c4033';
-    g.lineWidth = depth * 1.35 + 0.8;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke();
-    for (let i = 0; i < 7; i++) {
-      const t = 0.19 + i * 0.132;
-      const px = x + (ex - x) * t, py = y + (ey - y) * t;
-      const a = ang + (i % 2 ? 1 : -1) * (0.38 + rnd() * 0.66);
-      if (depth) branch(px, py, a, len * (0.32 + rnd() * 0.23), depth - 1);
-      else {
-        g.save(); g.translate(px, py); g.rotate(a);
-        const v = 108 + Math.floor(rnd() * 145), L = 12 + rnd() * 19, W = L * 0.48;
-        g.fillStyle = `rgb(${v},${v},${v})`;
-        g.beginPath(); g.moveTo(0, 0);
-        g.quadraticCurveTo(W, -L * 0.44, 0, -L);
-        g.quadraticCurveTo(-W, -L * 0.47, 0, 0);
-        g.fill();
-        g.fillStyle = 'rgba(255,253,190,.28)';
-        g.beginPath(); g.moveTo(0, 0);
-        g.quadraticCurveTo(W, -L * 0.44, 0, -L);
-        g.fill();
-        g.restore();
-      }
-    }
-  }
-  branch(256, 510, 0.03, 295, 2);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.anisotropy = 2;
-  return tex;
-}
 
 // Koru üç kuşağa bölünür (oba güneyi, oba, kale yolu): görüş ve gölge dışındaki kuşak hiç çizilmez
 const zoneOf = (z) => (z > 4 ? 0 : z > -22 ? 1 : 2);
@@ -68,16 +29,8 @@ export function buildGrove(world) {
     tmp.updateMatrix();
     list.push([tmp.matrix.clone(), new THREE.Color(color)]);
   };
-  // İki nokta arası açık uçlu silindir (gövde / dal parçası)
-  function limb(a, b, r0, r1) {
-    const d = b.clone().sub(a);
-    const geo = new THREE.CylinderGeometry(r1, r0, d.length(), r0 > 0.1 ? 9 : 5, 1, true);
-    { const uv = geo.attributes.uv, L = d.length() / 1.5, off = barkGeos.length * 0.37; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (r0 > 0.1 ? 1 : 0.5), uv.getY(i) * L + off); } // kabuk dokusu gerçek ölçüde
-    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-    geo.translate(...a.clone().lerp(b, 0.5).toArray());
-    geo.userData.zone = zoneOf(b.z);
-    barkGeos.push(geo);
-  }
+  /** Kesintisiz kıvrılan gövde ya da dal (nokta dizisi); her kuşağın kabuğu tek ağda birleşir. */
+  const limb = (pts, r, seg, steps, flare = 0) => { const g = woodGeo([{ pts: pts.map((p) => p.toArray()), r, seg, steps, flare }]); g.userData.zone = zoneOf(pts[0].z); barkGeos.push(g); };
   function tree(x, z, h, autumn) {
     if (!world.isClear(x, z, 0.55)) return;
     world.addCollider(x, z, (0.28 * h) / 6);
@@ -86,9 +39,7 @@ export function buildGrove(world) {
     world.addCamCyl?.(x, z, h * 0.05 + 0.08, base.y, base.y + h * 0.62);
     const bend = rnd() - 0.5;
     const at = (t) => base.clone().add(v3(h * 0.13 * Math.sin(t * 4) * bend, h * t, h * 0.053 * t * t));
-    for (let i = 0; i < 8; i++) {
-      limb(at(i / 8), at((i + 1) / 8), h * (i === 0 ? 0.059 : 0.035 - i * 0.0038), h * (0.033 - i * 0.0038));
-    }
+    limb([0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.97].map(at), [h * 0.036, h * 0.004], 9, 14, 0.75);
     for (let i = 0; i < 21; i++) {
       const t = 0.31 + i * 0.031, ang = i * 2.4 + rnd() * 0.54;
       const len = h * (0.31 + rnd() * 0.16) * (1.26 - t);
@@ -96,18 +47,21 @@ export function buildGrove(world) {
       const p0 = at(t);
       const p1 = p0.clone().addScaledVector(dir, len * 0.51);
       p1.y += h * (0.062 + rnd() * 0.056);
-      limb(p0, p1, 0.063 * (1.45 - t), 0.033);
+      const mid = p0.clone().lerp(p1, 0.5); mid.y -= h * 0.012; // dal önce açılır, sonra yükselir
       for (let s = -1; s <= 1; s++) {
         const p2 = p1.clone().addScaledVector(v3(Math.sin(ang + s * 0.6), 0, Math.cos(ang + s * 0.6)), len * 0.56);
         p2.y += h * (rnd() * 0.12 - 0.035);
-        limb(p1, p2, 0.034, 0.008);
+        // Orta sürgün ana dalın devamıdır; yan sürgünler ondan ayrılır
+        if (s) limb([p1.clone().lerp(mid, 0.25), p1.clone().lerp(p2, 0.4).add(v3(0, h * 0.008, 0)), p2], [0.026, 0.006], 4, 3); else limb([p0, mid, p1, p2], [0.055 * (1.45 - t), 0.007], 5, 6);
+        const out = p2.clone().sub(p1).normalize();
         for (let k = -1; k <= 1; k++) {
-          const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.41 + rnd() * 1.57, ang + s * 0.57 + k * 0.72, rnd() - 0.5, 'YXZ'));
+          const a2 = ang + s * 0.57 + k * 0.95, d = v3(Math.sin(a2) * 0.8, 0.15 + rnd() * 0.75, Math.cos(a2) * 0.8).addScaledVector(out, 0.6).normalize();
+          const q = new THREE.Quaternion().setFromUnitVectors(UP, d).multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * 6.28));
           const col = new THREE.Color(autumn
-            ? [0xdb8323, 0xffbf38, 0xcd651e, 0xc1ac36][(rnd() * 4) | 0]
-            : [0x608448, 0x7f9a35, 0xb8b44e][(rnd() * 3) | 0]).multiplyScalar(0.65 + t * 0.87);
-          const sz = h * (0.19 + rnd() * 0.14);
-          put(leaves, p1.clone().lerp(p2, 0.42 + 0.55 * rnd()), q, v3(sz, sz, sz), col);
+            ? [0xd9862c, 0xeab445, 0xc4682a, 0xbfa63c][(rnd() * 4) | 0]
+            : [0x688c4a, 0x84a03e, 0xb4b452][(rnd() * 3) | 0]).multiplyScalar(0.78 + t * 0.8);
+          const sz = h * (0.165 + rnd() * 0.085);
+          put(leaves, p1.clone().lerp(p2, 0.18 + 0.72 * rnd()), q, v3(sz, sz, sz), col);
         }
       }
     }
@@ -120,7 +74,7 @@ export function buildGrove(world) {
 
   const meshes = [];
   if (barkGeos.length) {
-    const barkMat = nearFade(new THREE.MeshStandardMaterial({ ...barkTextures(), color: 0x9a7050, roughness: 0.95 }));
+    const barkMat = nearFade(new THREE.MeshStandardMaterial({ ...bark('pine'), color: 0xb39a86, roughness: 0.95 }));
     for (const list of zones(barkGeos, (g) => g.userData.zone)) {
       const bark = new THREE.Mesh(mergeGeometries(list), barkMat);
       bark.castShadow = bark.receiveShadow = true;
@@ -140,11 +94,11 @@ export function buildGrove(world) {
     meshes.push(m);
     return m;
   };
-  const leafMat = new THREE.MeshLambertMaterial({ map: leafTexture(), side: THREE.DoubleSide, alphaTest: 0.41, alphaToCoverage: true });
-  addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf34';
+  const leafMat = new THREE.MeshLambertMaterial({ map: foliageAtlas(), vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
+  addWind(leafMat, 0.071, 1); throughLight(leafMat, 0.8); leafMat.customProgramCacheKey = () => 'kut-grove-leaf56';
   // Sıra karışık olsun: düşük kalitede ilk kısmı çizmek tüm ağaçları eşit seyreltir
   for (let i = leaves.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [leaves[i], leaves[j]] = [leaves[j], leaves[i]]; }
-  const leafGeo = new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, 0.5, 0);
+  const leafGeo = sprigGeo();
   const leafMeshes = zones(leaves, zoneOfItem).map((l) => inst(l, leafGeo, leafMat, true));
 
   // Kaya: yumuşatılmış, katmanlı onikiyüzlü. Küçük çakıllar için kaba sürüm (144 yerine 36 üçgen)
