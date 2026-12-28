@@ -117,13 +117,14 @@ function ring(scene, { geo, mat: base }, R, order) {
     // Yapraklar zemin gibi aydınlansın; kuşağın kenarında boyları sıfıra insin (her öbek biraz farklı uzaklıkta: sınır çizgisi oluşmaz)
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
       `#include <normal_fragment_begin>
- normal = normalize( ( viewMatrix * vec4(0.,1.,0.,0.) ).xyz );`);
+ normal = normalize(vNormal); // öbeğin dikildiği yön: altındaki zeminle aynı ışığı alır`);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
      { float eyeD = distance(cameraPosition.xz, instanceMatrix[3].xz) + 5. * (fract(sin(dot(instanceMatrix[3].xz, vec2(12.99, 78.23))) * 43758.5) - .5);
      transformed.y *= (1. - smoothstep(${f(R.out[0])}, ${f(R.out[1])}, eyeD))${R.in ? ` * smoothstep(${f(R.in[0])}, ${f(R.in[1])}, eyeD)` : ''}; }
      #include <project_vertex>`);
   };
   mat.customProgramCacheKey = () => `kut-meadow${order}`;
+  const UP = new THREE.Vector3(0, 1, 0), lean = new THREE.Vector3(), spin = new THREE.Quaternion();
   const dummy = new THREE.Object3D(), green = new THREE.Color('#5f7d40'), straw = new THREE.Color('#c2a45a'), c = new THREE.Color(), soil = new THREE.Color();
   for (let i = 0; i < GRID * GRID; i++) {
     const m = new THREE.InstancedMesh(geo, mat, PER);
@@ -155,11 +156,13 @@ function ring(scene, { geo, mat: base }, R, order) {
       if (dc < 4.2 || road < 1.62 + rng() * 0.7 || dk < 0.43 || Math.abs(dc - 11) < 0.38 + rng() * 0.33 || rng() > 0.54 + 0.65 * patch) continue;
       const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix, fx = lx - ix, fz = lz - iz;
       const y = lerp(lerp(H[b], H[b + 1], fx), lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
-      if (y < WORLD.water + 0.26 || y > 29 || Math.abs(H[b] - H[b + CELL + 2]) > 1.12) continue;
+      const gx0 = H[b + 1] - H[b], gz0 = H[b + CELL + 1] - H[b], steep = Math.hypot(gx0, gz0);
+      // V56: dikleştikçe ot seyrelir ve kısalır; kayanın üstünde sıra sıra ot kalmaz
+      if (y < WORLD.water + 0.26 || y > 29 || steep > 0.74 || rng() < THREE.MathUtils.smoothstep(steep, 0.42, 0.72)) continue;
       const fade = Math.min(1, (dc - 4) * 0.54, dk * 0.69, (road - 1.35) * 0.65);
-      const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade * R.h;
+      const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade * R.h * (1 - 0.45 * THREE.MathUtils.smoothstep(steep, 0.4, 0.74));
       dummy.position.set(x, y - 0.087, z);
-      dummy.rotation.y = rng() * Math.PI * 2;
+      dummy.quaternion.setFromUnitVectors(UP, lean.set(-gx0 * 0.7, 1, -gz0 * 0.7).normalize()).multiply(spin.setFromAxisAngle(UP, rng() * Math.PI * 2)); // yamaca doğru yatar
       dummy.scale.set((0.73 + rng() * 0.44) * R.w, h, (0.73 + rng() * 0.44) * R.w);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);

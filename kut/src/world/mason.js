@@ -142,7 +142,7 @@ export function pavement(x, z, R, seed, { stone = '#8a8791', line = '#c8a25a', m
   for (let i = 0; i < P.count; i++) { const px = P.getX(i), pz = P.getZ(i); P.setY(i, heightAt(x + px, z + pz) + 0.035); uv.setXY(i, 0.5 + px / R / 2, 0.5 - pz / R / 2); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(geo, rockMaterial({ kind: 'kaya', scale: 1.7, bump: 0.6, moss: moss * 0.6, wet: 0.25, map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const m = new THREE.Mesh(geo, rockMaterial({ kind: 'kaya', scale: 1.7, bump: 0.6, moss: moss * 0.6, wet: 0.25, map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40 }));
   m.position.set(x, 0, z); m.receiveShadow = true; return m;
 }
 

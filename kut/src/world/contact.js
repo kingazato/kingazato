@@ -12,7 +12,7 @@ const LONG = { boru: [0.75, 1.75], suvari: [0.85, 1.9], engerek: [1.1, 1.4], sah
 export class Contact {
   constructor(scene) {
     const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), k = (this.k = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1)); k.setUsage(THREE.DynamicDrawUsage); g.setAttribute('k', k);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -60,
       vertexShader: 'attribute float k; varying vec3 q; void main() { q = vec3(position.xz, k); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
       fragmentShader: 'varying vec3 q; void main() { float r = dot(q.xy, q.xy); if (r > 1.) discard; float a = (1. - r); gl_FragColor = vec4(.012, .014, .02, a * a * (.55 + .45 * a) * q.z); }' });
     const im = (this.mesh = new THREE.InstancedMesh(g, m, MAX)); im.frustumCulled = false; im.count = 0; im.renderOrder = -1; im.name = 'temas'; scene.add(im);

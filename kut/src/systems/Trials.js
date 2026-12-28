@@ -204,7 +204,7 @@ export class Trials extends Field {
       const sg = new THREE.RingGeometry(0.02, 4.6, 28, 6).rotateX(-Math.PI / 2), sp = sg.attributes.position, sc = new Float32Array(sp.count * 4);
       for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), z = sp.getZ(i), k = 1 - Math.hypot(x, z) / 4.6; sp.setY(i, heightAt(p.x + x, p.z + z) - p.y + 0.07); sc.set([0.045, 0.02, 0.035, 0.85 * Math.min(1, k * 1.8)], i * 4); }
       sg.setAttribute('color', new THREE.BufferAttribute(sc, 4));
-      const scar = this.add(S.root, sg, (this.scarMat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))); scar.castShadow = false;
+      const scar = this.add(S.root, sg, (this.scarMat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40 }))); scar.castShadow = false;
     }
     S.t += dt;
     if ((S.pT = (S.pT || 0) - dt) <= 0) { S.pT = 0.16; g.particles.burst(V.set(p.x, p.y + 0.6, p.z).clone(), { count: 1, color: '#b0203a', speed: 0.6, up: 2.2, gravity: 0.4, size: 0.16, life: 1.4, spread: 2.6 }); }
