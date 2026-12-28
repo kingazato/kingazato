@@ -231,23 +231,29 @@ export function buildTerrain(textures) {
   const occlusion = { value: white };
   // Uzak gölge: xyz güneş yönü, w gölge haritasının yarıçapı; relief: arazi + ağaç yükseklikleri
   const far = { value: new THREE.Vector4(0, 1, 0, 1e6) }, relief = { value: white };
+  // 1: yatık bakışta keskin okuma (bilgisayarda yüksek ve ultra), 0.4: ucuz okuma + dibinde ince kat (telefonda yüksek), 0: ucuz okuma (düşük, orta ve su aynası)
+  const fine = { value: 1 };
   material.onBeforeCompile = (sh) => {
     sh.uniforms.kutActor = actor;
-    sh.uniforms.kutOcclusion = occlusion; sh.uniforms.kutFar = far; sh.uniforms.kutRelief = relief;
+    sh.uniforms.kutOcclusion = occlusion; sh.uniforms.kutFar = far; sh.uniforms.kutRelief = relief; sh.uniforms.kutFine = fine;
     sh.uniforms.kutRock = { value: rockTexture('kaya') };
     sh.vertexShader = 'varying float groundY; varying vec3 groundN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n groundY = position.y; groundN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
-    sh.fragmentShader = 'uniform vec3 kutActor; uniform vec4 kutFar; uniform sampler2D kutOcclusion, kutRock, kutRelief; float farLit = 1., puddle = 0., slant = 0.; varying float groundY; varying vec3 groundN; vec3 cragG, bigG; float crag;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    sh.fragmentShader = `uniform vec3 kutActor; uniform vec4 kutFar; uniform sampler2D kutOcclusion, kutRock, kutRelief; float farLit = 1., puddle = 0., slant = 0.; varying float groundY; varying vec3 groundN; vec3 cragG, bigG; float crag; uniform float kutFine;
+      // Yön yön doku okuma: g = (dx, dy). Telefonlarda textureGrad pahalıdır; düşük/orta kalitede eşdeğer mip seviyesi elle seçilir
+      vec4 kTex(sampler2D m, vec2 u, vec4 g) { if (kutFine > .5) return textureGrad(m, u, g.xy, g.zw); vec4 r = g * float(textureSize(m, 0).x); float a = dot(r.xy, r.xy) + 1e-6, b = dot(r.zw, r.zw) + 1e-6; return textureLod(m, u, .5 * log2(max(a, b) * .3 + min(a, b) * .7)); }
+      // İki dikey düzlemden baskın olanı; yalnız geçiş kuşağında ikisi birden okunur
+      vec4 kTwo(sampler2D m, vec2 ua, vec4 ga, vec2 ub, vec4 gb, float k) { if (k > .98) return kTex(m, ub, gb); vec4 r = kTex(m, ua, ga); return k < .02 ? r : mix(r, kTex(m, ub, gb), k); }
+      vec3 kSide(vec4 a, float k) { return mix(vec3(a.g - .5, a.b - .5, 0.), vec3(0., a.b - .5, a.g - .5), k); }\n` + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       vec4 t1 = texture2D(map, vMapUv);
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       // V56 ikinci tur: yamaçta doku tepeden değil karşıdan bakar (iki dikey düzlem); çimen sürtülmüş gibi uzamaz
       { vec3 sN = normalize(groundN); vec2 sG = (vMapUv * 3.5 - vec2(${(WORLD.size / 2).toFixed(1)})) * vec2(1., -1.);
         vec2 sa = vec2(sG.x, groundY) / 3.5, sb = vec2(sG.y, groundY) / 3.5; vec4 da = vec4(dFdx(sa), dFdy(sa)), db = vec4(dFdx(sb), dFdy(sb)); slant = smoothstep(.965, .84, sN.y);
         if (slant > .01) { float k = smoothstep(.35, .65, abs(sN.x) / (abs(sN.x) + abs(sN.z) + 1e-4));
-          t1 = mix(t1, mix(textureGrad(map, sa, da.xy, da.zw), textureGrad(map, sb, db.xy, db.zw), k), slant);
           // İri lekeler üç yönün ortalaması: hangi açıdan bakılırsa bakılsın çizgi çizgi uzamaz
-          vec4 av = (t2 + textureGrad(map, sa * .27 + .37, da.xy * .27, da.zw * .27) + textureGrad(map, sb * .27 + .11, db.xy * .27, db.zw * .27)) / 3.;
-          vec4 md = textureLod(map, vMapUv, 7.); t2 = mix(t2, md + (av - md) * 1.6, slant); } }
+          vec4 md = textureLod(map, vMapUv, 7.), av = kutFine > .5 ? (t2 + kTex(map, sa * .27 + .37, da * .27) + kTex(map, sb * .27 + .11, db * .27)) / 3. : mix(t2, kTwo(map, sa * .27 + .37, da * .27, sb * .27 + .11, db * .27, k), .6); t2 = mix(t2, md + (av - md) * 1.6, slant);
+          if (sN.y > .54) t1 = mix(t1, kTwo(map, sa, da, sb, db, k), slant); } }
       diffuseColor *= mix(t1, t2, 0.32);
       // Adım 32: dik yamaçlarda gerçek kaya yüzü (iki düzlemden, dünya ölçüsünde) + kabartı
       vec3 gN = normalize(groundN); cragG = bigG = vec3(0.);
@@ -257,15 +263,12 @@ export function buildTerrain(textures) {
       vec3 gP = vec3(ground.x, groundY, ground.y); vec2 kzy = gP.zy / 9., kxy = gP.xy / 9. + .4, big = vec2(gP.x + gP.z, gP.y * 1.6) / 47.; vec4 gx = vec4(dFdx(kzy), dFdy(kzy)), gz = vec4(dFdx(kxy), dFdy(kxy)), gb = vec4(dFdx(big), dFdy(big));
       if (crag > .01) {
         float kx = smoothstep(.35, .65, abs(gN.x) / (abs(gN.x) + abs(gN.z) + 1e-4));
-        vec4 ra = textureGrad(kutRock, kzy, gx.xy, gx.zw), rb = textureGrad(kutRock, kxy, gz.xy, gz.zw), rc = textureGrad(kutRock, big, gb.xy, gb.zw); float rl = mix(rb.r, ra.r, kx); crag = smoothstep(.3, .7, crag + (rl - .5) * 1.1 * (1. - crag)); // önce kayanın çıkıntıları görünür, araları çim
-        cragG = mix(vec3(rb.g - .5, rb.b - .5, 0.), vec3(0., ra.b - .5, ra.g - .5), kx) * crag;
-        // Yakında kayanın ince dokusu (2 m'lik ikinci kat): dibinden bakınca bulanıklaşmaz
-        float nearK = smoothstep(26., 6., length(vFogRel)); float grit = 1.;
-        if (nearK > .01) { vec4 qa = textureGrad(kutRock, kzy * 4.3, gx.xy * 4.3, gx.zw * 4.3), qb = textureGrad(kutRock, kxy * 4.3, gz.xy * 4.3, gz.zw * 4.3); grit = mix(1., .5 + mix(qb.r, qa.r, kx), nearK); cragG += mix(vec3(qb.g - .5, qb.b - .5, 0.), vec3(0., qa.b - .5, qa.g - .5), kx) * crag * nearK * .7;
-          // Üçüncü kat (55 cm): yalnız 7 metreden yakın kayada, avuç içi kadar pürüz ve çatlak
-          float tipK = smoothstep(7., 2.5, length(vFogRel));
-          if (tipK > .01) { vec4 pa = textureGrad(kutRock, kzy * 16.3 + .37, gx.xy * 16.3, gx.zw * 16.3), pb = textureGrad(kutRock, kxy * 16.3 + .61, gz.xy * 16.3, gz.zw * 16.3);
-            grit *= mix(1., .55 + .9 * mix(pb.r, pa.r, kx), tipK); cragG += mix(vec3(pb.g - .5, pb.b - .5, 0.), vec3(0., pa.b - .5, pa.g - .5), kx) * crag * tipK * .55; } }
+        vec4 ra = kTwo(kutRock, kxy, gz, kzy, gx, kx), rc = kTex(kutRock, big, gb); float rl = ra.r; crag = smoothstep(.3, .7, crag + (rl - .5) * 1.1 * (1. - crag)); // önce kayanın çıkıntıları görünür, araları çim
+        cragG = kSide(ra, kx) * crag;
+        // Yakında kayanın ince dokusu (2 m'lik ikinci kat, dibinde 55 cm'lik üçüncü): bulanıklaşmaz
+        float eyeD = length(vFogRel), nearK = smoothstep(26., 6., eyeD), tipK = step(.2, kutFine) * smoothstep(7., 2.5, eyeD), grit = 1.;
+        if (nearK > .01) { vec4 qa = kTwo(kutRock, kxy * 4.3, gz * 4.3, kzy * 4.3, gx * 4.3, kx); grit = mix(1., .5 + qa.r, nearK); cragG += kSide(qa, kx) * crag * nearK * .7; }
+        if (tipK > .01) { vec4 pa = kTwo(kutRock, kxy * 16.3 + .61, gz * 16.3, kzy * 16.3 + .37, gx * 16.3, kx); grit *= mix(1., .55 + .9 * pa.r, tipK); cragG += kSide(pa, kx) * crag * tipK * .55; }
         // İri kabartı: uzaktan bakınca yamacın oyukları ve burunları ışık alır
         { vec3 T = normalize(vec3(-gN.z, 1e-3, gN.x)); T *= sign(T.x + T.z + 1e-4); bigG = (T * (rc.g - .5) + vec3(0., 1., 0.) * (rc.b - .5)) * crag; }
         float turf = smoothstep(.5, .68, rl + (gN.y - .72) * 1.1) * .55;
@@ -384,6 +387,6 @@ export function buildTerrain(textures) {
       if (L !== ch.level) { ch.lods[ch.level].visible = false; ch.lods[L].visible = true; ch.level = L; }
     }
   };
-  Object.assign(group.userData, { actor, occlusion, far, relief, grid: { H, N } });
+  Object.assign(group.userData, { actor, occlusion, far, relief, fine, grid: { H, N } });
   return group;
 }

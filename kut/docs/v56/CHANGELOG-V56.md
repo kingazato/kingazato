@@ -44,11 +44,14 @@ Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
 - **Kara Börü** baştan yapıldı: kurt oranları, kürk, yere basan yürüyüş ve dörtnal. Yanında dövüşen ruh kurtlar da kürklü.
 - **Kuzgun** baştan modellendi.
 - Uyarı halkaları, büyü topları ve patlamalar yeniden çizildi.
+- Düşen ganimet artık bağcıklı bir deri kese (ipi eşyanın renginde), kımız ise deri tulum. Duman ve nal tozu gerçek toz gibi dağılır.
+- Okçunun nişan çizgisi yumuşak bir ok izi.
 
 ## Ekranda
 - Hasar sayıları bossun yüzünü kapatmaz, başının iki yanında çıkar.
 - Hamle adları, sayılar ve duyurular birbirinin üstüne binmez.
 - Ağaç ya da taş önüne girince kahraman görünür kalır.
+- Boss adı ve bölge adı açık gökyüzünde de okunur. Atlı bossun başı ekranın dışında kalmaz.
 
 ## Bulunup düzeltilen hatalar
 - Kamera iri kayaların içine giriyordu.
@@ -57,6 +60,20 @@ Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
 - Haritadan yolculuk edince gölgeler bir kare geç geliyordu.
 - Kale yolunun ortasında ot öbekleri bitiyordu.
 - Çantada iki cümle birbirine yapışıktı.
+- İye taşının yanından haritayla ayrılıp dönünce taş bir daha sormuyordu (V55'te arada bir görülen, nedeni bulunamayan hata buydu).
+- Modeli henüz yüklenmemiş düşman görünmeden saldırabiliyordu. Artık görünene kadar bekliyor.
+- Telefon kısa bir an takılırsa çift dokunuşla kamerayı ortalama sayılmıyordu.
 
 ## Telefon yükü
-Kamera arkasında kalan ağaç ve kamışlar artık çizilmiyor. Çizilen üçgen sayısı (Düşük ayar): oba 498 bin → 531 bin, göl 339 → 303, orman 303 → 325, tepeler 319 → 335, bozkır 252 → 235. Yani yük V55'e yakın. Gerçek telefondaki kare hızı ölçülemedi.
+Kamera arkasında kalan ağaç ve kamışlar artık çizilmiyor. Yamaçların boyanması da ucuzlatıldı (ilk hâli Düşük ayarda gölü iki buçuk kat ağırlaştırıyordu, teslimden önce yakalandı).
+
+Bir karenin çizim süresi, ekran kartsız bir bilgisayarda (yalnız iki sürümü kıyaslamak için; telefondaki süre değildir):
+
+| Yer | Düşük V55 | Düşük V56 | Yüksek V55 | Yüksek V56 |
+|---|---|---|---|---|
+| Göl | 549 | 396 | 507 | 505 |
+| Oba | 400 | 428 | 454 | 523 |
+| Orman | 268 | 209 | 326 | 394 |
+| Bozkır | 241 | 282 | 396 | 440 |
+
+Düşük ayar V55 ile aynı düzeyde, Yüksek ayar biraz daha ağır. Gerçek telefondaki kare hızı ve ısınma ölçülemedi.

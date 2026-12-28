@@ -958,6 +958,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     this.lake?.quality(q, matchMedia('(pointer: coarse)').matches);
     // Uzak gölge yalnız efektli kalitede: gölge haritasının bittiği yerden sonra arazi kendi yükseltisiyle gölgelenir
     if (this.terrain.userData.far) this.terrain.userData.far.value.w = (q.grass ?? 1) < 0.5 ? 1e6 : q.shadowExt;
+    if (this.terrain.userData.fine) this.terrain.userData.fine.value = (q.grass ?? 1) < 0.9 ? 0 : matchMedia('(pointer: coarse)').matches ? 0.4 : 1;
     if (this.flies) this.flies.mesh.visible = !!q.life;
     this.groveQuality?.(q);
     this.mountainLod?.((q.grass ?? 1) < 0.9); // tam çözünürlüklü sıradağ yalnız yüksekte

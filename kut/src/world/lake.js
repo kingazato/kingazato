@@ -91,9 +91,9 @@ export class Lake {
     this.frus.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!this.frus.intersectsBox(this.box)) return;
     const s = r.shadowMap, au = s.autoUpdate, nu = s.needsUpdate, t = r.getRenderTarget(), mu = scene.matrixWorldAutoUpdate, cm = [r.getClearAlpha()], cc = r.getClearColor(this.cc ||= new THREE.Color());
     s.autoUpdate = s.needsUpdate = false; scene.matrixWorldAutoUpdate = false; this.mesh.visible = false; r.setClearColor(scene.fog.color, 1);
-    const tm = r.toneMapping, pk = PEEK.value.x; r.toneMapping = THREE.NoToneMapping; PEEK.value.x = 0;
+    const tm = r.toneMapping, pk = PEEK.value.x, fi = w.terrain.userData.fine, f0 = fi.value; r.toneMapping = THREE.NoToneMapping; PEEK.value.x = 0; fi.value = 0;
     if (this.want === 2 && !this.eased) this.drawPlane(r, scene, camera); else this.drawProbe(r, scene);
-    r.toneMapping = tm; PEEK.value.x = pk; r.setClearColor(cc, cm[0]); s.autoUpdate = au; s.needsUpdate = nu; scene.matrixWorldAutoUpdate = mu; this.mesh.visible = true; r.setRenderTarget(t);
+    r.toneMapping = tm; PEEK.value.x = pk; fi.value = f0; r.setClearColor(cc, cm[0]); s.autoUpdate = au; s.needsUpdate = nu; scene.matrixWorldAutoUpdate = mu; this.mesh.visible = true; r.setRenderTarget(t);
   }
 
   drawPlane(r, scene, camera) {

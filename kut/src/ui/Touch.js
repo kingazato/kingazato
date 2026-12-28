@@ -163,7 +163,7 @@ export class TouchControls {
       if (id !== null && alive(e.touches)) return; // zaten bir parmak kamerayı tutuyor
       const t = e.changedTouches[0];
       id = t.identifier; lx = sx = t.clientX; ly = sy = t.clientY;
-      st = performance.now(); moved = false;
+      st = e.timeStamp; moved = false; // olayın gerçek anı: kare geç işlense de dokunuş kısa sayılır
     }, { passive: false });
     canvas.addEventListener('touchmove', (e) => {
       e.preventDefault();
@@ -180,7 +180,7 @@ export class TouchControls {
         if (t.identifier !== id) continue;
         id = null;
         // Kısa, kıpırdamayan dokunuş = "tap"; iki tap 350ms içinde = kamerayı ortala
-        const now = performance.now();
+        const now = e.timeStamp;
         if (e.type === 'touchend' && !moved && now - st < 250) {
           if (now - lastTap < 350) { this.game.recenterCamera(); lastTap = 0; } else lastTap = now;
         } else lastTap = 0;
