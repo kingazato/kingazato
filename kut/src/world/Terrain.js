@@ -233,12 +233,14 @@ export function buildTerrain(textures) {
       vec4 t2 = texture2D(map, vMapUv * 0.27 + vec2(0.37, 0.11));
       diffuseColor *= mix(t1, t2, 0.32);
       // Adım 32: dik yamaçlarda gerçek kaya yüzü (iki düzlemden, dünya ölçüsünde) + kabartı
-      vec3 gN = normalize(groundN); crag = smoothstep(.93, .8, gN.y + (t2.r - .5) * .16); cragG = vec3(0.);
+      vec3 gN = normalize(groundN); cragG = vec3(0.);
       vec2 ground = (vMapUv * 3.5 - vec2(${(WORLD.size / 2).toFixed(1)})) * vec2(1., -1.);
+      // V56: kaya yalnız gerçekten dik yerde ve öbek öbek çıkar; yumuşak yamaç çayır kalır (pul pul görünmez)
+      crag = smoothstep(.85, .67, gN.y + (t2.r - .5) * .14 + .06 * sin(ground.x * .11 + sin(ground.y * .13) * 1.7) * sin(ground.y * .09 + sin(ground.x * .07) * 2.));
       vec3 gP = vec3(ground.x, groundY, ground.y); vec2 kzy = gP.zy / 9., kxy = gP.xy / 9. + .4, big = vec2(gP.x + gP.z, gP.y * 1.6) / 47.; vec4 gx = vec4(dFdx(kzy), dFdy(kzy)), gz = vec4(dFdx(kxy), dFdy(kxy)), gb = vec4(dFdx(big), dFdy(big));
       if (crag > .01) {
         float kx = smoothstep(.35, .65, abs(gN.x) / (abs(gN.x) + abs(gN.z) + 1e-4));
-        vec4 ra = textureGrad(kutRock, kzy, gx.xy, gx.zw), rb = textureGrad(kutRock, kxy, gz.xy, gz.zw), rc = textureGrad(kutRock, big, gb.xy, gb.zw); float rl = mix(rb.r, ra.r, kx);
+        vec4 ra = textureGrad(kutRock, kzy, gx.xy, gx.zw), rb = textureGrad(kutRock, kxy, gz.xy, gz.zw), rc = textureGrad(kutRock, big, gb.xy, gb.zw); float rl = mix(rb.r, ra.r, kx); crag = smoothstep(.3, .7, crag + (rl - .5) * 1.1 * (1. - crag)); // önce kayanın çıkıntıları görünür, araları çim
         cragG = mix(vec3(rb.g - .5, rb.b - .5, 0.), vec3(0., ra.b - .5, ra.g - .5), kx) * crag;
         float turf = smoothstep(.5, .68, rl + (gN.y - .72) * 1.1) * .55;
         // V56: dikte yer dokusu uzayıp sürtülmüş gibi görünmesin: yerine onun ortalaması
