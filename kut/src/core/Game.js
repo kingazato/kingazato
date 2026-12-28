@@ -1,3 +1,4 @@
+import { PEEK } from '../world/rock.js';
 import { Contact } from '../world/contact.js';
 import { LEAF_MATS } from '../world/foliage.js';
 import { Loot } from '../systems/Loot.js';
@@ -240,8 +241,16 @@ export class Game {
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
   }
 
+  /** Kahramanın ekrandaki yeri: önüne giren dikili taşlar orada açılır (world/rock.js PEEK). */
+  peekHole() {
+    const P = PEEK.value, c = this.camera, d = this.player.pos, on = this.state === 'play' && !this.photo?.on; if (!on) { P.x = 0; return; }
+    const v = (this._pk ||= new THREE.Vector3()).set(d.x, d.y + 1.05, d.z).applyMatrix4(c.matrixWorldInverse), z = -v.z; if (z < 1.2) { P.x = 0; return; }
+    const b = this.renderer.r.getDrawingBufferSize(this._pb ||= new THREE.Vector2()), k = this.renderer.post?.scale || 1, f = c.projectionMatrix.elements; P.set(z, (v.x / z * f[0] * 0.5 + 0.5) * b.x * k, (v.y / z * f[5] * 0.5 + 0.5) * b.y * k, (1.15 / z) * f[5] * 0.5 * b.y * k);
+  }
+
   /** Düşmanların, obalıların ve bineğin altındaki temas gölgeleri. */
   groundShades() {
+    this.peekHole();
     const C = this.contact ||= new Contact(this.scene), w = this.world, P = this.player; C.begin(this.camera.position, w.daylight ?? 1);
     if (!w.free && !w.under) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
     C.end();

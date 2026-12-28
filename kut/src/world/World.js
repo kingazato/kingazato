@@ -566,11 +566,11 @@ export class World {
     }
     // Kurgan: kenar taşları, yamaca saçılmış kayalar ve tepede çökmüş taş yığını (yükselti arazinin kendisinde)
     const up = (x, z) => heightAt(x, z) + (HILL.on ? 0 : hillAt(x, z)), rk = mulberry32(431);
-    const rock = (a, r, q, sink) => { const x = KURGAN.x + Math.sin(a) * r, z = KURGAN.z + Math.cos(a) * r; K.at(x - B.x, up(x, z) - q * sink, z - B.z, rk() * 6.28, (rk() - 0.5) * 0.5, (rk() - 0.5) * 0.5).boulder(860 + (rk() * 60 | 0), q * (0.9 + rk() * 0.5), q * (0.55 + rk() * 0.3), q * (0.8 + rk() * 0.4), tones[rk() * 3 | 0], { detail: 3, cuts: 10 }); };
+    const rock = (a, r, q, sink) => { const x = KURGAN.x + Math.sin(a) * r, z = KURGAN.z + Math.cos(a) * r; K.at(x - B.x, up(x, z) - q * sink, z - B.z, rk() * 6.28, (rk() - 0.5) * 0.5, (rk() - 0.5) * 0.5).boulder(860 + (rk() * 60 | 0), q * (0.9 + rk() * 0.5), q * (0.55 + rk() * 0.3), q * (0.8 + rk() * 0.4), tones[rk() * 3 | 0], { detail: 2, cuts: 10 }); };
     for (let i = 0; i < 30; i++) if (rk() > 0.14) rock(i * 0.2094 + rk() * 0.08, 9.1 + rk() * 0.5, 0.34 + rk() * 0.3, 0.25);
     for (let i = 0; i < 22; i++) rock(rk() * 6.28, 2.6 + rk() * 5.8, 0.16 + rk() * 0.24, 0.35);
     for (let i = 0; i < 17; i++) rock(i * 2.4, 0.35 + 1.55 * Math.sqrt(i / 17), 0.4 + rk() * 0.3, i < 5 ? -0.55 : 0.1);
-    this.balbals = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.55, calm: 0.3 }) });
+    this.balbals = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.55, calm: 0.3, peek: true }) });
     this.balbals.userData.fixed = true; this.scene.add(this.balbals);
     this.kurganCol = this.addCollider(B.x - 14, B.z, 6.2); // yerleştirme sırasında geniş; dünya kurulunca taş yığını kadar
 
@@ -839,7 +839,7 @@ export class World {
     }
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
     addWind(m, 0.11, 1, true, 3.4);
-    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 40, 90);
+    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 24, 0, reedGeo(true), 26);
   }
 
   buildGrass() {
@@ -1047,6 +1047,7 @@ export class World {
     const buried = this.cave?.deep && this.cave.camDepth > 20;
     if (!buried) this.updateHerd(dt, camPos);
     this.livingWorld(t, camPos);
+    { const d = Math.hypot(camPos.x + 90, camPos.z - 35), b = this.balbals; b.visible = d < 150; b.children[0].castShadow = d < 62; } // uzaktan görünmeyen taşlar çizilmez
     if (!buried) this.wilds.tick(t, camPos, this.daylight ?? 1);
     if (!buried) this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;

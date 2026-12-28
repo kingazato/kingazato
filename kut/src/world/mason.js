@@ -89,7 +89,8 @@ export class Mason {
   /** Balbal: elinde kadeh tutan, bıyıklı, kuşaklı, kılıçlı taş ata. Yüzü +z'ye bakar. */
   balbal(seed, color, k = 1) {
     const o = (p, r, x) => ({ p: p.map((v) => v * k), r, wear: 0.02, tone: 0.05, ...x }), dk = '#' + C.set(color).multiplyScalar(0.72).getHexString();
-    this.boulder(seed, 0.6 * k, 1.32 * k, 0.4 * k, color, o([0, 1.05, 0], [0, 0, 0], { ao: 1.4, detail: 5 }));
+    // V56: gövde tabana oturan yassı bir taş sütun (omuzdan boyna yuvarlanır); kollar alçak kabartma gibi gövdeye gömülü
+    this.add('stone', new THREE.LatheGeometry([[0.5, -0.25], [0.51, 0.1], [0.5, 0.5], [0.485, 0.9], [0.51, 1.3], [0.55, 1.65], [0.54, 1.86], [0.45, 2.02], [0.3, 2.12], [0.24, 2.2], [0, 2.22]].map(([x, y]) => new THREE.Vector2(x * k, y * k)), 28).scale(1, 1, 0.72), color, { wear: 0.045 * k, tone: 0.05, ao: 1.2 });
     this.boulder(seed + 1, 0.36 * k, 0.46 * k, 0.35 * k, color, o([0, 2.42, 0.03], [0, 0, 0], { detail: 4 }));
     this.lathe([[0.4, 0], [0.42, 0.08], [0.36, 0.13], [0.3, 0.3], [0.16, 0.46], [0.05, 0.6], [0, 0.61]].map((q) => q.map((v) => v * k)), color, o([0, 2.6, 0], [0, 0, 0], { seg: 14 })); // börk
     this.tube([[-0.24, 2.52, 0.29], [-0.1, 2.56, 0.36], [0, 2.51, 0.38], [0.1, 2.56, 0.36], [0.24, 2.52, 0.29]].map((q) => q.map((v) => v * k)), 0.035 * k, color, { seg: 10, radial: 5 }); // kaş
@@ -97,12 +98,12 @@ export class Mason {
     for (const s of [-1, 1]) {
       this.boulder(seed + 7, 0.065 * k, 0.036 * k, 0.03 * k, dk, o([s * 0.13, 2.45, 0.335], [0, s * 0.4, 0], { detail: 2 }));
       this.tube([[0, 2.27, 0.385], [s * 0.1, 2.265, 0.37], [s * 0.2, 2.21, 0.31], [s * 0.25, 2.12, 0.25]].map((q) => q.map((v) => v * k)), (t) => (0.04 - 0.028 * t) * k, color, { seg: 8, radial: 5 }); // bıyık
-      this.tube([[s * 0.4, 1.9, 0], [s * 0.52, 1.5, 0.08], [s * 0.44, 1.2, 0.27], [s * 0.08, 1.36, 0.42]].map((q) => q.map((v) => v * k)), (t) => (0.15 - 0.06 * t) * k, color, { seg: 10, radial: 7 });
+      this.tube([[s * 0.43, 1.84, 0.02], [s * 0.5, 1.5, 0.1], [s * 0.42, 1.2, 0.27], [s * 0.08, 1.34, 0.42]].map((q) => q.map((v) => v * k)), (t) => (0.125 - 0.045 * t) * k, color, { seg: 12, radial: 8 });
     }
     this.lathe([[0.05, 0], [0.09, 0.02], [0.04, 0.09], [0.11, 0.2], [0.12, 0.26], [0, 0.25]].map((q) => q.map((v) => v * k)), dk, o([0, 1.38, 0.5], [0, 0, 0], { seg: 10 })); // kadeh
-    this.add('stone', new THREE.TorusGeometry(0.56, 0.06, 6, 22).rotateX(PI / 2).scale(k, k * 1.4, k * 0.74), dk, o([0, 0.92, 0], [0, 0, 0]));
-    for (const x of [-0.26, 0, 0.26]) this.add('stone', new THREE.CylinderGeometry(0.075 * k, 0.075 * k, 0.06 * k, 10).rotateX(PI / 2), color, o([x, 0.92, 0.42 - abs(x) * 0.2], [0, 0, 0]));
-    this.tube([[0.5, 1.05, 0.2], [0.42, 0.7, 0.36], [0.2, 0.36, 0.42]].map((q) => q.map((v) => v * k)), 0.05 * k, dk, { seg: 6, radial: 5 }); // kılıç
+    this.add('stone', new THREE.TorusGeometry(0.495, 0.045, 6, 26).rotateX(PI / 2).scale(k, k * 1.5, k * 0.73), dk, o([0, 0.92, 0], [0, 0, 0]));
+    for (const x of [-0.26, 0, 0.26]) this.add('stone', new THREE.CylinderGeometry(0.075 * k, 0.075 * k, 0.06 * k, 10).rotateX(PI / 2), color, o([x, 0.92, 0.385 - abs(x) * 0.2], [0, 0, 0]));
+    this.tube([[0.46, 0.98, 0.18], [0.4, 0.66, 0.27], [0.24, 0.34, 0.34]].map((q) => q.map((v) => v * k)), 0.05 * k, dk, { seg: 6, radial: 5 }); // kılıç
     return this;
   }
   build(mats) {

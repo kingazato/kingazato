@@ -700,7 +700,7 @@ export function buildLivingWorld(world) {
   /** Çağlayan kayaları: katmanlı, ıslak ve yosunlu (üç biçim, tek malzeme). */
   // Yakındaki sütunlar ince, kıyıdakiler kaba örülür (biçim aynı); hepsi tek ağda birleştiği için uzaklığa göre değişemez
   const rockForms = [[501, { cuts: 15, strata: 0.12, soft: 22, sy: 0.95 }], [502, { cuts: 13, strata: 0.1, soft: 20, sy: 0.9 }], [503, { cuts: 17, strata: 0.13, soft: 24, sy: 0.92 }]];
-  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 6 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 }));
+  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 4 }));
   const fallMat = [rockMaterial({ kind: 'kaya', scale: 5.5, moss: 0.55, wet: 0.35, color: '#8f8a84' }), rockMaterial({ kind: 'kaya', scale: 5.5, moss: 1.25, color: '#7f8a62' })];
   let fallN = 0; const vines = [];
   const lumpyRock = (side) => (side ? sideRocks : fallRocks)[fallN++ % 3];
@@ -746,7 +746,7 @@ export function buildLivingWorld(world) {
   }
   // Sağdaki çıkıntının altını tutan ayaklar (kaya boşlukta durmasın)
   for (const [x, y, z, sx, sy, sz, r] of [[161.8, 3.6, 86.4, 3.4, 5.6, 2.9, 0.4], [163.4, 9.6, 86.6, 3.6, 4.6, 3, 1.7], [160.4, -0.4, 74.6, 2.4, 2.2, 2.2, 2.6]]) { const g = spot(x, z); g.position.y = 0; const m = add(g, fallRocks[(r * 3 | 0) % 3], fallMat[0], 0, y, 0); m.scale.set(sx, sy, sz); m.rotation.set(0.1, r, 0.08); }
-  const streamRocks = [rockGeo(511, { detail: 5, soft: 20 }), rockGeo(512, { detail: 5, cuts: 9 }), rockGeo(513, { detail: 5, cuts: 13 })];
+  const streamRocks = [rockGeo(511, { detail: 4, soft: 20 }), rockGeo(512, { detail: 4, cuts: 9 }), rockGeo(513, { detail: 4, cuts: 13 })];
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
     g.position.y = -1.5;

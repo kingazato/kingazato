@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { heightAt, PLACES } from './Terrain.js';
 import { Mason, pavement, mistField } from './mason.js';
-import { rockMaterial, flameSpots } from './rock.js';
+import { rockMaterial, flameSpots, PEEK, PEEK_GLSL } from './rock.js';
 
 /** Adım 32 · Bölüm II'nin anıtları: Üç Damga, Kül Kapısı, Sis Mezarlığı, Zümrüt Avlu (çarpışma yerleri eskisiyle aynı).
  * Hepsi parça parça kurulur (yield): Chapter.step her karede birkaç ms çalıştırır, oyun donmaz. */
 const { sin, cos, PI, hypot, min } = Math, T = PI * 2;
 const metal = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.4 });
-const glow = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
+const glow = () => {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
+  m.onBeforeCompile = (sh) => { sh.uniforms.kutPeek = PEEK; sh.vertexShader = 'varying vec3 vViewPosition;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vViewPosition = -mvPosition.xyz;'); sh.fragmentShader = 'varying vec3 vViewPosition; uniform vec4 kutPeek;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n${PEEK_GLSL}`); };
+  m.customProgramCacheKey = () => 'kut-damga56'; return m;
+};
 const sun = (g, r, n = 12) => { g.lineWidth = r * 0.1; g.beginPath(); g.arc(0, 0, r * 0.5, 0, T); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.16, 0, T); g.fill(); for (let i = 0; i < n; i++) { const a = i * T / n; g.beginPath(); g.moveTo(cos(a) * r * 0.62, sin(a) * r * 0.62); g.lineTo(cos(a) * r, sin(a) * r); g.stroke(); } };
 
 /** Damga taşı: basamaklı kaide, oyma çerçeveli dikili taş, çevresinde küçük sınır taşları. n: 0 kurt, 1 geyik, 2 kartal */
@@ -41,7 +45,7 @@ export function sealRing(o, list) {
   return K.at().build({ stone: stoneMat(1.5, 0.55), glow: glow() });
 }
 const mats = new Map();
-function stoneMat(scale, moss, mossColor, bump = 0.9) { const k = scale + '|' + moss + '|' + mossColor; if (!mats.has(k)) mats.set(k, rockMaterial({ kind: 'kaya', scale, moss, bump, calm: 0.55, roughness: 0.88, ...(mossColor && { mossColor }) })); return mats.get(k); }
+function stoneMat(scale, moss, mossColor, bump = 0.9) { const k = scale + '|' + moss + '|' + mossColor; if (!mats.has(k)) mats.set(k, rockMaterial({ kind: 'kaya', peek: true, scale, moss, bump, calm: 0.55, roughness: 0.88, ...(mossColor && { mossColor }) })); return mats.get(k); }
 
 /** Kül Kapısı: halka taşlarla örülü yuvarlak geçit, kurt başlı iki kule, boynuzlu alınlık ve yıkık sur kolları. */
 export function* ashGate(world) {

@@ -98,7 +98,7 @@ function etch(G, x, y, z, ry, strokes, mat) {
 }
 
 function steppeStones(world) {
-  const mat = { stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.5, calm: 0.3 }) }, out = [], carveMat = new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+  const mat = { stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.5, calm: 0.3, peek: true }) }, out = [], carveMat = new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
   const deer = [[[-0.5, 0], [0.35, 0.05]], [[-0.42, 0], [-0.5, -0.4]], [[-0.3, 0], [-0.3, -0.4]], [[0.2, 0.03], [0.16, -0.38]], [[0.33, 0.05], [0.38, -0.36]], [[0.33, 0.05], [0.55, 0.36], [0.74, 0.3]], [[0.55, 0.36], [0.4, 0.62], [0.12, 0.7], [-0.2, 0.62]], [[0.4, 0.62], [0.42, 0.82]], [[0.12, 0.7], [0.14, 0.9]], [[-0.08, 0.66], [-0.08, 0.84]]];
   const rider = [[[-0.5, 0], [0.35, 0.02]], [[-0.45, 0], [-0.62, -0.38]], [[-0.3, 0], [-0.2, -0.38]], [[0.2, 0], [0.12, -0.36]], [[0.33, 0], [0.55, -0.3]], [[0.33, 0.02], [0.55, 0.3], [0.76, 0.22]], [[-0.05, 0], [-0.05, 0.42]], [[-0.05, 0.36], [0.3, 0.3]], [[0.3, 0.02], [0.3, 0.6]], [[-0.05, 0.36], [-0.3, 0.2]]];
   const sun = [...Array(8)].map((_, i) => [[cos(i * T / 8) * 0.2, sin(i * T / 8) * 0.2], [cos((i + 1) * T / 8) * 0.2, sin((i + 1) * T / 8) * 0.2]]).concat([...Array(8)].map((_, i) => [[cos(i * T / 8) * 0.28, sin(i * T / 8) * 0.28], [cos(i * T / 8) * 0.44, sin(i * T / 8) * 0.44]]));

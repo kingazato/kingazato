@@ -50,12 +50,17 @@ export const rockLight = { flick: { value: 1 }, day: { value: new THREE.Color('#
  * Kaya malzemesi. scale: dokunun kapladığı metre; moss: üst yüzlerde yosun; wet: ıslak parlaklık;
  * calm: işlenmiş taşta doku sakinleşir (0-1); bake: köşede hazır ışık (rgb meşale, a gün ışığı) — mağarada gerçek ışık kaynağı yerine geçer.
  */
-export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', ...o } = {}) {
+/** V56: kamera ile kahraman arasına giren dikili taş, kahramanın çevresinde nokta nokta açılır. x: kahramanın uzaklığı, yz: ekrandaki yeri, w: yarıçap (nokta). */
+export const PEEK = { value: new THREE.Vector4(0, 0, 0, 1) };
+export const PEEK_GLSL = `if (vViewPosition.z < kutPeek.x - 1.) { float pk = length((gl_FragCoord.xy - kutPeek.yz) * vec2(1., .6)) / kutPeek.w; if (pk < 1. && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.6, 1., pk) + .12) discard; }
+`;
+
+export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, ...o } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, vertexColors: true, ...o });
   const f = (v) => v.toFixed(4), mc = new THREE.Color(mossColor);
   m.userData.rock = kind;
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.kutRock = { value: rockTexture(kind) };
+    sh.uniforms.kutRock = { value: rockTexture(kind) }; if (peek) sh.uniforms.kutPeek = PEEK;
     if (bake) { sh.uniforms.kutFlick = rockLight.flick; sh.uniforms.kutDay = rockLight.day; }
     sh.vertexShader = `varying vec3 vRP; varying vec3 vRN;${bake ? ' attribute vec4 bake; varying vec4 vBake;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 rm = modelMatrix;
@@ -63,8 +68,8 @@ export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, ba
         rm = modelMatrix * instanceMatrix;
       #endif
         vRP = (rm * vec4(position, 1.)).xyz; vRN = mat3(rm) * (normal / max(vec3(dot(rm[0].xyz, rm[0].xyz), dot(rm[1].xyz, rm[1].xyz), dot(rm[2].xyz, rm[2].xyz)), 1e-6)); }${bake ? '\n vBake = bake;' : ''}`);
-    sh.fragmentShader = `varying vec3 vRP; varying vec3 vRN; uniform sampler2D kutRock;${bake ? ' varying vec4 vBake; uniform float kutFlick; uniform vec3 kutDay;' : ''}\n` + sh.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = `varying vec3 vRP; varying vec3 vRN; uniform sampler2D kutRock;${peek ? ' uniform vec4 kutPeek;' : ''}${bake ? ' varying vec4 vBake; uniform float kutFlick; uniform vec3 kutDay;' : ''}\n` + sh.fragmentShader
+      .replace('#include <color_fragment>', `${peek ? PEEK_GLSL : ''}#include <color_fragment>
         vec3 rN = normalize(vRN), rw = pow(abs(rN) * .4 + abs(normalize(cross(dFdx(vRP), dFdy(vRP)) + 1e-9)) * .6, vec3(5.)); rw /= rw.x + rw.y + rw.z;
         vec3 rP = vRP / ${f(scale)};
         vec4 tX = texture2D(kutRock, rP.zy), tY = texture2D(kutRock, rP.xz), tZ = texture2D(kutRock, rP.xy + .37), t4 = tX * rw.x + tY * rw.y + tZ * rw.z;
@@ -87,7 +92,7 @@ export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, ba
         ${bake ? 'totalEmissiveRadiance += diffuseColor.rgb * (vBake.rgb * kutFlick + kutDay * vBake.a * .28) * (.55 + rH * .9);' : ''}
         ${glow ? `totalEmissiveRadiance += vColor.rgb * step(1.6, vColor.r + vColor.g + vColor.b) * ${f(glow)};` : ''}`);
   };
-  m.customProgramCacheKey = () => `kut-rock-${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}`;
+  m.customProgramCacheKey = () => `kut-rock-${peek ? 'p-' : ''}${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}`;
   return m;
 }
 

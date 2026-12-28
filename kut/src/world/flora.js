@@ -101,7 +101,7 @@ function pineTree({ height, seed }) {
   const make = (far) => {
     const c = new Canopy('pine', seed + 1), rnd = c.rnd, ctr = V(0, height * 0.7, 0), shade = crownShade(ctr, height * 0.36, height * 0.4, height * 1.02, 0.62, 1.32);
     (far ? tips.filter((_, i) => i % 3 !== 0) : tips).forEach(([p, a, k, L], i) => {
-      const n = far ? 3 : 7, S = (0.56 + 0.12 * L) * k * (far ? 1.6 : 1);
+      const n = far ? 2 : 7, S = (0.56 + 0.12 * L) * k * (far ? 1.9 : 1);
       for (let j = 0; j < n; j++) {
         const b = a + (j / n) * 6.283 + rnd() * 0.6, out = j % 3 === 0 ? 0.5 : 1, d = V(sin(b) * out + sin(a) * 0.45, 0.5 + rnd() * 0.75 - (out > 0.9 ? 0.35 : 0), cos(b) * out + cos(a) * 0.45), s = S * (0.85 + rnd() * 0.35);
         c.card(p.clone().add(V((rnd() - 0.5) * 0.12, -0.06, (rnd() - 0.5) * 0.12)), d, s * 0.96, s, { roll: rnd() * 3.1, bend: 0.06, seg: far ? 1 : 2, shade });
@@ -122,14 +122,14 @@ function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, lig
   center.divideScalar(w);
   const R = max(...lumps.map(([x, y, z, r]) => V(x, y, z).distanceTo(center) + r));
   const make = (far) => {
-    const c = new Canopy('leaf', seed), rnd = c.rnd, shade = crownShade(center, R, lo, hi, dark, light), sizeK = far ? 1.35 : 1;
+    const c = new Canopy('leaf', seed), rnd = c.rnd, shade = crownShade(center, R, lo, hi, dark, light), sizeK = far ? 1.55 : 1;
     for (const [x, y, z, r] of far ? farLumps || lumps : lumps) {
-      const L = V(x, y, z), n = round((far ? 0.55 : 1) * cards * (r / lumps[0][3]) ** 1.4);
+      const L = V(x, y, z), n = round((far ? 0.4 : 1) * cards * (r / lumps[0][3]) ** 1.4);
       if (core && !far) { // iç yapraklar: güneş görmeyen koyu dallar taç arkasını kapatır (düz yumru görünmez)
         const inner = { normal: shade.normal, tone: (p) => shade.tone(p) * 0.62 };
         for (let i = 0; i < 7; i++) { const a = i * FIB + y * 3, up = 1 - (i + 0.5) / 7 * 2, q = sqrt(1 - up * up); c.card(L.clone().add(V(cos(a) * q, up, sin(a) * q).multiplyScalar(-0.3 * r)), V(cos(a) * q, up + 0.1, sin(a) * q), 0, size * 0.92, { kind: kinds[i % kinds.length], roll: i * 1.7, seg: 1, shade: inner }); }
       }
-      if (core && far) c.blob(L, r * core * (far ? 0.8 : 1), { detail: far ? 0 : 1, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.72 }, sy: 0.9, jit: 0.25 });
+      if (core && far && r > 1.15) c.blob(L, r * core, { detail: far ? 0 : 1, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.72 }, sy: 0.9, jit: 0.25 });
       for (let i = 0; i < n; i++) {
         // Küre üstünde eşit dağılım; alt kısımda seyrek (oradan dallar görünür)
         const yy = 1 - ((i + 0.5) / n) * 1.78, rr = sqrt(max(0, 1 - yy * yy)), a = i * FIB + x * 5 + z * 3, d = V(rr * cos(a), yy, rr * sin(a));
@@ -164,11 +164,11 @@ export function treeTypes() {
   // Huş: ince ak gövde; dallar yukarı kalkar, ince sürgünler uçlarından perde gibi sarkar; taç uzunca ve seyrektir
   const birch = (() => {
     const H = 7.4, start = 1.9, rnd0 = mulberry32(31), px = (y) => 0.1 * sin(y * 0.8), pz = (y) => 0.06 * sin(y * 1.1 + 1), env = (t) => 1.75 * sin(Math.PI * (0.16 + t * 0.8)) ** 0.85 * (1 - 0.28 * t);
-    const wood = [{ pts: [[0, -0.2, 0], ...[1.5, 3.1, 4.8, 6.4, H].map((y) => [px(y), y, pz(y)])], r: [0.15, 0.008], seg: 9, steps: 10, flare: 0.55 }], tips = [];
+    const wood = [{ pts: [[0, -0.2, 0], ...[1.5, 3.1, 4.8, 6.4, H].map((y) => [px(y), y, pz(y)])], r: [0.15, 0.008], seg: 8, steps: 8, flare: 0.55 }], tips = [];
     for (let i = 0; i < 19; i++) {
       const t = i / 18, a = i * FIB + rnd0() * 0.5, y = start + t * (H - start - 0.5), L = env(t) * (0.8 + rnd0() * 0.35), up = lerp(0.75, 1.5, t), p0 = V(px(y), y, pz(y)), dx = sin(a), dz = cos(a);
       const p1 = p0.clone().add(V(dx * L * 0.45, L * up * 0.42, dz * L * 0.45)), p2 = p0.clone().add(V(dx * L * 0.82, L * up * 0.6, dz * L * 0.82)), p3 = p0.clone().add(V(dx * L, L * up * 0.52, dz * L));
-      wood.push({ pts: [p0, p1, p2, p3].map((v) => v.toArray()), r: [0.042 * (1.2 - t * 0.7), 0.006], seg: 5, steps: 5 }); tips.push([p1, p2, p3, a, t, L]);
+      wood.push({ pts: [p0, p1, p2, p3].map((v) => v.toArray()), r: [0.042 * (1.2 - t * 0.7), 0.006], seg: 4, steps: 4 }); tips.push([p1, p2, p3, a, t, L]);
     }
     const make = (far) => {
       const c = new Canopy('birch', 31), rnd = c.rnd, shade = crownShade(V(0, 4.6, 0), 2.6, 2, H, 0.62, 1.28);
@@ -188,11 +188,11 @@ export function treeTypes() {
   const poplar = (() => {
     const H = 9.2, start = 1.25, env = (t) => 0.98 * sin(Math.PI * min(1, 0.12 + t * 0.88)) ** 0.7 * (1 - 0.25 * t) + 0.1;
     const make = (far) => {
-      const c = new Canopy('leaf2', 53), rnd = c.rnd, shade = crownShade(V(0, 5, 0), 3.6, start, H, 0.6, 1.3), N = far ? 60 : 150; shade.normal = (p) => V(p.x, 0.32, p.z).normalize();
+      const c = new Canopy('leaf2', 53), rnd = c.rnd, shade = crownShade(V(0, 5, 0), 3.6, start, H, 0.6, 1.3), N = far ? 46 : 140; shade.normal = (p) => V(p.x, 0.32, p.z).normalize();
       shade.tone = (p) => { const t = clamp01((p.y - start) / (H - start)); return (0.68 + 0.5 * t) * (0.5 + 0.55 * min(1.1, hypot(p.x, p.z) / env(t)) ** 2); };
       c.lathe([0, 0.25, 0.5, 0.75, 1].map((t) => [start + 0.5 + t * (H - start - 1.6), env(t) * (far ? 0.3 : 0.2) * (1 - t * 0.4)]), far ? 5 : 7, shade);
       for (let i = 0; i < N; i++) {
-        const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.9 - 0.25 * t) * (0.8 + rnd() * 0.45) * (far ? 1.45 : 1), q = 0.18 + rnd() * 0.25;
+        const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.9 - 0.25 * t) * (0.8 + rnd() * 0.45) * (far ? 1.65 : 1), q = 0.18 + rnd() * 0.25;
         c.card(V(sin(a) * r * q, y, cos(a) * r * q), V(sin(a) * (0.62 + rnd() * 0.3), 0.95 + rnd() * 0.4, cos(a) * (0.62 + rnd() * 0.3)), 0, h, { kind: i % 3 ? 'leaf2' : 'leaf', roll: rnd() * 6.28, bend: 0.06, seg: far ? 1 : 2, shade });
       }
       return c.build();
@@ -265,7 +265,7 @@ export function rockGeos() {
 }
 
 /** Kamış: üç yaprak, uçları kahverengi. */
-export function reedGeo() {
+export function reedGeo(far = false) {
   // V56: kökten açılan, ucuna doğru incelip bükülen yapraklar ve ortada başaklı bir kamış
   const P = [], C = [], N = [], I = [];
   const strip = (pts, tone) => { // pts: [x, y, z, yarı en], yaprak yüzü a yönüne bakar
@@ -273,12 +273,13 @@ export function reedGeo() {
     const n = pts.length; for (let i = 0; i < n - 1; i++) { const k = o + i * 2; if (pts[i + 1][3]) I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); else I.push(k, k + 1, k + 2); }
   };
   const leaf = (y) => { const t = Math.min(1, y); return [0.3 + 0.72 * t, 0.36 + 0.6 * t, 0.2 + 0.22 * t * t]; };
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (far ? 3 : 5); i++) {
     const a = i * 2.4 + 0.3, h = [1, 0.78, 0.9, 0.62, 0.7][i], r = 0.035 + 0.03 * (i % 3), b = 0.1 + 0.07 * i, w = 0.017 - 0.0015 * i, x = Math.sin(a), z = Math.cos(a);
+    if (far) { strip([[x * r, 0, z * r, w * 1.5, a], [x * (r + b * 0.5), h * 0.7, z * (r + b * 0.5), w * 1.4, a + 0.4], [x * (r + b * 1.25), h, z * (r + b * 1.25), 0, a]], leaf); continue; }
     strip([[x * r, 0, z * r, w * 0.8, a], [x * (r + b * 0.22), h * 0.48, z * (r + b * 0.22), w, a + 0.35], [x * (r + b * 0.62), h * 0.82, z * (r + b * 0.62), w * 0.7, a + 0.6], [x * (r + b * 1.25), h * (i % 2 ? 0.9 : 1), z * (r + b * 1.25), 0, a]], leaf);
   }
-  strip([[0, 0, 0, 0.006, 0.8], [0.012, 0.86, 0.01, 0.005, 0.8]], () => [0.62, 0.66, 0.34]);
-  for (const a of [0.8, 2.37]) strip([[0.012, 0.84, 0.01, 0.007, a], [0.013, 0.865, 0.011, 0.019, a], [0.016, 1.02, 0.014, 0.019, a], [0.017, 1.05, 0.015, 0, a]], () => [0.52, 0.27, 0.12]);
+  if (!far) strip([[0, 0, 0, 0.006, 0.8], [0.012, 0.86, 0.01, 0.005, 0.8]], () => [0.62, 0.66, 0.34]);
+  for (const a of far ? [0.8] : [0.8, 2.37]) strip([...(far ? [] : [[0.012, 0.84, 0.01, 0.007, a]]), [0.013, 0.865, 0.011, 0.019, a], [0.016, 1.02, 0.014, 0.019, a], [0.017, 1.05, 0.015, 0, a]], () => [0.52, 0.27, 0.12]);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I);
   return geo;
 }
