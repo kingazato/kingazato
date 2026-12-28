@@ -163,7 +163,7 @@ export class World {
       list.push(d.matrix.clone());
       cols.push(new THREE.Color(pal[i % 4]));
     }
-    this.instanced(rockGeo(343, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), rockMaterial({ kind: 'kaya', scale: 0.9, bump: 0.6, calm: 0.3, roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 24, 42);
+    this.instanced(rockGeo(343, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), rockMaterial({ kind: 'kaya', scale: 0.9, bump: 0.6, calm: 0.3, roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 14, 42, rockGeo(343, { detail: 0, cuts: 6, soft: 9, rough: 0.05, strata: 0 }), 9);
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -646,10 +646,12 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       im.receiveShadow = true;
       im.computeBoundingSphere();
       im.full = idx.length;
-      if (maxDist) this.chunks.push({ im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist, base: maxDist });
+      const near = maxDist ? { im, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, max: maxDist, base: maxDist, lod: null } : null;
+      if (near) this.chunks.push(near);
       if (loGeo !== undefined) {
         // Uzak görünüş: aynı matris ve renkler, sade geometri, gölgesiz (gölge kamerası zaten yakında)
-        const ch = { hi: im, G, loOn: false, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, base: loDist, far: false };
+        const ch = { hi: im, G, loOn: false, x: im.boundingSphere.center.x, z: im.boundingSphere.center.z, r: im.boundingSphere.radius, dist: loDist, base: loDist, far: false, near };
+        if (near) near.lod = ch;
         G?.chunks.push(ch);
         this.lodChunks.push(ch);
       }
@@ -810,10 +812,10 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     // Adım 32: üç kaya biçimi de katmanlı, dokulu ve yosunlu (yerleri, boyları ve çarpışmaları aynı)
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
     const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 6, rough: 0.032 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.8, fine: 1, color: '#c9c2b6' });
-    shapes.forEach((g, k) => this.instanced(W[k]?.[0] || g, wm, lists[k], (i, cc) => cc.copy(cols[k][i]), true, 64, 0, W[k]?.[1], 48));
+    shapes.forEach((g, k) => this.instanced(W[k]?.[0] || g, wm, lists[k], (i, cc) => cc.copy(cols[k][i]), true, 40, 0, W[k]?.[1], 34));
     // V56: su yuvarlamış çakıl (yakında yumuşak yüzlü ve dokulu, uzakta kaba)
     const round = rockGeo(341, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), pm = rockMaterial({ kind: 'kaya', scale: 1.1, bump: 0.7, calm: 0.3, roughness: 0.8 });
-    this.instanced(round, pm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 40, 60, pebbleGeo, 14);
+    this.instanced(round, pm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 22, 64, pebbleGeo, 11);
   }
 
   /** Göl kıyısı: kamışlar (rüzgârda sallanır). */
@@ -843,7 +845,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     }
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
     addWind(m, 0.11, 1, true, 3.4);
-    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 24, 0, reedGeo(true), 26);
+    this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 24, 115, reedGeo(true), 22);
   }
 
   buildGrass() {
@@ -933,7 +935,8 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     const k = q.detail ?? 1;
     for (const ch of this.chunks) ch.max = ch.base * k;
     this.vegetationRange = (q.grass ?? 1) < 0.5 ? 138 : (q.grass ?? 1) < 0.9 ? 183 : 260;
-    for (const c of this.lodChunks) c.dist = q.treeLod ?? c.base;
+    // Ağaçlar seviyenin uzaklığını, küçük ayrıntılar (çakıl, kamış, kütük, kaya) kendi kısa uzaklıklarını kullanır
+    for (const c of this.lodChunks) c.dist = c.base >= 100 ? q.treeLod ?? c.base : c.base * Math.min(1.25, Math.max(0.6, (q.treeLod ?? 90) / 90));
     // Düşük/orta kalitede yaprak kartlarının bir kısmı çizilmez (kartlar karışık sıralı: taç eşit seyrelir)
     const leaf = (q.grass ?? 1) < 0.5 ? 0.62 : (q.grass ?? 1) < 0.9 ? 0.7 : 1;
     for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'larch' || g.userData.kind === 'pine' ? 0.12 : 0)) / 6) * 6);
@@ -1067,7 +1070,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       const far = d - c.r * 0.5 > c.dist;
       if (far !== c.far) { c.far = far; c.hi.visible = !far; }
       // Basit (uzak) ağaçlar da kaliteye bağlı bitki menzilinin ötesinde çizilmez (sisin içinde)
-      const on = far && d - c.r < (this.vegetationRange ?? 260);
+      const on = far && d - c.r < Math.min(this.vegetationRange ?? 260, c.near?.max ?? 1e9);
       if (c.G && on !== c.loOn) { c.loOn = on; c.G.dirty = true; }
     }
     // Uzak ağaç kümesi değiştiyse sade ağları yeniden doldur (yalnız eşik geçilince, her karede değil)
@@ -1091,7 +1094,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     // Uzaktaki küçük ayrıntı bölgelerini gizle
     for (const ch of this.chunks) {
       const d = Math.hypot(ch.x - camPos.x, ch.z - camPos.z) - ch.r;
-      ch.im.visible = d < ch.max;
+      ch.im.visible = d < ch.max && !ch.lod?.far; // sade görünüşe geçen bölge iki kez çizilmesin
       if (ch.im.visible && (ch.im.geometry === this.nearBlade || ch.im.geometry === this.farBlade)) {
         const lim = this.meadowDensity < 0.5 ? 18 : this.meadowDensity < 1 ? 26 : 39; // gecikmeli geçiş
         ch.im.geometry = d > lim + (ch.im.geometry === this.nearBlade ? 3 : 0) ? this.farBlade : this.nearBlade;

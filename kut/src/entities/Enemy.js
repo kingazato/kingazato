@@ -2,6 +2,8 @@ import { RANK_DMG, rankOf } from '../data/bestiary.js';
 import * as THREE from 'three';
 import { makeAbasi, makeAlbasti, makeTepegoz, uniqueMaterials, setFlash } from '../world/models.js';
 import { heightAt } from '../world/Terrain.js';
+import { GroundMark, takeMark, giveMark } from './groundMark.js';
+import { softRing } from '../core/Particles.js';
 import { clamp, damp, dampAngle, angleDiff } from '../util/math.js';
 import { CharacterModel } from './CharacterModel.js';
 import { MODELS } from '../data/classes.js';
@@ -77,7 +79,6 @@ export const ENEMY_TYPES = {
 export const STUN_T = 2.6;
 const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
 const ROCK_MAT = new THREE.MeshStandardMaterial({ color: '#7a6a58', roughness: 0.95, flatShading: true });
-const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
 /** Renkli gök taşı (tanrıların ateşi, demiri, ışığı): renk başına tek malzeme. */
 const TINTS = new Map();
 export const tintMat = (c) => { let m = TINTS.get(c); if (!m) TINTS.set(c, (m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6) }))); return m; };
@@ -94,9 +95,9 @@ export const ELITE = {
   ofkeli: { name: 'Öfkeli', color: '#ff4a2a', dmg: 1.45 },
   yenilen: { name: 'Yenilenen', color: '#7dff8a', regen: 0.05 },
 };
-const ELITE_GEO = new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2).translate(0, 0.06, 0);
+const ELITE_GEO = softRing(0.62, 1.12, 40).translate(0, 0.06, 0);
 const ELITE_MAT = {};
-for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
 const WARD_MAT = new THREE.MeshBasicMaterial({ color: '#b06aff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
 // Okçunun nişan çizgisi: yerde uzanan ince şerit (tek malzeme, düşman başına ağ)
 const AIM_GEO = new THREE.PlaneGeometry(0.16, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
@@ -146,11 +147,7 @@ export class Enemy {
     this.rocks = [];
     this.cds = {};
     if (this.def.boss || this.def.patterns?.some((pt) => pt.moves.some((m) => this.def.moves[m].ring))) {
-      this.ring = new THREE.Mesh(
-        RING_GEO,
-        new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
-      );
-      this.ring.rotation.x = -Math.PI / 2;
+      this.ring = new GroundMark();
       this.ring.visible = false;
       game.scene.add(this.ring);
     }
@@ -161,7 +158,7 @@ export class Enemy {
   leaveScene() {
     this.mesh.visible = false; this.mesh.removeFromParent();
     this.ring?.removeFromParent(); this.aim?.removeFromParent();
-    for (const k of this.rocks) { k.mesh?.removeFromParent(); k.ring?.removeFromParent(); k.ring?.material.dispose(); }
+    for (const k of this.rocks) { k.mesh?.removeFromParent(); giveMark(k.ring); }
     this.rocks.length = 0;
   }
   /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
@@ -404,11 +401,8 @@ export class Enemy {
         if (!(m?.bolt?.arrow && left < 0.28)) this.facing = dampAngle(this.facing, toP, d.boss ? 1.4 : m?.bolt?.arrow ? 7 : m?.lunge > 8 ? 5 : 2.6, dt);
         if (this.slam && this.ring) {
           const R = m?.ring ?? d.slamRadius;
-          this.ring.visible = true;
           const k = clamp(this.stateT / this.windupDur, 0, 1);
-          this.ring.scale.setScalar(R * k);
-          this.ring.position.set(this.pos.x, heightAt(this.pos.x, this.pos.z) + 0.25, this.pos.z);
-          this.ring.material.opacity = 0.35 + k * 0.4;
+          this.ring.lay(this.pos.x, this.pos.z, R).show(k, Math.min(1, 0.35 + k * 1.6), g.time); // tam çap baştan görünür, içi dolar
         }
         // Okunabilir hazırlık: sıradan düşman vuruştan önce turuncu parlar (gittikçe artar)
         if (!d.boss && !(this.flash > 0)) { this.tell = true; const k = clamp(this.stateT / this.windupDur, 0, 1); const cue = this.parryable && left < CUE; setFlash(this.mats, cue ? 0.42 : 0.08 + 0.55 * k * k, cue ? '#fff0b8' : '#ff6a1a'); }
@@ -702,10 +696,7 @@ export class Enemy {
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
     if (this.def.hero) { mesh.material = tintMat(this.def.fx); mesh.scale.setScalar(0.18 * m.rock.radius); mesh.castShadow = false; mesh.visible = !m.rock.sky; }
-    const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
-    ring.rotation.x = -Math.PI / 2;
-    if (m.venom) ring.material.color.set(pool || '#8cff34');
-    ring.position.copy(to).setY(to.y + 0.2);
+    const ring = takeMark(m.venom ? pool || '#8cff34' : '#ff3b1f').lay(to.x, to.z, m.rock.radius);
     g.scene.add(mesh, ring);
     this.rocks.push({ venom: m.venom, sky: m.rock.sky, mesh, ring, from, to, t: 0, T: m.rock.time, R: m.rock.radius, dmg: Math.round(this.dmg * m.mult) });
   }
@@ -716,8 +707,8 @@ export class Enemy {
       const r = this.rocks[i];
       if (r.pool !== undefined) { // V23: yerde kalan zehir havuzu
         r.pool -= dt;
-        r.ring.material.opacity = 0.55 + 0.22 * Math.cos(g.time * 8);
-        if (r.pool <= 0) { g.scene.remove(r.ring); r.ring.material.dispose(); this.rocks.splice(i, 1); continue; }
+        r.ring.show(1, Math.min(1, r.pool / 0.5), g.time, 1);
+        if (r.pool <= 0) { giveMark(r.ring); this.rocks.splice(i, 1); continue; }
         r.next -= dt;
         if (r.next <= 0) {
           r.next = 0.86;
@@ -731,8 +722,7 @@ export class Enemy {
       r.mesh.position.lerpVectors(r.from, r.to, k);
       r.mesh.position.y += Math.sin(Math.PI * k) * 6;
       r.mesh.rotation.x += dt * 7; r.mesh.rotation.z += dt * 5;
-      r.ring.scale.setScalar(r.R * (0.3 + 0.7 * k));
-      r.ring.material.opacity = 0.3 + 0.5 * k;
+      r.ring.show(k, Math.min(1, 0.35 + k * 1.6), g.time);
       if (k >= 1) {
         g.particles.shockwave(r.to, r.R, r.venom ? this.def.pool || '#75fa38' : this.def.hero ? this.def.fx : '#ff8a4a');
         if (r.sky) { g.particles.lightning(r.to); g.sfx.at(this.pos, () => g.sfx.thunder()); }
@@ -741,8 +731,7 @@ export class Enemy {
         g.cam.shake = Math.max(g.cam.shake, 0.4);
         if (Math.hypot(P.pos.x - r.to.x, P.pos.z - r.to.z) < r.R + P.radius) P.takeDamage(r.dmg);
         if (r.venom) { g.scene.remove(r.mesh); r.pool = 3.4; r.next = 0.85; continue; }
-        g.scene.remove(r.mesh, r.ring);
-        r.ring.material.dispose();
+        g.scene.remove(r.mesh); giveMark(r.ring);
         this.rocks.splice(i, 1);
       }
     }

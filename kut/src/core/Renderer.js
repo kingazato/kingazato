@@ -20,8 +20,8 @@ const TAPS = { low: [6, 5], mid: [6, 5], high: [12, 6], ultra: [16, 8] }; // ort
 /** Telefon ayarları (ekran küçük ve yoğun, ekran kartı ısınır): bilgisayar değerlerinin üstüne yazılır. */
 const PHONE = {
   low: { pr: 1.15, shadow: 1024, shadowExt: 26, grass: 0.32, detail: 0.5, treeLod: 42, terrLod: 0.55 },
-  mid: { pr: 1.35, shadow: 1536, shadowExt: 34, grass: 0.55, detail: 0.8, treeLod: 58, terrLod: 0.75 },
-  high: { pr: 1.6, shadow: 2048, shadowExt: 42, grass: 0.9, detail: 1.1, treeLod: 90, terrLod: 1 },
+  mid: { pr: 1.35, shadow: 1536, shadowExt: 34, grass: 0.55, detail: 0.8, treeLod: 54, terrLod: 0.75 },
+  high: { pr: 1.6, shadow: 2048, shadowExt: 42, grass: 0.9, detail: 1.1, treeLod: 80, terrLod: 1 },
   ultra: { pr: 2, shadow: 3072, shadowExt: 50, grass: 1, detail: 1.45, treeLod: 130, terrLod: 1.35 },
 };
 /**

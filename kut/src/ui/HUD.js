@@ -17,6 +17,8 @@ import { RANKS, ROMAN, giftLevel, giftText, rankText } from '../data/ranks.js';
 const setRow = (el, ic, name, val) => { el.innerHTML = `${icon(ic)}<span>${name}</span><u>: </u><b>${val}</b>`; };
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
+/** Ad ve can çubuğunun yerden yüksekliği (ölçeksiz boy + pay): alçak hayvanlarda gövdenin hemen üstünde. */
+const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6 };
 const FIXED_NOTE = {
   barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
   suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',
@@ -411,11 +413,15 @@ export class HUD {
   }
   /** html: yalnız oyunun kendi sabit metinleri için (başarım kartı). */
   toast(text, kind = 'info', dur = 2.5, html = false) {
-    if ([...this.el.toasts.children].some((c) => c._src === text)) return;
+    if ([...this.el.toasts.children].some((c) => c._src === text) || (this.low?.isConnected && this.low._src === text)) return;
     const d = document.createElement('div');
     d.className = `toast ${kind}`;
     d._src = text;
     if (html) d.innerHTML = text; else d.textContent = text;
+    // Telefonda dövüşürken ipucu ekranın ortasını kapatmaz: kumandaların arasında, altta çıkar
+    if (kind === 'tip' && this.game.touch && this.game.vw > this.game.vh && this.game.enemies.some((e) => !e.dead && e.engaged && e.pos.distanceToSquared(this.game.player.pos) < 400)) {
+      this.low?.remove(); d.classList.add('low'); this.low = this.el.hud.appendChild(d); setTimeout(() => d.classList.add('out'), dur * 1000); setTimeout(() => d.remove(), dur * 1000 + 400); return;
+    }
     this.el.toasts.appendChild(d);
     // Telefonda aynı anda en çok iki bildirim: üst üste yığılıp oyunu kapatmasın
     if (this.game.touch) for (const old of [...this.el.toasts.children].slice(0, -2)) old.remove();
@@ -706,6 +712,7 @@ export class HUD {
   }
 
   updateFloaters(dt, camera) {
+    const g = this.game;
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];
       f.t += dt;
@@ -716,7 +723,11 @@ export class HUD {
         if (this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
         y = Math.max(y, this.barB);
       }
-      f.el.style.transform = `translate(${s[0] + f.dx * f.t}px, ${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
+      let x = s[0] + f.dx * f.t;
+      if (f.call && g.touch) { // hamle adı: üst düğmelerin altında, görev panelinin ve küçük haritanın dışında; kısa ömrü boyunca yukarı kaçmaz
+        y = Math.max(s[1] - f.t * 22, this.bossOn ? this.barB || 0 : 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
+      }
+      f.el.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
     }
   }
@@ -739,7 +750,7 @@ export class HUD {
   }
 
   updateEnemyBars(camera) {
-    const g = this.game, P = g.player, n = this.barN = (this.barN || 0) + 1;
+    const g = this.game, P = g.player, n = this.barN = (this.barN || 0) + 1, put = (this.barPut ??= []); put.length = 0;
     for (const e of g.enemies) {
       let b = this.bars.get(e);
       if (b) b._n = n;
@@ -747,7 +758,7 @@ export class HUD {
       const show = !e.dead && (locked || (!e.def.boss && !(e.champ && !g.land.site.s?.comb) && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
-      const s = this.project(this.v.set(e.pos.x, e.pos.y + 2.6 * e.scale, e.pos.z), camera);
+      const s = this.project(this.v.set(e.pos.x, e.pos.y + (TAG_H[e.type] ?? 2.4) * e.scale, e.pos.z), camera);
       if (s && g.touch) s[1] = Math.max(s[1], this.bossOn ? 156 : 82); // üst düğmelerin ve boss çubuğunun altında kalmasın
       // Can çubuğu durum panelinin ve küçük haritanın üstüne binmesin
       if (!s || (g.touch && !locked && s[1] < 158 && (s[0] < 250 || s[0] > g.vw - 165))) { hide(); continue; }
@@ -764,7 +775,11 @@ export class HUD {
       if (b._ex !== ex) { b._ex = ex; b.classList.toggle('exec', ex); }
       if (b._shown !== true) { b._shown = true; b.style.display = ''; }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
-      b.style.transform = `translate(${s[0].toFixed(1)}px, ${s[1].toFixed(1)}px) translate(-50%,-100%)`;
+      // Yan yana duran düşmanların adları birbirine binmesin: üstüne gelen bir satır yukarı (yer yoksa aşağı) kayar
+      const up = s[1] > (this.bossOn ? 210 : 136) ? -1 : 1; let y = s[1];
+      for (let k = 0, hit = true; hit && k < 6; k++) { hit = false; for (const q of put) if (Math.abs(q[0] - s[0]) < 74 && Math.abs(q[1] - y) < 21) { y = q[1] + up * 22; hit = true; } }
+      put.push([s[0], y]); b._y = b._y === undefined || !b._shown || Math.abs(b._y - y) > 90 ? y : b._y + (y - b._y) * 0.3;
+      b.style.transform = `translate(${s[0].toFixed(1)}px, ${b._y.toFixed(1)}px) translate(-50%,-100%)`;
       const w = Math.round((e.hp / e.maxHp) * 1000) / 10;
       if (b._w !== w) { b._w = w; (b._i || (b._i = b.querySelector('i'))).style.width = w + '%'; }
     }

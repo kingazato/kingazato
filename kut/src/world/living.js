@@ -623,18 +623,18 @@ export function buildLivingWorld(world) {
   /** Çağlayan kayaları: katmanlı, ıslak ve yosunlu (üç biçim, tek malzeme). */
   const fallMat = [rockMaterial({ kind: 'kaya', scale: 4.4, moss: 0.55, wet: 0.35, color: '#827c73' })];
   for (let i = 0; i < 16 * 6 * 16; i++) rng(); // V56: eski yumru kayaların kullandığı sayılar (dünyanın geri kalanı aynı kalsın)
-  const cliff = buildCliff(world, !world.game?.lowMem), vines = cliff.spots;
+  const cliff = buildCliff(world, !world.game?.lowMem), vines = cliff.spots, cliffPlants = [];
   { // V56: kaya yüzlerinden sarkan sarmaşık ve çatlak eğreltisi (gerçek dal dokusu, tek çizim)
     const D = new THREE.Object3D(), tone = new THREE.Color(), V = (a, b, c) => new THREE.Vector3(a, b, c), hang = new Canopy('birch', 41), shade = { normal: (q) => V(-1, 0.55 + q.y * 0.1, q.z * 0.8).normalize(), tone: (q) => 0.8 + 0.3 * Math.min(1, -q.x) };
     for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.34; hang.card(V(0.1, 0.1 - (i % 2) * 0.16, a * 0.5), V(-0.55 - (i % 3) * 0.12, -1, a * 0.9), 0, 1.05 + (i % 3) * 0.35, { bend: 0.16, seg: 3, shade, face: V(-1, 0.25, 0) }); }
     // Sekilerde eğrelti ve ot, dudaklardan sarkan sarmaşık: her biri kayanın baktığı yöne döner
     for (const [geo, kind, k, tilt] of [[hang.build(), 1, 0.95, 0], [fernGeo(), 0, 0.9, 0.35]]) {
-      const list = vines.filter((v) => v[3] === kind), im = new THREE.InstancedMesh(geo, foliageMaterial(), list.length); im.name = 'sarmaşık';
+      const list = vines.filter((v) => v[3] === kind), im = new THREE.InstancedMesh(geo, foliageMaterial(), list.length); im.name = 'sarmaşık'; cliffPlants.push(im);
       list.forEach(([x, y, z, , h, nx, nz], i) => { const s = k * (0.55 + 0.6 * Math.abs(Math.sin(h * 3 + i))); D.position.set(x + nx * 0.06, y + (kind ? 0.12 : -0.05), z + nz * 0.06); D.rotation.set(0, Math.atan2(nz, -nx) + Math.sin(i * 5.7) * 0.5, tilt, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, tone.set(['#5f7438', '#4f6533', '#6f7c3e'][i % 3])); });
       im.computeBoundingSphere(); im.receiveShadow = true; world.scene.add(im);
     }
     { // Sırtın üstü çimenli: düzlüğün otu kayanın tepesine tırmanır
-      const list = vines.filter((v) => v[3] === 2), gm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), im = new THREE.InstancedMesh(grassTuft(26, 91), gm, list.length); addWind(gm, 0.08, 0.5); im.name = 'sırt otu';
+      const list = vines.filter((v) => v[3] === 2), gm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), im = new THREE.InstancedMesh(grassTuft(26, 91), gm, list.length); addWind(gm, 0.08, 0.5); im.name = 'sırt otu'; cliffPlants.push(im);
       list.forEach(([x, y, z, , h], i) => { D.position.set(x, y - 0.06, z); D.rotation.set(0, h, 0); D.scale.set(1.35, 0.8 + 0.5 * Math.abs(Math.sin(h)), 1.35); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, tone.set(['#6f8136', '#5d7431', '#8a8a45'][i % 3])); });
       im.computeBoundingSphere(); im.receiveShadow = true; world.scene.add(im);
     }
@@ -683,6 +683,7 @@ export function buildLivingWorld(world) {
     shrineLight.intensity = 75 + 11 * Math.sin(2 * t);
     orb.rotation.y = 0.38 * Math.sin(t);
     orb.position.y = 16.7 + 0.21 * Math.sin(1.6 * t);
+    { const d = Math.hypot(camPos.x - 160, camPos.z - 80); cliff.lod(d); for (const m of cliffPlants) m.visible = d < (m.name === 'sırt otu' ? 60 : 85); }
     falls(t, camPos); // çağlayan perdesi, pus ve damlalar
   };
 }

@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 
+/** Kenarları yumuşak halka (yere yatık): köşe rengi ortada 1, iki kenarda 0; toplamalı karışımda keskin kenar kalmaz. */
+export function softRing(r0, r1, seg, peak = 0.5) {
+  const g = new THREE.RingGeometry(r0, r1, seg, 6).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = (Math.hypot(p.getX(i), p.getZ(i)) - r0) / (r1 - r0), v = k < peak ? (k / peak) ** 1.8 : ((1 - k) / (1 - peak)) ** 1.4; c.fill(Math.max(0, v), i * 3, i * 3 + 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+}
+
 /** Havuzlanmış basit parçacıklar (kıvılcım, toz, kara duman, şimşek). */
 export class Particles {
   constructor(scene, max = 360) {
@@ -15,7 +22,7 @@ export class Particles {
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha; varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha; vP = position.xy / 1.3;')
         .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.xy += position.xy * instanceMatrix[0][0]; gl_Position = projectionMatrix * mvPosition;');
-      sh.fragmentShader = 'varying float vAlpha; varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vAlpha * smoothstep(1., .3, length(vP));');
+      sh.fragmentShader = 'varying float vAlpha; varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float pr = length(vP), pc = max(0., 1. - pr); diffuseColor.a *= vAlpha * min(1., pc * pc * 2.1); diffuseColor.rgb *= 1. + .55 * smoothstep(.55, .0, pr); }');
     };
     this.im = new THREE.InstancedMesh(geo, mat, max);
     this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -40,8 +47,7 @@ export class Particles {
     // Yere yayılan şok dalgaları
     this.waves = [];
     this.slashes = [];
-    this.waveGeo = new THREE.RingGeometry(0.75, 1, 56);
-    this.waveGeo.rotateX(-Math.PI / 2);
+    this.waveGeo = softRing(0.6, 1.04, 56, 0.72);
     // Malzeme havuzları: efekt başına yeni malzeme yaratıp atmak gölgelendirici programını
     // serbest bırakıp sonraki efektte yeniden derletiyordu (anlık takılma).
     this.waveMats = [];
@@ -54,7 +60,7 @@ export class Particles {
    * çizilirler; birkaç kare sonra kaldırılırlar.
    */
   prewarm(extra = []) {
-    const w = this.takeMat(this.waveMats, '#ffffff', 1, false), sl = this.takeMat(this.slashMats, '#ffffff', 1, true);
+    const w = this.takeMat(this.waveMats, '#ffffff', 1, true), sl = this.takeMat(this.slashMats, '#ffffff', 1, true);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3));
     sg.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4));
@@ -76,7 +82,7 @@ export class Particles {
 
   /** Yerde genişleyip sönen halka (Batur'un Yer Sarsıntısı vb.). */
   shockwave(pos, radius, color = '#ffcf7a') {
-    const mesh = new THREE.Mesh(this.waveGeo, this.takeMat(this.waveMats, color, 2.5, false));
+    const mesh = new THREE.Mesh(this.waveGeo, this.takeMat(this.waveMats, color, 2.5, true));
     mesh.position.copy(pos).setY(pos.y + 0.2);
     mesh.frustumCulled = false;
     this.scene.add(mesh);

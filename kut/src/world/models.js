@@ -287,7 +287,7 @@ export function makeYurt() {
     return [0, -sag, 1 - 0.2 * (1 - k) ** 6 - 0.2 * blot(a, y * 3) - 0.4 * exp(-(3.7 - y) * 2.6) - (t === 0 ? 0.3 : 0), 0.985];
   }));
   g.add(at(cyl(3.24, 3.24, 0.25, mat('#8e2a20'), 48), 0, 1.85, 0));
-  for (const y of [0.62, 1.12]) { const rope = new THREE.Mesh(new THREE.TorusGeometry(3.225, 0.021, 4, 48), mat('#5a3e28')); g.add(at(rope, 0, y, 0, Math.PI / 2)); } // kıl urgan kuşak
+  for (const y of [0.62, 1.12]) { const rope = new THREE.Mesh(new THREE.TorusGeometry(3.225, 0.021, 3, 32), mat('#5a3e28')); g.add(at(rope, 0, y, 0, Math.PI / 2)); } // kıl urgan kuşak
   g.add(at(cyl(0.55, 0.55, 0.25, mat('#5a3b22'), 10), 0, 3.72, 0));
   g.add(at(box(1.1, 1.6, 0.14, mat('#9b2a1f')), 0, 0.8, 3.17));
   g.add(at(box(1.3, 0.16, 0.18, mat('#c9a03a')), 0, 1.66, 3.19));

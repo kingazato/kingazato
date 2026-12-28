@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PEEK, PEEK_TRUNK, PEEK_LEAF } from './peek.js';
 import { mulberry32, valueNoise } from '../util/noise.js';
 import { addWind } from './wind.js';
 import yaprakImg from '../assets/doku/yaprak.webp?inline';
@@ -148,7 +149,7 @@ const nearFS = (k) => `#include <alphatest_fragment>
     if (k < .5) discard;
   #endif
   }`;
-const nearPatch = (sh, k) => { sh.vertexShader = 'varying float nK;\n' + sh.vertexShader.replace('#include <project_vertex>', NEAR_VS); sh.fragmentShader = 'varying float nK;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', nearFS(k)); };
+const nearPatch = (sh, k, leaf) => { sh.uniforms.kutPeek = PEEK; sh.vertexShader = 'varying float nK;\n' + sh.vertexShader.replace('#include <project_vertex>', NEAR_VS); sh.fragmentShader = 'varying float nK; uniform vec4 kutPeek;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', nearFS(k) + '\n' + (leaf ? PEEK_LEAF : PEEK_TRUNK)); };
 export function nearFade(mat) {
   LEAF_MATS.push(mat); mat.onBeforeCompile = (sh) => nearPatch(sh, 'smoothstep(.7, 1.3, nd)');
   mat.customProgramCacheKey = () => 'kut-near56';
@@ -161,7 +162,7 @@ export function throughLight(mat, up = 0) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    nearPatch(sh, 'smoothstep(2.5, 3.6, nd)'); // kameraya çok yakın yapraklar erir: ekranı dal kaplamaz
+    nearPatch(sh, 'smoothstep(2.5, 3.6, nd)', true); // kameraya çok yakın yapraklar erir: ekranı dal kaplamaz
     if (up) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize(normal + (viewMatrix * vec4(0., 1., 0., 0.)).xyz * ${up.toFixed(2)});`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0

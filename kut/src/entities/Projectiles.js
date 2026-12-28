@@ -4,6 +4,17 @@ import { heightAt } from '../world/Terrain.js';
 import { angleDiff } from '../util/math.js';
 
 const tmp = new THREE.Vector3();
+const ORB_VS = `varying vec2 vP; varying float vL; void main(){
+  vec4 a=modelViewMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz); vec3 d=normalize((modelViewMatrix*vec4(0.,0.,1.,0.)).xyz);
+  float k=length(d.xy); vec2 u=k>.02?d.xy/k:vec2(0.,1.); vL=1.+5.5*k; // yandan bakınca kuyruk uzar, karşıdan gelirken yuvarlak kalır
+  vP=vec2(position.x,position.y>0.?1.:-vL)*2.4; a.xy+=(u*vP.y+vec2(-u.y,u.x)*vP.x)*s; gl_Position=projectionMatrix*a; }`;
+const ORB_FS = `varying vec2 vP; varying float vL; uniform vec3 uCol; uniform float uT;
+  void main(){ float t=max(0.,-vP.y)/(2.4*vL), w=mix(1.,.16,sqrt(t)), wob=.16*t*sin(vP.y*2.6+uT*31.); vec2 q=vec2((vP.x-wob)/w,vP.y>0.?vP.y:vP.y*.16);
+    float r=length(q), fade=(1.-t)*(1.-t), core=exp(-r*r*3.6)*fade, halo=max(0.,exp(-r*1.75)-.03)*fade*(.86+.14*sin(uT*43.));
+    float edge=smoothstep(2.4,1.5,max(abs(vP.x),vP.y)); vec3 c=uCol*(halo*1.7+core*1.6)+vec3(1.)*pow(core,2.2)*1.9; gl_FragColor=vec4(c*edge,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 
 /**
  * Oyuncunun uzak saldırı mermileri (Şaman'ın ışık topları).
@@ -14,10 +25,10 @@ export class Projectiles {
   constructor(game) {
     this.game = game;
     this.list = [];
-    this.geo = new THREE.IcosahedronGeometry(1, 2);
+    this.geo = new THREE.PlaneGeometry(2, 2).translate(0, 0, 0);
     // Renk başına tek malzeme: mermi başına yeni malzeme yaratıp atmak, programın
     // serbest kalıp bir sonraki atışta yeniden derlenmesine yol açıyordu.
-    this.mats = new Map();
+    this.mats = new Map(); this.clock = { value: 0 };
     // Ok: ucu +Z'ye bakan ince gövde, uç ve tüy
     this.arrowGeo = mergeGeometries([
       new THREE.CylinderGeometry(0.1, 0.1, 6.4, 5).rotateX(Math.PI / 2),
@@ -37,12 +48,17 @@ export class Projectiles {
     }
   }
 
-  matFor(color) {
-    let m = this.mats.get(color);
+  /**
+   * V56: ışık topu = kameraya dönük tek dörtgen: akkor çekirdek, renkli hâle ve uçuş yönünün tersine incelen kuyruk
+   * (eski topun düz renkli yuvarlağı yerine). Ok katı kalır ama kendi ışığıyla parlar.
+   */
+  matFor(color, arrow = false) {
+    const key = arrow ? color + 'ok' : color; let m = this.mats.get(key);
     if (!m) {
-      m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
-      m.color.multiplyScalar(3);
-      this.mats.set(color, m);
+      const c = new THREE.Color(color);
+      if (arrow) { m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }); m.color.multiplyScalar(3); }
+      else m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uCol: { value: c }, uT: this.clock }, vertexShader: ORB_VS, fragmentShader: ORB_FS });
+      m.forceSinglePass = true; this.mats.set(key, m);
     }
     return m;
   }
@@ -64,8 +80,8 @@ export class Projectiles {
 
   /** o: { from, dir (birim), target, speed, range, size, color, dmg, crit, kb, blast, homing } */
   fire(o) {
-    const mesh = new THREE.Mesh(o.arrow ? this.arrowGeo : this.geo, this.matFor(o.color));
-    mesh.scale.setScalar(o.size);
+    const mesh = new THREE.Mesh(o.arrow ? this.arrowGeo : this.geo, this.matFor(o.color, o.arrow));
+    mesh.scale.setScalar(o.size); mesh.renderOrder = 3;
     mesh.position.copy(o.from);
     mesh.frustumCulled = false;
     this.game.scene.add(mesh);
@@ -73,7 +89,7 @@ export class Projectiles {
   }
 
   update(dt) {
-    const g = this.game;
+    const g = this.game; this.clock.value = g.time % 100;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const p = this.list[i];
       const pos = p.mesh.position;
@@ -86,7 +102,7 @@ export class Projectiles {
         tmp.set(p.target.pos.x, p.target.pos.y + 1.1 * p.target.scale, p.target.pos.z).sub(pos).normalize().multiplyScalar(p.speed);
         p.vel.lerp(tmp, Math.min(1, (p.homing ?? 6) * dt)).setLength(p.speed);
       }
-      if (p.arrow) p.mesh.lookAt(tmp.copy(pos).add(p.vel)); else p.mesh.rotation.y += dt * 8;
+      p.mesh.lookAt(tmp.copy(pos).add(p.vel));
       p.trailT -= dt;
       if (p.trailT <= 0) {
         p.trailT = 0.03;
@@ -117,7 +133,7 @@ export class Projectiles {
   foeStep(p, dt) {
     const g = this.game, P = g.player, pos = p.mesh.position;
     if (p.homing) { tmp.set(P.pos.x, P.pos.y + 1.1, P.pos.z).sub(pos).normalize().multiplyScalar(p.speed); p.vel.lerp(tmp, Math.min(1, p.homing * dt)).setLength(p.speed); }
-    if (p.arrow) p.mesh.lookAt(tmp.copy(pos).add(p.vel)); else p.mesh.rotation.y += dt * 8;
+    p.mesh.lookAt(tmp.copy(pos).add(p.vel));
     p.trailT -= dt;
     if (p.trailT <= 0) { p.trailT = 0.04; g.particles.burst(pos, { count: 1, color: p.color, speed: 0.4, up: 0.3, gravity: 0, size: p.size * 0.8, life: 0.4, spread: 0.12 }); }
     const n = Math.max(1, Math.ceil((p.speed * dt) / 0.35));

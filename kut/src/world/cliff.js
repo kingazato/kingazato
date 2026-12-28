@@ -60,9 +60,13 @@ export function buildCliff(world, fine = true) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, rockMaterial({ kind: 'kaya', scale: 4.4, moss: 0.95, bump: 1.25, color: '#8b857b', mossColor: '#55652c' })); mesh.name = 'uçurum'; mesh.castShadow = mesh.receiveShadow = true; world.scene.add(mesh);
+  // Uzak görünüş: aynı köşeler, dörtte bir üçgen (her ikinci sıra ve sütun)
+  const lo = [], far = new THREE.BufferGeometry(); for (let i = 0; i < NU; i += 2) for (let j = 0; j < W - 1; j += 2) { const a = i * W + j, b = min(NU, i + 2) * W + j, e = min(W - 1, j + 2) - j; lo.push(a, b, a + e, a + e, b, b + e); }
+  for (const k in g.attributes) far.setAttribute(k, g.attributes[k]); far.setIndex(lo); far.boundingSphere = g.boundingSphere;
+  const lod = (d) => { mesh.geometry = d > 34 + (mesh.geometry === g ? 4 : 0) ? far : g; };
   // Bitki tutunabilecek sekiler (yukarı bakan) ve sarmaşık sarkabilecek dudaklar (altı boş)
   const N = g.attributes.normal; for (let i = 3; i < NU - 3; i++) for (let j = 6; j < W - 2; j++) { const o = i * W + j, h = hs(i, j, 5); if (N.getY(o) > 0.72 && h < (j < NV - 2 ? 0.13 : 0.018)) spots.push([pos[o * 3], pos[o * 3 + 1], pos[o * 3 + 2], 0, h * 6.2, rows[i].nx, rows[i].nz]); else if (j > NV + 1 && N.getY(o) > 0.45 && h < 0.2) spots.push([pos[o * 3], pos[o * 3 + 1], pos[o * 3 + 2], 2, h * 30, N.getX(o), N.getZ(o)]); else if (j < NV && rel[o] - rel[o - 3] > 0.6 && hs(i >> 3, j >> 3, 8) < 0.4 && h < 0.11) spots.push([pos[o * 3], pos[o * 3 + 1], pos[o * 3 + 2], 1, h * 5, rows[i].nx, rows[i].nz]); }
   // Çarpışma: yüzün arkasına dizilen çemberler; kamera için dilim dilim kutular
   for (let i = 0; i <= NU; i += Math.round(1.9 / step)) { const r = rows[i], R = 3.1; world.addCollider(r.x - r.nx * (R - 0.9), r.z - r.nz * (R - 0.9), R).camBox = true; const cx = r.x - r.nx * 3.2, cz = r.z - r.nz * 3.2; world.addCamBox(cx - 2.9, cx + 2.9, r.y0, r.top - 0.6, cz - 1.5, cz + 1.5); }
-  return { mesh, spots };
+  return { mesh, spots, lod };
 }

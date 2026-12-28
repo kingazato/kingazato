@@ -52,7 +52,7 @@ export function buildGrove(world) {
         const p2 = p1.clone().addScaledVector(v3(Math.sin(ang + s * 0.6), 0, Math.cos(ang + s * 0.6)), len * 0.56);
         p2.y += h * (rnd() * 0.12 - 0.035);
         // Orta sürgün ana dalın devamıdır; yan sürgünler ondan ayrılır
-        if (s) limb([p1.clone().lerp(mid, 0.25), p1.clone().lerp(p2, 0.4).add(v3(0, h * 0.008, 0)), p2], [0.026, 0.006], 4, 3); else limb([p0, mid, p1, p2], [0.055 * (1.45 - t), 0.007], 5, 6);
+        if (s) limb([p1.clone().lerp(mid, 0.25), p1.clone().lerp(p2, 0.4).add(v3(0, h * 0.008, 0)), p2], [0.026, 0.006], 3, 2); else limb([p0, mid, p1, p2], [0.055 * (1.45 - t), 0.007], 5, 5);
         const out = p2.clone().sub(p1).normalize();
         for (let k = -1; k <= 1; k++) {
           const a2 = ang + s * 0.57 + k * 0.95, d = v3(Math.sin(a2) * 0.8, 0.15 + rnd() * 0.75, Math.cos(a2) * 0.8).addScaledVector(out, 0.6).normalize();

@@ -370,3 +370,7 @@ body.touch .ev-me .ev-am { width: 96px; height: 96px; } body.touch .evo [data-ev
 @media (prefers-reduced-motion: reduce) { #fisilti { transition: none; } }
 .cx-q.land { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: center; } .cx-q.land b, .cx-q.land span { grid-column: 1; } .cx-q.land button { grid-column: 2; grid-row: 1 / span 2; justify-self: end; margin: 0; white-space: nowrap; }
 @media (orientation: portrait) { .cx-q.land { grid-template-columns: 1fr; } .cx-q.land button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 4px; } }
+
+/* V56 · Dövüş sırasında ipucu: kumandaların arasında, altta */
+.toast.low { position: absolute; left: 47%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 40vw; z-index: 4; animation: none; font-size: 13px; padding: 4px 22px; }
+#hud:has(#fisilti.on) .toast.low, #hud:has(#dialog:not(.hidden)) .toast.low { display: none; }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heightAt, WORLD } from '../world/Terrain.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildRaven } from './ravenBody.js';
 
 /**
  * Kuzgun: Kam Bögü'nün haberci kuşu. Oyunu durdurmaz, hiçbir şeye engel olmaz.
@@ -8,64 +8,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * - Görev alınınca / bitince hedefe doğru uçup yolu gösterir, sonra geri döner.
  * - Oyuncu bir süre kımıldamazsa yanına konar, yerde gagalar; hareket edince ya da düşman yaklaşınca havalanır.
  */
-const FEATHER = new THREE.MeshStandardMaterial({ color: '#16171d', roughness: 0.42, metalness: 0.15, flatShading: true });
-const BEAK = new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.6, flatShading: true });
-const EYE = new THREE.MeshBasicMaterial({ color: '#d9b04a' });
-
-function wingGeo(side) {
-  // Uca doğru incelen, arkaya basık kanat; omuz (0,0,0) noktasında döner
-  const s = new THREE.Shape();
-  s.moveTo(0, 0.05);
-  s.lineTo(0.22, 0.07);
-  s.lineTo(0.42, 0.02);
-  s.lineTo(0.5, -0.06);
-  s.lineTo(0.4, -0.12);
-  s.lineTo(0.3, -0.1);
-  s.lineTo(0.22, -0.16);
-  s.lineTo(0.12, -0.12);
-  s.lineTo(0, -0.1);
-  const g = new THREE.ShapeGeometry(s);
-  g.rotateX(-Math.PI / 2);
-  if (side < 0) g.scale(-1, 1, 1);
-  return g;
-}
-
-function bodyGeo() {
-  const body = new THREE.SphereGeometry(0.1, 7, 5);
-  body.scale(0.9, 0.85, 2.1);
-  const head = new THREE.SphereGeometry(0.07, 7, 5);
-  head.translate(0, 0.07, 0.2);
-  const tail = new THREE.ConeGeometry(0.075, 0.24, 4, 1);
-  tail.rotateX(-Math.PI / 2);
-  tail.scale(1.4, 0.35, 1);
-  tail.translate(0, 0.01, -0.27);
-  const legL = new THREE.CylinderGeometry(0.008, 0.008, 0.12, 3);
-  legL.translate(0.035, -0.12, 0.02);
-  const legR = legL.clone().translate(-0.07, 0, 0);
-  return mergeGeometries([body, head, tail, legL, legR].map((g) => g.toNonIndexed()));
-}
-
 export class Raven {
   constructor(game) {
     this.game = game;
-    const root = new THREE.Group();
-    const body = new THREE.Mesh(bodyGeo(), FEATHER);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.11, 4), BEAK);
-    beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.06, 0.3);
-    const eyes = new THREE.Mesh(mergeGeometries([
-      new THREE.SphereGeometry(0.011, 4, 3).translate(0.045, 0.095, 0.24),
-      new THREE.SphereGeometry(0.011, 4, 3).translate(-0.045, 0.095, 0.24),
-    ]), EYE);
-    this.head = new THREE.Group();
-    this.head.add(beak, eyes);
-    this.wl = new THREE.Mesh(wingGeo(1), FEATHER);
-    this.wr = new THREE.Mesh(wingGeo(-1), FEATHER);
-    this.wl.position.set(0.06, 0.04, 0.05);
-    this.wr.position.set(-0.06, 0.04, 0.05);
-    root.add(body, this.head, this.wl, this.wr);
-    root.scale.setScalar(1.6);
-    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material.side = THREE.DoubleSide; } });
+    const B = (this.B = buildRaven()), root = B.root; this.foldK = 0; this.amp = 1;
+    root.scale.setScalar(1.6); root.rotation.order = 'YXZ'; // önce yön, sonra yunuslama ve yatış
     game.scene.add(root);
     this.root = root;
 
@@ -130,7 +77,7 @@ export class Raven {
     this.still = moved > dt * 0.6 ? 0 : this.still + dt;
     const calm = g.state === 'play' && !g.player.dead && !g.player.riding && !this.enemyNear(14);
 
-    let want = this.tmp, speed = 9, flap = true;
+    let want = this.tmp, speed = 9;
     if (this.mode === 'perch') {
       if (!calm || this.still === 0 || this.perchAt.distanceTo(P) > 4) {
         this.mode = 'circle';
@@ -158,7 +105,7 @@ export class Raven {
         const f = g.player.facing;
         const px = P.x + Math.sin(f - 2.2) * 1.8, pz = P.z + Math.cos(f - 2.2) * 1.8;
         if (heightAt(px, pz) > WORLD.water + 0.1) {
-          this.perchAt.set(px, heightAt(px, pz) + 0.17, pz);
+          this.perchAt.set(px, heightAt(px, pz) + 0.265, pz);
           this.mode = 'perch';
         }
       }
@@ -191,7 +138,6 @@ export class Raven {
     if (landing) {
       this.pos.copy(this.perchAt);
       this.vel.set(0, 0, 0);
-      flap = false;
     } else if (this.mode === 'follow') {
       // Bineğin hızına eşlik et + aradaki farkı kapat (dörtnala da geride kalmaz)
       const dv = this.tmp2.set(this.pv.x, 0, this.pv.z).addScaledVector(to, 2.2);
@@ -212,35 +158,44 @@ export class Raven {
     }
 
     // Duruş ve kanat
-    const r = this.root;
+    const r = this.root, B = this.B, near = this.mode === 'perch' && dist < 1.6;
     r.position.copy(this.pos);
+    this.foldK += ((landing ? 1 : 0) - this.foldK) * (1 - Math.exp(-9 * dt));
+    const k = this.foldK, closed = k > 0.8, ease = 1 - Math.exp(-6 * dt);
+    B.fold.visible = closed; for (const [a] of B.wings) a.visible = !closed;
+    let pitch, roll = 0, nod = 0, look = 0;
     if (landing) {
-      // Yerde: kanatlar kapalı, ara ara gagalar ve etrafa bakar
+      // Yerde: kanatlar kapalı, gövde dik; ara ara gagalar ve etrafa bakar
       this.peckT -= dt;
       if (this.peckT < 0) this.peckT = 1.5 + Math.random() * 2.5;
       const peck = this.peckT < 0.35 ? Math.sin(this.peckT / 0.35 * Math.PI) : 0;
-      r.rotation.set(0.15 + peck * 0.5, r.rotation.y + Math.sin(t * 0.7) * dt * 0.6, 0);
-      this.wl.rotation.set(0, 0.15, -0.35);
-      this.wr.rotation.set(0, -0.15, 0.35);
-      this.wl.scale.set(0.55, 1, 1);
-      this.wr.scale.set(0.55, 1, 1);
+      pitch = -0.52 + peck * 1.1; nod = 0.5 + peck * 0.35 + 0.05 * Math.sin(t * 2.3);
+      look = (Math.sin(t * 0.7) > 0 ? 0.55 : -0.45) * (1 - peck); // kuş bakışı: başını kesik kesik çevirir
+      r.rotation.y += Math.sin(t * 0.7) * dt * 0.35;
     } else {
-      const hv = Math.hypot(this.vel.x, this.vel.z);
+      const hv = Math.hypot(this.vel.x, this.vel.z), yaw0 = r.rotation.y;
       if (hv > 0.3) r.rotation.y = Math.atan2(this.vel.x, this.vel.z);
+      const turn = Math.atan2(Math.sin(r.rotation.y - yaw0), Math.cos(r.rotation.y - yaw0)) / Math.max(dt, 0.004);
       const climb = Math.atan2(this.vel.y, Math.max(hv, 0.5));
-      // Dönüşte yana yatar
-      const turn = this.mode === 'circle' ? -0.35 : 0;
-      r.rotation.set(-climb * 0.6, r.rotation.y, turn);
-      // Çırp-süzül döngüsü: tırmanırken ve hızlanırken çırpar
-      const glide = this.mode === 'circle' && this.vel.y < 0.5 && Math.sin(t * 0.8) > 0.1;
-      const fast = this.mode === 'follow' ? Math.min(hv / 12, 1.4) : 0;
-      this.flapT += dt * (glide ? 0 : 11 + fast * 5);
-      const w = glide ? 0.12 : Math.sin(this.flapT) * 0.75 + 0.1;
-      this.wl.rotation.set(0, 0, w);
-      this.wr.rotation.set(0, 0, -w);
-      this.wl.scale.set(1, 1, 1);
-      this.wr.scale.set(1, 1, 1);
+      roll = Math.max(-0.75, Math.min(0.75, -turn * 0.55)); // dönüşte içe yatar
+      pitch = near ? -0.75 : -climb * 0.6; nod = near ? 0.6 : 0.06 + climb * 0.35; look = Math.max(-0.4, Math.min(0.4, turn * 0.25));
     }
+    r.rotation.x += (pitch - r.rotation.x) * (landing ? 1 - Math.exp(-14 * dt) : ease); r.rotation.z += (roll - r.rotation.z) * ease;
+    B.legs.rotation.x += ((landing ? -r.rotation.x : near ? 0.15 : 1.35) - B.legs.rotation.x) * (landing ? 1 - Math.exp(-18 * dt) : ease); // yerde ayak dik basar, uçarken kuyruğun altına çekilir
+    B.neck.rotation.x += (nod - B.neck.rotation.x) * (1 - Math.exp(-14 * dt)); B.neck.rotation.y += (look - B.neck.rotation.y) * (1 - Math.exp(-11 * dt));
+    // Çırp-süzül döngüsü: tırmanırken, hızlanırken ve konarken çırpar; süzülürken kanat hafif yukarıda gergin durur
+    const hv = Math.hypot(this.vel.x, this.vel.z), glide = this.mode === 'circle' && this.vel.y < 0.5 && Math.sin(t * 0.8) > 0.1;
+    this.amp += ((glide ? 0 : near ? 1.15 : 1) - this.amp) * (1 - Math.exp(-4 * dt));
+    this.flapT += dt * (11 + (this.mode === 'follow' ? Math.min(hv / 12, 1.4) * 5 : near ? 6 : 0));
+    const f = this.flapT, A = this.amp, s1 = Math.sin(f), up = Math.max(0, Math.cos(f)); // up: yukarı vuruşta el kanadı toplanır
+    const w1 = 0.12 + A * (0.62 * s1 + 0.06) + (1 - A) * 0.03 * Math.sin(t * 2.1), w2 = -0.04 + A * 0.6 * Math.sin(f - 1.1) + (1 - A) * 0.1;
+    B.wings.forEach(([a, b], i) => {
+      const s = i ? -1 : 1;
+      a.rotation.set(A * -0.16 * Math.cos(f), s * (0.06 + 0.12 * A * up + 1.15 * k), s * w1 * (1 - k)); b.rotation.set(0, s * (0.05 + 0.5 * A * up + 1.5 * k), s * w2 * (1 - k));
+      a.scale.set(1 - 0.35 * k, 1, 1);
+    });
+    const spread = near ? 1.5 : landing ? 0.62 : 1 + 0.35 * Math.min(1, Math.abs(r.rotation.z)); // kuyruk: konarken ve dönerken yelpaze gibi açılır
+    B.tail.scale.x += (spread - B.tail.scale.x) * ease; B.tail.rotation.set(near ? 0.5 : landing ? 0.12 : 0.05 * Math.cos(f) * A, 0, -r.rotation.z * 0.35);
 
     // Arada bir uzaktan gaklar (yalnız oyunda, sık değil)
     if (g.state === 'play') {

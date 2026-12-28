@@ -16,6 +16,7 @@ import { World } from '../world/World.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
+import { GroundMark } from '../entities/groundMark.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
 import { Atlas } from '../systems/Atlas.js';
 import { drawMap, drawCodex, titleOf } from '../ui/MapView.js';
@@ -125,7 +126,7 @@ export class Game {
     this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
     this.projectiles = new Projectiles(this);
     this.pool = new EnemyPool(this); // çağrılan düşmanlar yeniden kullanılır
-    this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff')), landProp('iye'), landProp('kilic')]);
+    this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff')), new GroundMark().show(0.5, 1, 0), landProp('iye'), landProp('kilic')]);
     this.setDifficulty(null);
     this.threat = new Threat(this); // Karanlık: güçlendikçe kademeli sertleşen düşmanlar
     this.ui = new HUD(this);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { LEAF_MATS } from './foliage.js';
+import { PEEK, PEEK_GLSL } from './peek.js';
+export { PEEK, PEEK_GLSL };
 import { WET_GLSL } from './look.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, valueNoise } from '../util/noise.js';
@@ -51,17 +53,6 @@ export const rockLight = { flick: { value: 1 }, day: { value: new THREE.Color('#
  * Kaya malzemesi. scale: dokunun kapladığı metre; moss: üst yüzlerde yosun; wet: ıslak parlaklık;
  * calm: işlenmiş taşta doku sakinleşir (0-1); bake: köşede hazır ışık (rgb meşale, a gün ışığı) — mağarada gerçek ışık kaynağı yerine geçer.
  */
-/** V56: kamera ile kahraman arasına giren dikili taş, kahramanın çevresinde nokta nokta açılır. x: kahramanın uzaklığı, yz: ekrandaki yeri, w: yarıçap (nokta). */
-export const PEEK = { value: new THREE.Vector4(0, 0, 0, 1) };
-export const PEEK_GLSL = `if (vViewPosition.z < kutPeek.x - 1.) { float pk = length((gl_FragCoord.xy - kutPeek.yz) * vec2(1., .6)) / kutPeek.w; if (pk < 1.) { pk = smoothstep(.6, 1., pk) * .88 + .12;
-  #ifdef ALPHA_TO_COVERAGE
-    diffuseColor.a *= pk;
-  #else
-    if (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > pk) discard;
-  #endif
-  } }
-`;
-
 export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, carved = false, fine = 0, ...o } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, vertexColors: true, ...o });
   const f = (v) => v.toFixed(4), mc = new THREE.Color(mossColor);

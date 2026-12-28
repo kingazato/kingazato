@@ -200,7 +200,7 @@ export class BossFight {
     if (!r) return;
     r.from.set(x + (Math.random() - 0.5) * 6, y + 24, z + (Math.random() - 0.5) * 6);
     r.fall = true;
-    if (kind === 'shade') { r.mesh.material = SHADE_MAT; r.mesh.geometry = SHADE_GEO; r.mesh.scale.setScalar(0.42); r.ring.material.color.setHex(0x9a6bff); }
+    if (kind === 'shade') { r.mesh.material = SHADE_MAT; r.mesh.geometry = SHADE_GEO; r.mesh.scale.setScalar(0.42); r.ring.color.setHex(0x9a6bff); }
     if (tint) { r.mesh.material = tintMat(tint); r.mesh.scale.setScalar(0.42); r.mesh.visible = true; }
     g.particles.burst(new THREE.Vector3(x, y + 0.3, z), { count: 6, color: tint || kind === 'venom' ? tint || '#8cff34' : kind === 'shade' ? '#9a6bff' : '#ffb070', speed: 1, up: 1, gravity: 0, size: 0.14, life: 0.6, spread: 1.5 });
   }
