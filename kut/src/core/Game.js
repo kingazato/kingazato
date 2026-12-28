@@ -234,7 +234,7 @@ export class Game {
     this.renderer.setQuality(level, this.world.sun); this.player?.cm?.fur?.set(level);
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
-    const a2c = !this.renderer.post?.lite; // tek örneklemede kenar yumuşatması yaprağa delik açar
+    const post = this.renderer.post, a2c = post ? !post.lite : !!this.renderer.r.getContextAttributes()?.antialias; // tek örneklemede kenar yumuşatması yaprağa delik açar (Yüksek'te açılıp Düşük'e geçince tuval tek örneklidir)
     for (const m of LEAF_MATS) if (m.alphaToCoverage !== a2c) { m.alphaToCoverage = a2c; m.needsUpdate = true; }
     this.world.setGrassDensity(q.grass);
     this.tierChanged(this.renderer.T);
