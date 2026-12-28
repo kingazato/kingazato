@@ -163,7 +163,7 @@ export class World {
       list.push(d.matrix.clone());
       cols.push(new THREE.Color(pal[i % 4]));
     }
-    this.instanced(new THREE.IcosahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 24, 42);
+    this.instanced(rockGeo(343, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), rockMaterial({ kind: 'kaya', scale: 0.9, bump: 0.6, calm: 0.3, roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 24, 42);
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -800,17 +800,19 @@ export class World {
       }
       const s = 0.08 + Math.pow(this.rng(), 2) * 0.25;
       dummy.position.set(x, heightAt(x, z) - s * 0.3, z);
-      dummy.rotation.set(this.rng() * 3, this.rng() * 6, this.rng() * 3);
+      dummy.rotation.set((this.rng() - 0.5) * 0.5, this.rng() * 6, (this.rng() - 0.5) * 0.5); // V56: çakıl yatar, sivri dikilmez
       dummy.scale.set(s * (0.8 + this.rng() * 0.6), s * 0.6, s * (0.8 + this.rng() * 0.6));
       dummy.updateMatrix();
       pebbles.push(dummy.matrix.clone());
-      pebbleCols.push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar(0.9 + this.rng() * 0.25));
+      pebbleCols.push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar((0.9 + this.rng() * 0.25) * (nearShore ? 0.5 + 0.5 * THREE.MathUtils.smoothstep(dummy.position.y, WORLD.water, WORLD.water + 0.5) : 0.85)));
     }
     // Adım 32: üç kaya biçimi de katmanlı, dokulu ve yosunlu (yerleri, boyları ve çarpışmaları aynı)
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
-    const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 4 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.6, color: '#d8d2c8' });
+    const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 6, rough: 0.032 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.6, color: '#d8d2c8' });
     shapes.forEach((g, k) => this.instanced(W[k]?.[0] || g, wm, lists[k], (i, cc) => cc.copy(cols[k][i]), true, 64, 0, W[k]?.[1], 48));
-    this.instanced(pebbleGeo, rm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 40, 60);
+    // V56: su yuvarlamış çakıl (yakında yumuşak yüzlü ve dokulu, uzakta kaba)
+    const round = rockGeo(341, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), pm = rockMaterial({ kind: 'kaya', scale: 1.1, bump: 0.7, calm: 0.3, roughness: 0.8 });
+    this.instanced(round, pm, pebbles, (i, cc) => cc.copy(pebbleCols[i]), false, 40, 60, pebbleGeo, 14);
   }
 
   /** Göl kıyısı: kamışlar (rüzgârda sallanır). */

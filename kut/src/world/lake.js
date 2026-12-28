@@ -205,7 +205,8 @@ export class Lake {
           foam = max(foam, smoothstep(.66 - .17 * fk, .86 - .1 * fk, s1 + .06 * fk) * river * (.45 + .4 * fk));
           foam = max(foam, smoothstep(.36, .72, boil + .62 * smoothstep(9., 0., foot) - .26) * smoothstep(11., 3., foot) * .92);
         }
-        foam *= .55 + .75 * smoothstep(.25, .75, kNoise(wp * 17. + t * .5) * .6 + n2 * .4); // köpük kabarcıklı, düz boya değil
+        // Köpük dantel gibidir: kabarcık ağının telleri kalır, gözleri suyu gösterir (düz beyaz leke değil)
+        { vec2 lw = wp + .28 * vec2(n2, n1); float la = 1. - abs(2. * kNoise(lw * 4.6 + t * .13) - 1.), lb = 1. - abs(2. * kNoise(lw * 10.3 - t * .17) - 1.), lace = smoothstep(.5, .95, la) * .75 + smoothstep(.45, .95, lb) * .6; foam *= mix(.62, .16 + 1.05 * lace, near); }
         foam = clamp(foam, 0., 1.); P = mix(P, lit * vec3(.74, .8, .8), foam); A = mix(A, 1., foam);
         float rim = smoothstep(0., .045, depth); P *= rim; A *= rim;
         gl_FragColor = vec4(P / max(A, 1e-3), A);`);

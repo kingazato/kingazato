@@ -681,8 +681,8 @@ export function buildLivingWorld(world) {
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
     g.position.y = -1.5;
     const r = add(g, streamRocks[i % 3], fallMat[0], 0, 0, 0);
-    r.scale.set(1 + rng() * 2, 1 + rng() * 3, 1 + rng());
-    r.rotation.set(rng(), rng(), rng());
+    r.scale.set(1.1 + rng() * 1.9, 0.9 + rng() * 1.3, 1.2 + rng() * 1.2);
+    r.rotation.set((rng() - 0.5) * 0.4, rng() * 6, (rng() - 0.5) * 0.4); // V56: su kenarında yatan kaya, sivri dikilen levha değil
   }
   const falls = buildFalls(world.scene);
 
