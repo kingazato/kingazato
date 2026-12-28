@@ -96,6 +96,6 @@ export class Threat {
   html() {
     const f = (v) => v.toFixed(1).replace('.', ','), b = this.bal;
     const bal = `<span>Bozkırın Sınavı: ${b > 0 ? `+${this.balText()}. Kolay kazandıkça düşmanlar daha sert vuruyor` : b < 0 ? `−${this.balText()}. Zorlandığın için düşmanlar biraz yumuşadı` : 'dengede'}</span>`;
-    return `<div class="cm-dark"><b>Karanlık ${this.stage}. kademe</b><span>${this.stage ? `Eşyan ve eğitimin seni ${f(this.me)} kat güçlendirdi, düşmanlar ${f(this.foe)} kat sertleşti. EXP ve akçe +%${Math.round((this.gain - 1) * 100)}` : 'Eşyan ve eğitimin arttıkça düşmanlar da kademeyle sertleşir'}</span>${bal}</div>`;
+    return `<div class="cm-dark"><b>Karanlık ${this.stage}. kademe</b><span>${this.stage ? `Eşyan ve eğitimin seni ${f(this.me)} kat güçlendirdi, düşmanlar ${f(this.foe)} kat sertleşti. EXP ve akçe +%${Math.round((this.gain - 1) * 100)}` : 'Eşyan ve eğitimin arttıkça düşmanlar da kademeyle sertleşir.'}</span>${bal}</div>`;
   }
 }

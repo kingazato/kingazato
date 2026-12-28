@@ -266,7 +266,7 @@ for p in ear:
     if p[3]=='kulakdis': ef.append((p[0],p[1],p[2],'tirnak'))
 fE=plain(ef); fE[3][:,:3]=(SIRT*1.2)**2.2; fY=plain([p for p in rest if p[3]=='goz']); B1=join([farset(),fE,fY]); C1=cards(230,11,1.55,1.25); FAR=join([B1,C1])
 # ---------------------------------------------------------------- paket
-MN=NEAR[0].min(0)-.01; MX=NEAR[0].max(0)+.01
+MN=np.minimum(NEAR[0].min(0),FAR[0].min(0))-.01; MX=np.maximum(NEAR[0].max(0),FAR[0].max(0))+.01 # iki ağın ortak kutusu: taşan tüy ucu karşı tarafa sarmasın
 def pack(s):
     v,n,u,c,i,w,f=s; q=np.round((v-MN)/(MX-MN)*65535).astype('<u2'); nn=np.round(np.clip(n,-1,1)*127).astype('i1'); uu=np.round(np.clip(u,0,1)*65535).astype('<u2'); cc=np.round(np.clip(c,0,1)*255).astype('u1'); ii=i.astype('u1'); ww=np.round(w*255).astype(int); ww[:,0]+=255-ww.sum(1); return [q.tobytes(),uu.tobytes(),f.astype('<u2').tobytes(),nn.tobytes(),cc.tobytes(),ii.tobytes(),ww.astype('u1').tobytes()]
 hd=struct.pack('<8I6f',len(NEAR[0]),len(NEAR[6])*3,len(B0[6])*3,len(FAR[0]),len(FAR[6])*3,len(B1[6])*3,NB,0,*MN,*MX)

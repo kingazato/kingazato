@@ -1116,6 +1116,8 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     const f = focus.dot(this.sunDir);
     const snapped = this.tmpV || (this.tmpV = new THREE.Vector3());
     snapped.copy(this.sunRight).multiplyScalar(r).addScaledVector(this.sunUp, u).addScaledVector(this.sunDir, f);
+    // Uzağa gidince (harita yolculuğu, ağıldan çıkış) gölge haritası sırasını beklemeden yenilenir: eski yerin gölgesi bir an bile görünmesin
+    if (this.sun.target.position.distanceToSquared(snapped) > 100) this.renderer.shadowMap.needsUpdate = true;
     this.sun.position.copy(snapped).addScaledVector(this.sunDir, 160);
     this.sun.target.position.copy(snapped);
     this.sun.target.updateMatrixWorld();

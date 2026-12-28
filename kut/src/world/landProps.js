@@ -89,12 +89,12 @@ export function landProp(kind) {
 }
 
 /** Ruh görünüşü: yüzü ve giysisi seçilen, kenarı ışıyan, ayakları sise karışan gövde (iyeler ve ruh kurtlar). */
-const GHOST = new Map();
-export function ghost(root, color = '#ffffff') {
-  let m = GHOST.get(color);
-  if (!m) GHOST.set(color, (m = new THREE.ShaderMaterial({
-    uniforms: { uC: { value: new THREE.Color(color) } }, transparent: true, vertexColors: true,
-    vertexShader: `varying vec3 vN, vE, vK; varying float vY;
+const GHOST = new Map(), ghostClock = { value: 0 };
+const ghostMat = (color, map) => {
+  const key = color + (map?.uuid || ''); let m = GHOST.get(key); if (m) return m;
+  GHOST.set(key, (m = new THREE.ShaderMaterial({
+    uniforms: { uC: { value: new THREE.Color(color) }, uT: ghostClock, uMap: { value: map || null } }, defines: map ? { RUH_DOKU: 1 } : {}, transparent: true, vertexColors: true,
+    vertexShader: `varying vec3 vN, vE, vK, vP; varying vec2 vU; varying float vY;
       #include <common>
       #include <skinning_pars_vertex>
       #include <color_pars_vertex>
@@ -107,22 +107,38 @@ export function ghost(root, color = '#ffffff') {
         #include <begin_vertex>
         #include <skinning_vertex>
         #include <project_vertex>
-        vN = normalize(transformedNormal); vE = -mvPosition.xyz;
-        vY = (modelMatrix * vec4(transformed, 1.0)).y - modelMatrix[3][1];
+        vN = normalize(transformedNormal); vE = -mvPosition.xyz; vP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vY = vP.y - modelMatrix[3][1];
+        #ifdef RUH_DOKU
+          vU = uv;
+        #endif
         #if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
           vK = vColor.rgb;
         #else
           vK = vec3(0.5);
         #endif
       }`,
-    fragmentShader: `uniform vec3 uC; varying vec3 vN, vE, vK; varying float vY;
+    fragmentShader: `uniform vec3 uC; uniform float uT; uniform sampler2D uMap; varying vec3 vN, vE, vK, vP; varying vec2 vU; varying float vY;
+      float sis(vec3 p) { return 0.5 + 0.25 * (sin(p.x * 5.1 + p.y * 3.3 + uT * 0.9) + sin(p.z * 4.3 - p.y * 5.7 - uT * 1.3 + 2.0 * sin(p.x * 2.1 + uT * 0.4))); }
       void main() {
-        vec3 n = normalize(vN); float f = 1.0 - clamp(dot(n, normalize(vE)), 0.0, 1.0), up = 0.5 + 0.5 * n.y;
-        float g = dot(vK, vec3(0.3, 0.55, 0.15)); // giysinin açık-koyusu korunur, rengi iyeninkine döner
-        vec3 c = uC * (0.16 + 0.95 * sqrt(g)) * (0.55 + 0.6 * up) + mix(uC, vec3(1.0), 0.35) * 0.85 * pow(f, 3.0);
-        gl_FragColor = vec4(c, (0.72 + 0.28 * f) * smoothstep(-0.05, 0.75, vY));
+        vec3 n = normalize(vN); float f = 1.0 - clamp(dot(n, normalize(vE)), 0.0, 1.0), up = 0.5 + 0.5 * n.y, m = sis(vP);
+        #ifdef RUH_DOKU
+          // kürklü ruh: gövdenin içi koyu, kılların aydınlık uçları ve kenarı ışır; sis tüylerin arasından akar
+          float g = dot(texture2D(uMap, vU).rgb * vK, vec3(0.3, 0.55, 0.15)); g = pow(clamp(g * 1.5, 0.0, 1.0), 0.85);
+          vec3 c = uC * (0.05 + 0.75 * g) * (0.35 + 0.85 * up) * (0.7 + 0.6 * m) + mix(uC, vec3(1.0), 0.45) * (0.95 * pow(f, 2.4) * (0.6 + 0.8 * g) + 0.16 * smoothstep(0.72, 1.0, m) * g);
+          float a = (0.62 + 0.38 * f) * smoothstep(-0.05 + 0.3 * m, 0.45 + 0.35 * m, vY);
+        #else
+          float g = dot(vK, vec3(0.3, 0.55, 0.15)); // giysinin açık-koyusu korunur, rengi iyeninkine döner
+          vec3 c = uC * (0.16 + 0.95 * sqrt(g)) * (0.55 + 0.6 * up) + mix(uC, vec3(1.0), 0.35) * 0.85 * pow(f, 3.0);
+          float a = (0.72 + 0.28 * f) * smoothstep(-0.05, 0.75, vY);
+        #endif
+        gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }`,
   })));
-  root.traverse((o) => { if (o.isMesh) { o.userData.bare?.(); o.material = m; o.castShadow = o.receiveShadow = false; } });
+  return m;
+};
+export function ghost(root, color = '#ffffff') {
+  root.traverse((o) => { if (o.isMesh) { o.userData.bare?.(); o.material = ghostMat(color, o.material.map); o.onBeforeRender = () => { ghostClock.value = performance.now() / 1000 % 600; }; o.castShadow = o.receiveShadow = false; } });
 }
+
