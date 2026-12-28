@@ -71,6 +71,19 @@ export function tree(K, root, realm, { x, y, z, h, bark, leaf, seed, n = 900, sp
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, alphaMap: t, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: new THREE.Color(leaf), emissiveIntensity: glow }), L = new THREE.Mesh(g, mat); L.position.set(realm.x + x, realm.y + y, realm.z + z); L.castShadow = true; root.add(L); return L;
 }
 
+/** Yanıp kömürleşmiş ağaç: eğri gövde, yere tutunan kökler, uçları kopuk dallar ve ince sürgünler. */
+function char(K, x, z, h, seed) {
+  const r = mulberry32(seed * 977), lean = (r() - 0.5) * 0.9, col = '#3f3634', at = (t) => [lean * t * t + 0.22 * sin(t * 5 + seed), h * t, 0.25 * cos(t * 4 + seed) * t], w = (t) => 0.5 * (1 - 0.8 * t) * (1 + 0.7 * (1 - t) ** 7) * (h / 6);
+  K.at(x, -0.25, z, r() * T).tube([0, 0.18, 0.38, 0.6, 0.8, 1].map(at), w, col, { seg: 14, radial: 9, wear: 0.16 });
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + r(); K.tube([[0, 0.45, 0], [sin(a) * 0.6, 0.2, cos(a) * 0.6], [sin(a) * 1.35, -0.08, cos(a) * 1.35]], (t) => 0.2 * (1 - 0.8 * t), col, { seg: 5, radial: 5 }); }
+  for (let i = 0; i < 8; i++) {
+    const t = 0.34 + 0.082 * i, b = at(t), a = i * 2.4 + r() * 0.7, l = h * (0.42 - 0.032 * i) * (0.75 + 0.5 * r()), u = 0.35 + 0.5 * r(), q = (k, y, s = 0) => [b[0] + sin(a + s) * l * k, b[1] + l * y, b[2] + cos(a + s) * l * k], e = q(0.86, u * 1.25, 0.24), m = q(0.5, u * 0.45);
+    K.tube([b, q(0.24, 0.05), m, e], (k) => w(t) * 0.58 * (1 - 0.82 * k), col, { seg: 7, radial: 6 });
+    if (i % 4 !== 3) K.tube([m, q(0.72, u * 0.4, -0.42), q(0.92, u * 0.95, -0.62)], (k) => w(t) * 0.26 * (1 - 0.85 * k), col, { seg: 4, radial: 4 });
+    if (i % 2 === 0) K.tube([q(0.66, u * 0.8, 0.12), q(0.68, u * 1.35, 0.5), q(0.62, u * 1.9, 0.62)], (k) => w(t) * 0.2 * (1 - 0.85 * k), col, { seg: 4, radial: 4 });
+  }
+}
+
 /** Suya değen taşların çevresinde kabaran köpük halkaları (tek çizim). at: [x, y, z, yarıçap] */
 function foam(at) {
   const P = [], U = [], I = []; for (const [x, y, z, r] of at) { const o = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(x + a * r * 1.7, y, z + b * r * 1.7); U.push(a * 1.7, b * 1.7, r); } I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
@@ -108,7 +121,7 @@ export function decorate(R, F) {
   } else if (F.cls === 'barbar') {
     for (let i = 0; i < 18; i++) { const a = (i / 18) * T; K.at(sin(a) * 2.7, 2.3, -29.8 + cos(a) * 1.1, a).boulder(60 + (i % 4), 0.5, 0.42, 0.44, '#8a7a74', { detail: 3 }); }
     fires([[0, 2.4, -30.4]], 3.6, '#ff8a2c'); fires([[-3.6, 2.3, -24.6], [3.6, 2.3, -24.6]], 1.3, '#ff9a3c');
-    for (const [x, z, h] of [[-7.4, -16.7, 6.5], [7.4, -16.7, 6.5], [-13.2, -12.6, 4.6], [13.2, -12.6, 4.6]]) K.at(x, -0.3, z, 0, 0, x * 0.006).tube([[0, 0, 0], [0.3, h * 0.5, 0], [0.1, h, 0.2]], (t) => 0.55 * (1 - 0.72 * t), '#4a4040', { seg: 9, radial: 8, wear: 0.14 }).tube([[0.2, h * 0.55, 0], [x > 0 ? -1.4 : 1.4, h * 0.78, 0.2], [x > 0 ? -1.7 : 1.7, h * 1.05, 0.2]], (t) => 0.26 * (1 - 0.85 * t), '#4a4040', { seg: 7, radial: 6 });
+    for (const [x, z, h, d] of [[-7.4, -16.7, 6.5, 3], [7.4, -16.7, 6.5, 8], [-13.2, -12.6, 4.8, 5], [13.2, -12.6, 4.8, 12]]) char(K, x, z, h, d);
   } else if (F.cls === 'suikast') {
     for (let i = 0; i < 15; i++) { const s = i % 2 ? 1 : -1, a = PI + s * (0.26 + 0.075 * i), r = 23.5 + (i % 4) * 2.4, h = 5 + ((i * 5) % 7) * 1.25; K.at(sin(a) * r, -5, cos(a) * r, rnd() * T, 0.12 * s, 0.2 * s * rnd()).slab(1.3, h + 5, 1, '#4c4560', { top: 0.2, taper: 0.88, chip: 0.05, seed: 40 + i }); if (i % 3 === 0) K.stroke([[0, 5.5], [0.05, h + 2.4]], 0.05, 0.1, W, { p: [0, 0, 0.46], tone: 0 }); }
     for (const s of [-1, 1]) for (let k = 0; k < 17; k++) { const t = k / 16; K.at(s * (2 + 8.4 * t), 7.2 - 2.2 * sin(t * PI) - 1.2 * t, -28 + 9 * t, -s * 0.82, 0, 0).add('metal', new THREE.TorusGeometry(0.42, 0.1, 6, 12).scale(1.5, 0.82, 1).rotateX((k % 2) * PI / 2), '#8c80b0', { r: [0, 0, s * (0.1 - 0.55 * cos(t * PI))] }); }
