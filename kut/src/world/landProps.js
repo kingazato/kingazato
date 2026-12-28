@@ -116,5 +116,5 @@ export function ghost(root, color = '#ffffff') {
         #include <colorspace_fragment>
       }`,
   })));
-  root.traverse((o) => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; } });
+  root.traverse((o) => { if (o.isMesh) { o.userData.bare?.(); o.material = m; o.castShadow = o.receiveShadow = false; } });
 }

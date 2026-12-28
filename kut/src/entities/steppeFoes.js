@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { Forge, forgedMaterial, TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
+import { makeWolf } from './wolf.js';
 
 /**
  * Bozkırın yeni düşmanları. Her biri farklı bir dövüş çözümü ister:
- *  - Kara Börü (boru): sürü; atılıp ısırır, geri çekilip çevrende döner.
+ *  - Kara Börü (boru): sürü; atılıp ısırır, geri çekilip çevrende döner. Modeli ve yürüyüşü: wolf.js
  *  - Kara Kam (karakam): uzak durur, kara ateş atar (vuruşla geri gönderilebilir), yoldaşlarını iyileştirir,
  *    dibine girince dumanla kaçar.
  *  - Demir Nöbetçi (nobetci): önden gelen hafif vuruşu kalkanıyla karşılar; ağır vuruş/yetenek kalkanı kırar.
@@ -75,128 +76,7 @@ export function tuft(f, col, x, y, z, dx, dy, dz, w, tip = col) {
   });
 }
 
-// ------------------------------------------------------------------ Kara Börü
-const FUR = 0x3a343c, FUR2 = 0x4c454c, ASH = 0x857a78, NIGHT = 0x17141b, EMBER = 0xff5a1c, BONE = 0xcbb99a, GUM = 0x6b1f22;
-const WOLF = [
-  ['body', -1, 0, 0.86, 0], ['neck', 0, 0, 0.1, 0.5], ['head', 1, 0, 0.27, 0.27], ['jaw', 2, 0, -0.045, 0.06],
-  ['fl', 0, 0.15, -0.1, 0.4], ['fl2', 4, 0, -0.36, -0.03], ['fr', 0, -0.15, -0.1, 0.4], ['fr2', 6, 0, -0.36, -0.03],
-  ['bl', 0, 0.15, -0.04, -0.45], ['bl2', 8, 0, -0.35, -0.12], ['br', 0, -0.15, -0.04, -0.45], ['br2', 10, 0, -0.35, -0.12],
-  ['tail', 0, 0, 0.08, -0.62], ['tail2', 12, 0, -0.1, -0.3],
-];
-
-function buildWolf(f, on) {
-  on('body');
-  f.m = 0.03;
-  loft(f, [
-    [-0.68, 0.03, 0.03, 0.03, FUR], [-0.6, 0.04, 0.13, 0.15, FUR], [-0.42, 0.02, 0.19, 0.2, FUR], [-0.15, 0, 0.165, 0.185, FUR2],
-    [0.12, -0.03, 0.2, 0.25, FUR], [0.38, -0.02, 0.215, 0.28, FUR], [0.56, 0.03, 0.17, 0.22, FUR2], [0.68, 0.09, 0.05, 0.08, FUR],
-  ], 20, 3, 0.13, ASH);
-  // Omuzdan kuyruğa dikilen yele, uçları kor renkli
-  for (let i = 0; i < 26; i++) {
-    const t = i / 25, z = 0.6 - t * 1.15, y = 0.24 - 0.12 * sin(t * PI) + (t < 0.2 ? 0.03 : 0);
-    const h = 0.2 - 0.12 * t + 0.05 * hash(i, 4);
-    for (const s of [-1, 0, 1]) tuft(f, NIGHT, s * 0.055, y - abs(s) * 0.03, z + s * 0.012, s * 0.05, h * (s ? 0.75 : 1), -0.15 - 0.06 * hash(i, s), 0.034, s ? 0x4a3f48 : 0x8a2c1c);
-  }
-  // Göğüs kürkü
-  for (let i = 0; i < 16; i++) { const a = (i / 15 - 0.5) * 2.4; tuft(f, FUR2, 0.17 * sin(a), 0.02 - 0.1 * cos(a), 0.52 + 0.06 * cos(a), 0.05 * sin(a), -0.17, 0.07, 0.035, ASH); }
-  // Omuzlarda geriye yatık kemik dikenler ve kürkün arasından sızan kor damarlar (Erlik'in damgası)
-  f.m = 0.12;
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const z = 0.44 - i * 0.13 - (s > 0 ? 0.05 : 0), y = 0.215 - 0.02 * i, l = 0.12 - 0.012 * i; f.tube(0x8c7d68, [[s * 0.06, y - 0.03, z], [s * 0.085, y + l * 0.55, z - 0.03], [s * 0.095, y + l, z - 0.1]], (t) => 0.017 * (1 - t) + 0.0015, 6, 4); }
-  f.m = 1;
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const z = 0.3 - i * 0.17, w = 0.2 - 0.012 * i; f.tube(0xc23c12, [[s * w * 0.86, 0.1, z + 0.02], [s * w * 1.03, 0.0, z], [s * w * 0.9, -0.11, z - 0.05]], (t) => 0.0065 * (1 - (2 * t - 1) ** 2) + 0.001, 5, 5); }
-  // Gövdeyi saran kaba kürk: geriye ve aşağı yatan tutamlar
-  f.m = 0.02;
-  for (let i = 0; i < 150; i++) {
-    const t = hash(i, 9), z = 0.5 - 1.05 * t, a = (i % 2 ? 1 : -1) * (0.55 + 2.1 * hash(i, 3));
-    const wide = 0.2 - 0.035 * abs(sin(t * PI * 1.4)), hi = 0.26 - 0.07 * sin(t * PI);
-    const x = wide * sin(a), y = hi * cos(a) * 0.95 - 0.015;
-    tuft(f, cos(a) < -0.3 ? FUR2 : i % 3 ? FUR : FUR2, x, y, z, 0.05 * sin(a), -0.05 + 0.02 * cos(a), -0.14 - 0.05 * hash(i, 5), 0.034, cos(a) < -0.2 ? ASH : i % 4 ? 0x5d545a : NIGHT);
-  }
-  on('neck');
-  f.m = 0.03;
-  f.tube(FUR, [[0, -0.08, -0.12], [0, 0.03, 0.02], [0, 0.17, 0.15], [0, 0.27, 0.25]], (t) => 0.205 - 0.095 * t + 0.012 * sin(t * 40), 16, 8, 1.08);
-  for (let i = 0; i < 40; i++) { // boyun yelesi
-    const a = (i % 10) / 10 * TAU, k = Math.floor(i / 10) / 4, r = 0.19 - 0.07 * k;
-    tuft(f, i % 3 ? FUR : FUR2, r * sin(a), 0.02 + 0.22 * k + r * cos(a) * 0.9, 0.02 + 0.18 * k, 0.1 * sin(a), 0.07 * cos(a) - 0.05, -0.15, 0.042, i % 4 ? ASH : NIGHT);
-  }
-  on('head');
-  f.m = 0.03;
-  loft(f, [
-    [-0.12, 0, 0.05, 0.05, FUR], [-0.07, 0.01, 0.105, 0.1, FUR], [0.02, 0.012, 0.12, 0.105, FUR2], [0.1, 0, 0.088, 0.078, FUR2],
-    [0.17, -0.012, 0.05, 0.047, FUR], [0.27, -0.022, 0.041, 0.036, FUR], [0.325, -0.024, 0.03, 0.026, NIGHT], [0.345, -0.022, 0.006, 0.006, NIGHT],
-  ], 16, 3, 0.05, ASH);
-  f.egg(0x0c0a0e, 0, -0.006, 0.332, 0.024, 0.017, 0.02); // burun
-  for (const s of [-1, 1]) {
-    // Kulaklar: dış yüz kürk, içi koyu
-    f.patch(FUR, 6, 4, (u, v) => { const a = u * TAU, r = 0.045 * (1 - v) ** 0.75; return [s * (0.072 + 0.025 * v) + r * cos(a), 0.075 + 0.145 * v, -0.045 - 0.02 * v + r * 0.4 * sin(a), 0.6 + 0.4 * v, sin(a) > 0.3 ? 0x5b3a3c : FUR]; });
-    for (let i = 0; i < 5; i++) tuft(f, FUR2, s * 0.1, 0.03 - i * 0.025, -0.02 - i * 0.008, s * 0.075, -0.035, -0.09, 0.026, ASH); // yanak kürkü
-    f.tube(NIGHT, [[s * 0.03, 0.068, 0.115], [s * 0.066, 0.073, 0.085], [s * 0.098, 0.052, 0.04]], 0.013, 5, 5); // kaş
-    f.m = 1;
-    f.egg(EMBER, s * 0.068, 0.046, 0.094, 0.018, 0.0105, 0.012, s * 0.35, 8, 5);
-    f.m = 0.1;
-    f.egg(0x1a0503, s * 0.074, 0.046, 0.105, 0.004, 0.009, 0.004, 0, 5, 3);
-    f.form(BONE, [[-0.095, 0.001, 0.001, 0.262], [-0.055, 0.0065, 0.0065, 0.27], [-0.03, 0.009, 0.009, 0.27]].map((r) => [...r, 1, s * 0.03]), 6); // köpek dişi
-    for (let i = 0; i < 4; i++) f.form(BONE, [[-0.065, 0.001, 0.001, 0.235 - i * 0.03], [-0.035, 0.006, 0.006, 0.235 - i * 0.03]].map((r) => [...r, 1, s * (0.036 + i * 0.006)]), 5);
-    f.m = 0.03;
-  }
-  on('jaw');
-  loft(f, [[-0.03, -0.01, 0.05, 0.03, FUR], [0.06, -0.025, 0.048, 0.024, ASH], [0.16, -0.022, 0.035, 0.018, ASH], [0.235, -0.018, 0.02, 0.013, NIGHT]], 10, 2, 0.04);
-  f.egg(GUM, 0, 0.0, 0.1, 0.028, 0.01, 0.1); // dil
-  f.m = 0.1;
-  for (const s of [-1, 1]) {
-    f.form(BONE, [[-0.01, 0.008, 0.008, 0.2], [0.045, 0.001, 0.001, 0.205]].map((r) => [...r, 1, s * 0.022]), 5);
-    for (let i = 0; i < 3; i++) f.form(BONE, [[-0.012, 0.006, 0.006, 0.165 - i * 0.035], [0.018, 0.001, 0.001, 0.165 - i * 0.035]].map((r) => [...r, 1, s * (0.03 + i * 0.004)]), 4);
-  }
-  f.m = 0.03;
-  for (const [u, l, back] of [['fl', 'fl2'], ['fr', 'fr2'], ['bl', 'bl2', 1], ['br', 'br2', 1]]) {
-    on(u);
-    const kz = back ? -0.12 : -0.03, ky = back ? -0.35 : -0.36;
-    f.tube(FUR, [[0, 0.08, 0.02], [0, -0.08, back ? 0.06 : 0], [0, ky, kz]], (t) => (back ? 0.125 : 0.1) * (1 - 0.6 * t) + 0.006 * sin(t * 30), 12, 7, 0.8);
-    for (let i = 0; i < 12; i++) { const o = (i % 3 - 1) * 0.055, k = Math.floor(i / 3) / 4; tuft(f, i % 2 ? FUR2 : FUR, o, 0.01 - k * 0.24, kz * k - (back ? 0.02 : 0.05), o * 0.6, -0.08, -0.09, 0.034, i % 4 ? 0x5d545a : ASH); }
-    on(l);
-    const fz = back ? 0.05 : 0.02, fy = back ? -0.43 : -0.36;
-    f.tube(FUR2, [[0, 0.02, 0], [0, -0.14, back ? -0.02 : 0.005], [0, fy + 0.05, fz]], (t) => 0.047 - 0.012 * sin(PI * t), 9, 6);
-    f.egg(FUR, 0, fy + 0.03, fz + 0.045, 0.052, 0.036, 0.078, 0, 10, 6);
-    f.m = 0.3;
-    for (const s of [-1, 0, 1]) f.form(0x0b0a0c, [[fy + 0.035, 0.011, 0.014, fz + 0.115, 1, s * 0.028], [fy + 0.004, 0.002, 0.002, fz + 0.155, 1, s * 0.031]], 5);
-    f.m = 0.03;
-  }
-  on('tail');
-  f.tube(FUR, [[0, 0, 0.06], [0, -0.02, -0.12], [0, -0.1, -0.3]], (t) => 0.05 + 0.05 * t, 10, 5);
-  on('tail2');
-  f.tube(FUR, [[0, 0, 0.04], [0, -0.1, -0.12], [0, -0.26, -0.24]], (t) => 0.1 * (1 - t) ** 0.6 + 0.004, 10, 6);
-  for (let i = 0; i < 18; i++) { const a = i * 2.4, k = i / 18; tuft(f, i % 2 ? FUR : NIGHT, 0.07 * sin(a) * (1 - k), -0.08 * k * 2.2 + 0.06 * cos(a) * (1 - k), -0.2 * k, 0.05 * sin(a), -0.11, -0.13, 0.036, i % 3 ? ASH : 0x8a2c1c); }
-}
-
-function makeWolf() {
-  const { root, B } = rigged('boru', WOLF, buildWolf, 1.5, 1.4);
-  let leap = 0;
-  root.userData.act = (ph, sp, w, hit, e) => {
-    const run = Math.min(1, sp / 6), k = Math.min(1, sp / 1.2), p = ph * (sp > 3 ? 4.6 : 5.2), g = run > 0.55;
-    const jump = e?.move?.leap && e.state === 'strike' ? sin(PI * Math.min(1, e.stateT / e.move.strike)) : 0;
-    leap += (jump - leap) * 0.5;
-    const hurt = e?.state === 'hurt' ? 1 : 0, stalk = e?.engaged && sp < 3 ? 1 : 0;
-    const A = (k ? 0.35 + run * 0.6 : 0) * k;
-    // Koşuda ön ve arka çift birlikte açılır (dörtnal), yürürken çapraz
-    const legs = g ? [[B.fl, B.fl2, 0], [B.fr, B.fr2, 0.5], [B.bl, B.bl2, PI], [B.br, B.br2, PI + 0.45]] : [[B.fl, B.fl2, 0], [B.fr, B.fr2, PI], [B.bl, B.bl2, PI * 0.9], [B.br, B.br2, -0.1 * PI]];
-    legs.forEach(([u, l, o], i) => {
-      const back = i > 1;
-      u.rotation.x = (A * sin(p + o)) * (1 - leap) - 0.1 * w + (back ? 0.95 : -1.15) * leap + stalk * (back ? -0.18 : 0.22);
-      l.rotation.x = (back ? 0.12 : 0) + A * 0.9 * max(0, cos(p + o)) * (1 - leap) + (back ? -0.5 : 0.7) * leap + stalk * (back ? 0.3 : -0.34);
-    });
-    B.body.position.y = 0.86 + (g ? 0.07 * sin(p) : 0.012 * sin(ph * 2)) - 0.13 * w - 0.05 * stalk + 0.4 * leap;
-    B.body.rotation.x = (g ? 0.1 * cos(p) : 0) + 0.12 * w - 0.18 * leap + 0.2 * hurt;
-    B.body.rotation.z = 0.18 * hurt;
-    B.neck.rotation.x = -0.1 * w + 0.28 * stalk + 0.25 * run - (g ? 0.1 * cos(p) : 0) + 0.25 * leap;
-    B.head.rotation.x = 0.18 - 0.18 * stalk - 0.28 * run - 0.2 * w + 0.03 * sin(ph * 1.7);
-    B.head.rotation.y = (1 - k) * (1 - stalk) * 0.45 * sin(ph * 0.7);
-    B.jaw.rotation.x = 0.06 + 0.12 * run + 0.3 * w + 0.55 * max(0, hit) + 0.04 * sin(ph * 5);
-    B.tail.rotation.x = 0.5 - 0.75 * run - 0.4 * w; B.tail.rotation.y = 0.18 * sin(ph * 2.2);
-    B.tail2.rotation.y = 0.25 * sin(ph * 2.2 - 0.8); B.tail2.rotation.x = 0.1 - 0.3 * run;
-  };
-  root.userData.act(0, 0, 0, 0);
-  return root;
-}
+const BONE = 0xcbb99a;
 
 // ------------------------------------------------------------------ Kara Kam
 const ROBE = 0x2a2036, ROBE2 = 0x45264a, RUST = 0x8c3a26, GOLD = 0xb98a45, SOUL = 0xb04bff, HIDE = 0x5a4334, FEATHER = 0x1b1922;
