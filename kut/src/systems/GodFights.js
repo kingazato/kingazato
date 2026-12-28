@@ -220,7 +220,7 @@ export const FIGHTS = {
         const e = h.e; if (e.dead) { this.drop(G, B, h); h.off = true; continue; }
         if (e.hp < h.hp - 1) { this.drop(G, B, h); h.off = true; e.thief = false; e.title = ''; e.state = 'idle'; e.aggro(); continue; } // vurulan hırsız kuşu bırakır, sana döner
         if (h.s === 'git') { G.runner(e, dt, () => C, 4.4); if (hypot(e.pos.x - C.x, e.pos.z - C.z) < 2.6) { const b = B.birds.find((x) => x.s === 'dal'); if (b) { b.s = 'el'; b.e = e; h.b = b; h.s = 'kac'; h.a = atan2(e.pos.x - C.x, e.pos.z - C.z) + (rand() - 0.5) * 2; G.sfx('cue'); G.over(e, 'KUŞU KAPTI', '#ff9ad0'); } else h.a ??= rand() * TAU; } }
-        else { G.runner(e, dt, () => ({ x: C.x + sin(h.a) * 20, z: C.z + cos(h.a) * 20 }), 3.7); if (G.off(e.pos) > 15.6) { h.b.s = 'yok'; h.b = null; h.off = true; B.lost++; G.land.vanish(e); G.toast('Bir can kuşu suya götürüldü. Al Karısı\'ndan geri alacağız', 'warn'); G.sfx('dodge'); } }
+        else { G.runner(e, dt, () => ({ x: C.x + sin(h.a) * 20, z: C.z + cos(h.a) * 20 }), 3.7); if (G.off(e.pos) > 15.6) { h.b.s = 'yok'; h.b = null; h.off = true; B.lost++; G.game.land.vanish(e); G.toast('Bir can kuşu suya götürüldü. Al Karısı\'ndan geri alacağız', 'warn'); G.sfx('dodge'); } }
       }
       B.th = B.th.filter((h) => !h.off); const car = B.th.filter((h) => h.s === 'kac').map((h) => h.e.pos); G.aim(G.nearest(car.length ? car : B.th.map((h) => h.e.pos)));
     },
