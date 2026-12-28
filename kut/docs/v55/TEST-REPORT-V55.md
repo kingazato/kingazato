@@ -36,7 +36,13 @@ Süre yalnız dövüşün süresidir (konuşma ve yürüyüş yok). "Dakikada ca
 Bu durum denemesi son derlemeden önce bir kez, makine çok yüklüyken düştü. Nedeni bulunamadı; sonraki 11 koşunun hepsi geçti.
 
 ## Eski kayıtlar
-ESKIKAYIT
+Beş kayıt gerçek V54 sürümünde alındı, yedi örnek V52 ve V53 düzeninde hazırlandı. Hepsi "Devam Et" ile V55'te açıldı.
+
+| Kayıt | Sonuç |
+|---|---|
+| V54: yeni başlayan, göl bitmiş, Bölüm II, Bölüm IV, Bölüm V sürerken | Seviye, altın ve görev yerinde; hak edilmiş taşlar uyanık, hiçbir görev kendiliğinden başlamadı |
+| V52 ve V53 düzeni (7 örnek) | Hikâye bıraktığı yerden sürüyor |
+| Kahraman tam taşın yerinde dururken alınmış kayıt | Takılmıyor, yürüyüp çıkabiliyor |
 
 "Devam Et"ten sonraki ilk donma bu makinede V54'te 11,3 saniye, V55'te 10,9 saniye ölçüldü. Ekran kartı olmadığı için uzun; telefondaki süre değildir. Yeni sürüm açılışı yavaşlatmadı.
 
@@ -44,7 +50,7 @@ ESKIKAYIT
 193 deneme koşuldu: savaş, boss'lar, görevler, kayıt, arayüz, dört grafik kalitesi, evrim, yeraltı, tek dosya sürümü, hikâye ve yeni bölgeler.
 
 - 182'si ilk koşuda geçti.
-- 9'u (yedi eski kayıt grubu, dokunma, zaman adımı) dört deneme aynı anda koşarken zaman aşımına uğradı. ZAMAN
+- 9'u (yedi eski kayıt grubu, dokunma, zaman adımı) dört deneme aynı anda koşarken zaman aşımına uğradı. Hepsi tek tek koşulunca geçti.
 - Bilmece sınavındaki "sabır" adımı bir kez geçmedi, iki tekrarda geçti.
 - Suikastçının gölgesi sınırı aştı (11,8; sınır 11). V54'te de tam sınırdaydı, yumuşatıldı: üç ölçüm 8,2 - 9,6.
 
