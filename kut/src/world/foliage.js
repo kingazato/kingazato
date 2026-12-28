@@ -129,12 +129,29 @@ export function foliageMaterial() {
 /** Yaprak malzemeleri; çoklu örnekleme yokken alphaToCoverage kapanır (Game.setQuality). */
 export const LEAF_MATS = [];
 
-/** Kameranın dibindeki gövde ekranı kapatmasın: yaklaştıkça nokta nokta silinir (yapraktaki yöntemin aynısı). */
+/**
+ * V56: kameranın dibindeki ağaç ekranı kapatmaz. Eskiden yakın kısım nokta nokta silinir, geriye havada asılı dal parçaları
+ * kalırdı; şimdi görüşü kapatan ağaç gövdesi ve tacıyla BÜTÜN olarak saydamlaşır. nK: örneğin saydamlığı (0 yok, 1 tam).
+ */
+const NEAR_VS = `#include <project_vertex>
+  nK = 1.;
+  #ifdef USE_INSTANCING
+  { vec2 nd = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz - cameraPosition.xz, vd = normalize(-vec2(viewMatrix[0][2], viewMatrix[2][2]) + 1e-5); float al = dot(nd, vd), sd = abs(nd.x * vd.y - nd.y * vd.x);
+    nK = max(max(smoothstep(2.5, 3.1, al), smoothstep(.85, 1.3, sd)), step(al, 0.)); }
+  #endif`;
+/** Saydamlık çoklu örneklemede kademeli; örnekleme yoksa (telefon) eşikte açılıp kapanır: iki durumda da nokta deseni yok. */
+const nearFS = (k) => `#include <alphatest_fragment>
+  { float nd = length(vViewPosition), k = nK * ${k};
+  #ifdef ALPHA_TO_COVERAGE
+    if (k < .03) discard; diffuseColor.a *= k;
+  #else
+    if (k < .5) discard;
+  #endif
+  }`;
+const nearPatch = (sh, k) => { sh.vertexShader = 'varying float nK;\n' + sh.vertexShader.replace('#include <project_vertex>', NEAR_VS); sh.fragmentShader = 'varying float nK;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', nearFS(k)); };
 export function nearFade(mat) {
-  mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `{ float nd = length(vViewPosition); if (nd < 3.4 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > (nd - 2.3) / 1.1) discard; }\n#include <alphatest_fragment>`);
-  };
-  mat.customProgramCacheKey = () => 'kut-near34';
+  LEAF_MATS.push(mat); mat.onBeforeCompile = (sh) => nearPatch(sh, 'smoothstep(1.7, 2.5, nd)');
+  mat.customProgramCacheKey = () => 'kut-near56';
   return mat;
 }
 
@@ -144,8 +161,7 @@ export function throughLight(mat, up = 0) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    // Kameraya çok yakın yapraklar noktalanarak kaybolur: ekranı dal kaplamaz
-    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `{ float nd = length(vViewPosition); if (nd < 3.9 && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > (nd - 2.7) / 1.2) discard; }\n #include <alphatest_fragment>`);
+    nearPatch(sh, 'smoothstep(2.5, 3.6, nd)'); // kameraya çok yakın yapraklar erir: ekranı dal kaplamaz
     if (up) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize(normal + (viewMatrix * vec4(0., 1., 0., 0.)).xyz * ${up.toFixed(2)});`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0

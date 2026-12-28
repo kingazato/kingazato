@@ -190,33 +190,24 @@ export function buildGrove(world) {
 }
 
 /**
- * Zemin gölge (AO) haritası: kampın ±64 m çevresindeki her engelin altına
- * yumuşak koyu leke; arazi shader'ı bunu `kutOcclusion` olarak okur.
+ * Zemin gölge (AO) haritası (V56: bütün dünya, ±224 m): her ağaç, taş ve yapının dibine yumuşak koyu leke;
+ * arazi gölgelendiricisi bunu `kutOcclusion` olarak okur. Tek kanallı doku: 4 MB.
  */
+export const OCC_SPAN = 448;
 export function buildOcclusion(world) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 1024;
-  const g = cv.getContext('2d');
-  g.fillStyle = 'white';
-  g.fillRect(0, 0, 1024, 1024);
+  const N = 2048, k = N / OCC_SPAN, D = new Uint8Array(N * N).fill(255);
   const blob = (x, z, r) => {
-    const px = 512 + x * 8, pz = 512 + z * 8, R = 8 * (r * 1.58 + 0.54);
-    const gr = g.createRadialGradient(px, pz, 0, px, pz, R);
-    gr.addColorStop(0, '#000d');
-    gr.addColorStop(0.47, '#0009');
-    gr.addColorStop(1, '#0000');
-    g.fillStyle = gr;
-    g.fillRect(px - R, pz - R, R * 2, R * 2);
+    const px = N / 2 + x * k, pz = N / 2 + z * k, R = k * (Math.min(r, 6) * 1.58 + 0.54);
+    for (let j = Math.max(0, Math.ceil(pz - R)); j <= Math.min(N - 1, pz + R); j++) for (let i = Math.max(0, Math.ceil(px - R)); i <= Math.min(N - 1, px + R); i++) {
+      const t = Math.hypot(i - px, j - pz) / R; if (t < 1) D[j * N + i] *= 1 - (t < 0.47 ? 0.867 - 0.568 * t : 1.132 * (1 - t));
+    }
   };
-  for (const { x, z, r } of world.colliders) if (r > 0 && Math.max(Math.abs(x), Math.abs(z)) < 59) blob(x, z, r);
+  const tex = new THREE.DataTexture(D, N, N, THREE.RedFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+  /** Sonradan kurulan yapıların (kapı, mezarlık, avlu) lekeleri de aynı dokuya eklenir. */
+  world.stampShade = (list) => { for (const { x, z, r } of list) if (r > 0) blob(x, z, r); tex.needsUpdate = true; };
   // Ocak çevresindeki kütükler
-  for (let i = 0; i < 3; i++) for (let k = -3; k <= 3; k++) {
-    const a = i * 2.1 + 0.6;
-    blob(Math.sin(a) * (3.2 + k * 0.24), Math.cos(a) * (3.2 + k * 0.24), 0.16);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.flipY = false;
-  const occ = world.terrain.userData?.occlusion;
-  if (occ) occ.value = tex;
+  for (let i = 0; i < 3; i++) for (let j = -3; j <= 3; j++) { const a = i * 2.1 + 0.6; blob(Math.sin(a) * (3.2 + j * 0.24), Math.cos(a) * (3.2 + j * 0.24), 0.16); }
+  world.stampShade(world.colliders);
+  const occ = world.terrain.userData?.occlusion; if (occ) occ.value = tex;
   return tex;
 }

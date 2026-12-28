@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LEAF_MATS } from './foliage.js';
-import { groundColor, heightAt, WORLD, mouthZone, paved, under } from './Terrain.js';
+import { groundColor, heightAt, surfaceAt, WORLD, mouthZone, paved, under } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
 
@@ -37,9 +37,11 @@ function meadowCard() {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 256;
   const ctx = cv.getContext('2d'), rng = mulberry32(347);
-  for (let i = 0; i < 151; i++) {
-    const x = 25 + rng() * 462, k = (0.34 + rng() * 0.66) * (0.36 + 0.64 * Math.sin((Math.PI * x) / 512)), h = (i < 7 ? 232 : 170) * k;
-    const lean = (x - 256) * 0.18 + (rng() - 0.5) * 94, tip = x + lean, mid = x + 0.16 * lean, w = 1.1 + rng() * 2.86;
+  // V56: yapraklar düz bir çizgiden değil, ayrı ayrı köklerden yelpaze gibi açılır; seyrek yerde kartın alt kenarı seçilmez
+  const roots = [[62, 0.62], [128, 0.86], [205, 1], [268, 0.94], [334, 1.04], [398, 0.8], [455, 0.6]];
+  for (let i = 0; i < 168; i++) {
+    const [rx, rk] = roots[i % 7], off = (rng() + rng() - 1), x = rx + off * 30, k = (0.42 + rng() * 0.58) * rk, h = (i < 7 ? 226 : 176) * k * (1 - 0.35 * Math.abs(off));
+    const lean = off * 62 + (rng() - 0.5) * 70, tip = Math.min(500, Math.max(12, x + lean)), mid = x + 0.16 * lean, w = 1.1 + rng() * 2.7;
     const gr = ctx.createLinearGradient(x, 256, tip, 256 - h);
     gr.addColorStop(0, '#6b7154');
     gr.addColorStop(0.48, i % 3 ? '#9aba79' : '#c8c79c');
@@ -63,8 +65,8 @@ function meadowCard() {
   // V23: otların dibi yumuşakça saydamlaşır (yere gömülmüş sert çizgi kalmaz)
   const img = ctx.getImageData(0, 0, 512, 256);
   for (let x = 0; x < 512; x++) {
-    const edge = 235 + 7 * Math.sin(0.051 * x) + 5 * Math.cos(0.153 * x) + 4 * rng();
-    for (let y = 214; y < 256; y++) img.data[4 * (x + y * 512) + 3] *= THREE.MathUtils.smoothstep(edge - y, -12, 17);
+    const near = Math.min(...roots.map(([r]) => Math.abs(x - r))), edge = 243 - Math.min(24, near * 0.8) + 5 * Math.sin(0.153 * x) + 4 * rng(); // kökten uzaklaştıkça dip yukarı kalkar
+    for (let y = 200; y < 256; y++) img.data[4 * (x + y * 512) + 3] *= THREE.MathUtils.smoothstep(edge - y, -12, 17);
   }
   ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(cv);
@@ -86,7 +88,7 @@ function meadowCard() {
   return { geo, mat: new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.29, alphaToCoverage: true, side: THREE.DoubleSide }) };
 }
 
-const { min } = Math, { lerp } = THREE.MathUtils, TINT = 0.5;
+const { min } = Math, TINT = 0.5;
 const GRID = 7;
 /**
  * Üç kuşak (V56): dipte sık çayır, onun bittiği yerde daha iri ve seyrek öbekler. Kuşaklar birbirine boy değiştirerek
@@ -154,14 +156,14 @@ function ring(scene, { geo, mat: base }, R, order) {
       // Ateş çevresi, yol, Kam'ın yeri ve ateş halkası boş; öbek öbek seyrelir
       if (mouthZone(x, z) || paved(x, z)) continue;
       if (dc < 4.2 || road < 1.62 + rng() * 0.7 || dk < 0.43 || Math.abs(dc - 11) < 0.38 + rng() * 0.33 || rng() > 0.54 + 0.65 * patch) continue;
-      const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix, fx = lx - ix, fz = lz - iz;
-      const y = lerp(lerp(H[b], H[b + 1], fx), lerp(H[b + CELL + 1], H[b + CELL + 2], fx), fz);
+      const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix;
+      const y = surfaceAt(x, z);
       const gx0 = H[b + 1] - H[b], gz0 = H[b + CELL + 1] - H[b], steep = Math.hypot(gx0, gz0);
       // V56: dikleştikçe ot seyrelir ve kısalır; kayanın üstünde sıra sıra ot kalmaz
       if (y < WORLD.water + 0.26 || y > 29 || steep > 0.74 || rng() < THREE.MathUtils.smoothstep(steep, 0.42, 0.72)) continue;
       const fade = Math.min(1, (dc - 4) * 0.54, dk * 0.69, (road - 1.35) * 0.65);
       const h = (0.54 + 0.51 * patch + rng() * 0.45) * fade * R.h * (1 - 0.45 * THREE.MathUtils.smoothstep(steep, 0.4, 0.74));
-      dummy.position.set(x, y - 0.087, z);
+      dummy.position.set(x, y - 0.02, z);
       dummy.quaternion.setFromUnitVectors(UP, lean.set(-gx0 * 0.7, 1, -gz0 * 0.7).normalize()).multiply(spin.setFromAxisAngle(UP, rng() * Math.PI * 2)); // yamaca doğru yatar
       dummy.scale.set((0.73 + rng() * 0.44) * R.w, h, (0.73 + rng() * 0.44) * R.w);
       dummy.updateMatrix();
@@ -170,8 +172,8 @@ function ring(scene, { geo, mat: base }, R, order) {
       soil.copy(G[q]).lerp(G[q + 1], u * (1 - v)).lerp(G[q + GN + 1], v * (1 - u)).lerp(G[q + GN + 2], u * v);
       c.copy(green).lerp(straw, THREE.MathUtils.clamp(fbm(x * 0.047, z * 0.047, 2, 33) * 0.68 + 0.38 * (1 - patch) + rng() * 0.33 - 0.36, 0, 1));
       // Zeminin tonu: parlaklığı otun parlaklığına eşitlenir, rengi yarı yarıya karışır
-      const lum = (o) => o.r * 0.3 + o.g * 0.6 + o.b * 0.1 + 1e-4; soil.multiplyScalar(lum(c) / lum(soil));
-      c.lerp(soil, TINT).multiplyScalar(0.72 + rng() * 0.56);
+      const lum = (o) => o.r * 0.3 + o.g * 0.6 + o.b * 0.1 + 1e-4, lift = lum(soil) / lum(c); soil.multiplyScalar(1 / lift);
+      c.lerp(soil, TINT).multiplyScalar((0.72 + rng() * 0.56) * Math.min(1.7, Math.max(0.9, lift)) ** 0.6); // açık zeminde ot da açılır
       mesh.setColorAt(n++, c);
     }
     mesh.count = n;

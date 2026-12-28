@@ -25,6 +25,12 @@ for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'm
 export const LIT = { value: new THREE.Color(1, 1, 1) };
 const GOLD_LIT = new THREE.Color(1.08, 0.74, 0.55), NIGHT_LIT = new THREE.Color(0.2, 0.28, 0.45);
 
+/** V56: sis ve buğu perdeleri yüzeye değdiği yerde düz çizgiyle kesilmesin. Derinlik bir önceki karenin yarım boy gölge geçişinden okunur (Post.js); kapalıysa 1 döner. */
+export const SOFT = { kutSoftT: { value: null }, kutSoftR: { value: 0 }, kutSoftM: { value: new THREE.Matrix4() } };
+export const SOFT_GLSL = `uniform highp sampler2D kutSoftT; uniform float kutSoftR; uniform mat4 kutSoftM;
+  float kutSoft(vec3 vp, float range) { if (kutSoftR < .5) return 1.; vec4 c = kutSoftM * vec4(vp, 1.); if (c.w < .1) return 1.; vec2 u = c.xy / c.w * .5 + .5; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return 1.; vec2 q = texture2D(kutSoftT, u).zw; float d = (q.x * 255. + q.y) / 255. * 160.; return d > 155. ? 1. : smoothstep(0., 1., (d - c.w) / range); }
+`;
+
 /** Ayrık tonlama + kontrast + doygunluk; ton eşlemeden önce, doğrusal renkte. */
 export const GRADE_GLSL = `vec3 kutGrade(vec3 c, vec4 gain, vec4 shade) {
   c = .18 * pow(max(c, vec3(1e-5)) / .18, vec3(shade.w));

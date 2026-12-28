@@ -2,6 +2,9 @@ import { Canopy, foliageMaterial } from './foliage.js';
 import { fernGeo } from './wilds.js';
 import * as THREE from 'three';
 import { buildFalls } from './falls.js';
+import { buildCliff } from './cliff.js';
+import { grassTuft } from './meadow.js';
+import { addWind } from './wind.js';
 import dagRenk from '../assets/doku/dag-renk.webp?inline';
 import dagYon from '../assets/doku/dag-yon.webp?inline';
 import dagBin from '../assets/doku/dag.bin?inline';
@@ -655,54 +658,24 @@ export function buildLivingWorld(world) {
 
   // ---------------------------------------------------------- Ak Çağlayan
   /** Çağlayan kayaları: katmanlı, ıslak ve yosunlu (üç biçim, tek malzeme). */
-  // Yakındaki sütunlar ince, kıyıdakiler kaba örülür (biçim aynı); hepsi tek ağda birleştiği için uzaklığa göre değişemez
-  const rockForms = [[501, { cuts: 15, strata: 0.12, soft: 22, sy: 0.95 }], [502, { cuts: 13, strata: 0.1, soft: 20, sy: 0.9 }], [503, { cuts: 17, strata: 0.13, soft: 24, sy: 0.92 }]];
-  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 4 }));
-  const fallMat = [rockMaterial({ kind: 'kaya', scale: 5.5, moss: 0.55, wet: 0.35, color: '#8f8a84' }), rockMaterial({ kind: 'kaya', scale: 5.5, moss: 1.25, color: '#7f8a62' })];
-  let fallN = 0; const vines = [];
-  const lumpyRock = (side) => (side ? sideRocks : fallRocks)[fallN++ % 3];
-  // Dere yatağının iki yanında basamak basamak kaya duvarları, üstlerinde yosun ve sarkan sarmaşıklar
-  for (let n = -8; n <= 8; n++) {
-    if (!n) continue;
-    const z = 80 + Math.sign(n) * (5.2 + Math.abs(n) * 2), x = 163 - Math.abs(n) * 0.8;
-    const g = spot(x, z);
-    g.position.y = -3;
-    let up = 0;
-    for (let i = 0; i < 6; i++) {
-      const step = 2.4 + rng() * 1.42;
-      up += step;
-      const rock = add(g, lumpyRock(Math.abs(n) > 4), fallMat[0], i * 0.9 - 4, up, 0);
-      rock.rotation.set(rng() * 0.44, rng() * 2, rng() * 0.4);
-      rock.scale.set(5 + rng() * 2, 3.5 + rng() * 2, 2.8 + rng() * 1.6);
-      rock.updateMatrix();
-      const rp = rock.geometry.attributes.position;
-      for (let k = 0; k < 9; k++) {
-        const v = new THREE.Vector3().fromBufferAttribute(rp, Math.floor(rng() * rp.count)).applyMatrix4(rock.matrix);
-        if (v.x > rock.position.x || v.y < rock.position.y || Math.abs(n) > 5) continue;
-        vines.push([x + v.x, v.y - 3, z + v.z, 0.7 + 0.5 * Math.abs(Math.sin(k * 7.3 + n * 3.1 + i))]);
-      }
-      if (i === 5) add(g, lumpyRock(Math.abs(n) > 4), fallMat[1], i * 0.9 - 4, up + 3.1, 0).scale.set(4.5, 1.7, 3.6);
-    }
-    world.addCollider(x, z, 3.9).camBox = true;
-    // Her büyük kaya için köşe noktalarından hesaplanan kutu (yumru kaya kutudan biraz dar)
-    g.updateMatrixWorld(true);
-    for (const ch of g.children) if (ch.scale.x > 2.5) {
-      const b = world.addCamBoxOf(ch, 0.85, 0.5, true);
-      // Kaya yer yüzeyine değiyorsa içine yürünmesin
-      if (b.y1 > heightAt(b.x, b.z) + 0.5 && b.y0 < heightAt(b.x, b.z) + 1.5) world.addCollider(b.x, b.z, b.r * 0.8).camBox = true;
-    }
-  }
+  const fallMat = [rockMaterial({ kind: 'kaya', scale: 4.4, moss: 0.55, wet: 0.35, color: '#827c73' })];
+  for (let i = 0; i < 16 * 6 * 16; i++) rng(); // V56: eski yumru kayaların kullandığı sayılar (dünyanın geri kalanı aynı kalsın)
+  const cliff = buildCliff(world, !world.game?.lowMem), vines = cliff.spots;
   { // V56: kaya yüzlerinden sarkan sarmaşık ve çatlak eğreltisi (gerçek dal dokusu, tek çizim)
     const D = new THREE.Object3D(), tone = new THREE.Color(), V = (a, b, c) => new THREE.Vector3(a, b, c), hang = new Canopy('birch', 41), shade = { normal: (q) => V(-1, 0.55 + q.y * 0.1, q.z * 0.8).normalize(), tone: (q) => 0.8 + 0.3 * Math.min(1, -q.x) };
     for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.34; hang.card(V(0.1, 0.1 - (i % 2) * 0.16, a * 0.5), V(-0.55 - (i % 3) * 0.12, -1, a * 0.9), 0, 1.05 + (i % 3) * 0.35, { bend: 0.16, seg: 3, shade, face: V(-1, 0.25, 0) }); }
-    for (const [geo, list, k] of [[hang.build(), vines.filter((_, i) => i % 3), 1], [fernGeo(), vines.filter((_, i) => i % 3 === 0), 0.95]]) {
-      const im = new THREE.InstancedMesh(geo, foliageMaterial(), list.length); im.name = 'sarmaşık';
-      list.forEach(([x, y, z, q], i) => { D.position.set(x - 0.08, y, z); D.rotation.set(0, Math.sin(i * 5.7) * 0.5, k < 1 ? 0.55 : 0); D.scale.setScalar(q * k); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, tone.set(['#7d9148', '#6c8443', '#8d9a50'][i % 3])); });
+    // Sekilerde eğrelti ve ot, dudaklardan sarkan sarmaşık: her biri kayanın baktığı yöne döner
+    for (const [geo, kind, k, tilt] of [[hang.build(), 1, 0.95, 0], [fernGeo(), 0, 0.9, 0.35]]) {
+      const list = vines.filter((v) => v[3] === kind), im = new THREE.InstancedMesh(geo, foliageMaterial(), list.length); im.name = 'sarmaşık';
+      list.forEach(([x, y, z, , h, nx, nz], i) => { const s = k * (0.55 + 0.6 * Math.abs(Math.sin(h * 3 + i))); D.position.set(x + nx * 0.06, y + (kind ? 0.12 : -0.05), z + nz * 0.06); D.rotation.set(0, Math.atan2(nz, -nx) + Math.sin(i * 5.7) * 0.5, tilt, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, tone.set(['#5f7438', '#4f6533', '#6f7c3e'][i % 3])); });
+      im.computeBoundingSphere(); im.receiveShadow = true; world.scene.add(im);
+    }
+    { // Sırtın üstü çimenli: düzlüğün otu kayanın tepesine tırmanır
+      const list = vines.filter((v) => v[3] === 2), gm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), im = new THREE.InstancedMesh(grassTuft(26, 91), gm, list.length); addWind(gm, 0.08, 0.5); im.name = 'sırt otu';
+      list.forEach(([x, y, z, , h], i) => { D.position.set(x, y - 0.06, z); D.rotation.set(0, h, 0); D.scale.set(1.35, 0.8 + 0.5 * Math.abs(Math.sin(h)), 1.35); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, tone.set(['#6f8136', '#5d7431', '#8a8a45'][i % 3])); });
       im.computeBoundingSphere(); im.receiveShadow = true; world.scene.add(im);
     }
   }
-  // Sağdaki çıkıntının altını tutan ayaklar (kaya boşlukta durmasın)
-  for (const [x, y, z, sx, sy, sz, r] of [[161.8, 3.6, 86.4, 3.4, 5.6, 2.9, 0.4], [163.4, 9.6, 86.6, 3.6, 4.6, 3, 1.7], [160.4, -0.4, 74.6, 2.4, 2.2, 2.2, 2.6]]) { const g = spot(x, z); g.position.y = 0; const m = add(g, fallRocks[(r * 3 | 0) % 3], fallMat[0], 0, y, 0); m.scale.set(sx, sy, sz); m.rotation.set(0.1, r, 0.08); }
   const streamRocks = [rockGeo(511, { detail: 4, soft: 20 }), rockGeo(512, { detail: 4, cuts: 9 }), rockGeo(513, { detail: 4, cuts: 13 })];
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
@@ -711,9 +684,6 @@ export function buildLivingWorld(world) {
     r.scale.set(1 + rng() * 2, 1 + rng() * 3, 1 + rng());
     r.rotation.set(rng(), rng(), rng());
   }
-  const lip = spot(168, 80); // şelalenin döküldüğü kaya dudağı
-  lip.position.y = 0;
-  add(lip, lumpyRock(), fallMat[0], 0, 12, 0).scale.set(5.5, 4.6, 9);
   const falls = buildFalls(world.scene);
 
   // Yumuşak ışık lekesi dokusu (ateş, sis, ışık halesi)

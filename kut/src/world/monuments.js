@@ -45,7 +45,7 @@ export function sealRing(o, list) {
   return K.at().build({ stone: stoneMat(1.5, 0.55), glow: glow() });
 }
 const mats = new Map();
-function stoneMat(scale, moss, mossColor, bump = 0.9) { const k = scale + '|' + moss + '|' + mossColor; if (!mats.has(k)) mats.set(k, rockMaterial({ kind: 'kaya', peek: true, scale, moss, bump, calm: 0.55, roughness: 0.88, ...(mossColor && { mossColor }) })); return mats.get(k); }
+function stoneMat(scale, moss, mossColor, bump = 0.9) { const k = scale + '|' + moss + '|' + mossColor; if (!mats.has(k)) mats.set(k, rockMaterial({ kind: 'kaya', peek: true, scale, moss, bump, calm: 0.55, carved: scale === 1.9 || scale === 1.5, roughness: 0.88, ...(mossColor && { mossColor }) })); return mats.get(k); }
 
 /** Kül Kapısı: halka taşlarla örülü yuvarlak geçit, kurt başlı iki kule, boynuzlu alınlık ve yıkık sur kolları. */
 export function* ashGate(world) {

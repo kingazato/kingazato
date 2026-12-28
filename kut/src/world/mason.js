@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LIT } from './look.js';
+import { LIT, SOFT, SOFT_GLSL } from './look.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { heightAt } from './Terrain.js';
@@ -151,11 +151,11 @@ export function mistField(list, color = '#c9cfe0', k = 0.3) {
   const p = [], q = [], idx = [];
   list.forEach(([x, y, z, s], i) => { for (const [a, b] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { p.push(x, y, z); q.push(a, b, s, i * 3.17); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(color) }, kutLit: LIT, uK: { value: k } },
-    vertexShader: `attribute vec4 q; varying vec3 vQ; varying float vD; uniform float uT; void main() { vec4 b = modelViewMatrix * vec4(position + vec3(sin(uT * .06 + q.w) * 2.5, 0., cos(uT * .05 + q.w * 2.) * 2.5), 1.); b.xy += vec2(q.x * q.z, (q.y - .12) * q.z * .5); vQ = vec3(q.x, q.y, q.w); vD = -b.z; gl_Position = projectionMatrix * b; }`,
-    fragmentShader: `varying vec3 vQ; varying float vD; uniform float uT, uK; uniform vec3 uC, kutLit;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(color) }, kutLit: LIT, uK: { value: k }, ...SOFT },
+    vertexShader: `attribute vec4 q; varying vec3 vQ; varying vec3 vD; uniform float uT; void main() { vec4 b = modelViewMatrix * vec4(position + vec3(sin(uT * .06 + q.w) * 2.5, 0., cos(uT * .05 + q.w * 2.) * 2.5), 1.); b.xy += vec2(q.x * q.z, (q.y - .12) * q.z * .5); vQ = vec3(q.x, q.y, q.w); vD = b.xyz; gl_Position = projectionMatrix * b; }`,
+    fragmentShader: `varying vec3 vQ; varying vec3 vD; uniform float uT, uK; uniform vec3 uC, kutLit; ${SOFT_GLSL}
       float h(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
-      void main() { vec2 p = vec2(vQ.x, vQ.y * 2. - .55); float a = smoothstep(1., .1, length(p * vec2(1., 1.25))); a *= .35 + .9 * n(vec2(vQ.x * 2.2 + uT * .07 + vQ.z, vQ.y * 2.6 - uT * .03)); gl_FragColor = linearToOutputTexel(vec4(uC * kutLit, a * uK * smoothstep(1.5, 7., vD))); }` }));
+      void main() { vec2 p = vec2(vQ.x, vQ.y * 2. - .55); float a = smoothstep(1., .1, length(p * vec2(1., 1.25))); a *= .35 + .9 * n(vec2(vQ.x * 2.2 + uT * .07 + vQ.z, vQ.y * 2.6 - uT * .03)); gl_FragColor = linearToOutputTexel(vec4(uC * kutLit, a * uK * smoothstep(2., 9., -vD.z) * kutSoft(vD, 2.6) * smoothstep(0., .16, vQ.y))); }` }));
   m.frustumCulled = false; m.renderOrder = 6; m.tick = (t) => { m.material.uniforms.uT.value = t; }; return m;
 }

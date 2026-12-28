@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { LOOK, SH, GRADE_GLSL } from '../world/look.js';
+import { LOOK, SH, SOFT, GRADE_GLSL } from '../world/look.js';
 
 /**
  * Adım 33 · Kendi efekt zinciri (telefona göre kuruldu):
@@ -108,11 +108,11 @@ export class Post {
     this.soft = rt({ format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
     this.glow = Array.from({ length: levels }, () => rt());
     this.m = { light: lightMat(taps, lite ? 6 : 9), blur: blurMat(lite), first: downMat(true), down: downMat(false), up: upMat(), finish: finishMat(lite) };
-    this.quad = new FullScreenQuad(); this.w = this.h = 4; this.sun = new THREE.Vector3();
+    this.quad = new FullScreenQuad(); this.w = this.h = 4; this.sun = new THREE.Vector3(); this.prev = new THREE.Matrix4();
   }
   setSize(w, h) {
     w = Math.max(4, Math.round(w)); h = Math.max(4, Math.round(h)); this.w = w; this.h = h;
-    this.target.setSize(w, h); const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); this.half.setSize(hw, hh); this.soft.setSize(hw, hh);
+    this.target.setSize(w, h); const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); this.half.setSize(hw, hh); this.soft.setSize(hw, hh); this.ready = false;
     this.glow.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
   }
   dispose() { for (const t of [this.target, this.half, this.soft, ...this.glow]) t.dispose(); this.target.depthTexture.dispose(); for (const m of Object.values(this.m)) m.dispose(); this.quad.dispose(); }
@@ -120,7 +120,9 @@ export class Post {
 
   render(scene, camera, light) {
     const r = this.r, M = this.m, auto = r.autoClear, sh = r.shadowMap.autoUpdate;
-    r.setRenderTarget(this.target); r.render(scene, camera);
+    // Yumuşak sis: önceki karenin derinliği yalnız ana çizimde okunur (yansıma ve gölge geçişleri kendi boyundadır)
+    SOFT.kutSoftT.value = this.half.texture; SOFT.kutSoftR.value = this.ready && this.ao ? 1 : 0; SOFT.kutSoftM.value.copy(this.prev).multiply(camera.matrixWorld);
+    r.setRenderTarget(this.target); r.render(scene, camera); SOFT.kutSoftR.value = 0; this.prev.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     r.autoClear = false; r.shadowMap.autoUpdate = false;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom, L = M.light.uniforms;
     L.uCam.value.set(camera.near, camera.far, tan * camera.aspect, tan); L.tDepth.value = this.target.depthTexture;
@@ -132,7 +134,7 @@ export class Post {
       if (v.z < -0.1) { v.applyMatrix4(camera.projectionMatrix); S.x = 0.5 + 0.5 * v.x; S.y = 0.5 + 0.5 * v.y; S.z = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(v.x), Math.abs(v.y)), 0.9, 1.7); }
     }
     // Telefon yetişemezse ortam gölgesi kapanır (Renderer.adapt)
-    if (this.ao) { this.pass(M.light, this.half); const B = M.blur.uniforms; B.tL.value = this.half.texture; B.uPix.value.copy(L.uPix.value); this.pass(M.blur, this.soft); }
+    this.ready = this.ao; if (this.ao) { this.pass(M.light, this.half); const B = M.blur.uniforms; B.tL.value = this.half.texture; B.uPix.value.copy(L.uPix.value); this.pass(M.blur, this.soft); }
     // Parıltı: küçült, sonra toplayarak büyüt
     let src = this.target;
     this.glow.forEach((t, i) => { const m = i ? M.down : M.first, u = m.uniforms; u.tC.value = src.texture; u.uPix.value.set((i ? 0.5 : 1) / src.width, (i ? 0.5 : 1) / src.height); u.uCut.value = LOOK.bloomCut; this.pass(m, t); src = t; });

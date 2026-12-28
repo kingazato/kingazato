@@ -36,7 +36,7 @@ export class Chapter {
   }
   *parts() {
     const g = this.g, w = g.world, { x, z } = PLACES.gate, c = heightAt(x, z);
-    this.sites = [];
+    this.sites = []; const from = w.colliders.length;
     for (const [n, [sx, sz]] of [[-55, 78], [-79, 84], [-64, 99]].entries()) {
       const r = this.clearPoint(sx, sz, 1.7), y = heightAt(r.x, r.z), rune = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffaa43 });
       this.sites.push({ x: r.x, z: r.z, list: [yield* sealStone(g.scene, r.x, r.z, n)] });
@@ -52,6 +52,7 @@ export class Chapter {
       for (let n = 0; n < 8; n++) { const r = n * 0.31 + 0.25; w.addCollider(x + t * 17 * Math.sin(r), z + 17 * Math.cos(r), 1.04); }
     }
     for (const t of [PLACES.tomb, PLACES.court]) for (let r = 0; r < 14; r++) { const i = ((r + 0.5) * Math.PI) / 7; w.addCollider(t.x + Math.sin(i) * 17, t.z + Math.cos(i) * 17, 1.01); }
+    w.stampShade?.(w.colliders.slice(from)); // V56: anıtların dibi de koyulaşır
     const l = (this.arch = new THREE.Group()); l.position.set(x, c + 5, z);
     for (let e = 0; e < 3; e++) { const t = new THREE.Mesh(new THREE.TorusGeometry(4.68 - e * 0.36, e ? 0.05 : 0.11, 6, 56), new THREE.MeshBasicMaterial({ color: e === 1 ? 0xffd68c : 0xff5325 })); t.rotation.y = e * 0.22; l.add(t); }
     let u = new THREE.Mesh(

@@ -4,7 +4,7 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
 import { EnvLight } from './envlight.js';
-import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN } from './Terrain.js';
+import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN } from './Terrain.js';
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -571,7 +571,7 @@ export class World {
     for (let i = 0; i < 30; i++) if (rk() > 0.14) rock(i * 0.2094 + rk() * 0.08, 9.1 + rk() * 0.5, 0.34 + rk() * 0.3, 0.25);
     for (let i = 0; i < 22; i++) rock(rk() * 6.28, 2.6 + rk() * 5.8, 0.16 + rk() * 0.24, 0.35);
     for (let i = 0; i < 17; i++) rock(i * 2.4, 0.35 + 1.55 * Math.sqrt(i / 17), 0.4 + rk() * 0.3, i < 5 ? -0.55 : 0.1);
-    this.balbals = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.55, calm: 0.3, peek: true }) });
+    this.balbals = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.45, carved: true, peek: true }) });
     this.balbals.userData.fixed = true; this.scene.add(this.balbals);
     this.kurganCol = this.addCollider(B.x - 14, B.z, 6.2); // yerleştirme sırasında geniş; dünya kurulunca taş yığını kadar
 
@@ -892,7 +892,7 @@ export class World {
       const clump = 4 + Math.floor(this.rng() * 9 * lush);
       for (let k = 0; k < clump && n < N; k++) {
         const x = cx + (this.rng() - 0.5) * 1.5, z = cz + (this.rng() - 0.5) * 1.5;
-        const h = heightAt(x, z);
+        const h = surfaceAt(x, z) - (HILL.on ? 0 : hillAt(x, z)); // tepeler sonradan liftHill ile eklenir
         dummy.position.set(x, h - 0.03, z);
         dummy.rotation.set((this.rng() - 0.5) * 0.55, this.rng() * 6.28, (this.rng() - 0.5) * 0.55);
         const s = (0.26 + this.rng() * 0.44) * hMul;

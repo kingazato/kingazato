@@ -8,6 +8,7 @@ import { surfaceTextures } from './living.js';
 import { addWind } from './wind.js';
 import { rockMaterial, mat4 } from './rock.js';
 import { Mason, mistField } from './mason.js';
+import { SOFT, SOFT_GLSL } from './look.js';
 
 /**
  * Adım 32 · Doğal ayrıntılar: orman altı (eğrelti, devrik kütük, kesik gövde, mantar), bozkırda sorguç otu öbekleri,
@@ -69,10 +70,10 @@ function shaftField(list) {
   const p = [], q = [], idx = [];
   list.forEach(([x, y, z, h, w], i) => { for (const a of [0.4, 1.95]) { const o = p.length / 3; for (const [s, t] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { p.push(x + cos(a) * s * w * (0.6 + 0.4 * t) + t * h * 0.42, y + t * h, z + sin(a) * s * w * (0.6 + 0.4 * t) + t * h * 0.3); q.push(s, t, i * 2.3); } idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uK: { value: 1 } },
-    vertexShader: 'attribute vec3 q; varying vec3 vQ; varying float vF; void main() { vQ = q; vec4 b = modelViewMatrix * vec4(position, 1.); vF = smoothstep(3., 9., -b.z) * smoothstep(75., 40., -b.z); gl_Position = projectionMatrix * b; }',
-    fragmentShader: `varying vec3 vQ; varying float vF; uniform float uT, uK; void main() { float x = vQ.x, s = .55 + .25 * sin(x * 9. + vQ.z * 5. + uT * .13) + .2 * sin(x * 21. - uT * .09 + vQ.z);
-      float a = (1. - x * x) * smoothstep(0., .22, vQ.y) * smoothstep(1., .55, vQ.y) * s * vF * uK * .15; gl_FragColor = linearToOutputTexel(vec4(vec3(1., .87, .6) * a, 1.)); }` })
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uK: { value: 1 }, ...SOFT },
+    vertexShader: 'attribute vec3 q; varying vec3 vQ; varying float vF; varying vec3 vD; void main() { vQ = q; vec4 b = modelViewMatrix * vec4(position, 1.); vD = b.xyz; vF = smoothstep(3., 9., -b.z) * smoothstep(75., 40., -b.z); gl_Position = projectionMatrix * b; }',
+    fragmentShader: `varying vec3 vQ; varying float vF; varying vec3 vD; uniform float uT, uK; ${SOFT_GLSL} void main() { float x = vQ.x, s = .55 + .25 * sin(x * 9. + vQ.z * 5. + uT * .13) + .2 * sin(x * 21. - uT * .09 + vQ.z);
+      float a = (1. - x * x) * smoothstep(0., .22, vQ.y) * smoothstep(1., .55, vQ.y) * s * vF * uK * .15 * kutSoft(vD, 1.5); gl_FragColor = linearToOutputTexel(vec4(vec3(1., .87, .6) * a, 1.)); }` })
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.raycast = () => {}; return mesh;
 }
 
@@ -98,7 +99,7 @@ function etch(G, x, y, z, ry, strokes, mat) {
 }
 
 function steppeStones(world) {
-  const mat = { stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.5, calm: 0.3, peek: true }) }, out = [], carveMat = new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+  const mat = { stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.45, carved: true, peek: true }) }, out = [], carveMat = new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
   const deer = [[[-0.5, 0], [0.35, 0.05]], [[-0.42, 0], [-0.5, -0.4]], [[-0.3, 0], [-0.3, -0.4]], [[0.2, 0.03], [0.16, -0.38]], [[0.33, 0.05], [0.38, -0.36]], [[0.33, 0.05], [0.55, 0.36], [0.74, 0.3]], [[0.55, 0.36], [0.4, 0.62], [0.12, 0.7], [-0.2, 0.62]], [[0.4, 0.62], [0.42, 0.82]], [[0.12, 0.7], [0.14, 0.9]], [[-0.08, 0.66], [-0.08, 0.84]]];
   const rider = [[[-0.5, 0], [0.35, 0.02]], [[-0.45, 0], [-0.62, -0.38]], [[-0.3, 0], [-0.2, -0.38]], [[0.2, 0], [0.12, -0.36]], [[0.33, 0], [0.55, -0.3]], [[0.33, 0.02], [0.55, 0.3], [0.76, 0.22]], [[-0.05, 0], [-0.05, 0.42]], [[-0.05, 0.36], [0.3, 0.3]], [[0.3, 0.02], [0.3, 0.6]], [[-0.05, 0.36], [-0.3, 0.2]]];
   const sun = [...Array(8)].map((_, i) => [[cos(i * T / 8) * 0.2, sin(i * T / 8) * 0.2], [cos((i + 1) * T / 8) * 0.2, sin((i + 1) * T / 8) * 0.2]]).concat([...Array(8)].map((_, i) => [[cos(i * T / 8) * 0.28, sin(i * T / 8) * 0.28], [cos(i * T / 8) * 0.44, sin(i * T / 8) * 0.44]]));

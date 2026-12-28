@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEAF_MATS } from './foliage.js';
 import { WET_GLSL } from './look.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, valueNoise } from '../util/noise.js';
@@ -52,13 +53,19 @@ export const rockLight = { flick: { value: 1 }, day: { value: new THREE.Color('#
  */
 /** V56: kamera ile kahraman arasına giren dikili taş, kahramanın çevresinde nokta nokta açılır. x: kahramanın uzaklığı, yz: ekrandaki yeri, w: yarıçap (nokta). */
 export const PEEK = { value: new THREE.Vector4(0, 0, 0, 1) };
-export const PEEK_GLSL = `if (vViewPosition.z < kutPeek.x - 1.) { float pk = length((gl_FragCoord.xy - kutPeek.yz) * vec2(1., .6)) / kutPeek.w; if (pk < 1. && fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > smoothstep(.6, 1., pk) + .12) discard; }
+export const PEEK_GLSL = `if (vViewPosition.z < kutPeek.x - 1.) { float pk = length((gl_FragCoord.xy - kutPeek.yz) * vec2(1., .6)) / kutPeek.w; if (pk < 1.) { pk = smoothstep(.6, 1., pk) * .88 + .12;
+  #ifdef ALPHA_TO_COVERAGE
+    diffuseColor.a *= pk;
+  #else
+    if (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) > pk) discard;
+  #endif
+  } }
 `;
 
-export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, ...o } = {}) {
+export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, carved = false, ...o } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, vertexColors: true, ...o });
   const f = (v) => v.toFixed(4), mc = new THREE.Color(mossColor);
-  m.userData.rock = kind;
+  m.userData.rock = kind; if (peek) LEAF_MATS.push(m);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutRock = { value: rockTexture(kind) }; if (peek) sh.uniforms.kutPeek = PEEK;
     if (bake) { sh.uniforms.kutFlick = rockLight.flick; sh.uniforms.kutDay = rockLight.day; }
@@ -75,24 +82,27 @@ export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, ba
         vec4 tX = texture2D(kutRock, rP.zy), tY = texture2D(kutRock, rP.xz), tZ = texture2D(kutRock, rP.xy + .37), t4 = tX * rw.x + tY * rw.y + tZ * rw.z;
         vec3 rT = t4.r * vec3(1. + (t4.a - .5) * .5, 1., 1. - (t4.a - .5) * .5);
         vec3 rG = vec3(tY.g - .5, 0., tY.b - .5) * rw.y + vec3(0., tX.b - .5, tX.g - .5) * rw.x + vec3(tZ.g - .5, tZ.b - .5, 0.) * rw.z;
+        ${carved ? `// Yontma taş: iri tabakalar yok; taşın kendi taneli yüzü (dokunun küçük ölçekli düz bölgesi) ve yağmurun aşındırdığı düşey izler
+        { vec3 cP = vRP * .9; vec4 cX = texture2D(kutRock, cP.yz * vec2(.31, .23) + .1), cY = texture2D(kutRock, cP.xz * .27), cZ = texture2D(kutRock, cP.yx * vec2(.31, .23) + .6), c4 = cX * rw.x + cY * rw.y + cZ * rw.z; vec4 fX = texture2D(kutRock, vRP.yz * 1.7), fZ = texture2D(kutRock, vRP.yx * 1.7 + .3), f4 = mix(fZ, fX, smoothstep(.3, .7, abs(rN.x) / (abs(rN.x) + abs(rN.z) + 1e-3)));
+          t4.r = .5 + (c4.r - .5) * .35 + (f4.r - .5) * .45; rT = vec3(t4.r) * vec3(1. + (c4.a - .5) * .4, 1., 1. - (c4.a - .5) * .4); rG = (rG * .12 + vec3(0., 0., 0.) + (abs(rN.x) > abs(rN.z) ? vec3(0., f4.g - .5, f4.b - .5) : vec3(f4.b - .5, f4.g - .5, 0.)) * .55); }` : ''}
         ${calm ? `t4.r = mix(t4.r, .5, ${f(calm)}); rT = mix(rT, vec3(.5), ${f(calm)}); rG *= ${f(1 - calm * 0.6)};` : ''}
         float rBig = texture2D(kutRock, vec2(rP.x + rP.z * .7, rP.y * 1.3 + rP.z * .4) * .19).r;
         float rH = t4.r;
         diffuseColor.rgb *= rT * 2. * mix(${f(0.72 + 0.16 * calm)}, ${f(1.3 - 0.16 * calm)}, smoothstep(.3, .7, rBig));
         ${moss ? `float rM = smoothstep(.42, .86, rN.y + (rH - .5) * .9 + (rBig - .5) * .8) * ${f(moss)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${f(mc.r)}, ${f(mc.g)}, ${f(mc.b)}) * (.45 + rH * 1.15), rM);` : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${f(mc.r)}, ${f(mc.g)}, ${f(mc.b)}) * (.6 + rH * .5 + .35 * texture2D(kutRock, vRP.xz * .83 + vRP.y * .3).r), min(rM, 1.));` : ''}
         ${wet ? `float rW = clamp(${f(wet)} * (.55 + .9 * smoothstep(.62, .3, rBig) + .3 * rN.y), 0., 1.); diffuseColor.rgb *= 1. - .3 * rW;` : ''}`)
       // Mağarada güneş ve gök ışığı ağızdan içeri sönümlenir (vBake.a: açıklık)
       .replace('#include <lights_fragment_begin>', bake ? THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= vBake.a;') : '#include <lights_fragment_begin>')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${bake ? '\n reflectedLight.indirectDiffuse *= .3 + .7 * vBake.a; reflectedLight.indirectSpecular *= .25 + .75 * vBake.a;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(roughness + (.5 - rH) * .35${wet ? ' - rW * (.35 + .5 * rH)' : ''}, .08, 1.);${WET_GLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal - (viewMatrix * vec4(rG - rN * dot(rG, rN), 0.)).xyz * ${f(1.9 * bump)});`)
+        normal = normalize(normal - (viewMatrix * vec4(rG - rN * dot(rG, rN), 0.)).xyz * ${f(1.9 * bump)}${moss ? ' * (1. - .7 * min(rM, 1.))' : ''});`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${bake ? 'totalEmissiveRadiance += diffuseColor.rgb * (vBake.rgb * kutFlick + kutDay * vBake.a * .28) * (.55 + rH * .9);' : ''}
         ${glow ? `totalEmissiveRadiance += vColor.rgb * step(1.6, vColor.r + vColor.g + vColor.b) * ${f(glow)};` : ''}`);
   };
-  m.customProgramCacheKey = () => `kut-rock-${peek ? 'p-' : ''}${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}`;
+  m.customProgramCacheKey = () => `kut-rock-${peek ? 'p-' : ''}${carved ? 'y-' : ''}${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}`;
   return m;
 }
 

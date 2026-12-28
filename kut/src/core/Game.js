@@ -13,7 +13,7 @@ import { Trails } from './Trails.js';
 import { Particles } from './Particles.js';
 import { Renderer, QUALITY, LEVELS } from './Renderer.js';
 import { World } from '../world/World.js';
-import { heightAt, PLACES } from '../world/Terrain.js';
+import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import '../entities/underworld.js'; // V23 Bölüm II düşmanları ENEMY_TYPES'a eklenir
@@ -1049,7 +1049,8 @@ export class Game {
     if (tight > 0) pos.y += tight * 0.55;
     // Kamera neredeyse kafanın içindeyse karakteri bu kare gizle (içinden görünmesin)
     if (this.state === 'play' && camD < 0.8) P.mesh.visible = false;
-    const ground = heightAt(pos.x, pos.z) + 0.6;
+    // V56: göl ve dere üstünde kamera su yüzünün altına inmez (alttan bakınca su görünmez oluyordu)
+    const ground = Math.max(heightAt(pos.x, pos.z) + 0.6, this.world.free || this.world.cave?.on ? -1e3 : WORLD.water + 0.4);
     if (pos.y < ground) pos.y = ground;
     if (c.shake > 0) {
       // Pürüzsüz sarsıntı (her kare rastgele değil; titreşim yerine sallanma)

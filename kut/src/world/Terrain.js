@@ -106,6 +106,14 @@ export function heightAt(x, z) {
   return HILL.on ? h + hillAt(x, z) : h;
 }
 
+/** V56: ÇİZİLEN arazi yüzeyi (ağın üçgenleri). Ot buna oturur: yüksekliğe göre dikilince üçgenlerin tümsekleri otu örtüyordu. */
+const DRAWN = { H: null, N: 0 };
+export function surfaceAt(x, z) {
+  const { H, N } = DRAWN; if (!H) return heightAt(x, z);
+  const c = WORLD.size / (N - 1), u = Math.min(N - 1.001, Math.max(0, (x + WORLD.size / 2) / c)), v = Math.min(N - 1.001, Math.max(0, (z + WORLD.size / 2) / c)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i;
+  return a + b < 1 ? H[k] + a * (H[k + 1] - H[k]) + b * (H[k + N] - H[k]) : H[k + N + 1] + (1 - a) * (H[k + N] - H[k + N + 1]) + (1 - b) * (H[k + 1] - H[k + N + 1]);
+}
+
 export function slopeAt(x, z) {
   const dx = heightAt(x + 1, z) - heightAt(x - 1, z);
   const dz = heightAt(x, z + 1) - heightAt(x, z - 1);
@@ -194,6 +202,7 @@ export function buildTerrain(textures) {
   const H = new Float32Array(N * N), NR = new Float32Array(N * N * 3), CO = new Float32Array(N * N * 3);
   const X = (i) => -S / 2 + i * cell;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = heightAt(X(i), X(j));
+  DRAWN.H = H; DRAWN.N = N;
   const c = new THREE.Color();
   const hAt = (i, j) => H[Math.min(N - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -268,7 +277,7 @@ export function buildTerrain(textures) {
       float strand = 1. - smoothstep(.05, 1.05, abs(groundY - (${WORLD.water.toFixed(2)})) + (t2.r - .5) * .35);
       diffuseColor.rgb *= 1. - .38 * strand;
       vec2 foot = (ground - kutActor.xy) * vec2(1., 1.47);
-      float ao = texture2D(kutOcclusion, ground / 128. + .5).r;
+      float ao = texture2D(kutOcclusion, ground / 448. + .5).r;
       float contact = exp(-dot(foot, foot) * 5.5);
       vec2 toes = vec2(abs(foot.x) - .15, foot.y);
       contact += .5 * exp(-dot(toes, toes) * 42.);

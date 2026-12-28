@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WORLD } from './Terrain.js';
-import { LIT, SH } from './look.js';
+import { FALL } from './cliff.js';
+import { LIT, SOFT, SOFT_GLSL, SH } from './look.js';
 import { mulberry32 } from '../util/noise.js';
 
 /**
@@ -17,39 +18,44 @@ const END = `
   #include <fog_fragment>
 `;
 
-export function buildFalls(scene, x0 = 158.8, z0 = 80) {
-  const G = new THREE.Group(), uni = { clock: { value: 0 }, kutLit: LIT, ...SH }, W = WORLD.water, top = 16.25, drop = top - W + 0.5;
-  G.position.set(0, 0, 0); G.name = 'caglayan';
-  // Perde: önce dudağın üstündeki akıntı, sonra serbest düşüş (yol = zamana göre parabol)
-  const NU = 40, NV = 34, P = [], U = [], I = [];
-  for (let l = 0; l < 3; l++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-    const s = j / NV, u = i / NU, k = (s - 0.22) / 0.78, wide = (8.6 + (k > 0 ? 1.7 * k : 0) - l * 0.5) * (u - 0.5), bend = Math.sin(u * 9 + l * 2) * 0.16 + Math.sin(u * 23 + l) * 0.07;
-    const fall = k > 0, x = fall ? x0 + 6.4 * (1 - k) - bend * (0.4 + k) - l * 0.32 * k : x0 + 6.4 + (1 - s / 0.22) * 7, y = fall ? top - drop * k * k - l * 0.03 : top + 0.22 * (1 - s / 0.22) + l * 0.02;
-    P.push(x, y + (fall ? 0 : -0.28 * Math.abs(u - 0.5) * 2), z0 + wide); U.push(u, k, l);
+export function buildFalls(scene) {
+  const { z: z0, lip, shelf, edge, foot, w: WD } = FALL, x0 = foot[0], G = new THREE.Group(), uni = { clock: { value: 0 }, kutLit: LIT, ...SH }, W = WORLD.water;
+  G.name = 'caglayan';
+  // Perde (iki katlı): dudağın üstündeki akıntı → sekiye serbest düşüş → sekide kaynama → göle ikinci düşüş. q = (u, düşüş zamanı, kat, köpük)
+  const NU = 44, NV = 56, NL = 3, P = [], U = [], I = [], mix = (a, b, k) => a + (b - a) * k;
+  for (let l = 0; l < NL; l++) for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const s = j / NV, u = i / NU, rag = Math.sin(u * 9 + l * 2) * 0.16 + Math.sin(u * 23 + l) * 0.07, lump = Math.sin(u * 13 + 1) * 0.3 + Math.sin(u * 31) * 0.12; let x, y, k, f, wd;
+    if (s < 0.13) { const a = 1 - s / 0.13; x = lip[0] + a * 7; y = lip[1] + 0.22 * a + l * 0.02 - 0.28 * Math.abs(u - 0.5) * 2; k = -a; f = 0; wd = WD; }
+    else if (s < 0.58) { const a = (s - 0.13) / 0.45; k = a; x = mix(lip[0], shelf[0], a) - rag * (0.4 + a) - l * 0.3 * a; y = mix(lip[1], shelf[1] + lump * 0.6, a * a) - l * 0.03; f = 0.62 * a; wd = WD + 0.9 * a; }
+    else if (s < 0.68) { const a = (s - 0.58) / 0.1; k = 1 + a * 0.2; x = mix(shelf[0], edge[0], a) - rag * (1.4 - a * 0.7) - l * 0.3; y = mix(shelf[1] + lump * 0.6, edge[1] + lump * 0.35, a) + (0.28 + 0.12 * l) * Math.sin(a * 3.1416); f = 0.62 + 0.38 * Math.sin(a * 1.57); wd = WD + 0.9 + 0.7 * a; }
+    else { const a = (s - 0.68) / 0.32; k = 1.2 + a * 0.75; x = mix(edge[0], foot[0], a) - rag * (0.7 + 0.5 * a) - l * (0.3 + 0.1 * a); y = mix(edge[1] + lump * 0.35, foot[1], a * (0.35 + 0.65 * a)); f = 1 - 0.35 * a * (1 - a) * 4; wd = WD + 1.6 + 1.1 * a; }
+    P.push(x, y, z0 + (wd - l * 0.5) * (u - 0.5)); U.push(u, k, l, f);
     if (i < NU && j < NV) { const a = l * (NU + 1) * (NV + 1) + j * (NU + 1) + i; I.push(a, a + NU + 1, a + 1, a + 1, a + NU + 1, a + NU + 2); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(U, 3)); g.setIndex(I); g.computeBoundingSphere();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(U, 4)); g.setIndex(I); g.computeBoundingSphere();
   const sheet = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: true, uniforms: { ...FOG(), ...uni },
-    vertexShader: `attribute vec3 q; varying vec3 vQ; uniform float clock;
+    vertexShader: `attribute vec4 q; varying vec4 vQ; uniform float clock;
       #include <fog_pars_vertex>
-      void main() { vQ = q; vec3 p = position; float k = max(q.y, 0.); p.x += sin(p.z * 1.7 + clock * 3.1 - k * 9. + q.z) * .09 * k; p.z += sin(clock * 2.3 + k * 7. + q.z * 2.) * .07 * k; vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
+      void main() { vQ = q; vec3 p = position; float k = max(q.y, 0.); p.x += sin(p.z * 1.7 + clock * 3.1 - k * 9. + q.z) * .09 * min(k, 1.); p.z += sin(clock * 2.3 + k * 7. + q.z * 2.) * .06 * min(k, 1.); vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec3 vQ; uniform float clock; uniform vec3 kutLit; ${NOISE}
+    fragmentShader: `varying vec4 vQ; uniform float clock; uniform vec3 kutLit; ${NOISE}
       #include <common>
       #include <fog_pars_fragment>
+      // Düşen kütle: önü yuvarlak ve parlak, arkasında incelen iz (çağlayanı perde değil su yapan şey)
+      float comet(vec2 p, float s) { vec2 i = floor(p); float o = 0.; for (float a = -1.; a < 1.5; a++) { vec2 c = i + vec2(a, 0.); float r = h2(c + s), y = fract(p.y + r * 7.) , x = p.x - c.x - .5 - (h2(c + s + 3.7) - .5) * .6; y = 1. - y; float wide = mix(.42, .1, pow(y, .6)); o = max(o, smoothstep(wide, wide * .25, abs(x)) * smoothstep(0., .1, y) * pow(1. - y, 1.6) * (.5 + .5 * h2(vec2(c.x + s, floor(p.y + r * 7.))))); } return o; }
       void main() {
-        float u = vQ.x, k = vQ.y, l = vQ.z, f = max(k, 0.), t = clock; vec2 p = vec2(u * 8.6 + l * 3.7 + .25 * sin(f * 5. + t * .7 + l), (k > 0. ? k : k * .8) * 5.2 - t * 3.1);
-        // İnce lifler (yatayda sık, düşüş yönünde uzun) + iri dalga dalga gelen kütleler
-        float a = n2(p * vec2(2.3, .55) + l * 9.), b = n2(p * vec2(6.1, .9) + 4.), c = n2(p * vec2(15., 1.7) + 8.), e = n2(p * vec2(33., 3.2)), puls = n2(vec2(u * 2.2 + l, k * 2.4 - t * 1.25));
-        float d = a * .34 + b * .3 + c * .22 + e * .14; d += (puls - .5) * .3;
-        float side = min(u, 1. - u) * 8.6, edge = smoothstep(0., .5 + 1.1 * f, side - (1. - n2(vec2(k * 7. - t * 2.2, u * 3. + l))) * (.35 + 1.4 * f));
-        float hole = l < .5 ? .1 : .34 + .08 * l, alpha = smoothstep(hole, hole + .3, d + .1 * f) * edge * (l < .5 ? .93 : .72);
-        alpha *= smoothstep(-.3, -.1, k); if (l > .5) alpha *= smoothstep(.0, .22, k);
-        // Dudakta cam gibi, aşağıda köpürmüş
-        float white = clamp(smoothstep(.34, .66, d) * (.35 + .8 * smoothstep(.0, .35, k)) + .35 * smoothstep(.55, 1., k), 0., 1.);
-        vec3 col = mix(vec3(.115, .2, .205), vec3(.8, .86, .87), white) * (.72 + .4 * c) * (.82 + .18 * l) * mix(.74, 1., smoothstep(0., .4, u + .15 * a));
-        if (alpha < .01) discard;
+        float u = vQ.x, k = vQ.y, l = vQ.z, f = max(k, 0.), t = clock, foam = vQ.w; vec2 p = vec2(u * 8.6 + l * 3.7 + .3 * sin(f * 5. + t * .7 + l) * f, (k > 0. ? k : k * .8) * 5.2 - t * 3.1);
+        float a = n2(p * vec2(1.7, .5) + l * 9.), b = n2(p * vec2(5.3, .8) + 4.), c = n2(p * vec2(14., 1.6) + 8.), e = n2(p * vec2(31., 3.)), m = max(comet(vec2(u * 9. + l * 3.3, k * 1.7 - t * 1.05), l * 11.), .8 * comet(vec2(u * 17. + l * 5.1, k * 2.6 - t * 1.6), l * 11. + 5.));
+        float d = a * .3 + b * .28 + c * .24 + e * .18, fall = smoothstep(.0, .25, k);
+        // Suyu yaran taşlar: dudakta sabit yarıklar, aşağıda kapanır; yanlarda ince tüller
+        float split = 1. - .85 * fall * (1. - .6 * foam) * max(smoothstep(.045, .0, abs(u - .3 - .015 * sin(k * 6.))), smoothstep(.03, 0., abs(u - .69 + .012 * sin(k * 9.)))), veil = mix(.62, 1., smoothstep(.02, .3, min(u, 1. - u)));
+        float side = min(u, 1. - u) * 8.6, edge = smoothstep(0., .4 + .9 * min(f, 1.), side - (1. - n2(vec2(k * 6. - t * 1.9, u * 3. + l))) * (.35 + 1.2 * min(f, 1.)));
+        float thick = (d - .5) * 1.5 + m * .75 * fall + .32 * foam, need = l < .5 ? -.16 : .06 + .1 * l, alpha = smoothstep(need, need + .34, thick * veil + .02) * edge * split * (l < .5 ? .95 : .78);
+        alpha *= smoothstep(-.3, -.1, k); if (l > .5) alpha *= smoothstep(.0, .22, k); if (alpha < .01) discard;
+        // Dudakta cam gibi, düşerken ağaran, sekide ve dipte köpük
+        float white = clamp(.15 + .55 * smoothstep(-.2, .55, thick) * (.3 + .7 * fall) + .5 * m * fall + .35 * foam * (.5 + c), 0., 1.), relief = .7 + .3 * c + .22 * (e - .5) + .25 * m;
+        vec3 col = mix(vec3(.09, .165, .17), vec3(.7, .77, .79), white) * relief * mix(.72, 1., smoothstep(0., .4, u + .15 * a));
         gl_FragColor = vec4(col * kutLit, alpha);${END}
       }` }));
   sheet.renderOrder = 1; sheet.name = 'perde'; G.add(sheet);
@@ -57,19 +63,19 @@ export function buildFalls(scene, x0 = 158.8, z0 = 80) {
   // Pus: dipte kabaran, aşağı akıntıya savrulan yumuşak öbekler (kameraya dönük kareler, köşe gölgelendiricide)
   const rnd = mulberry32(77), N = 46, quad = new THREE.PlaneGeometry(1, 1), pg = new THREE.InstancedBufferGeometry(); pg.index = quad.index; pg.setAttribute('position', quad.attributes.position); pg.setAttribute('uv', quad.attributes.uv);
   pg.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(N * 4).map(() => rnd()), 4)); pg.instanceCount = N; pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 - 4, W + 3, z0), 14);
-  const puff = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...FOG(), ...uni },
-    vertexShader: `attribute vec4 s; varying vec2 vUv2; varying float vA, vS; uniform float clock;
+  const puff = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...FOG(), ...uni, ...SOFT },
+    vertexShader: `attribute vec4 s; varying vec2 vUv2; varying float vA, vS; varying vec3 vP3; uniform float clock;
       #include <fog_pars_vertex>
       void main() {
-        float life = fract(clock * (.1 + .07 * s.w) + s.x), a = s.y * 6.283 + clock * .15 * (s.z - .5); vec3 c = vec3(${x0.toFixed(2)} - .4 - life * (3. + 6.5 * s.z), ${W.toFixed(2)} + .5 + life * (.6 + 4.2 * s.w * s.w), ${z0.toFixed(1)} + (s.y - .5) * 10.5 + life * (s.x - .5) * 5.);
-        vec4 mvPosition = modelViewMatrix * vec4(c, 1.); float r = 1.5 + 3.6 * life; vec2 q = position.xy; mvPosition.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * q * r * 1.5;
+        float life = fract(clock * (.1 + .07 * s.w) + s.x), a = s.y * 6.283 + clock * .15 * (s.z - .5); float up = step(.68, s.x); vec3 c = mix(vec3(${x0.toFixed(2)} - .4 - life * (3. + 6.5 * s.z), ${W.toFixed(2)} + .5 + life * (.6 + 4.2 * s.w * s.w), ${z0.toFixed(1)} + (s.y - .5) * 10.5 + life * (s.x - .5) * 5.), vec3(${(shelf[0] - 0.6).toFixed(2)} - life * (1.5 + 3. * s.z), ${(shelf[1] + 0.3).toFixed(2)} + life * (.8 + 1.6 * s.w), ${z0.toFixed(1)} + (s.y - .5) * 8. + life * (s.z - .5) * 3.), up);
+        vec4 mvPosition = modelViewMatrix * vec4(c, 1.); float r = (1.5 + 3.6 * life) * mix(1., .62, up); vec2 q = position.xy; mvPosition.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * q * r * 1.5; vP3 = mvPosition.xyz;
         vUv2 = uv; vS = s.w * 40.; vA = sin(3.1416 * pow(life, .6)) * smoothstep(2., 11., -mvPosition.z) * .25; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec2 vUv2; varying float vA, vS; uniform float clock; uniform vec3 kutLit; ${NOISE}
+    fragmentShader: `varying vec2 vUv2; varying float vA, vS; varying vec3 vP3; uniform float clock; uniform vec3 kutLit; ${NOISE} ${SOFT_GLSL}
       #include <common>
       #include <fog_pars_fragment>
-      void main() { vec2 q = vUv2 * 2. - 1.; float r = dot(q, q), n = n2(vUv2 * 3.1 + vS) * .6 + n2(vUv2 * 7.3 - vS + clock * .2) * .4, a = smoothstep(1., .1, r + (n - .5) * .9) * vA; if (a < .004) discard;
+      void main() { vec2 q = vUv2 * 2. - 1.; float r = dot(q, q), n = n2(vUv2 * 3.1 + vS) * .6 + n2(vUv2 * 7.3 - vS + clock * .2) * .4, a = smoothstep(1., .1, r + (n - .5) * .9) * smoothstep(1., .82, r) * vA * kutSoft(vP3, 2.2); if (a < .004) discard;
         gl_FragColor = vec4(vec3(.74, .8, .83) * kutLit, a);${END} }` }));
   puff.renderOrder = 3; G.add(puff);
 
