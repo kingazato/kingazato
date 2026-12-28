@@ -42,7 +42,10 @@ export function mouthZone(x, z, pad = 0) {
  * (`HILL.on`): rastgele yerleştirme dizisi değişmez, sonra her nesne hillAt kadar yükseltilir.
  */
 export const HILL = { on: true };
+/** Balbal Ovası'nın kurganı (V56): oyma küre değil, gerçek toprak yükselti; üstünde ot biter, çıkılabilir. */
+export const KURGAN = { x: -99, z: 35, r: 10.5, h: 2.9 };
 export function hillAt(x, z) {
+  { const dx = x - KURGAN.x, dz = z - KURGAN.z, q = dx * dx + dz * dz; if (q < 156) { const d = Math.sqrt(q) * (1 + 0.1 * Math.sin(Math.atan2(dz, dx) * 3 + 1)); return KURGAN.h * smoothstep(KURGAN.r, 2.2, d) * (0.9 + 0.2 * fbm(x * 0.3, z * 0.3, 2, 23)) - 0.28 * smoothstep(9.3, 10.4, d) * smoothstep(12.4, 11, d); } }
   if (x < -72 || x > 6 || z < 4 || z > 74) return 0;
   const m = MOUTHS[1], c = (x - m.x) * m.dx + (z - m.z) * m.dz;
   if (c < 0.4) return 0;

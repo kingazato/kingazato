@@ -52,7 +52,8 @@ export function uniqueMaterials(root) {
   return list;
 }
 export function setFlash(mats, v, color = '#ffffff') {
-  for (const m of mats) { m.emissive.set(color); m.emissiveIntensity = v; }
+  // Eksi renk işarettir: gölgelendirici parıltıyı düz boyamaz, gövdenin kenarlarına toplar (bkz. look.js)
+  for (const m of mats) { m.emissive.set(color); if (v && m.isMaterial) m.emissive.multiplyScalar(-1); m.emissiveIntensity = v; }
 }
 
 function eyes(head, r, color, glowing = false) {

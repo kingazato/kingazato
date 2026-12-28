@@ -99,9 +99,11 @@ function buildWolf(f, on) {
   }
   // Göğüs kürkü
   for (let i = 0; i < 16; i++) { const a = (i / 15 - 0.5) * 2.4; tuft(f, FUR2, 0.17 * sin(a), 0.02 - 0.1 * cos(a), 0.52 + 0.06 * cos(a), 0.05 * sin(a), -0.17, 0.07, 0.035, ASH); }
-  // Sırtta kemik zırh ve kor damarlar (Erlik'in damgası)
+  // Omuzlarda geriye yatık kemik dikenler ve kürkün arasından sızan kor damarlar (Erlik'in damgası)
   f.m = 0.12;
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) f.egg(BONE, s * (0.145 + 0.015 * sin(i)), 0.115 + 0.02 * cos(i), 0.42 - i * 0.2, 0.032, 0.055, 0.075, s * -0.7, 8, 5);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const z = 0.44 - i * 0.13 - (s > 0 ? 0.05 : 0), y = 0.215 - 0.02 * i, l = 0.12 - 0.012 * i; f.tube(0x8c7d68, [[s * 0.06, y - 0.03, z], [s * 0.085, y + l * 0.55, z - 0.03], [s * 0.095, y + l, z - 0.1]], (t) => 0.017 * (1 - t) + 0.0015, 6, 4); }
+  f.m = 1;
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const z = 0.3 - i * 0.17, w = 0.2 - 0.012 * i; f.tube(0xc23c12, [[s * w * 0.86, 0.1, z + 0.02], [s * w * 1.03, 0.0, z], [s * w * 0.9, -0.11, z - 0.05]], (t) => 0.0065 * (1 - (2 * t - 1) ** 2) + 0.001, 5, 5); }
   // Gövdeyi saran kaba kürk: geriye ve aşağı yatan tutamlar
   f.m = 0.02;
   for (let i = 0; i < 150; i++) {

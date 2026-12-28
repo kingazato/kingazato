@@ -4,7 +4,7 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
 import { EnvLight } from './envlight.js';
-import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt } from './Terrain.js';
+import { buildTerrain, heightAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN } from './Terrain.js';
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -16,6 +16,7 @@ import * as M from './models.js';
 import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
+import { Mason } from './mason.js';
 import { LANDS } from '../data/landQuests.js';
 import { buildGrove, buildOcclusion } from './grove.js';
 import { buildWilds } from './wilds.js';
@@ -126,6 +127,7 @@ export class World {
     // Mağara ağızlarının kapladığı yere düşen ağaç ve taşlar çizilmez; çarpıştırıcıları da kapanır
     // (rastgele dizi bozulmasın diye yerleştirmeden sonra elenir: ormanın geri kalanı aynı kalır)
     for (const c of this.colliders.slice(from, to)) if (mouthZone(c.x, c.z, c.r)) c.r = -9;
+    this.kurganCol.r = 1.7;
     for (const c of this.felledCols) c.r = -9; // iye taşlarının çevresi açıklıktır
     buildOcclusion(this);
     this.relief.value = makeReliefTexture(this.terrain.userData.grid, this.treeSpots.filter((t) => !glade(t.x, t.z))); // uzak gölge ve göl yansıması
@@ -613,6 +615,7 @@ export class World {
   /** B tepesinin üstüne denk gelen her şeyi tepe kadar yükseltir (bkz. Terrain.hillAt). */
   liftHill(from) {
     const lift = (o) => {
+      if (o.userData.fixed) return;
       if (!o.isInstancedMesh) { const h = hillAt(o.position.x, o.position.z); if (h) o.position.y += h; return; }
       let any = false; const a = o.instanceMatrix.array;
       for (let i = 0; i < o.count; i++) { const h = hillAt(a[i * 16 + 12] + o.position.x, a[i * 16 + 14] + o.position.z); if (h) { a[i * 16 + 13] += h; any = true; } }
@@ -625,17 +628,21 @@ export class World {
   // ------------------------------------------------------ simge yapılar
   buildLandmarks() {
     const B = PLACES.balbal;
-    for (let i = 0; i < 9; i++) { // balbal dizisi, doğuya bakar
-      const x = B.x - 4 + this.rng() * 0.6, z = B.z - 10 + i * 2.4;
-      this.place(M.makeBalbal(this.rng), x, z, Math.PI / 2, 0.15);
+    const K = new Mason(B.x, 0, B.z, 97), tones = ['#8d8a80', '#969084', '#848078'];
+    for (let i = 0; i < 9; i++) { // balbal dizisi, doğuya bakar: her taş ayrı boyda, eğik, yosunlu
+      const x = B.x - 4 + this.rng() * 0.6, z = B.z - 10 + i * 2.4, tilt = (this.rng() - 0.5) * 0.24, k = [0.7, 0.62, 0.78, 0.66, 0.92, 0.7, 0.6, 0.74, 0.64][i];
+      K.at(x - B.x, heightAt(x, z) - 0.16, z - B.z, Math.PI / 2 + tilt, 0.07 * Math.sin(i * 5), tilt * 0.6).balbal(700 + i * 13, tones[i % 3], k);
       this.addCollider(x, z, 0.45);
     }
-    const kurgan = new THREE.Mesh(new THREE.SphereGeometry(7, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.mat('#8f9a4c'));
-    kurgan.scale.y = 0.38;
-    kurgan.receiveShadow = true;
-    kurgan.castShadow = true;
-    this.place(kurgan, B.x - 14, B.z, 0, 0.5);
-    this.addCollider(B.x - 14, B.z, 6.2);
+    // Kurgan: kenar taşları, yamaca saçılmış kayalar ve tepede çökmüş taş yığını (yükselti arazinin kendisinde)
+    const up = (x, z) => heightAt(x, z) + (HILL.on ? 0 : hillAt(x, z)), rk = mulberry32(431);
+    const rock = (a, r, q, sink) => { const x = KURGAN.x + Math.sin(a) * r, z = KURGAN.z + Math.cos(a) * r; K.at(x - B.x, up(x, z) - q * sink, z - B.z, rk() * 6.28, (rk() - 0.5) * 0.5, (rk() - 0.5) * 0.5).boulder(860 + (rk() * 60 | 0), q * (0.9 + rk() * 0.5), q * (0.55 + rk() * 0.3), q * (0.8 + rk() * 0.4), tones[rk() * 3 | 0], { detail: 3, cuts: 10 }); };
+    for (let i = 0; i < 30; i++) if (rk() > 0.14) rock(i * 0.2094 + rk() * 0.08, 9.1 + rk() * 0.5, 0.34 + rk() * 0.3, 0.25);
+    for (let i = 0; i < 22; i++) rock(rk() * 6.28, 2.6 + rk() * 5.8, 0.16 + rk() * 0.24, 0.35);
+    for (let i = 0; i < 17; i++) rock(i * 2.4, 0.35 + 1.55 * Math.sqrt(i / 17), 0.4 + rk() * 0.3, i < 5 ? -0.55 : 0.1);
+    this.balbals = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 2.2, moss: 0.55, calm: 0.3 }) });
+    this.balbals.userData.fixed = true; this.scene.add(this.balbals);
+    this.kurganCol = this.addCollider(B.x - 14, B.z, 6.2); // yerleştirme sırasında geniş; dünya kurulunca taş yığını kadar
 
     // Tepelerin doruklarına obalar (taş yığınları)
     const picks = [];
