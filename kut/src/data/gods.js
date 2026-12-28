@@ -127,7 +127,7 @@ export const PANTHEON = {
     },
     blood: { note: 'canın ağır ağır dolar', buff: { hotK: 0.002 } },
     sky: {
-      rule: 'Sudaki toprakları al, ortaya götür. Yer büyüsün', cap: { type: 'engerek', name: 'Yutpa, Yeraltı Denizinin Yılanı' }, rule2: 'Yer genişken vur. Küçülürse yine toprak taşı',
+      rule: 'Sudaki toprakları al, ortaya götür. Yer büyüsün', cap: { type: 'engerek', name: 'Yutpa' }, rule2: 'Yer genişken vur. Küçülürse yine toprak taşı',
       fis: ['Yer yoktu, gök yoktu. Yalnız bu su vardı.', 'Ak Ana sudan çıktı, "Yarat" dedi. Ben de senin gibi avuç avuç başladım.', 'Er Kişi ağzında toprak saklamıştı. Yine biri çalmış, yakala!'],
       mid: 'Yer oldu! Ama yerin altındakiler de duydu bunu.', cap2: 'Yutpa toprağı kemirir. Yeri büyüt, soluksuz kalsın.',
       end: ['Gördün mü? Dünya büyük bir işle değil, küçük bir avuçla başlar.', 'Erlik\'in ağzında sakladığı toprak bataklık oldu. Senin taşıdığın, bozkır oldu.', '@Bir avuç daha kaldı bende.', 'Sakla onu. Bir gün gerekecek. Sofrada yüzümü göreceksin.'],

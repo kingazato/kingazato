@@ -96,7 +96,7 @@ export class Gods extends Story {
   }
   busy() {
     const g = this.game; if (g.bossFight.active) return 'Önce karşındaki düşmanla işini bitir'; if (g.side.saga.run) return 'Önce koşuyu bitir'; if (g.land.busy) return 'Önce iyenin dövüşünü bitir';
-    if (g.enemies.some((e) => !e.dead && e.engaged && hypot(e.pos.x - SOFRA.x, e.pos.z - SOFRA.z) < 26)) return 'Önce çevrendeki düşmanları dağıt'; return null;
+    if (g.enemies.some((e) => !e.dead && e.engaged && hypot(e.pos.x - SOFRA.x, e.pos.z - SOFRA.z) < 18)) return 'Önce çevrendeki düşmanları dağıt'; return null;
   }
   /** Haritadaki işaret. */
   marks(all) { return this.open && (all || this.lead) ? [{ x: SOFRA.x, z: SOFRA.z, r: 9, color: '#ffe9a8', done: true }] : []; }
@@ -231,6 +231,7 @@ export class Gods extends Story {
     const w = this.oaths.find((o) => PANTHEON[o.g].oaths[o.k].no?.includes('swim')); // suya giren biraz süre tanınarak bozar
     if (w && !P.dead && !P.riding && heightAt(P.pos.x, P.pos.z) < WORLD.water - 0.25) { this.wet = (this.wet || 0) + 0.5; if (this.wet === 0.5) { g.ui.toast(`${this.name(w.g)}: ${NO_TXT.swim}`, 'warn', 2.6); g.sfx.gong(); } if (this.wet >= 3) { this.wet = 0; this.broke(w, 'suya girdin'); } } else this.wet = max(0, (this.wet || 0) - 0.5);
     if (!this.open) return; if (!this.told) { this.told = true; this.lead = true; g.ui.banner('Altı taş uyandı', 'Gök Sofrası seni bekliyor: Eğitim, Tanrılar'); g.sfx.gong(); g.saveSoon(); }
+    if (this.D < 12 && !g.bossFight.active) for (const e of g.enemies) if (!e.dead && !e.saga && !e.def.boss && e.engaged && !['hurt', 'strike'].includes(e.state) && hypot(e.pos.x - SOFRA.x, e.pos.z - SOFRA.z) < 26) e.setState('return'); // sofra sığınaktır: konuşurken kimse saldırmaz
     if (this.D < 60) g.tips?.queue('sofra', 'Taşların önündeki halkada dur: tanrılar konuşur, göğüne çağırır, armağan ister.');
     if ((this.asideT -= 0.5) <= 0 && !g.ui.dialogOpen && !P.dead && !g.land.busy && !g.bossFight.active) { this.asideT = ASIDE[0] + Math.random() * (ASIDE[1] - ASIDE[0]); this.aside(); }
   }
@@ -296,8 +297,8 @@ export class Gods extends Story {
   /** Tanrı tahtından iner, konuşur; sonra bozkıra dönülür. */
   finish(B) {
     const g = this.game, r = g.descent.run, P = g.player, s = this.state[B.id], first = !s.sky, D = PANTHEON[B.id], N = this.name(B.id), M = this.body; r.state = 'won'; P.action = null;
-    const a = atan2(P.pos.x - this.C.x, P.pos.z - this.C.z) || 0, d = hypot(P.pos.x - this.C.x, P.pos.z - this.C.z), k = d > 12 ? 1 : 0; // tanrı, tahtla oyuncu arasında, kameranın karşısında durur
-    if (M?.cm) { const x = P.pos.x + (k ? -sin(a) : 0) * 4.6, z = P.pos.z + (k ? -cos(a) : -1) * 4.6; g.particles.burst(M.pos.clone().setY(M.pos.y + 2), { count: 40, color: D.color, speed: 3, up: 3, size: 0.16, life: 1, spread: 1 }); M.pos.set(x, this.C.y, z); M.root.scale.setScalar(1.5); M.face = M.want = atan2(P.pos.x - x, P.pos.z - z); g.particles.shockwave(M.pos.clone(), 7, D.color); this.gesture('selam'); g.cam.yaw = M.face + Math.PI; g.cam.pitch = 0.04; g.cam.vyaw = undefined; P.facing = M.face + Math.PI; }
+    let q = null, best = -9; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, x = P.pos.x + sin(a) * 4.4, z = P.pos.z + cos(a) * 4.4, d = hypot(x - this.C.x, z - this.C.z), v = -cos(a) - (d > this.sky.R - 1.5 ? 6 : 0) - (d < 3.4 ? 4 : 0); if (v > best) { best = v; q = { x, z }; } } // meydanda, ortadaki yapıdan uzakta, tahttan yana
+    if (M?.cm) { const { x, z } = q; g.particles.burst(M.pos.clone().setY(M.pos.y + 2), { count: 40, color: D.color, speed: 3, up: 3, size: 0.16, life: 1, spread: 1 }); M.pos.set(x, this.C.y, z); M.root.scale.setScalar(1.5); M.face = M.want = atan2(P.pos.x - x, P.pos.z - z); g.particles.shockwave(M.pos.clone(), 7, D.color); this.gesture('selam'); g.cam.yaw = M.face + Math.PI + 0.5; g.cam.pitch = 0.04; g.cam.vyaw = undefined; P.facing = M.face + Math.PI; }
     g.ui.flash(); g.sfx.chime();
     this.speak((first ? D.sky.end : D.sky.again).map((t) => (t[0] === '@' ? ['@', t.slice(1)] : [N, t])), () => { this.reward(B, first); g.descent.leave('zafer'); });
   }

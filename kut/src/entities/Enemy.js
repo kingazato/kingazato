@@ -376,7 +376,7 @@ export class Enemy {
             this.facing = dampAngle(this.facing, Math.atan2(wx, wz), 4, dt);
           } else this.wander = null;
         }
-        if (!P.dead && !P.stealthed && !this.game.gods?.peace(this) && dist < d.aggro * (this.game.world.mist > 0.5 && !d.boss ? 0.65 : 1)) this.aggro(); // siste geç fark eder
+        if (!P.dead && !P.stealthed && !(this.game.gods?.D < 12 && !d.boss) && !this.game.gods?.peace(this) && dist < d.aggro * (this.game.world.mist > 0.5 && !d.boss ? 0.65 : 1)) this.aggro(); // siste geç fark eder
         break;
       }
       case 'chase': {

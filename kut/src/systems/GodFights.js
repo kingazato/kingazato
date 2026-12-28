@@ -121,7 +121,7 @@ export const FIGHTS = {
     start(G, B) {
       const K = new Mason(G.C.x, G.C.y, G.C.z, 6); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; K.at(sin(a) * 1.5, 0, cos(a) * 1.5, a).boulder(60 + (i % 4), 0.42, 0.36, 0.38, '#8a7a74', { p: [0, 0.1, 0], detail: 3 }); }
       for (let i = 0; i < 6; i++) { const a = i * 1.05; K.at(0, 0, 0).tube([[sin(a) * 1.15, 0.08, cos(a) * 1.15], [sin(a) * 0.45, 0.62, cos(a) * 0.45], [sin(a + 2.6) * 0.16, 1.1, cos(a + 2.6) * 0.16]], 0.13, '#5a3a26', { seg: 5, radial: 7, wear: 0.04 }); }
-      B.root.add(K.build(G.realm.mats)); B.F = [[0, 0, 1], [0.35, 0.2, 0.75], [-0.3, -0.25, 0.7]].map(([x, z, s]) => { const f = smallFlame(G.C.x + x, G.C.y + 0.35, G.C.z + z, 1); f.userData.s = s; f.frustumCulled = false; B.root.add(f); return f; });
+      B.root.add(K.build(G.realm.mats)); B.fl = [[0, 0, 1], [0.35, 0.2, 0.75], [-0.3, -0.25, 0.7]].map(([x, z, s]) => { const f = smallFlame(G.C.x + x, G.C.y + 0.35, G.C.z + z, 1); f.userData.s = s; f.frustumCulled = false; B.root.add(f); return f; });
       B.pool = pool(G, '#ff9a3c', '#1a3050', 0.62); B.heat = 38; B.fly = []; B.cold = 0;
     },
     fire(G, B, dt, decay) {
@@ -129,7 +129,7 @@ export const FIGHTS = {
       if (B.out > 0) { if ((B.out -= dt) <= 0) { B.heat = 24; G.sfx('noise', 0.6, 500, 'lowpass', 0.4); G.toast('Külün altında bir köz kalmış. Ocak yeniden yandı', 'quest'); } } else B.heat = max(0, B.heat - decay * dt);
       if (B.heat <= 0 && !(B.out > 0)) { B.out = 3; G.hurt(0.15); G.sfx('dodge'); G.toast('Ocak söndü! Soğuk içine işledi', 'warn'); }
       B.rad = (B.rad ?? 5) + ((B.out > 0 ? 0.01 : 4.6 + B.heat * 0.083) - (B.rad ?? 5)) * min(1, dt * 4); B.pool.a.value.set(0, 0, B.rad);
-      const h = B.out > 0 ? 0.03 : 0.36 + B.heat * 0.0115; for (const f of B.F) f.scale.setScalar(h * f.userData.s * (1 + 0.05 * sin(t * 7 + f.userData.s * 9)));
+      const h = B.out > 0 ? 0.03 : 0.36 + B.heat * 0.0115; for (const f of B.fl) f.scale.setScalar(h * f.userData.s * (1 + 0.05 * sin(t * 7 + f.userData.s * 9)));
       if (!(B.out > 0) && (B.sp = (B.sp || 0) - dt) <= 0) { B.sp = 0.16; G.burst(V.set(C.x, C.y + 1.2, C.z), '#ffb050', 1 + (B.heat > 60 ? 1 : 0), 0.5, 1.2, { up: 3.2, gravity: 1.2, size: 0.06, life: 1.6 }); }
       const inn = G.off(P.pos) < B.rad; // ışığın dışı soğuktur
       if (inn) B.cold = max(0, B.cold - dt * 2); else { P.addBuff('soguk', { t: 0.3, speed: -0.2 }); if ((B.cold += dt) > 1.6) { B.cold = 0.8; G.hurt(0.028, true); G.burst(P.pos, '#bfe6ff', 8, 0.5, 1.4); if (G.game.time - (B.cw || -9) > 7) { B.cw = G.game.time; G.toast('Soğuk! Ocağın ışığına dön', 'warn'); } } }
@@ -154,7 +154,7 @@ export const FIGHTS = {
       const t = G.game.time; B.pool.t.value = t;
       B.L.forEach((l, i) => {
         if (i >= n) { l.s.visible = false; return; } l.ph += dt * v; const a = l.ph * 0.62 + i * Math.PI, d = 6.4 + 3.6 * sin(l.ph * 0.47 + i * 1.3); l.x = G.C.x + sin(a) * d; l.z = G.C.z + cos(a * 1.12 + 0.4) * d; l.r += (5.2 - l.r) * min(1, dt * 1.6);
-        l.s.visible = true; l.s.position.set(l.x, G.C.y, l.z); l.s.scale.set(l.r / 4.4, 1, l.r / 4.4); l.s.material.uniforms.k.value = 0.9 + 0.1 * sin(t * 2 + i); B.pool[i ? 'b' : 'a'].value.set(l.x - G.C.x, l.z - G.C.z, l.r);
+        l.s.visible = true; l.s.position.set(l.x, G.C.y, l.z); l.s.scale.set(l.r / 4.4, 1, l.r / 4.4); { const Q = G.game.camera.position, k = hypot(Q.x - l.x, Q.z - l.z) / l.r; l.s.material.uniforms.k.value = (0.9 + 0.1 * sin(t * 2 + i)) * (0.16 + 0.84 * min(1, max(0, (k - 0.9) / 0.9))); } B.pool[i ? 'b' : 'a'].value.set(l.x - G.C.x, l.z - G.C.z, l.r);
         if ((l.m = (l.m || 0) - dt) <= 0) { l.m = 0.2; G.burst(V.set(l.x + (rand() - 0.5) * 6, G.C.y + 0.2, l.z + (rand() - 0.5) * 6), '#d8c8ff', 1, 0.2, 0.3, { up: 1.4, gravity: 0, size: 0.06, life: 2 }); }
       });
       const lit = (p) => B.L.some((l, i) => i < n && hypot(p.x - l.x, p.z - l.z) < l.r); B.tk = (B.tk || 0) - dt; const beat = B.tk <= 0; if (beat) B.tk = 0.6;

@@ -7,6 +7,8 @@
 const q = (id) => (g) => ['ready', 'done'].includes(g.quests.state[id]?.status), k = (...t) => (g) => t.some((x) => g.lore.met(x)), l = (id) => (g) => !!g.land.st(id)?.heard;
 const C = (id, group, name, need, real, src, game) => ({ id, group, name, need, real, src, game });
 
+const sky = (id) => (g) => !!g.gods.state[id]?.sky;
+
 export const GROUPS = ['Toprağın iyeleri', 'Gök ve yeraltı', 'Yaratıklar', 'Töre ve destan'];
 const [IYE, GOK, YAR, TORE] = GROUPS;
 
@@ -68,18 +70,34 @@ export const CARDS = [
     'Erlik\'in dokuz oğluna verilen ad. Bir derlemede adları şöyle geçer: Karaş, Matır, Şıngay, Kömür, Badış, Yabaş, Temir, Uçar, Kerey.',
     'Kastamonu Üniversitesi Türk mitolojisi ders notları',
     'Kömür Han, Temir Han ve öbürlerinin huyları, dövüşleri ve Kerey\'in kuzguna dönüşmesi oyunundur.'),
-  C('kizagan', GOK, 'Kızagan', (g) => Object.values(g.land.state).some((s) => s.god === 'kizagan') || (g.player.cls === 'yigit' && g.player.level >= 6),
+  C('kizagan', GOK, 'Kızagan', (g) => sky('yigit')(g) || Object.values(g.land.state).some((s) => s.god === 'kizagan') || (g.player.cls === 'yigit' && g.player.level >= 6),
     'Savaşçıları koruyan güçlü tanrı. Göğün dokuzuncu katında oturduğu söylenir. Kimi kaynak onu Ülgen\'in oğlu sayar.',
     'Kastamonu Üniversitesi Türk mitolojisi ders notları',
     'Elindeki kızıl kılıç ve Yiğit ile bağı oyunun seçimidir.'),
-  C('alaz', GOK, 'Alaz Han', (g) => Object.values(g.land.state).some((s) => s.god === 'alaz') || (g.player.cls === 'barbar' && g.player.level >= 6),
+  C('alaz', GOK, 'Alaz Han', (g) => sky('barbar')(g) || Object.values(g.land.state).some((s) => s.god === 'alaz') || (g.player.cls === 'barbar' && g.player.level >= 6),
     'Alaz, alev demektir. Bugünkü derlemelerde ateş tanrısının adı olarak geçer. Hakkında eski ve uzun bir anlatı bulamadık, bunu açıkça yazıyoruz.',
     '"Alaz" maddesi (Vikipedi)',
     'Boynuzlu miğferi, baltası ve Barbar ile bağı oyunundur.'),
-  C('ayzit', GOK, 'Ayzıt', (g) => Object.values(g.land.state).some((s) => s.god === 'ayzit') || (g.player.cls === 'ayca' && g.player.level >= 6),
+  C('ayzit', GOK, 'Ayzıt', (g) => sky('ayca')(g) || Object.values(g.land.state).some((s) => s.god === 'ayzit') || (g.player.cls === 'ayca' && g.player.level >= 6),
     'Yakutların Ayısıt\'ı ile birdir. Doğumu ve bereketi getirir, Umay\'a karşılık sayılır.',
     '"Umay" maddesindeki karşılaştırma (Vikipedi)',
     'Oyunda ay ışığı ve hançerle gösterilmesi, Ayça\'yla bağı bizim yorumumuz.'),
+  C('karas', GOK, 'Karaş Han', sky('suikast'),
+    'Altay derlemelerinde Erlik\'in oğullarından biri olarak adı geçer. Kamlar yeraltı yolculuğunda bu oğulları anar, onlardan yol ister.',
+    'Kastamonu Üniversitesi Türk mitolojisi ders notları; "Erlik" maddesi (Vikipedi)',
+    'Gölgelerin efendisi olması, babasına küsmesi ve Göğün Gölgesi adlı kat oyunundur.'),
+  C('temirhan', GOK, 'Demir Han', sky('demir'),
+    'Temir adı Altay derlemelerinde Erlik\'in oğulları arasında geçer. Demirci ise Türklerde yarı kutsaldır; Yakutlar demirciyle kamın aynı yuvadan çıktığını söyler.',
+    'Kastamonu Üniversitesi Türk mitolojisi ders notları; J.-P. Roux',
+    'Göğün çekicini tutması ve Demir Kazık\'ı beklemesi oyunun yorumudur. Bölüm IV\'te dövüştüğün Temir Han\'dan ayrı tutulmuştur.'),
+  C('katlar', GOK, 'Göğün Katları', (g) => Object.values(g.gods.state).filter((s) => s.sky).length >= 2,
+    'Altay kamı davuluyla kayına kesilmiş basamaklardan göğe çıkar. Dokuzuncu katta kızıl deveye binen Kızagan\'ı, on altıncıda Ülgen\'i anar. Üçüncü katta Süt Ak Göl vardır; doğacak çocuğun canı oradan alınan bir damlayla gelir.',
+    'W. Radloff\'un derlediği kam törenini aktaran kaynaklar; S. Küçük\'ün renk makalesi (B. Ögel\'e dayanarak)',
+    'Od Katı, Göğün Gölgesi ve katlardaki dövüşler oyunundur. Yutpa adını ikincil kaynaklarda bulduk, eski bir metinle doğrulayamadık.'),
+  C('demirkazik', GOK, 'Demir Kazık', (g) => sky('demir')(g) || g.gods.state.demir.talk > 0,
+    'Kutup yıldızının adı. Kazak anlatısında Akbozat ile Kökbozat adlı iki at bu kazığa bağlıdır, çevresinde döner. Yedi Karakçı, yani yedi hırsız (Büyükayı), her gece onları çalmak için pusuda bekler.',
+    'Kazak halk gökbilimi üzerine makaleler (DergiPark 234377), Qalam: The Celestial Hitching Post',
+    'Yıldızın bir örs gibi dövülmesi ve göğün çekici oyunun buluşudur.'),
 
   C('abasi', YAR, 'Abası', k('abasi'),
     'Yakut inancında aşağı dünyanın kötü ruhları. Olonho destanlarında insan yiyen, çirkin yaratıklardır; çoğu anlatımda tek gözlü, tek kollu, tek bacaklıdır.',
@@ -114,6 +132,14 @@ export const CARDS = [
     'Düşmandan kaçan az sayıda kişi dağlarla çevrili bir yurda sığınır, orada çoğalır. Dört yüz yıl sonra demirden dağı ateşle eritip çıkarlar.',
     'Reşîdüddîn\'in ve Ebülgazi Bahadır Han\'ın kitapları',
     'Demir Kale\'deki ocaklar bu destandan esinlendi.'),
+  C('saci', TORE, 'Saçı', (g) => Object.values(g.gods.state).some((s) => s.gift > -1e8),
+    'Tanrılara ve iyelere sunulan kansız armağandır: kımız, süt, tahıl, para serpilir. Bugünkü düğünlerde gelinin başına atılan para ve şeker bu geleneğin izidir.',
+    'Saçı geleneği üzerine makaleler (DergiPark 43883 ve 234622)',
+    'Her tanrının sevdiği saçı ve gönül ölçüsü oyunundur.'),
+  C('ant', TORE, 'Ant ve Kandaşlık', (g) => g.gods.oaths.length > 0 || Object.values(g.gods.state).some((s) => s.blood),
+    'İki kişi kollarını çizer, kanlarını kımıza ya da süte damlatıp içer. Bundan sonra kandaş sayılırlar, birinin düşmanı öbürünün de düşmanıdır. Ant içilirken ortaya kılıç konur: "Gök girsin, kızıl çıksın."',
+    'Kan kardeşliği üzerine makaleler (Güngör 2023, Mevzu; Folklor/Edebiyat), Kaşgarlı Mahmud\'dan aktaranlar',
+    'Tanrılarla ant içmek, savaş, barış ve armağan andı oyunun kurgusudur.'),
   C('ertostuk', TORE, 'Er Töştük', (g) => g.descent.best >= 1,
     'Kırgız destanı. Er Töştük yerin altına düşer, yeraltı hanının ağır sınavlarından geçer, orada devlerle boğuşur. Alp Kara Kuş adlı dev kuş onu yeniden yeryüzüne taşır.',
     'Er Töştük destanı üzerine çalışmalar',

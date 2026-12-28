@@ -220,6 +220,7 @@ export function repairSave(d) {
   if (d.finale != null) { const f = isObj(d.finale) ? d.finale : (F.note('destan'), {}); s.finale = { ...f, ngp: F.num(f, 'ngp', 0, 0, 999, true, 'destan'), time: F.num(f, 'time', 0, 0, 1e9, false, 'destan') }; }
   if (d.threat !== undefined) { const t = F.obj(d, 'threat', 'sınav'); s.threat = { bal: F.num(t, 'bal', 0, -2, 6, false, 'sınav'), easy: F.num(t, 'easy', 0, 0, 2, true, 'sınav') }; }
   if (d.land !== undefined) s.land = repairLand(d.land, F);
+  if (d.gods != null && !isObj(d.gods)) { F.note('tanrılar'); s.gods = undefined; } // alanları Gods.load denetler
   if (d.lore != null && !isObj(d.lore)) { F.note('söylence'); s.lore = undefined; }
   if (d.atlas != null) {
     const a = isObj(d.atlas) ? d.atlas : (F.note('harita'), {}), pin = a.pin;

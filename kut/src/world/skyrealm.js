@@ -31,8 +31,8 @@ const DOME_BAKE = `varying vec2 vUv; uniform vec3 uTop, uMid, uLow, uSunC, uLit,
     vec3 col = mix(uLow, uMid, smoothstep(-.04, .26, y)); col = mix(col, uTop, smoothstep(.1, .85, y));
     col += uSunC * (pow(s, 6.) * .28 + pow(s, 40.) * .35);
     // Saman uğrusu: gece göklerinde eğik ışık kuşağı
-    float mw = exp(-pow(dot(d, normalize(vec3(.62, .5, .35))) * 3.4, 2.)); float g = fb(d * 5. + 2.), g2 = fb(d * 13.);
-    col += uK.x * mw * (.25 + 1.1 * g * g) * mix(uMid * 1.6, vec3(.75, .8, 1.), .45) * .55 * (1. - .75 * smoothstep(.48, .62, g2) * mw);
+    float mw = exp(-pow(dot(d, normalize(vec3(.62, .5, .35))) * 4.6, 2.)); float g = fb(d * 5. + 2.), g2 = fb(d * 9. + g * 2.2);
+    col += uK.x * mw * (.25 + 1.1 * g * g) * mix(uMid * 1.6, vec3(.75, .8, 1.), .45) * .42 * (1. - .6 * smoothstep(.36, .74, g2) * mw);
     // Yıldız izleri: Demir Kazık'ın çevresinde dönen halkalar
     if (uK.w > .5) { float a = acos(clamp(dot(d, uPole), -1., 1.)), r = a * 46.; float id = floor(r), q = h3(vec3(id, 3., 1.)); vec3 e1 = normalize(cross(uPole, vec3(1., 0., 0.))), e2 = cross(uPole, e1); float th = atan(dot(d, e1), dot(d, e2)) / 6.2831853 + .5;
       float arc = smoothstep(.0, .05, fract(th + q)) * smoothstep(.25 + .5 * h3(vec3(id, 9., 2.)), .0, fract(th + q)); col += vec3(.62, .95, .9) * smoothstep(.5, .1, abs(fract(r) - .5)) * step(.42, q) * arc * .5 * smoothstep(1.5, .1, a) * smoothstep(.02, .2, y); }
@@ -56,7 +56,7 @@ const SEA_BAKE = `varying vec2 vUv; uniform vec2 uDir; uniform float uWater;
   float n(vec2 p, float m) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(i, m), h(i + vec2(1, 0), m), f.x), mix(h(i + vec2(0, 1), m), h(i + 1., m), f.x), f.y); }
   float B(vec2 p, float m) { vec2 i = floor(p), f = fract(p); float r = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), c = i + g; vec2 o = vec2(h(c + .5, m), h(c + 13.5, m)) * .8 + .1; float q = .55 + .42 * h(c + 31.5, m), d = length(g + o - f); r = max(r, sqrt(max(0., q * q - d * d)) / .97); } return r; }
   float H(vec2 u) { vec2 w = vec2(n(u * 5. + 1.7, 5.), n(u * 5. + 3.1, 5.)) - .5; u += w * .07; float s = 0., a = .5, f = 4.;
-    if (uWater < .5) return clamp((B(u * 5., 5.) * .46 + B(u * 11., 11.) * .27 + B(u * 23., 23.) * .16 + B(u * 47., 47.) * .08) * (.62 + .55 * n(u * 3. + 9., 3.)) * 1.15, 0., 1.);
+    if (uWater < .5) return clamp((B(u * 5., 5.) * .55 + B(u * 12., 12.) * .29 + B(u * 27., 27.) * .1) * (.6 + .6 * n(u * 3. + 9., 3.)) * 1.18, 0., 1.);
     for (int i = 0; i < 6; i++) { float q = n(u * f + float(i) * 7., f); s += a * (1. - abs(q * 2. - 1.)); a *= .52; f *= 2.; } return clamp((s - .34) * 1.75, 0., 1.); }
   void main() { float a = H(vUv), sh = 0.; for (int i = 1; i <= 7; i++) { float t = float(i) * .011; sh = max(sh, H(vUv + uDir * t) - a - t * 2.6); }
     float e = .004, dx = H(vUv + vec2(e, 0.)) - H(vUv - vec2(e, 0.)), dy = H(vUv + vec2(0., e)) - H(vUv - vec2(0., e));
@@ -133,8 +133,8 @@ export class SkyRealm extends UnderRealm {
             vec3 sky = texture2D(uDome, vec2(atan(R.x, R.z) / 6.2831853, (asin(clamp(R.y, 0., 1.)) / 1.5707963 + .25) / 1.25)).rgb; vec3 deep = mix(uShade, uTop * .55, .35) * (.6 + .5 * vH);
             col = mix(deep, sky, clamp(F * 1.1, 0., 1.)); float s = pow(max(dot(R, uSun), 0.), 220.); col += uSunC * s * 2.6; col += uLit * smoothstep(.8, .97, b.r * .6 + c.r * .5) * .16 * (1. - far);
             float e = length(vP.xz) - uGrow.x; col = mix(col, uLit, (smoothstep(1.7, .1, e + (c.r - .5) * 1.8) * .55 + smoothstep(.5, .0, abs(e - 2.4 - .5 * sin(uT * .8) + (b.r - .5) * 1.6)) * .22) * step(0., e + 1.)); col += uSunC * uGrow.y * smoothstep(3.5, .0, abs(e)) * .5;
-          } else { float l = clamp(a.g * .5 + b.g * .32 + c.g * .22, 0., 1.), h = clamp(vH + (c.r - .5) * .22, 0., 1.);
-            col = mix(uShade, uLit, .92 * smoothstep(.3, 1.02, l * (.42 + .95 * h))); col *= .78 + .3 * smoothstep(.15, .7, h); // çukurlar koyu
+          } else { a = texture2D(uSea, vP.xz / 74. + uT * vec2(.0011, .0006), .8); b = texture2D(uSea, vP.xz / 31. - uT * vec2(.0009, .0016), 1.2); float l = clamp(a.g * .62 + b.g * .34 + c.g * .05, 0., 1.), h = clamp(a.r * .72 + b.r * .28 + (c.r - .5) * .05, 0., 1.);
+            col = mix(uShade, uLit, .95 * smoothstep(.12, .92, l * (.34 + 1.0 * h))); col *= .72 + .36 * smoothstep(.08, .66, h); // çukurlar koyu
             col += uSunC * pow(max(dot(V, uSun), 0.), 5.) * .4 * smoothstep(.4, .8, h); }
           col = mix(col, uLow, far * .82 + .18 * far * far); gl_FragColor = linearToOutputTexel(vec4(col, 1.)); }` })));
     sea.frustumCulled = false; sea.renderOrder = -4;
