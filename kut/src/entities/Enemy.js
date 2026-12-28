@@ -9,6 +9,7 @@ import { dressBoss } from '../world/bossLooks.js';
 import { jolt } from './combatPose.js';
 import { startFall } from './acts.js';
 import { driveStrike, strikeFor } from './strikes.js';
+import { effAtk } from '../systems/Threat.js';
 
 // Düşman saldırıları: her türün hareketleri (moves) ve bunları zincirleyen kombo kalıpları (patterns) var.
 // move: anim (animasyon rolü), windup/strike/recover (sn; recover: sonraki harekete geçiş ya da toparlanma),
@@ -193,15 +194,18 @@ export class Enemy {
     if (this.def.boss && D.boss) {
       // Yalnız bosslar: seviye yanında oyuncunun eşya/eğitimle kazandığı gerçek güce de ayak uydurur
       const B = D.boss, P = this.game.player;
-      const hp = this.maxHp * B.hp, dmg = this.dmg * B.dmg;
+      const hp = this.maxHp * B.hp, dmg = this.dmg * B.dmg, bk = this.game.threat?.balK(true) || [1, 1];
       const tough = (P?.maxHp || 100) / (1 - Math.min(0.75, P?.armor || 0));
-      this.maxHp = Math.round(Math.max(hp, Math.sqrt(hp * (P?.dmg || 0) * B.gear)));
-      this.dmg = Math.max(dmg, dmg * ((tough * B.bite) / dmg) ** 0.62);
+      this.maxHp = Math.round(bk[0] * Math.max(hp, hp ** 0.15 * ((P ? effAtk(P) : 0) * B.gear) ** 0.85));
+      this.dmg = bk[1] * Math.max(dmg, dmg * ((tough * B.bite) / dmg) ** 0.88);
       if (this.phase >= 3) this.tempo *= 0.9;
       this.hp = Math.max(1, Math.round(this.maxHp * frac));
     }
-    const T = !this.def.boss && !this.arena && this.game.threat; // Karanlık: kahramanın eşyası ve eğitimiyle kademeli sertleşme
-    if (T) { this.maxHp = Math.round(this.maxHp * T.hpK); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= T.dmgK; this.tempo *= T.tempo; }
+    const T = !this.def.boss && this.game.threat; // Karanlık: kahramanın eşyası ve eğitimiyle kademeli sertleşme
+    if (T) { // Er Meydanı'nda gücün küçük bir payı işler (orada asıl güçlenme dalgayla gelir)
+      const bk = this.arena ? [1, 1] : T.balK(), n = this.arena ? 0.4 : 1;
+      this.maxHp = Math.round(this.maxHp * T.hpK ** n * bk[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= T.dmgK ** n * bk[1]; if (!this.arena) this.tempo *= T.tempo;
+    }
     const F = this.game.finale; // Destan+
     if (F?.ngp) { this.maxHp = Math.round(this.maxHp * F.hpK); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= F.dmgK; }
     if (this.waveK) { this.maxHp = Math.round(this.maxHp * this.waveK[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg = Math.round(this.dmg * this.waveK[1]); }
@@ -249,7 +253,7 @@ export class Enemy {
     this.attackCount = 0;
     this.pattern = null; this.move = null; this.cds = {}; this.dot = null;
     this.knock.set(0, 0);
-    this.side = Math.random() < 0.5 ? -1 : 1; this.rnd = Math.random(); this.guardT = 0; this.shieldT = 0; this.hurtDur = 0;
+    this.side = Math.random() < 0.5 ? -1 : 1; this.rnd = Math.random(); this.guardT = 0; this.shieldT = 0; this.gritT = 0; this.flinch = 0; this.hurtDur = 0;
     this.mesh.visible = true;
     this.mesh.rotation.set(0, 0, 0);
     this.mesh.position.copy(this.pos);
@@ -293,6 +297,7 @@ export class Enemy {
     for (const k in this.cds) this.cds[k] -= dt;
     if (this.guardT > 0) this.guardT -= dt;
     if (this.shieldT > 0) this.shieldT -= dt;
+    if (this.gritT > 0) this.gritT -= dt;
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt);
       if (this.flash > 0 || !this.enraged) setFlash(this.mats, this.flash * 6);
@@ -381,7 +386,7 @@ export class Enemy {
         if (dist > d.range + P.radius - 0.2) speed = d.run;
         else if (this.stateT > 0.15) {
           // Saldırı sırası: çok kişi aynı anda vurmaz; sırası gelmeyen yan yan dolanıp bekler
-          if (!d.boss && this.attackersNear() >= (g.diff?.tokens ?? 2)) {
+          if (!d.boss && this.attackersNear() >= (g.diff?.tokens ?? 2) + (this.gritT > 0 ? 1 : 0)) {
             speed = d.speed * 0.8;
             this.facing = dampAngle(this.facing, toP + this.side * (dist < d.range ? 2 : 1.4), 5, dt);
             if (this.stateT > 2.5 + Math.random()) { this.side = -this.side; this.stateT = 0.2; }
@@ -520,7 +525,7 @@ export class Enemy {
   endMove() {
     const pt = this.pattern;
     if (pt && pt.i < pt.def.moves.length - 1) { this.setState('chain'); return; }
-    this.recoverDur = (this.move?.recover ?? this.def.recover) * this.tempo;
+    this.recoverDur = (this.move?.recover ?? this.def.recover) * this.tempo * (this.def.boss ? 1 : this.game.diff?.rest ?? 1);
     this.pattern = null;
     this.setState('recover');
   }
@@ -654,7 +659,7 @@ export class Enemy {
   /** Darbesi karşılandı (k: 1) ya da kusursuz bloklandı (k: 0,65): sıradan düşman uzun sendeler, bossun dengesi sarsılır. */
   parried(k = 1) {
     const g = this.game;
-    this.pattern = null; this.move = null;
+    this.pattern = null; this.move = null; this.gritT = 0; this.flinch = 0;
     if (this.def.boss) { if (this.def.guard) this.shieldT = 3; } else this.guardT = 3; // bossta guardT kabuk demektir (hasar düşer): karşılamak onu açmamalı
     if (this.ring) this.ring.visible = false;
     if (this.def.boss) {
@@ -795,11 +800,25 @@ export class Enemy {
     // Boss ve vuruş anındaki düşmanlar sendelemez
     const armored = this.move?.armor && (this.state === 'windup' || this.state === 'strike');
     if (!this.def.boss && this.state !== 'strike' && !armored && !tick) {
+      const light = !g.heavyBlast && !['heavy', 'skill'].includes(g.player.action?.type) && !g.player.riding;
+      if (light && this.gritT > 0) return; // direniyor: hafif darbe hasar verir ama durduramaz
       if (this.ring) this.ring.visible = false;
       this.pattern = null; this.move = null; // vurulan düşmanın kombosu bozulur
       if (kb >= 8 && !(this.hurtDur > 0.55)) this.hurtDur = 0.55; // ağır darbe daha uzun sendeletir
       this.setState('hurt');
+      if (!light) { this.flinch = 0; this.gritT = 0; return; }
+      this.flinch = g.time - (this.flinchAt ?? -9) > 2.5 ? 1 : this.flinch + 1; this.flinchAt = g.time;
+      if (this.flinch >= (g.diff?.grit ?? 3)) this.resist();
     }
+  }
+
+  /** Direnç: art arda hafif darbe yiyen düşman dişini sıkar; bir süre sendelemez ve hemen karşılık verir. */
+  resist() {
+    const g = this.game;
+    this.flinch = 0; this.gritT = 2.6; this.hurtDur = 0.14;
+    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'DİRENİYOR', 'emove', '#ffb35a');
+    g.particles.burst(this.pos.clone().setY(this.pos.y + 1.1 * this.scale), { count: 10, color: '#ffb35a', speed: 3.4, up: 1.4, gravity: -2, size: 0.07, life: 0.45, spread: 0.5 * this.scale });
+    g.tips?.queue?.('direnc', 'Art arda hafif darbe yiyen düşman DİRENİR ve karşılık verir. Ağır saldırı, yetenek ya da tam zamanında blok direncini kırar.');
   }
 
   /** Darbeyle sarsılma: iskeletli modelde omurga (combatPose), dövme gövdede bütün beden yaylanır. */

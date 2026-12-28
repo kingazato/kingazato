@@ -12,7 +12,7 @@ import { GOD_SURGES } from './godSurge.js';
 import { fmt } from './Memories.js';
 import { EvoScene } from './EvoScene.js';
 
-const TRIAL = [2.1, 1.6]; // son sınavın can ve hasar katı (Boss Anıları'nın son kademesi kadar)
+const TRIAL = [1.1, 1.05]; // son sınavın can ve hasar katı (V56: bosslar artık kahramanın gücüne ayak uydurduğu için 2,1 / 1,6'dan indirildi; uzunluğu V55'e yakın)
 const LV = [0, 12, 18, 25], SOFT = 0.07; // V54: adımların seviyesi; ilk zaferden önceki her yenilgi sınavı bu kadar yumuşatır (en çok dört kez)
 
 /**

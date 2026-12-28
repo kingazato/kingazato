@@ -171,7 +171,7 @@ export class Finale {
     g.sfx.drum(); g.save();
   }
   /** Enemy.rescale ve gainXp okur. */
-  get hpK() { return 1 + 0.35 * this.ngp; }
-  get dmgK() { return 1 + 0.18 * this.ngp; }
+  get hpK() { return 1 + 0.25 * this.ngp; }
+  get dmgK() { return 1 + 0.12 * this.ngp; }
   get xpK() { return 1 + 0.3 * this.ngp; }
 }

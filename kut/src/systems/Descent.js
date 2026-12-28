@@ -254,8 +254,8 @@ export class Descent {
     const x = this.realm.x + Math.sin(a) * d, z = this.realm.z + Math.cos(a) * d;
     const e = g.pool.take(type, x, z);
     e.summoned = true; e.descent = true; e.respawnT = Infinity;
-    const k = (1 + 0.1 * (r.floor - 1)) * (1 + 0.25 * r.heat);
-    e.waveK = [k * (o.hp || 1), (1 + 0.05 * (r.floor - 1)) * (1 + 0.12 * r.heat) * (o.dmg || 1)];
+    const k = (1 + 0.06 * (r.floor - 1)) * (1 + 0.2 * r.heat); // V56: taban güç yükseldi, kat ve kor payı indi
+    e.waveK = [k * (o.hp || 1), (1 + 0.03 * (r.floor - 1)) * (1 + 0.1 * r.heat) * (o.dmg || 1)];
     e.setElite(o.elite ?? (!e.def.boss && r.floor > 2 && r.rnd() < 0.05 * r.floor ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(r.rnd() * 4)] : null));
     if (o.scale) { e.scale *= o.scale; e.radius *= o.scale; e.mesh.scale.setScalar(e.scale); }
     e.rescale(); e.hp = e.maxHp;

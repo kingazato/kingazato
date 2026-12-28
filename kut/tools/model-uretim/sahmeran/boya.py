@@ -1,7 +1,7 @@
 """Doku pişirme: her parçanın görünüşü yordamsal hesaplanır (renk, kabartma, pürüz, metal, ışıma). Çıktı: m3d/out/sahmeran/*"""
 from ortak import *; from geo import *; import pickle, json, xatlas, cv2, sys, time
 from scipy import ndimage as ndi; t0=time.time(); say=lambda *a:print(*a,round(time.time()-t0,1),flush=True)
-O='/tmp/claude-0/s/634226700639/scratchpad/m3d/out/sahmeran'; T=1024; SS=2 if '--hizli' not in sys.argv else 1; R_=T*SS
+O=os.environ.get('CIKTI','../out/sahmeran'); T=1024; SS=2 if '--hizli' not in sys.argv else 1; R_=T*SS
 p1=pickle.load(open('p1.pkl','rb')); p2=pickle.load(open('p2.pkl','rb')); UP=p1['UP']; EK={k:np.array(v) for k,v in p1['eklem'].items()}; PR=p1['PR']+p2['PR']; PU=p2['PU']; KB=p2['KB']; sin,cos,pi=np.sin,np.cos,np.pi
 sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # baş biraz büyütülür (telefonda yüz okunur)

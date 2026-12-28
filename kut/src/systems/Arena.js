@@ -189,7 +189,7 @@ export class Arena {
     const g = this.game, r = this.run, c = this.center, D = r.plan, { x, z } = this.spot(F.boss);
     const e = g.pool.take(F.type, x, z);
     e.summoned = true; e.arena = true; e.respawnT = Infinity;
-    e.waveK = [D.hp, D.dmg]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
+    e.waveK = F.boss ? [D.hp * 0.7, D.dmg * 0.85] : [D.hp, D.dmg]; // dalga ilerledikçe güçlenir (öfkelenince de korunur)
     e.setElite(F.boss ? null : F.elite); e.rescale();
     e.hp = e.maxHp;
     e.home.set(c.x, heightAt(c.x, c.z), c.z);

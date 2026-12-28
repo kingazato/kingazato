@@ -1,5 +1,5 @@
 """Döşenen pul dokusu (KutScale). u: gövde çevresi (0/1 karın ortası, 0.5 sırt), v: boy. Bir döşeme = gövde çevresinin ~yarısı boyunda."""
-import sys; sys.argv=[sys.argv[0]]; import numpy as np, cv2; O='/tmp/claude-0/s/634226700639/scratchpad/m3d/out/sahmeran'
+import sys; sys.argv=[sys.argv[0]]; import numpy as np, cv2; O=os.environ.get('CIKTI','../out/sahmeran')
 src=open('boya.py').read(); a=src.index('def pulla'); b=src.index('hexr=lambda'); exec('import numpy as np\n'+src[a:b]); hexr=lambda *c:np.array(c,float)/255; sm=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); mix=lambda a,b,k:a+(np.asarray(b)-a)*np.asarray(k)[...,None]
 T=512; SS=3; R=T*SS; yy,xx=np.mgrid[:R,:R]; u=((xx+.5)/R).ravel(); v=((yy+.5)/R).ravel(); KOL,SIR=22,14
 h,e,r,s,g=pulla(u*KOL,v*SIR); 

@@ -1,6 +1,6 @@
 """Ortak işlevler: MakeHuman (CC0) temel gövdesini okur, biçimlendirir; ağ araçları."""
 import numpy as np, re, os
-MH='/home/user/makehumancommunity/makehuman/makehuman/data/'
+MH=os.environ.get('MAKEHUMAN','makehuman/makehuman/data/')  # makehumancommunity/makehuman deposunun veri klasörü (CC0 varlıklar)
 def oku():
     V=[];VT=[];F=[];FT=[];G={};g=None
     for l in open(MH+'3dobjs/base.obj'):

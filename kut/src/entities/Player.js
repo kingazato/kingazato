@@ -973,9 +973,12 @@ export class Player {
 
   /** Bir düşmana isabet edince vuruş zincirini büyütür ve sayacı günceller. */
   onHitLanded(dmg = 0, e = null, o = {}) {
-    this.fx.hit(e, o); this.game.surge.onHit(dmg);
+    const g = this.game; this.fx.hit(e, o); g.surge.onHit(dmg);
     const leech = this.leech + this.buffVal('leech');
-    if (leech && dmg) this.hp = Math.min(this.maxHp, this.hp + dmg * leech);
+    if (leech && dmg) { // V56: can emmenin saniyelik sınırı var (canın %1,8'i; öfke ve coşku açıkken %4): güçlü vuruş canı tek başına doldurmaz
+      const t = g.time, rate = this.buffVal('leech') ? 0.04 : 0.018, room = Math.min(rate * 1.5, (this.leechRoom ?? rate) + (t - (this.leechAt ?? t)) * rate), h = Math.min(dmg * leech, room * this.maxHp);
+      this.leechAt = t; this.leechRoom = room - h / this.maxHp; this.hp = Math.min(this.maxHp, this.hp + h);
+    }
     this.chain++;
     this.chainT = CHAIN_TIME;
     this.combatT = 0;

@@ -92,7 +92,7 @@ function reportError(err) {
 }
 
 /** Kaydın bölümleri (kahraman dışında): her biri serialize/load bilir. */
-const PARTS = ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale', 'land', 'lore'];
+const PARTS = ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale', 'land', 'lore', 'threat'];
 
 export class Game {
   constructor(container) {
@@ -261,7 +261,7 @@ export class Game {
     if (!DIFFICULTY[id]) id = 'normal';
     this.diffId = id;
     this.diff = DIFFICULTY[id];
-    writePref('kut-zorluk', id);
+    writePref('kut-zorluk', id); this.threat?.clampBal();
     for (const e of this.enemies || []) if (!e.dead) e.rescale();
   }
 
@@ -344,7 +344,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier || this.player.god !== this.player.modelGod) this.player.loadModel();
       this.side.reset();
-      this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart(); this.story.reset(); this.land.reset(); this.lore.reset();
+      this.threat.load(); this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart(); this.story.reset(); this.land.reset(); this.lore.reset();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -474,7 +474,7 @@ export class Game {
     this.player.gainXp(Math.round(e.def.xp * (e.elite ? 3 : 1) * (e.def.boss || e.arena ? 1 : this.threat.gain)));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     if (!e.def.next) this.loot.roll(e); // atından düşen Karaş Han ganimeti yaya düşünce bırakır
-    this.player.fx.kill(e); this.surge.on('kill'); this.land.onKill(e); this.lore.onKill(e);
+    this.player.fx.kill(e); this.surge.on('kill'); this.land.onKill(e); this.lore.onKill(e); this.threat.onKill(e);
     if (e.elite && !this.descent.run) this.player.ore.demir += 2;
     this.feats.on('kill', e);
     // Çoklu kıyım: 2,5 sn içinde art arda yenilen düşmanlar
@@ -763,7 +763,7 @@ export class Game {
     this.renderer.render();
     for (const m of hidden) m.visible = true;
     hidden.length = 0;
-    if (this.state === 'play') this.threat.tick();
+    if (this.state === 'play') this.threat.tick(rawDt);
     this.pace.watch(this, rawDt);
     if (!this.testMode && this.state === 'play' && !this.pace.cap && !this.bench.run) {
       const r = this.renderer.adapt(rawDt, this.pace);

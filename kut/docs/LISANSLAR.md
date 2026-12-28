@@ -1,8 +1,11 @@
-# Lisans listesi (Adım 33)
+# Lisans listesi (Adım 33, son güncelleme V56)
 
 | Varlık | Kaynak | Lisans | Yayın notu |
 |---|---|---|---|
-| erlik, basbug, gulyabani, sahmeran, kor, kirici, abasi2, albasti2, ayca, demir, okcu, nobetci, **suikast, barbar, saman (yeni, Adım 32)** (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
+| erlik, basbug, gulyabani, kor, kirici, abasi2, albasti2, ayca, demir, okcu, nobetci, **suikast, barbar, saman (yeni, Adım 32)** (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
+| **sahmeran (V56, baştan yapıldı)**: yüz, kol ve el biçiminin temeli | MakeHuman topluluğunun temel insan ağı ve biçim hedefleri (`base.obj`, `targets`; github.com/makehumancommunity/makehuman, sürüm a8bc2d54) | **CC0 1.0** (LICENSE.md C bölümü, LICENSE.ASSETS.md). Programın AGPL kodu kullanılmadı, yalnız varlıkları okundu | Ticari kullanım serbest, ad anma zorunluluğu yok |
+| **sahmeran (V56)**: zırh, taç, saç, yelpaze, yedi yılan, kuyruk, bütün dokular | Bu proje için kodla üretildi (`tools/model-uretim/sahmeran`) | Dış kaynak yok; yapay zekâ görseli kullanılmadı (eski modelinki kullanılıyordu, kaldırıldı) | Sorun yok |
+| sahmeran'ın Hit, Run, Walk hareketleri | Oyun sahibinin abasi.glb dosyasından uyarlandı | Belge elimde yok | **Doğrulanmadı** (öteki bosslarla aynı) |
 | yigit, abasi, albasti, tepegoz, tengrik, bozat, akgeyik, bozayi | Oyun sahibinin verdiği dosyalar | Belge elimde yok | **Doğrulanmadı.** Bu modellerin hangi araçla üretildiğine ve ticari hakkına dair belgeyi sizin saklamanız gerekir |
 | ayca ve demir modellerinin hareketleri | Oyun sahibinin suikast.glb ve barbar.glb dosyalarından uyarlandı | Belge elimde yok | **Doğrulanmadı.** Hareketlerin hakkı o iki dosyanınkine bağlı |
 | Yeni suikast, barbar ve saman modellerinin hareketleri | Oyun sahibinin aynı adlı eski GLB dosyalarından uyarlandı (`src/assets/models-eski`, oyuna girmez) | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
