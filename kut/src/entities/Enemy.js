@@ -274,6 +274,9 @@ export class Enemy {
     if (s === 'windup' && !this.def.boss && Math.random() < 0.6) this.game.sfx.voice?.(this, 'attack');
   }
 
+  /** Aynı anda kaç sıradan düşman saldırabilir? Boss ya da önder dövüşünde yardımcılar bir eksik saldırır. */
+  slots() { const g = this.game; return Math.max(1, (g.diff?.tokens ?? 2) - (g.land?.champ || g.bossFight?.active ? 1 : 0)); }
+
   /** Oyuncuya şu an saldırmakta olan diğer sıradan düşmanlar. */
   attackersNear() {
     const P = this.game.player;
@@ -381,12 +384,12 @@ export class Enemy {
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : d.turn || 7, dt);
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
         if (d.keep) { speed = this.kite(dist, toP, dt); break; }
-        const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 && (d.boss || this.attackersNear() < (g.diff?.tokens ?? 2)) ? this.pickPattern(dist, true) : null;
+        const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 && (d.boss || this.attackersNear() < this.slots()) ? this.pickPattern(dist, true) : null;
         if (far) { this.startPattern(far); break; }
         if (dist > d.range + P.radius - 0.2) speed = d.run;
         else if (this.stateT > 0.15) {
           // Saldırı sırası: çok kişi aynı anda vurmaz; sırası gelmeyen yan yan dolanıp bekler
-          if (!d.boss && this.attackersNear() >= (g.diff?.tokens ?? 2) + (this.gritT > 0 ? 1 : 0)) {
+          if (!d.boss && this.attackersNear() >= this.slots() + (this.gritT > 0 ? 1 : 0)) {
             speed = d.speed * 0.8;
             this.facing = dampAngle(this.facing, toP + this.side * (dist < d.range ? 2 : 1.4), 5, dt);
             if (this.stateT > 2.5 + Math.random()) { this.side = -this.side; this.stateT = 0.2; }
@@ -574,7 +577,7 @@ export class Enemy {
     const g = this.game, d = this.def, P = g.player, [lo, hi] = d.keep;
     this.facing = dampAngle(this.facing, toP, 6, dt);
     if (dist < 4 && !d.noBlink && (this.cds.blink ?? 0) <= 0 && this.blink(toP)) return 0;
-    if (dist <= d.range && this.stateT > 0.35 && this.attackersNear() < (g.diff?.tokens ?? 2) + 1) {
+    if (dist <= d.range && this.stateT > 0.35 && this.attackersNear() < this.slots() + 1) {
       const pt = this.pickPattern(d.boss ? dist : P.radius, false);
       if (pt) { this.startPattern(pt); return 0; }
     }

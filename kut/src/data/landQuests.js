@@ -40,7 +40,7 @@ export const LANDS = [
         fis: ['Suyun da sahibi vardır. Kimi yerde anası, kimi yerde iyesi derler.', 'Sarayım suyun altındadır, camdandır. Anlatanlar öyle der.', 'Bir köylü çocuğu tarağımı bulup almıştı. Gece vakti kapısına vardım, geri istedim.'] },
       { t: 'fight', hint: 'Kıyıya çıkan Albastıları karşıla', title: 'Kıyı baskını', sub: 'Tarağın kokusuna geldiler', near: 30, waves: [['albasti', 'albasti', 'abasi'], ['albasti', 'karakus', 'albasti']],
         fis: ['Albastı demirden korkar, kızıl renkten de. Lohusanın başucuna onun için demir koyarlar.', 'Gece atı ahırdan alıp sabaha dek koşturan odur derler. Yelesini de örer gider.'] },
-      { t: 'champ', bait: 'tarak', cap: { type: 'albasti', name: 'Tarak Hırsızı', k: [4.2, 0.8] }, foes: ['albasti'], hint: 'Tarak Hırsızı kıyıda', rule: 'Suretine değil, altın parlayana vur',
+      { t: 'champ', bait: 'tarak', cap: { type: 'albasti', name: 'Tarak Hırsızı', k: [3.6, 0.7] }, foes: ['albasti'], hint: 'Tarak Hırsızı kıyıda', rule: 'Suretine değil, altın parlayana vur',
         fis: ['Tarağım kimdeyse gerçek olan odur. Parıltıya bak!', 'İyi insana iyiyimdir. Kızdırana ise ne su veririm ne yağmur.'],
         say: [['Tarağım! Bir diş bile eksilmemiş. Bu gece saçımı ayın altında tararım, sen de uykunda su sesi duyarsın.'], ['Göl yine benim. Ama kıyısını bekleyecek biri gerek. Hangi tanrıya emanet edelim?']] },
     ],
@@ -144,7 +144,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'gate', place: 'gate', soft: 0.85, at: ['gate', -11, 13], title: 'Avuçtaki Köz', iye: 'Od Ana', who: 'ayse', color: '#ffa85c', card: 'od', min: 6, xp: 900, gold: 160, item: 'rare',
+    id: 'gate', place: 'gate', soft: 0.62, at: ['gate', -11, 13], title: 'Avuçtaki Köz', iye: 'Od Ana', who: 'ayse', color: '#ffa85c', card: 'od', min: 6, xp: 900, gold: 160, item: 'rare',
     need: (g) => done(g, 'q5') || done(g, 'q9'), why: 'Önce Kül Kapısı\'ndaki görevini ilerlet.',
     start: [
       ['Üç ocağım vardı burada. Kara su döktüler üstlerine. Ateşe su dökülmez, bunu çocuk bile bilir.'],
@@ -155,7 +155,7 @@ export const LANDS = [
         fis: ['Ateşin iyesine "Ot Ana" derler, kadın diye anlatırlar. Ocağın içinde oturur.', 'Ateşe tükürülmez, çöp atılmaz, kötü söz söylenmez. Küserse evi de ısıtmaz.', 'Ateş arıtır. Eskiler böyle bilirdi.'] },
       { t: 'defend', at: ['gate', -13, 19], prop: 'ocak', core: 'Ocak', hint: 'Büyük ocağın başına geç', fall: 'Ocak söndü', waves: [['abasi', 'kor', 'abasi', 'golge'], ['kor', 'golge', 'okcu', 'kor']],
         fis: ['Gelin yeni evine varınca önce ocağa eğilir. Dostları da o ocağa yağ döker.', 'Ocağın sönmesi soyun kuruması demektir. Ocak soyun kendisidir.'] },
-      { t: 'champ', bait: 'yer', kind: 'ocak', ring: [[-14, 5], [13, 8], [3, -14]], cap: { type: 'kirici', name: 'Kül Bey', k: [1.7, 0.6] }, foes: ['kor'], hint: 'Kül Bey ocakları söndürmeye geldi', rule: 'Onu yanan ocağın dibine çek, külü tutuşsun',
+      { t: 'champ', bait: 'yer', kind: 'ocak', ring: [[-14, 5], [13, 8], [3, -14]], cap: { type: 'kirici', name: 'Kül Bey', k: [1.35, 0.5] }, foes: ['kor'], hint: 'Kül Bey ocakları söndürmeye geldi', rule: 'Onu yanan ocağın dibine çek, külü tutuşsun',
         fis: ['Ocaklarım yanıyor. Getir onu bana!'],
         say: [['Üç duman, üç ev demek. Bu gece burada birileri sıcak uyuyacak.'], ['Ocağı ben yakarım, kapısını beklemek başkasının işi. Hangi tanrı?']] },
     ],

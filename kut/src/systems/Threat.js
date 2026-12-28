@@ -51,7 +51,7 @@ export class Threat {
   }
 
   serialize() { return { bal: this.bal, easy: this.easy }; }
-  load(d) { const [lo, hi] = this.game.diff.bal; this.bal = Math.min(hi, Math.max(lo, d?.bal || 0)); this.easy = Math.min(2, Math.max(0, d?.easy || 0)); this.run = null; }
+  load(d) { const n = (v) => (Number.isFinite(v) ? v : 0); this.bal = n(d?.bal); this.easy = Math.min(2, Math.max(0, n(d?.easy))); this.run = null; this.clampBal(); }
   /** Zorluk değişince basamak yeni ayarın sınırına çekilir. */
   clampBal() { const [lo, hi] = this.game.diff.bal; this.bal = Math.min(hi, Math.max(lo, this.bal)); }
 

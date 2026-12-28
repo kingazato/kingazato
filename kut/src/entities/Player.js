@@ -38,6 +38,7 @@ export const INV_MAX = 24;
 // Kombo 4 vuruştur; her adımın kendi animasyonu (anim), gövde dönüşü (yaw) ve kılıç izi (fx) vardır.
 // yaw: [başlangıç, bitiş] gövde sapması (radyan), vuruş penceresinde birinden ötekine döner.
 // fx: Particles.slash ayarları (a0/a1 yay başı-sonu, tilt eğim). finisher: kombo bitirici.
+const HIT_CAP = 0.36;
 const COMBO = [
   { kind: 'slash', anim: 'attack', dur: 0.44, hitStart: 0.14, hitEnd: 0.26, mult: 1.0, range: 2.9, arc: 1.7, sta: 8, kb: 3, lunge: 3.5,
     fx: { a0: -1.3, a1: 1.2, tilt: -0.85 } },
@@ -1191,6 +1192,7 @@ export class Player {
     if (this.dead || this.iframes > 0) return false;
     if (from && !o.wave && this.guardPerfect(from)) { this.perfectBlock(src, from); return false; }
     amount = Math.max(1, Math.round(amount * (1 - Math.min(0.8, this.armor + this.buffVal('armor')))));
+    if (amount > this.maxHp * HIT_CAP) amount = Math.round(this.maxHp * HIT_CAP + (amount - this.maxHp * HIT_CAP) * 0.35); // tek darbe canın çoğunu alamaz: hata affedilir, art arda hata affedilmez
     if (this.action?.type === 'heavy' && this.action.def.brace && !this.action.swung) amount = Math.max(1, Math.round(amount * (1 - this.action.def.brace)));
     if (from && this.guard && this.guardFaces(from)) {
       amount = Math.min(this.hp - 1, this.blockHit(amount, from, o.wave)); // bloktan sızan hasar öldürmez

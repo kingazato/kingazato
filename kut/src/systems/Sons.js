@@ -324,7 +324,7 @@ export class Sons extends Field {
       const [cap] = this.spawn('q20', p, [['suvari', 'kirici', 'nobetci'][n]], { r: 2 }); S.cap = cap;
       const men = [['suvari', 'okcu'], ['karakam', 'karakam', 'kor'], this.mercy ? ['okcu', 'boru'] : ['nobetci', 'okcu', 'boru']][n];
       const L = this.spawn('q20', p, men, { r: 7 });
-      cap.setElite(['hizli', 'ofkeli', 'demir'][n]); cap.waveK = [1.55, 1.1]; cap.title = `★ ${NAMES[n]}`; cap.rescale(); cap.hp = cap.maxHp;
+      cap.setElite(['hizli', 'ofkeli', 'demir'][n]); cap.waveK = [1.3, 1]; cap.title = `★ ${NAMES[n]}`; cap.rescale(); cap.hp = cap.maxHp;
       if (n === 1) cap.setWard(L.slice(0, 2));
       if (n === 2 && this.mercy) g.ui.toast('Demir nöbetçiler savaşa girmedi: Temir Han sözünü tutuyor', 'quest', 4.5);
     }

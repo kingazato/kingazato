@@ -192,7 +192,7 @@ export class Story extends Field {
     if (T.w >= W.length) { g.player.hp = Math.min(g.player.maxHp, g.player.hp + g.player.maxHp * 0.25); this.end(S); }
   }
   /** Adı olan güçlü düşman. */
-  crown(e, C) { e.setElite(C.elite || 'ofkeli'); e.waveK = C.k || [1.7, 1.1]; e.title = `★ ${C.name}`; e.rescale(); e.hp = e.maxHp; }
+  crown(e, C) { const k = C.k || [1.7, 1.1]; e.setElite(C.elite || 'ofkeli'); e.waveK = [k[0] * 0.8, k[1] * 0.82]; /* V56: taban güç yükseldi, önderin katı indi */ e.title = `★ ${C.name}`; e.rescale(); e.hp = e.maxHp; }
 
   boss(type, p) {
     const g = this.game, [e] = this.spawn('s', p, [type], { r: 0.5, min: 13 });

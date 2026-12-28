@@ -97,7 +97,7 @@ export class Land extends Story {
   /** İlk bölgelerin düşmanı daha hafif vurur (soft); önderin gücünü crown() ayrıca verir. */
   spawn(...a) {
     const N = super.spawn(...a), k = this.q?.soft;
-    if (k) for (const e of N) if (e.dmg > 0) { e.waveK = [1, k]; e.rescale(); }
+    if (k) for (const e of N) if (e.dmg > 0) { e.waveK = [1, k * 0.8]; e.rescale(); }
     return N;
   }
   /** Yarım saniyede bir: yakındaki taşlar, koruyucunun etkisi, yeni söylenceler. */
