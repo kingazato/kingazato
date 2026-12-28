@@ -119,7 +119,7 @@ export const FIGHTS = {
   // ================================================================== Alaz Han: Ocağı Besle
   barbar: {
     start(G, B) {
-      B.dk = 0.8;
+      B.dk = 0.72;
       const K = new Mason(G.C.x, G.C.y, G.C.z, 6); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; K.at(sin(a) * 1.5, 0, cos(a) * 1.5, a).boulder(60 + (i % 4), 0.42, 0.36, 0.38, '#8a7a74', { p: [0, 0.1, 0], detail: 3 }); }
       for (let i = 0; i < 6; i++) { const a = i * 1.05; K.at(0, 0, 0).tube([[sin(a) * 1.15, 0.08, cos(a) * 1.15], [sin(a) * 0.45, 0.62, cos(a) * 0.45], [sin(a + 2.6) * 0.16, 1.1, cos(a + 2.6) * 0.16]], 0.13, '#5a3a26', { seg: 5, radial: 7, wear: 0.04 }); }
       B.root.add(K.build(G.realm.mats)); B.fl = [[0, 0, 1], [0.35, 0.2, 0.75], [-0.3, -0.25, 0.7]].map(([x, z, s]) => { const f = smallFlame(G.C.x + x, G.C.y + 0.35, G.C.z + z, 1); f.userData.s = s; f.frustumCulled = false; B.root.add(f); return f; });
@@ -150,7 +150,7 @@ export const FIGHTS = {
 
   // ================================================================== Karaş Han: Işığı Kovala
   suikast: {
-    start(G, B) { B.dk = 0.72; B.pool = pool(G, '#cdb8ff', '#07040f', 0.68); B.L = [0, 1].map((i) => ({ i, x: G.C.x, z: G.C.z, r: 0, ph: i * 2.4 + 1, s: shaft(G, 4.4, '#a88aff') })); B.L[1].s.visible = false; B.kills = 0; },
+    start(G, B) { B.dk = 0.6; B.pool = pool(G, '#cdb8ff', '#07040f', 0.68); B.L = [0, 1].map((i) => ({ i, x: G.C.x, z: G.C.z, r: 0, ph: i * 2.4 + 1, s: shaft(G, 4.4, '#a88aff') })); B.L[1].s.visible = false; B.kills = 0; },
     light(G, B, dt, n, v) {
       const t = G.game.time; B.pool.t.value = t;
       B.L.forEach((l, i) => {
@@ -201,7 +201,7 @@ export const FIGHTS = {
   // ================================================================== Ayzıt: Can Kuşları
   ayca: {
     start(G, B) {
-      const K = new Mason(G.C.x, G.C.y, G.C.z, 21); tree(K, B.root, G.realm, { x: 0, y: 0, z: 0, h: 4.6, bark: '#f6f4fa', leaf: '#ffd0ee', seed: 77, n: 260, spread: 0.9, glow: 0.4 }); K.at(0, 0, 0); for (let i = 0; i < 9; i++) { const a = i * 0.698; K.at(sin(a) * 1.15, 0, cos(a) * 1.15, a).boulder(64 + (i % 3), 0.3, 0.22, 0.3, '#e8e4f0', { p: [0, 0.06, 0], detail: 3 }); }
+      const K = new Mason(G.C.x, G.C.y, G.C.z, 21); tree(K, B.root, G.realm, { x: 0, y: 0, z: 0, h: 4.6, bark: '#f6f4fa', leaf: '#ffd0ee', seed: 77, n: 260, spread: 0.9, glow: 0.4 }).userData.own = true; K.at(0, 0, 0); for (let i = 0; i < 9; i++) { const a = i * 0.698; K.at(sin(a) * 1.15, 0, cos(a) * 1.15, a).boulder(64 + (i % 3), 0.3, 0.22, 0.3, '#e8e4f0', { p: [0, 0.06, 0], detail: 3 }); }
       B.root.add(K.build(G.realm.mats)); B.birds = Array.from({ length: 5 }, (_, i) => { const a = i * 1.257 + 0.3, r = 1.5; return { i, m: bird(G), h: new THREE.Vector3(G.C.x + sin(a) * r, G.C.y + 2.9 + 0.35 * (i % 3), G.C.z + cos(a) * r), s: 'dal', p: new THREE.Vector3(), a }; }); for (const b of B.birds) { b.p.copy(b.h); b.m.position.copy(b.h); }
       B.saved = 0; B.lost = 0; B.th = []; B.next = 1.2;
     },

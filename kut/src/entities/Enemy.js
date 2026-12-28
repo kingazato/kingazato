@@ -134,7 +134,7 @@ export class Enemy {
       CharacterModel.create(this.def, this.def.look, this.def.tier || 1, this.def.god || 0).then(async (cm) => {
         await CharacterModel.warm(cm, game);
         if (this.pooled && this.def.hero) return cm.dispose(); // model gelmeden sınav bitti
-        this.body.removeFromParent();
+        this.body.removeFromParent(); this.body.traverse((o) => o.geometry?.dispose());
         this.def.equip?.(cm, this); // Adım 31: gerilen yay gibi modele bağlı donanım (model sahneye konmadan, yalın ölçüde)
         this.cm = cm;
         this.body = cm.root;
@@ -170,7 +170,7 @@ export class Enemy {
     this.rocks.length = 0;
   }
   /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
-  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && !this.def.model) o.geometry.dispose(); }); this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
+  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
     Object.assign(this, { champ: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });

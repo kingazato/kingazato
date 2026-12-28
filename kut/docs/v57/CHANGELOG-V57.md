@@ -61,6 +61,31 @@ Tanrı olunca, gönlü 70'i geçen en çok iki tanrıyla kandaş olursun. Kalıc
 ## Destan Defteri
 Altı yeni kart: Karaş Han, Demir Han, Göğün Katları, Demir Kazık, Saçı, Ant ve Kandaşlık. Kızagan, Alaz Han ve Ayzıt kartları artık onların göğünü görünce de açılır. Her kartta kaynak ve "bizim yorumumuz" ayrı yazar.
 
+## Sertlik
+Sınama programı her göğe beş ayrı kahramanla, 20. seviyede çıktı. "Dakikada can boyu", bir dakikada kaç can dolusu hasar yediğini gösterir. V56'nın en sert bölgesi 6,7 idi; ikinci perdeler ilk ölçümde 12'ye çıkıyordu, buna göre indirildi.
+
+| Gök | Süre | 1. perde | 2. perde |
+|---|---|---|---|
+| Kızagan | 80 sn | 2,5 | 3,7 |
+| Alaz Han | 99 sn | 6,6 | 5,3 |
+| Karaş Han | 161 sn | 4,1 | 3,2 |
+| Ülgen | 138 sn | 1,5 | 6,4 |
+| Ayzıt | 89 sn | 0,8 | 6,7 |
+| Demir Han | 82 sn | 4,3 | 6,9 |
+
+Program darbelerin çoğundan kaçmaz; dikkatli oynayan daha az hasar yer.
+
+## Telefon yükü
+- Obada ve bozkırda çizim süresi V56 ile aynı çıktı (aradaki fark ölçüm oynaması kadar).
+- Göğe çıkınca yer yüzü çizilmez. Orta ayarda gök dövüşleri kare başına 61-128 parça, 200-480 bin üçgen.
+- Göğe girip çıkınca ekran kartı belleği birikmez: ilk ölçümde her turda 50 parça kalıyordu, düzeltildikten sonra 2.
+
+## Bulunup düzeltilenler
+- Ayzıt'ın göğünde bir Albastı can kuşunu kaçırınca oyun duruyordu.
+- Göğe girip çıkarak bedava kımız doldurulabiliyordu.
+- Göğün altındaki gölgeler ve tanrıların ayak gölgesi çizilmiyordu.
+- Modeli geç gelen düşmanın yedek gövdesi bellekte kalıyordu. Bu eski bir hataydı, yer yüzünde de vardı.
+
 ## Söylenceden gelen, bizim eklediğimiz
 | Söylencede var | Kaynak |
 |---|---|

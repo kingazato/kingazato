@@ -21,7 +21,7 @@ import { dress } from './champs.js';
  */
 const V = new THREE.Vector3(), { sin, cos, hypot, atan2, max, min, abs } = Math, TAU = Math.PI * 2;
 /** İkinci perdede düşman hasarı: ölçülünce en sert bölge görevini aşan gökler yumuşatıldı. */
-const D2 = { barbar: 0.7, saman: 0.75, ayca: 0.82, demir: 0.68 };
+const D2 = { barbar: 0.45, saman: 0.75, ayca: 0.8, demir: 0.62 };
 const TALK_KILLS = 12, GIFT_WAIT = 600, ASIDE = [240, 330];
 const OATH_ICON = { savas: '⚔', baris: '☮', armagan: '✦' };
 const NO_TXT = { drink: 'Kımız içersen andın bozulur', mount: 'Bineğe binersen andın bozulur', surge: 'Kut Coşkusu kullanırsan andın bozulur', sell: 'Eşyadan vazgeçersen andın bozulur', swim: 'Sudan çık! Andın bozuluyor' };
@@ -313,7 +313,8 @@ export class Gods extends Story {
   /** Descent.leave'den (sahne kalkmadan hemen önce). */
   closed(why) {
     const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
-    B.root.traverse((o) => { if (o.isMesh && o.userData.own) { o.geometry.dispose(); o.material.dispose(); } }); B.root.removeFromParent(); this.size(17, 0, true);
+    B.root.traverse((o) => { if (!o.isMesh && !o.isPoints) return; g.lod.origin(o.geometry).dispose(); if (o.userData.own) o.material.dispose(); }); B.root.removeFromParent(); // ortak biçimler sonraki çıkışta kendiliğinden yeniden yüklenir
+    this.size(17, 0, true);
     if (why !== 'zafer') { g.player.potions = min(g.player.potions, B.pot); /* girip çıkmak kımız doldurmaz */ g.ui.toast(`Göğün kapısı kapandı. ${this.name(B.id)} taşının önünden ${this.state[B.id].act === 2 ? 'ikinci perdeden ' : ''}yeniden çıkabilirsin`, 'warn', 4.5); return; }
     const A = this.after; this.after = null; if (A) setTimeout(() => { if (g.state !== 'play' && g.state !== 'paused') return; g.ui.toast(`${this.name(A.id)}: gönül +${A.first ? 20 : 4} · +${A.gold} akçe, +${A.d} demir`, 'quest', 4); if (A.first) g.ui.banner(`${this.name(A.id)} yüzünü gösterdi`, 'Taşının önünde seni bedeniyle karşılayacak'); g.lore?.scan(); g.save(); }, 700);
   }
