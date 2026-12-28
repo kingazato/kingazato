@@ -13,10 +13,11 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as M from './models.js';
-import { makeGroundTextures, makeHeightTexture, makeReliefTexture, makeWaveTexture } from './textures.js';
+import { makeGroundTextures, makeReliefTexture } from './textures.js';
 import { wind, addWind } from './wind.js';
 import { buildMeadow, grassTuft } from './meadow.js';
 import { Mason } from './mason.js';
+import { Lake } from './lake.js';
 import { LANDS } from '../data/landQuests.js';
 import { buildGrove, buildOcclusion } from './grove.js';
 import { buildWilds } from './wilds.js';
@@ -409,78 +410,7 @@ export class World {
   }
 
   buildWater() {
-    const geo = new THREE.PlaneGeometry(WORLD.size, WORLD.size, 1, 1);
-    geo.rotateX(-Math.PI / 2);
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, roughness: 0.06, metalness: 0 });
-    const uni = { uTime: wind.uTime, uHeight: { value: makeHeightTexture() }, uRelief: this.relief, uWave: { value: makeWaveTexture() }, uSize: { value: WORLD.size }, uWater: { value: WORLD.water },
-      uGlitter: { value: 0 }, uMirror: { value: 1 }, uSky: { value: 1 }, uBank: { value: new THREE.Color() }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color('#fff1d6') } };
-    this.waterUni = uni;
-    m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, uni);
-      sh.vertexShader = 'varying vec3 vWPos;\n' + sh.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
-      );
-      sh.fragmentShader = `uniform float uTime, uSize, uWater, uGlitter, uMirror, uSky; uniform sampler2D uHeight, uRelief, uWave; uniform vec3 uSunDir, uSunCol, uBank; varying vec3 vWPos;\n` + sh.fragmentShader
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          float th = texture2D(uHeight, vWPos.xz / uSize + 0.5).r * 20.0 - 10.0;
-          float depth = max(uWater - th, 0.0);
-          // Suyun kendi rengi: kıyıda yeşilimsi berrak, derinde koyu petrol; mavilik gökyüzünün yansımasından gelir
-          vec3 wc = mix(vec3(0.17, 0.25, 0.17), vec3(0.03, 0.15, 0.155), smoothstep(0.0, 1.5, depth));
-          wc = mix(wc, vec3(0.008, 0.045, 0.062), smoothstep(1.2, 5.5, depth));
-          // Kıyı çizgisi: ince, kesik kesik, yavaşça gidip gelen köpük
-          float edge = 0.22 + 0.08 * sin(uTime * 1.3 + vWPos.x * 0.3 + vWPos.z * 0.2);
-          float brk = smoothstep(0.35, 0.65, sin(vWPos.x * 1.7 + vWPos.z * 1.1 + uTime * 0.7) * 0.5 + 0.5);
-          float foam = (1.0 - smoothstep(0.0, edge, depth)) * (0.45 + 0.55 * brk);
-          wc = mix(wc, vec3(0.8, 0.84, 0.82), foam * 0.6);
-          diffuseColor.rgb = wc;
-          // Kenarda tamamen saydamlaşarak zemine karışır (sert hat yok)
-          diffuseColor.a = smoothstep(0.0, 0.18, depth) * max(mix(0.42, 0.95, smoothstep(0.1, 2.2, depth)), foam * 0.8);`)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          // Üç ölçekte, üç yöne akan dalga dokusu: düzenli şerit oluşmaz; uzakta sakinleşir
-          vec2 wp = vWPos.xz; float t = uTime;
-          vec2 w1 = texture2D(uWave, wp * 0.043 + t * vec2(0.011, 0.006)).rg - 0.5;
-          vec2 w2 = texture2D(uWave, vec2(wp.y, -wp.x) * 0.117 + t * vec2(-0.021, 0.015)).rg - 0.5;
-          vec2 w3 = texture2D(uWave, vec2(wp.x + wp.y, wp.y - wp.x) * 0.24 + t * vec2(0.03, 0.043)).rg - 0.5;
-          float calmK = 1.0 / (1.0 + length(vViewPosition) * 0.012);
-          vec3 wn = normalize(vec3((w1 * 0.075 + w2 * 0.07 * calmK + w3 * 0.085 * calmK) * (0.8 + 1.2 * kutAir.x), 1.0).xzy);
-          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);`)
-        // Yansıma: gökyüzü çevre haritasından; kıyı, tepe ve ağaçlar yükseklik haritasında ışın yürütülerek
-        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-          {
-            reflectedLight.indirectSpecular *= uSky;
-            vec3 eye = normalize(vWPos - cameraPosition), rd = reflect(eye, normalize(mix(vec3(0.0, 1.0, 0.0), wn, 0.4)));
-            rd.y = max(rd.y, 0.015);
-            if (uMirror > 0.5 && rd.y < 0.75) {
-              float hit = 0.0, far = 0.0, leaf = 0.0, s = 2.0;
-              for (int i = 0; i < 12; i++) {
-                vec3 q = vWPos + rd * s; vec2 r = texture2D(uRelief, q.xz / uSize + 0.5).rg;
-                float k = smoothstep(-0.4, 0.5 + s * 0.02, r.r * 70.0 - 10.0 - q.y);
-                if (k > hit) { leaf = r.g; far = s; hit = k; }
-                if (hit > 0.95) break;
-                s *= 1.42;
-              }
-              float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(-eye, wn), 0.0, 1.0), 5.0);
-              vec3 bank = mix(vec3(0.17, 0.165, 0.085), vec3(0.045, 0.075, 0.03), leaf) * uBank;
-              bank = mix(bank, fogColor, 1.0 - exp(-far * far * 0.00016) * 0.92);
-              reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, bank * F, hit * 0.92);
-            }
-          }`)
-        // Güneş parıltısı (yalnız Yüksek): dalga normaline göre keskin yansıma noktaları, ek nesne yok
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          if (uGlitter > 0.0) {
-            vec3 vd = normalize(vWPos - cameraPosition);
-            vec3 gn = normalize(wn + vec3(sin(vWPos.x * 13.0 + uTime * 6.0), 0.0, cos(vWPos.z * 11.0 - uTime * 5.0)) * 0.035);
-            float rs = max(dot(reflect(vd, gn), uSunDir), 0.0);
-            // Geniş ışık yolu içinde kıpır kıpır yanıp sönen noktalar
-            float tw = sin(vWPos.x * 7.3 + uTime * 4.0) * sin(vWPos.z * 6.1 - uTime * 3.3) * sin((vWPos.x + vWPos.z) * 3.7 + uTime * 2.1);
-            float sp = pow(rs, 300.0) * 5.0 + pow(rs, 60.0) * smoothstep(0.35, 0.8, tw) * 3.5;
-            totalEmissiveRadiance += uSunCol * sp * uGlitter * smoothstep(0.2, 0.8, depth);
-          }`);
-    };
-    this.water = new THREE.Mesh(geo, m);
-    this.water.position.y = WORLD.water;
-    this.water.receiveShadow = true;
+    this.lake = new Lake(this); this.water = this.lake.mesh; this.waterUni = this.lake.uni;
     this.scene.add(this.water);
   }
 
@@ -1004,7 +934,7 @@ export class World {
     const leaf = (q.grass ?? 1) < 0.5 ? 0.62 : (q.grass ?? 1) < 0.9 ? 0.7 : 1;
     for (const g of this.canopies) g.setDrawRange(0, g.userData.fill + Math.floor((g.index.count - g.userData.fill) * Math.min(1, leaf + (g.userData.kind === 'larch' || g.userData.kind === 'pine' ? 0.12 : 0)) / 6) * 6);
     this.terrain.lodScale = q.terrLod ?? 1;
-    if (this.waterUni) { this.waterUni.uGlitter.value = q.glitter ?? 0; this.waterUni.uMirror.value = (q.grass ?? 1) < 0.5 ? 0 : 1; }
+    this.lake?.quality(q, matchMedia('(pointer: coarse)').matches);
     // Uzak gölge yalnız efektli kalitede: gölge haritasının bittiği yerden sonra arazi kendi yükseltisiyle gölgelenir
     if (this.terrain.userData.far) this.terrain.userData.far.value.w = (q.grass ?? 1) < 0.5 ? 1e6 : q.shadowExt;
     if (this.flies) this.flies.mesh.visible = !!q.life;
@@ -1189,7 +1119,7 @@ export class World {
     }
     p.needsUpdate = true;
     this.updateButterflies(t, focus);
-    this.lastFocus = focus; this.lastT = t; this.syncLight(dt);
+    this.lastFocus = focus; this.lastT = t; this.syncLight(dt); this.lake.wade(focus, dt);
   }
 
   /** Ek ışık kaynağı açmadan gece aydınlatması: in ateşinin tek ışığı, oyuncuya en yakın mangala taşınır (sönerek ve yanarak geçer). */

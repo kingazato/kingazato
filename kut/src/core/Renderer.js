@@ -188,6 +188,7 @@ export class Renderer {
     this.r.info.reset(); // sayaçlar karenin tümünü (gölge ve efekt geçişleri dahil) toplar
     if (this.shadowEvery > 1 && ++this.frameN % this.shadowEvery === 0) this.r.shadowMap.needsUpdate = true;
     this.r.toneMappingExposure = LOOK.exposure;
+    this.before?.(this.r, this.scene, this.camera); // göl aynası
     if (this.post) this.post.render(this.scene, this.camera, this.keyLight);
     else this.r.render(this.scene, this.camera);
   }

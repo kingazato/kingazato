@@ -51,11 +51,11 @@ function meadowCard() {
     ctx.quadraticCurveTo(mid + w, 256 - h * 0.7, x + w, 257);
     ctx.fill();
     if (i < 7) { // başak taneleri
-      ctx.fillStyle = '#ffedab';
+      ctx.fillStyle = '#d3d49a';
       for (let s = 0; s < 9; s++) {
         const d = s % 2 ? 1 : -1;
         ctx.beginPath();
-        ctx.ellipse(tip - lean * 0.005 * s + d * 2, 256 - h + 2.6 * s, 1.85, 5, d * 0.47, 0, Math.PI * 2);
+        ctx.ellipse(tip - lean * 0.005 * s + d * 1.3, 256 - h + 2.6 * s, 1, 3.6, d * 0.4, 0, Math.PI * 2);
         ctx.fill();
       }
     }

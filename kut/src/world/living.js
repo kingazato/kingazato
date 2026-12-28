@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildFalls } from './falls.js';
 import { SH, LIT } from './look.js';
 import { heightAt } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
@@ -229,7 +230,7 @@ function buildMountainRing(scene) {
     g.setIndex(fa);
     g.boundingBox = box;
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    scene.add(new THREE.Mesh(g, mat));
+    const dag = new THREE.Mesh(g, mat); dag.name = 'dag'; scene.add(dag);
     parts.push([g, fa, ha]);
   }
   return (lowRes) => { for (const [g, fa, ha] of parts) g.setIndex(lowRes ? ha : fa); };
@@ -697,7 +698,7 @@ export function buildLivingWorld(world) {
   /** Çağlayan kayaları: katmanlı, ıslak ve yosunlu (üç biçim, tek malzeme). */
   // Yakındaki sütunlar ince, kıyıdakiler kaba örülür (biçim aynı); hepsi tek ağda birleştiği için uzaklığa göre değişemez
   const rockForms = [[501, { cuts: 15, strata: 0.12, soft: 22, sy: 0.95 }], [502, { cuts: 13, strata: 0.1, soft: 20, sy: 0.9 }], [503, { cuts: 17, strata: 0.13, soft: 24, sy: 0.92 }]];
-  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 3 }));
+  const fallRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 6 })), sideRocks = rockForms.map(([q, o]) => rockGeo(q, { ...o, detail: 5 }));
   const fallMat = [rockMaterial({ kind: 'kaya', scale: 5.5, moss: 0.55, wet: 0.35, color: '#8f8a84' }), rockMaterial({ kind: 'kaya', scale: 5.5, moss: 1.25, color: '#7f8a62' })];
   let fallN = 0;
   const lumpyRock = (side) => (side ? sideRocks : fallRocks)[fallN++ % 3];
@@ -738,7 +739,7 @@ export function buildLivingWorld(world) {
       if (b.y1 > heightAt(b.x, b.z) + 0.5 && b.y0 < heightAt(b.x, b.z) + 1.5) world.addCollider(b.x, b.z, b.r * 0.8).camBox = true;
     }
   }
-  const streamRocks = [rockGeo(511, { detail: 3, soft: 20 }), rockGeo(512, { detail: 3, cuts: 9 }), rockGeo(513, { detail: 3, cuts: 13 })];
+  const streamRocks = [rockGeo(511, { detail: 5, soft: 20 }), rockGeo(512, { detail: 5, cuts: 9 }), rockGeo(513, { detail: 5, cuts: 13 })];
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));
     g.position.y = -1.5;
@@ -749,29 +750,7 @@ export function buildLivingWorld(world) {
   const lip = spot(168, 80); // şelalenin döküldüğü kaya dudağı
   lip.position.y = 0;
   add(lip, lumpyRock(), fallMat[0], 0, 12, 0).scale.set(5.5, 4.6, 9);
-  box(lip, 0x55aab2, -2.15, 15.97, 0, 4.5, 0.28, 8.7);
-  // Akan su perdesi (gölgelendirici) ve köpük
-  const falls = new THREE.Group();
-  falls.position.set(160, 0, 80);
-  world.scene.add(falls);
-  const waterMat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: { clock: { value: 0 }, light: { value: 1 }, kutLit: LIT },
-    vertexShader: `varying vec2 tex;
-      void main() { tex = uv; vec3 p = position; p.z = 4. * uv.y * uv.y + .27 * sin(uv.x * 47.); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 tex; uniform float clock, light; uniform vec3 kutLit;
-      void main() {
-        float w = tex.x * 106. + sin(tex.x * 29. + tex.y * 3.) * 3. + sin(tex.y * 6. + clock) * .43;
-        float f = tex.y * 11. + clock * 4. + sin(w) * 2.;
-        float foam = .07 + .22 * sin(3. * f + sin(4. * w)) + .13 * sin(w * 4. + f * 2.) + smoothstep(.4, 1., sin(f) * .38 + sin(w) * .42 + sin(7. * w + f) * .2 + .27) + pow(1. - tex.y, 5.);
-        gl_FragColor = vec4(kutLit * mix(vec3(.06, .2, .23), vec3(.8, .9, .93), clamp(foam, 0., 1.)), 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  const sheet = add(falls, new THREE.PlaneGeometry(8.8, 18, 60, 16), waterMat, 0, 7.1, 0);
-  sheet.rotation.y = Math.PI / 2;
-  sheet.castShadow = false;
+  const falls = buildFalls(world.scene);
 
   // Yumuşak ışık lekesi dokusu (ateş, sis, ışık halesi)
   const cv = document.createElement('canvas');
@@ -790,7 +769,6 @@ export function buildLivingWorld(world) {
   halo.position.set(0, 0.58, 0);
   fire.group.add(halo);
   const flame = buildFlame(fire.group);
-  const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softTex, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 84);
   // Işık haleleri: tapınak küresi ve kapı fenerleri
   for (const [x, y, z, s, c] of [[SX, 16.7, SZ, 7, 0x42ecff], ...[4, -4].map((x) => [x, heightAt(x, -21) + 2, -20.43, 2, 0xff8924])]) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: c, transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -798,10 +776,6 @@ export function buildLivingWorld(world) {
     sp.scale.setScalar(s);
     world.scene.add(sp);
   }
-  falls.add(mist);
-  mist.frustumCulled = false;
-
-  const dummy = new THREE.Object3D();
   const sky = dayCycle(world, rng);
   return (t, camPos) => {
     // Ateş yalnız yakındayken (105 m) çizilir
@@ -812,20 +786,6 @@ export function buildLivingWorld(world) {
     shrineLight.intensity = 75 + 11 * Math.sin(2 * t);
     orb.rotation.y = 0.38 * Math.sin(t);
     orb.position.y = 16.7 + 0.21 * Math.sin(1.6 * t);
-    waterMat.uniforms.clock.value = t;
-    waterMat.uniforms.light.value = 0.18 + 0.82 * world.daylight;
-    // Şelale köpüğü yalnız yakındayken (210 m)
-    falls.visible = camPos.distanceToSquared(falls.position) < 44100;
-    if (falls.visible) {
-      for (let i = 0; i < 84; i++) {
-        const k = (t * 1.25 + i * 0.764) % 1;
-        dummy.position.set(-0.2 - 3 * k, -1.25 + Math.sin(k * Math.PI) * (i % 4) * 0.57, 4.5 * Math.sin(i * 52));
-        dummy.rotation.y = -1.57;
-        dummy.scale.setScalar(1.5 + k * 2.7);
-        dummy.updateMatrix();
-        mist.setMatrixAt(i, dummy.matrix);
-      }
-      mist.instanceMatrix.needsUpdate = true;
-    }
+    falls(t, camPos); // çağlayan perdesi, pus ve damlalar
   };
 }

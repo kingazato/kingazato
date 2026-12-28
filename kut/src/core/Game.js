@@ -118,6 +118,7 @@ export class Game {
     this.input = new Input(renderer.domElement);
     this.sfx = new Sfx();
     this.world = new World(this.scene, renderer.r);
+    renderer.before = (r, sc, cam) => this.world.lake.draw(r, sc, cam);
     this.particles = new Particles(this.scene);
     this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
     this.projectiles = new Projectiles(this);
@@ -243,7 +244,7 @@ export class Game {
     const q = this.renderer.q;
     this.world.setShadowQuality(this.renderer.shadowSize, q.shadowExt, q.shadowSoft);
     this.world.setDetail(T.far === 1 ? q : { ...q, detail: q.detail * T.far, treeLod: q.treeLod * T.far, terrLod: q.terrLod * T.far });
-    this.particles.k = T.fx;
+    this.particles.k = T.fx; this.world.lake.ease(T.far < 1);
     this.wake(1.4);
   }
   /** Oyun duruyorken de s saniye çizmeyi sürdür (ayar, ekran boyutu değişti, ekrana dönüldü). */

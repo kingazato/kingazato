@@ -19,11 +19,12 @@ const DEPTH = `uniform highp sampler2D tDepth; uniform vec4 uCam; /* yakın, uza
 const mat = (uniforms, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...o });
 const V2 = () => ({ value: new THREE.Vector2() }), S = () => ({ value: null });
 
-const lightMat = (taps, rays) => mat({ tDepth: S(), uCam: { value: new THREE.Vector4() }, uPix: V2(), uRad: { value: 100 }, uSun: { value: new THREE.Vector4() } }, `
-  varying vec2 vUv; uniform vec2 uPix; uniform float uRad; uniform vec4 uSun; ${DEPTH}
-  vec3 at(vec2 u) { float z = eyeZ(texture2D(tDepth, u).x); return vec3((u * 2. - 1.) * uCam.zw * z, -z); }
+const lightMat = (taps, rays) => mat({ tDepth: S(), uFull: V2(), uCam: { value: new THREE.Vector4() }, uPix: V2(), uRad: { value: 100 }, uSun: { value: new THREE.Vector4() } }, `
+  varying vec2 vUv; uniform vec2 uPix, uFull; uniform float uRad; uniform vec4 uSun; ${DEPTH}
+  // V56: yarım boyun nokta merkezi tam boyda dört noktanın köşesine düşer; en yakına oturtulmazsa yuvarlama çizgi çizgi değişir (düz yüzeylerde şerit)
+  vec3 at(vec2 u) { u = (floor(u * uFull + .25) + .5) / uFull; float z = eyeZ(texture2D(tDepth, u).x); return vec3((u * 2. - 1.) * uCam.zw * z, -z); }
   void main() {
-    float d = texture2D(tDepth, vUv).x, ao = 1., beam = 0., z = eyeZ(d);
+    float d = texture2D(tDepth, (floor(vUv * uFull + .25) + .5) / uFull).x, ao = 1., beam = 0., z = eyeZ(d);
     vec2 cell = mod(floor(gl_FragCoord.xy), 4.);
     float n = fract(52.9829 * fract(dot(cell + .5, vec2(.06711, .00584)))), n2 = (cell.x + mod(cell.y * 2. + cell.x * 3., 4.) * 4. + .5) / 16.;
     if (d < .99999 && z < 75.) {
@@ -123,7 +124,7 @@ export class Post {
     r.autoClear = false; r.shadowMap.autoUpdate = false;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom, L = M.light.uniforms;
     L.uCam.value.set(camera.near, camera.far, tan * camera.aspect, tan); L.tDepth.value = this.target.depthTexture;
-    L.uPix.value.set(1 / this.half.width, 1 / this.half.height); L.uRad.value = this.half.height * 0.5 / tan;
+    L.uPix.value.set(1 / this.half.width, 1 / this.half.height); L.uFull.value.set(this.target.width, this.target.height); L.uRad.value = this.half.height * 0.5 / tan;
     // Güneşin ekrandaki yeri; arkadaysa ya da çok dışarıdaysa huzme hesaplanmaz
     const v = this.sun, S = L.uSun.value; S.z = 0; S.w = camera.aspect;
     if (light && LOOK.beam > 0.005) {

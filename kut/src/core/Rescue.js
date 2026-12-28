@@ -62,7 +62,7 @@ export class Rescue {
       const level = LEVELS[n >= 3 ? 0 : n === 2 ? Math.max(0, i - 1) : i];
       this.safeMode = n > 1;
       g.renderer.rebuild();
-      g.world.env?.rebuild();
+      g.world.env?.rebuild(); g.world.lake?.rebuild();
       g.setQuality(level, false);
       if (g.touch) g.renderer.setTier(Math.min(2, g.renderer.lastTier)); // bir süre hafif: akıcıysa kendiliğinden yükselir
       g.warmKey = null;
