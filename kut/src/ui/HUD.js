@@ -481,7 +481,11 @@ export class HUD {
     this.el.floaters.appendChild(d);
     // Yeni hamle adı, aynı düşmanın eskisinin üstüne binmesin: eskisi hemen kalkar
     if (kind === 'emove') for (let i = this.floaters.length - 1; i >= 0; i--) { const f = this.floaters[i]; if (f.call && f.pos.distanceToSquared(pos) < 9) { f.el.remove(); this.floaters.splice(i, 1); } }
-    this.floaters.push({ el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30, call: kind === 'emove' });
+    const f = { el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30, off: 0, call: kind === 'emove' };
+    // Art arda çıkan sayılar üst üste binmez: yenisi, yerinde duran eskisinin bir satır altına iner
+    const at = !f.call && this.project(f.pos, this.game.camera);
+    if (at) { this.placeFloater(f, at); for (let n = 0; n < 4 && this.floaters.some((o) => !o.call && o.y !== undefined && Math.abs(o.x - f.x) < 26 + 5 * (String(value).length + o.el.textContent.length) / 2 && Math.abs(o.y - f.y) < 21); n++) { f.off += 22; f.y += 22; } }
+    this.floaters.push(f);
   }
 
   // ------------------------------------------------------------- mini harita
@@ -714,6 +718,18 @@ export class HUD {
     return [(this.v.x * 0.5 + 0.5) * this.game.vw, (-this.v.y * 0.5 + 0.5) * this.game.vh]; // innerWidth burada okunursa tarayıcı her yazı için sayfayı yeniden ölçer
   }
 
+  /** Uçan yazının ekrandaki yeri. */
+  placeFloater(f, s) {
+    const g = this.game; let y = s[1] - f.t * 60, x = s[0] + f.dx * f.t;
+    if (this.bossOn && this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
+    const lim = Math.max(this.bossOn ? this.barB || 0 : 0, this.banOn ? this.banB : 0); // boss'un can çubuğu ve büyük duyuru: hiçbir yazı üstlerine binmez
+    if (f.call && g.touch) { // hamle adı: üst düğmelerin altında, görev panelinin ve küçük haritanın dışında; kısa ömrü boyunca yukarı kaçmaz
+      y = Math.max(s[1] - f.t * 22, lim || 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
+    } else if (f.call) y = Math.max(y, lim);
+    else if (lim && Math.abs(x - g.vw / 2) < 230) y = Math.max(y, lim + 30 - f.t * 24); // hasar sayısı da çubuğun altında kalır
+    f.x = x; f.y = y + f.off;
+  }
+
   updateFloaters(dt, camera) {
     const g = this.game;
     for (let i = this.floaters.length - 1; i >= 0; i--) {
@@ -721,13 +737,7 @@ export class HUD {
       f.t += dt;
       const s = this.project(f.pos, camera);
       if (f.t > 1 || !s) { f.el.remove(); this.floaters.splice(i, 1); continue; }
-      let y = s[1] - f.t * 60, x = s[0] + f.dx * f.t;
-      if (this.bossOn && this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
-      const lim = Math.max(this.bossOn ? this.barB || 0 : 0, this.banOn ? this.banB : 0); // boss'un can çubuğu ve büyük duyuru: hiçbir yazı üstlerine binmez
-      if (f.call && g.touch) { // hamle adı: üst düğmelerin altında, görev panelinin ve küçük haritanın dışında; kısa ömrü boyunca yukarı kaçmaz
-        y = Math.max(s[1] - f.t * 22, lim || 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
-      } else if (f.call) y = Math.max(y, lim);
-      else if (lim && Math.abs(x - g.vw / 2) < 230) y = Math.max(y, lim + 30 - f.t * 24); // hasar sayısı da çubuğun altında kalır
+      this.placeFloater(f, s); const { x, y } = f;
       f.el.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
     }

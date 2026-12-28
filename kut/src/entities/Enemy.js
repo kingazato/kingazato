@@ -420,7 +420,7 @@ export class Enemy {
         if (!d.boss && !(this.flash > 0)) { this.tell = true; const k = clamp(this.stateT / this.windupDur, 0, 1); const cue = this.parryable && left < CUE; setFlash(this.mats, cue ? 0.42 : 0.08 + 0.55 * k * k, cue ? '#fff0b8' : '#ff6a1a'); }
         if (this.parryable && left < CUE && !this.cued) { // karşılama anı: beyaz-altın parıltı
           this.cued = true;
-          if (dist < 7) { g.particles.burst(this.pos.clone().setY(this.pos.y + 1.5 * this.scale), { count: 5, color: '#fff3c4', speed: 3, up: 1, gravity: 0, size: 0.07 * Math.min(2, this.scale), life: 0.25, spread: 0.2 }); g.sfx.at(this.pos, () => g.sfx.cue()); }
+          if (dist < 7) { g.particles.burst(this.pos.clone().setY(this.pos.y + 1.5 * this.scale), { count: 1, star: true, color: '#fff0bd', speed: 0, up: 0, gravity: 0, size: 0.62 * Math.min(1.8, this.scale), life: 0.28, spread: 0 }); g.sfx.at(this.pos, () => g.sfx.cue()); }
         }
         if (this.stateT >= this.windupDur) { this.setState('strike'); this.doStrike(); }
         break;

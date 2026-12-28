@@ -1201,6 +1201,10 @@ export class Player {
       return !this.guard;
     }
     if (this.fx.hurt(src, amount)) return false;
+    // Aynı ana denk gelen darbeler (balta + yerdeki ateş) dolu canı bir anda bitirmesin: 0,6 sn içinde canın %60'ından fazlasının beşte biri işler
+    if (!(g.time - this.burstAt < 0.6)) { this.burstAt = g.time; this.burstW = 0; }
+    const over = Math.min(amount, this.burstW + amount - this.maxHp * 0.6); if (over > 0) amount = Math.max(1, Math.round(amount - over * 0.8));
+    this.burstW += amount;
     this.hp -= amount; g.surge.add((25 * amount) / this.maxHp);
     if (this.riding && amount > this.maxHp * 0.16) this.dismount(true);
     this.combatT = 0;

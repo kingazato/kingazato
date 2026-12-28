@@ -30,6 +30,9 @@ export class Particles {
             vec2 q = vP * 1.7 + vec2(vS * 7.1, vS * 3.3 - vAlpha * .8); q += .4 * sin(q.yx * 2.3 + vS * 5.);
             float n = .5 + .27 * sin(q.x * 3.1 + vS) + .23 * sin(q.y * 3.9 + q.x * 1.9);
             diffuseColor.a *= vAlpha * .48 * smoothstep(0., .5, pc) * smoothstep(.12, .95, n * .8 + pc * .55); diffuseColor.rgb *= .8 + .5 * n * (.6 + .4 * vP.y);
+          } else if (vS < 0.) { // uyarı parıltısı: dört uçlu ince yıldız
+            float sa = -vS * .9; vec2 q = abs(mat2(cos(sa), sin(sa), -sin(sa), cos(sa)) * vP); float ray = max(exp(-q.y * 34.) * max(0., 1. - q.x), exp(-q.x * 34.) * max(0., 1. - q.y) * .8);
+            diffuseColor.a *= vAlpha * clamp(ray * ray * 1.3 + pow(pc, 9.), 0., 1.); diffuseColor.rgb *= 1.7;
           } else { diffuseColor.a *= vAlpha * min(1., pc * pc * 2.1); diffuseColor.rgb *= 1. + .55 * smoothstep(.55, .0, pr); } }`);
     };
     this.im = new THREE.InstancedMesh(geo, mat, max);
@@ -129,7 +132,7 @@ export class Particles {
     const { color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
     let count = o.count ?? 12; if (count > 4) count = Math.max(4, Math.round(count * this.k)); // k: uyum basamağı
     // Koyu ya da toprak rengi parçacık dumandır: noktadan iri başlar, büyüyerek dağılır
-    const c = this.white.set(color), hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), smoke = o.smoke ?? (size >= 0.09 && (hi < 0.05 || (hi < 0.7 && lo > hi * 0.33) || (hi < 0.35 && c.r > c.g && c.g > c.b && lo > hi * 0.15)));
+    const c = this.white.set(color), hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), smoke = !o.star && (o.smoke ?? (size >= 0.09 && (hi < 0.05 || (hi < 0.7 && lo > hi * 0.33) || (hi < 0.35 && c.r > c.g && c.g > c.b && lo > hi * 0.15))));
     for (let k = 0; k < count; k++) {
       const slot = this.i;
       const p = this.pool[slot];
@@ -143,9 +146,9 @@ export class Particles {
       const s = speed * (0.4 + Math.random() * 0.6);
       p.vel.set(Math.cos(a) * s, up + Math.random() * up, Math.sin(a) * s);
       p.g = gravity;
-      p.size = size * (0.6 + Math.random() * 0.8);
-      p.life = p.max = life * (0.6 + Math.random() * 0.6);
-      p.smoke = smoke; this.smoke.array[slot] = smoke ? 0.1 + Math.random() : 0; this.smoke.needsUpdate = true; if (smoke) p.vel.multiplyScalar(0.75);
+      p.size = o.star ? size : size * (0.6 + Math.random() * 0.8);
+      p.life = p.max = o.star ? life : life * (0.6 + Math.random() * 0.6);
+      p.smoke = smoke; p.star = !!o.star; this.smoke.array[slot] = o.star ? -0.05 - Math.random() * 0.35 : smoke ? 0.1 + Math.random() : 0; this.smoke.needsUpdate = true; if (smoke) p.vel.multiplyScalar(0.75);
     }
   }
 
@@ -188,7 +191,7 @@ export class Particles {
       p.vel.y += p.g * dt;
       if (p.smoke) p.vel.multiplyScalar(Math.max(0, 1 - 2.2 * dt)); // hava dumanı yavaşlatır
       p.pos.addScaledVector(p.vel, dt);
-      const k = p.life / p.max, sz = p.smoke ? p.size * (2.6 - 1.7 * k * k) : p.size * (0.4 + k * 0.6);
+      const k = p.life / p.max, sz = p.smoke ? p.size * (2.6 - 1.7 * k * k) : p.star ? p.size * Math.sin(Math.PI * (0.15 + 0.85 * k)) ** 0.7 : p.size * (0.4 + k * 0.6);
       this.m4.makeScale(sz, sz, sz).setPosition(p.pos);
       this.im.setMatrixAt(i, this.m4);
       this.alpha.array[i] = Math.min(1, k * 1.5);

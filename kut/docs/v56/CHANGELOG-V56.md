@@ -23,7 +23,7 @@ Aynı kahraman, aynı eşya, Normal zorluk (Yiğit). "Vuruş" düşmanı devirme
 - **Bozkırın Sınavı:** oyun dövüşleri izler. Üst üste kolay kazanırsan düşmanlar bir basamak sertleşir ve ödül artar. Düşersen ya da zor kurtulursan bir basamak yumuşar. Kolay zorlukta hiç sertleşmez. Basamak çantada yazar.
 - Er Meydanı, Yedi Kat Yeraltı ve Boss Anıları da aynı ölçüde sertleşti.
 - **Tanrılık sınavı zorlaşmadı.** Çok zor bulmuştun, V55'teki ayarında tutuldu (35 saniyelik dövüş, aynı can kaybı).
-- Tek bir darbe canın çoğunu alamaz: bir hata affedilir, art arda hata affedilmez.
+- Tek bir darbe canın çoğunu alamaz: bir hata affedilir, art arda hata affedilmez. Aynı ana denk gelen iki darbe de (balta ve yerdeki ateş gibi) dolu canı bir anda bitirmez.
 
 ## Şahmeran baştan yapıldı
 Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
@@ -46,10 +46,11 @@ Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
 - Uyarı halkaları, büyü topları ve patlamalar yeniden çizildi.
 - Düşen ganimet artık bağcıklı bir deri kese (ipi eşyanın renginde), kımız ise deri tulum. Duman ve nal tozu gerçek toz gibi dağılır.
 - Okçunun nişan çizgisi yumuşak bir ok izi.
+- Düşman vurmadan hemen önce çıkan "şimdi karşıla" işareti artık beyaz toplar değil, tek bir yıldız parıltısı.
 
 ## Ekranda
 - Hasar sayıları bossun yüzünü kapatmaz, başının iki yanında çıkar.
-- Hamle adları, sayılar ve duyurular birbirinin üstüne binmez.
+- Hamle adları, hasar, akçe ve tecrübe sayıları birbirinin üstüne binmez, alt alta dizilir.
 - Ağaç ya da taş önüne girince kahraman görünür kalır.
 - Boss adı ve bölge adı açık gökyüzünde de okunur. Atlı bossun başı ekranın dışında kalmaz.
 
