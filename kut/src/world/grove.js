@@ -57,9 +57,9 @@ export function buildGrove(world) {
         for (let k = -1; k <= 1; k++) {
           const a2 = ang + s * 0.57 + k * 0.95, d = v3(Math.sin(a2) * 0.8, 0.15 + rnd() * 0.75, Math.cos(a2) * 0.8).addScaledVector(out, 0.6).normalize();
           const q = new THREE.Quaternion().setFromUnitVectors(UP, d).multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * 6.28));
-          const col = new THREE.Color(autumn
-            ? [0xd9862c, 0xeab445, 0xc4682a, 0xbfa63c][(rnd() * 4) | 0]
-            : [0x688c4a, 0x84a03e, 0xb4b452][(rnd() * 3) | 0]).multiplyScalar(0.78 + t * 0.8);
+          // V56: her ağacın kendi rengi var; dallar yalnız biraz sapar (yamalı boya gibi durmasın)
+          const hues = autumn ? [0xd9862c, 0xe2a63c, 0xc87430, 0xc9a040] : [0x6f9048, 0x7f9a44, 0x93a34c];
+          const col = new THREE.Color(hues[Math.abs(Math.round(x * 3 + z * 7)) % hues.length]).lerp(new THREE.Color(hues[(rnd() * hues.length) | 0]), 0.3).multiplyScalar(0.78 + t * 0.8);
           const sz = h * (0.165 + rnd() * 0.085);
           put(leaves, p1.clone().lerp(p2, 0.18 + 0.72 * rnd()), q, v3(sz, sz, sz), col);
         }
