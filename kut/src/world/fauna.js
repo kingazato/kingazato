@@ -114,10 +114,10 @@ export class Fauna {
       uniforms: { uTime: this.uTime, uShow: { value: 0 }, uScale: { value: 300 } },
       vertexShader: `attribute float phase; uniform float uTime; uniform float uScale; varying float vA;
         void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-          vA = pow(max(0.0, sin(uTime * 1.6 + phase * 3.0)), 3.0); gl_PointSize = clamp(uScale * (0.09 + 0.13 * vA) / -mv.z, 2.0, 12.0); }`,
+          vA = pow(max(0.0, sin(uTime * 1.6 + phase * 3.0)), 3.0); gl_PointSize = clamp(uScale * (0.10 + 0.2 * vA) / -mv.z, 2.0, 22.0); }`,
       fragmentShader: `uniform float uShow; varying float vA;
-        void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * (0.45 + 1.2 * vA) * uShow;
-          gl_FragColor = vec4(vec3(0.9, 1.0, 0.5) * (1.0 + 1.5 * vA), a); }`,
+        void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a = (a * a * .55 + a * a * a * a) * (0.12 + 1.1 * vA) * uShow;
+          gl_FragColor = vec4(mix(vec3(.5, .95, .06), vec3(.95, 1.2, .3), vA * smoothstep(.28, .0, d)) * (.5 + .9 * vA), a); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.flies = new THREE.Points(g, this.flyMat);

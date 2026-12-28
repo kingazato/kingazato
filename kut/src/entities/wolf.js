@@ -63,6 +63,7 @@ function furMaterial() {
           vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec2 dh = vec2(dot(vec2(hx, hy), ux), dot(vec2(hx, hy), uy)) * 512. * .012 * yk * govde;
           normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2) + 1e-9); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (emissive.r < 0.) totalEmissiveRadiance *= mix(.14, .7, govde); // haber parıltısı tellerin hepsini beyazlatmasın
         totalEmissiveRadiance += diffuseColor.rgb * kor * kor * 2.4;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float kn = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); reflectedLight.indirectDiffuse *= 1. + 1.1 * kn * kn; reflectedLight.directDiffuse *= 1. + .8 * kn * kn; }`);
