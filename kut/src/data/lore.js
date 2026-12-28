@@ -26,7 +26,7 @@ export const CARDS = [
     'Balbal ve heykel geleneği üzerine makale (DergiPark 502901), Orhun yazıtları',
     'Taşa bağlanmayan düşmanın geri kalkması oyunun kuralıdır.'),
   C('demir', IYE, 'Demir Andı', l('citadel'),
-    'Kırgız, Kıpçak ve başka Türk boylarında and içen kişi kılıcı önüne çeker, "gök girsin, kızıl çıksın" derdi: sözünden dönerse kılıç kanına bulansın. Yakutlar demirci ile kamın aynı yuvadan çıktığını söyler.',
+    'Kırgız, Kıpçak ve başka Türk boylarında ant içen kişi kılıcı önüne çeker, "gök girsin, kızıl çıksın" derdi: sözünden dönerse kılıç kanına bulansın. Yakutlar demirci ile kamın aynı yuvadan çıktığını söyler.',
     'Kaşgarlı Mahmud\'dan aktaran and makaleleri (DergiPark), J.-P. Roux',
     'Üç and (kımız, çember, yetenek) ve kılıç yağmuru oyun içindir.'),
   C('yada', IYE, 'Yada Taşı', l('falls'),

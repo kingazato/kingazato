@@ -6,7 +6,7 @@ import { Mason } from './mason.js';
 import { UnderRealm } from './underrealm.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
-import { SKY, decorate } from './skythemes.js';
+import { SKY, decorate, signMaterial } from './skythemes.js';
 
 /**
  * V57 · Göğün katları: tanrıların göğe asılı taş meydanı. Yeraltıyla aynı arayüzü taşır (Descent.js iki sahneyi de
@@ -168,7 +168,7 @@ export class SkyRealm extends UnderRealm {
     for (let i = 0; i < 40; i++) { const a = (i / 40) * T + (rnd() - 0.5) * 0.1, r = rim(a) + 0.05 + rnd() * 0.3, s = 0.35 + 0.5 * rnd() ** 2; if (i % 4 === 0) K.at(sin(a) * (r - 0.25), 0.12, cos(a) * (r - 0.25), a + (rnd() - 0.5) * 0.2).block(1.3 + rnd(), 0.34 + rnd() * 0.25, 0.6, '#a8a097', { b: 0.07, wear: 0.09 }); else K.at(sin(a) * r, -0.1, cos(a) * r, rnd() * T).boulder(70 + (i % 5), s * 1.3, s, s * 1.1, '#9a938b', { detail: 3 }); }
     this.rockMat = rockMaterial({ kind: 'kaya', scale: 2.2, calm: 0.15, carved: true, peek: true, color: '#8f8983', roughness: 0.88 });
     this.metalMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.78, roughness: 0.36 }); this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-    this.mats = { stone: this.rockMat, metal: this.metalMat, glow: this.glowMat };
+    this.mats = { stone: this.rockMat, metal: this.metalMat, glow: this.glowMat, sign: (this.signMat = signMaterial({ fog: false })) };
     const edge = (this.edge = K.build(this.mats)); edge.traverse((o) => { o.frustumCulled = false; });
     // ---- Boşlukta yüzen adacıklar
     const isle = rockGeo(777, { detail: 5, cuts: 13, sy: 1.25 }), q = isle.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); if (y > 0) q.setY(i, y * 0.22); else { const k = 1 + y * 0.42; q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); } } isle.computeVertexNormals();
@@ -226,7 +226,7 @@ export class SkyRealm extends UnderRealm {
     const hd = new THREE.Vector2(this.sunV.x, this.sunV.z).normalize(); U.uSea.value = this.bake('sea', low ? 256 : 512, low ? 256 : 512, SEA_BAKE, { uDir: { value: hd }, uWater: { value: U.uWater.value } }, 1);
     U.uPuff.value = this.bake('puff', low ? 512 : 1024, low ? 128 : 256, PUFF_BAKE, { uL: { value: new THREE.Vector3(0.45 * Math.sign(this.sunV.x || 1), 0.8, -0.35).normalize() } }, 2);
     this.puffs.visible = this.isles.visible = !F.water; this.sea.position.y = this.y - (F.water ? 1.15 : 8.6);
-    this.rockMat.color.set(F.rock); this.glowMat.color.set(F.vein).multiplyScalar(1.5); this.metalMat.color.set(F.metal || '#ffffff'); this.pave(F);
+    this.rockMat.color.set(F.rock); this.glowMat.color.set(F.vein).multiplyScalar(1.5); this.signMat.color.copy(this.glowMat.color); this.metalMat.color.set(F.metal || '#ffffff'); this.pave(F);
     this.undeco(); this.deco = decorate(this, F); this.group.add(this.deco.root);
     for (const p of this.pits) { p.on = false; p.m.visible = false; p.m.material.color.set(F.vein); }
   }

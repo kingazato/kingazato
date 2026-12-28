@@ -4,7 +4,7 @@ import { rockMaterial } from './rock.js';
 import { heightAt, SOFRA } from './Terrain.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
-import { GLYPH, tugGeo, tree } from './skythemes.js';
+import { GLYPH, signMaterial, tugGeo, tree } from './skythemes.js';
 import { GOD_IDS, PANTHEON } from '../data/gods.js';
 
 /**
@@ -39,8 +39,8 @@ export function buildSofra(world) {
     K.at(dx, g + h + 1.12, dz, face).add('metal', new THREE.SphereGeometry(0.2, 18, 12).scale(1, 1, 0.5), D.color, { p: [0, 0, 0.24] }).add('metal', new THREE.TorusGeometry(0.23, 0.045, 8, 24), '#c89a4a', { p: [0, 0, 0.24] }).at(dx, g, dz, face);
     K.block(0.86, h * 0.74, 0.06, '#575049', { p: [0, 1.08 + h * 0.46, 0.235], b: 0.02 }); // adın oyulduğu koyu yüz
     // Işıyan ad: yukarıdan aşağı
-    const L = new Mason(x, y, z, 1); L.at(dx, g, dz, face); const q = Math.min(1.02, (h * 0.68) / ad.length); ad.forEach((ch, k) => L.add('glow', GLYPH(ch, 0.00088 * Math.min(1, q / 0.95)), '#ffffff', { p: [0, 1.08 + h * 0.46 + ((ad.length - 1) / 2 - k) * q, 0.275], tone: 0 }));
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(D.color).multiplyScalar(1.7), transparent: true, opacity: 0.25 }), G = L.build({ glow: m }); root.add(G); lits.push(m);
+    const L = new Mason(x, y, z, 1); L.at(dx, g, dz, face); const q = Math.min(1.02, (h * 0.64) / ad.length); ad.forEach((ch, k) => L.add('sign', GLYPH(ch, 0.00088 * Math.min(1, q / 0.95)), '#ffffff', { p: [0, 1.08 + h * 0.46 + ((ad.length - 1) / 2 - k) * q, 0.275], tone: 0 }));
+    const m = signMaterial({ color: new THREE.Color(D.color).multiplyScalar(1.7), opacity: 0.25 }), G = L.build({ sign: m }); root.add(G); lits.push(m);
     // Seki: tanrının belireceği yer
     const ex = s.dais.x - x, ez = s.dais.z - z, ey = s.dais.y - y; K.at(ex, ey - 0.3, ez, face).lathe([[0, 0], [1.42, 0], [1.4, 0.36], [1.3, 0.42], [1.24, 0.42], [1.22, 0.52], [0, 0.53]], S1, { seg: 26, wear: 0.05 });
     // Her tanrının kendi işareti
@@ -56,7 +56,7 @@ export function buildSofra(world) {
   for (let i = 0; i < 16; i++) { const a = K.rnd() * T, r = 12.8 + K.rnd() * 2.6, px = sin(a) * r, pz = cos(a) * r; if (px < -9 && Math.abs(pz) < 4.5) continue; K.at(px, heightAt(x + px, z + pz) - y, pz, a * 3).boulder(600 + (i % 6), 0.4 + 0.5 * K.rnd(), 0.3 + 0.3 * K.rnd(), 0.45, S2, { p: [0, 0.05, 0], detail: 3 }); }
   const B = K.build({ stone: stoneM, metal: metalM, glow: glowM }); root.add(B);
   // ---- Döşeme: ortada dokuz ışınlı güneş, taşlara giden altı yol, çevrede Göktürk harfleriyle altı ad
-  const P = pavement(x, z, 13.2, 57, { stone: '#b3a492', line: '#d2ab63', moss: 0.6, rings: 1.1, draw: (g) => {
+  const P = pavement(x, z, 13.2, 57, { stone: '#b3a492', line: '#d2ab63', moss: 0.6, rings: 1.1, mat: { carved: true, calm: 0.55, scale: 2.6, bump: 0.34 }, draw: (g) => {
     g.lineWidth = 0.09; for (const r of [2.35, 2.6, 7.05]) { g.beginPath(); g.arc(0, 0, r, 0, T); g.stroke(); }
     for (let i = 0; i < 9; i++) { g.save(); g.rotate(i * T / 9); g.beginPath(); g.moveTo(-0.22, -2.75); g.lineTo(0, -3.55); g.lineTo(0.22, -2.75); g.closePath(); g.fill(); g.restore(); }
     seats.forEach((s, i) => { const c = PANTHEON[GOD_IDS[i]].color, a = Math.atan2(s.ring.x - x, -(s.ring.z - z)); g.save(); g.rotate(a); g.strokeStyle = c; g.globalAlpha = 0.75; g.lineWidth = 0.11; g.beginPath(); g.arc(0, -hypot(s.ring.x - x, s.ring.z - z), RING_R, 0, T); g.stroke(); g.globalAlpha = 1; g.restore(); });

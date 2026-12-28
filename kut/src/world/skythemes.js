@@ -10,7 +10,7 @@ import { harfCiz, cizim } from '../entities/godTools.js';
  * üçüncü kattadır; Demir Kazık göğün göbeğidir. Od Katı ile Göğün Gölgesi oyunun kendi yorumudur.
  *  sky: [tepe, orta, ufuk] · cloud: [ışık, gölge] · orb: [tür, boy, ışık, yön] · rays: meydandaki ışın sayısı
  */
-const { sin, cos, PI } = Math, T = PI * 2;
+const { sin, cos, PI, min } = Math, T = PI * 2;
 export const SKY = {
   yigit: { cls: 'yigit', name: 'Göğün 9. Katı', sub: "Kızagan'ın Kızıl Meydanı", rays: 9, seed: 9, sky: ['#241226', '#a5402e', '#ffb876'], cloud: ['#ffb48a', '#6a2c3a'], sun: { dir: [-0.62, 0.42, -0.62], color: '#ffc088', power: 3.6 }, orb: [1, 0.034, 1, [-0.56, 0.17, -0.8]],
     bow: 0.34, stars: 0.25, cirrus: 0.75, banks: 1, hemi: ['#ffc8a8', '#6a3a34', 1.25], fog: '#d98a62', stone: '#a5827a', stone2: '#7c4038', line: '#d8a24a', rock: '#a0807a', vein: '#ff7a2c', metal: '#ffd9a8' },
@@ -71,26 +71,37 @@ export function tree(K, root, realm, { x, y, z, h, bark, leaf, seed, n = 900, sp
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, alphaMap: t, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, emissive: new THREE.Color(leaf), emissiveIntensity: glow }), L = new THREE.Mesh(g, mat); L.position.set(realm.x + x, realm.y + y, realm.z + z); L.castShadow = true; root.add(L); return L;
 }
 
+/** Suya değen taşların çevresinde kabaran köpük halkaları (tek çizim). at: [x, y, z, yarıçap] */
+function foam(at) {
+  const P = [], U = [], I = []; for (const [x, y, z, r] of at) { const o = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(x + a * r * 1.7, y, z + b * r * 1.7); U.push(a * 1.7, b * 1.7, r); } I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(U, 3)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 } }, vertexShader: 'attribute vec3 q; varying vec3 v; varying vec2 w; void main() { v = q; w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 v; varying vec2 w; uniform float t; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+      void main() { float k = n(w * 2.1 + t * .25) * .6 + n(w * 5.3 - t * .4) * .4, r = length(v.xy) + (k - .5) * .34, d = 1. - smoothstep(.62, 1.02, r), s = smoothstep(.16, .0, abs(r - 1.12 - .06 * sin(t * 1.3 + v.z * 3.))) * k;
+        float a = max(d * (.35 + .75 * k), s * .8); vec3 c = mix(vec3(.16, .26, .34), vec3(.96, .98, 1.), smoothstep(.2, .62, a)); gl_FragColor = linearToOutputTexel(vec4(c, clamp(a * 1.05, 0., .92) * (1. - smoothstep(1.35, 1.6, length(v.xy))))); }` })); m.frustumCulled = false; m.renderOrder = -3; return m;
+}
+
 /** Katın süsleri: tanrının tahtı, meydanın bengü taşları ve kendine özgü büyük yapı. */
 export function decorate(R, F) {
   const root = new THREE.Group(), K = new Mason(R.x, R.y, R.z, F.seed), D = GODS[F.cls], ad = [...D.ad], rnd = mulberry32(F.seed * 31), tick = [], W = '#ffffff', S1 = '#e6e0da', S2 = '#bdb6b0', big = F.water ? 0 : 1;
-  const harf = (ch, p, r, k) => { const s = GLYPH(ch, k); K.add('glow', s, W, { p, r, tone: 0 }); };
+  const harf = (ch, p, r, k) => { const s = GLYPH(ch, k); K.add('sign', s, W, { p, r, tone: 0 }); };
   // ---- Taht adası
   K.at(0, 1.35, -26).lathe([[0, -4.6], [1.6, -4], [3.4, -2.2], [4.7, -0.8], [5.3, -0.12], [5.35, 0.22], [4.75, 0.26], [4.7, 0.6], [4.1, 0.64], [4.05, 0.98], [0, 1]], S1, { seg: 20, wear: 0.16 });
   for (let i = 0; i < 10; i++) { const a = i * 0.628; K.boulder(80 + (i % 4), 0.9 + rnd() * 0.8, 0.8 + rnd() * 0.7, 0.9, S2, { p: [sin(a) * 4.6, -1.3 - rnd(), cos(a) * 4.6], detail: 3 }); }
   K.at(0, 2.3, -28).slab(3.4, 6.4, 0.8, S1, { top: 0.9, taper: 0.2, chip: 0.06, seed: 5 }).block(2.6, 0.9, 1.3, S2, { p: [0, 0.45, 0.8], b: 0.1 }); for (const s of [-1, 1]) K.at(s * 1.55, 2.3, -27.2).block(0.5, 1.7, 1.5, S2, { p: [0, 0.8, 0], b: 0.1 }).boulder(90, 0.3, 0.3, 0.36, S1, { p: [0, 1.75, 0.45], detail: 3 });
   ad.forEach((ch, i) => { K.at(0, 2.3, -28); harf(ch, [0, 5.1 - i * 1.0, 0.43], [0, 0, 0], 0.0011); });
+  const foamAt = [[0, -26, 6.2], [-7.2, -27, 2.3], [7.2, -27, 2.3]];
   // ---- Meydanın çevresindeki bengü taşlar (güney açık: kamera orada)
   for (const [i, a] of [0.62, 1.05, 1.5, 1.98, 4.3, 4.78, 5.23, 5.66].entries()) {
-    const b = PI + (a < PI ? a : a - T), h = 4.4 + (i % 3) * 0.85, r = 19.15; K.at(sin(b) * r, -0.7, cos(b) * r, b + PI, 0.04, (rnd() - 0.5) * 0.1).block(2.2, 0.8, 1.3, S2, { p: [0, 0.45, 0], b: 0.12, wear: 0.12 }).slab(1.35, h, 0.5, i % 2 ? S1 : S2, { top: i % 3 === 1 ? -0.7 : 0.8, taper: 0.2, chip: 0.09, seed: 20 + i, p: [0, 0.8, 0] });
-    for (let k = 0; k < 3; k++) harf(ad[k % ad.length], [0, 0.8 + h * 0.74 - k * 0.92, 0.27], [0, 0, 0], 0.00085);
+    const b = PI + (a < PI ? a : a - T), h = 4.4 + (i % 3) * 0.85, r = 19.15; foamAt.push([sin(b) * r, cos(b) * r, 2.1]); K.at(sin(b) * r, -0.7, cos(b) * r, b + PI, 0.04, (rnd() - 0.5) * 0.1).block(2.2, 0.8, 1.3, S2, { p: [0, 0.45, 0], b: 0.12, wear: 0.12 }).slab(1.35, h, 0.5, i % 2 ? S1 : S2, { top: i % 3 === 1 ? -0.7 : 0.8, taper: 0.2, chip: 0.09, seed: 20 + i, p: [0, 0.8, 0] });
+    const n = ad.length, q = min(0.98, (h * 0.66) / n); ad.forEach((ch, k) => harf(ch, [0, 0.72 + h * 0.5 + ((n - 1) / 2 - k) * q, 0.27], [0, 0, 0], 0.00085 * min(1, q / 0.92)));
   }
   const fires = (list, s, hue) => { for (const [x, y, z] of list) K.at(x, y, z).brazier(s, hue); };
   if (F.cls === 'yigit') {
     const cl = cloth('yigit', '#a3201a', '#f0b850', R.u), g = new THREE.PlaneGeometry(1.7, 5.1, 4, 14).translate(0, -2.55, 0);
     for (const [x, y, z, h, ry] of [[-4.6, 0.6, -28.6, 11, 0.2], [4.6, 0.6, -28.6, 11, -0.2], [-12.4, -0.6, -15.2, 9.5, 0.55], [12.4, -0.6, -15.2, 9.5, -0.55], [-19.4, -0.6, -4.5, 9, 1.2], [19.4, -0.6, -4.5, 9, -1.2]]) {
-      K.at(x, y, z, ry).tube([[0, -0.6, 0], [0, h / 2, 0], [0, h, 0]], 0.09, '#6a4028', { kind: 'metal', seg: 6 }).tube([[-1.05, h - 0.9, 0.1], [1.05, h - 0.9, 0.1]], 0.055, '#e0a848', { kind: 'metal', seg: 3 }).lathe([[0, h - 0.1], [0.2, h], [0.22, h + 0.16], [0.06, h + 0.34], [0.12, h + 0.6], [0, h + 1.35]], '#f0b850', { kind: 'metal', seg: 12 });
-      const m = new THREE.Mesh(g.clone(), cl); m.position.set(R.x + x + sin(ry) * 0.12, R.y + y + h - 0.95, R.z + z + cos(ry) * 0.12); m.rotation.y = ry; m.castShadow = true; root.add(m);
+      K.at(x, y, z, ry).tube([[0, -0.6, 0], [0, h / 2, 0], [0, h, 0]], 0.09, '#6a4028', { kind: 'metal', seg: 6 }).tube([[-1.05, h - 0.9, 0.22], [1.05, h - 0.9, 0.22]], 0.055, '#e0a848', { kind: 'metal', seg: 3 }).lathe([[0, h - 0.1], [0.2, h], [0.22, h + 0.16], [0.06, h + 0.34], [0.12, h + 0.6], [0, h + 1.35]], '#f0b850', { kind: 'metal', seg: 12 });
+      const m = new THREE.Mesh(g.clone(), cl); m.position.set(R.x + x + sin(ry) * 0.24, R.y + y + h - 0.95, R.z + z + cos(ry) * 0.24); m.rotation.y = ry; m.castShadow = true; root.add(m);
     }
     fires([[-3.1, 2.3, -24.2], [3.1, 2.3, -24.2]], 1.25, '#ff7a30');
     for (const [x, z] of [[-7.5, -17.6], [7.5, -17.6]]) { const G = tug(R, '#a01c18'); G.position.set(R.x + x, R.y, R.z + z); G.scale.setScalar(1.25); root.add(G); }
@@ -117,17 +128,25 @@ export function decorate(R, F) {
     for (const s of [-1, 1]) { K.at(s * 3.5, 2.3, -24.2, s * 0.5).block(0.75, 0.5, 0.6, '#3c4a4c', { kind: 'metal', p: [0, 0.25, 0], b: 0.06 }).block(0.45, 0.45, 0.4, '#4c5a5c', { kind: 'metal', p: [0, 0.7, 0], b: 0.05 }).block(1.5, 0.4, 0.62, '#8a9a9a', { kind: 'metal', p: [0, 1.08, 0], b: 0.07 }).add('metal', new THREE.ConeGeometry(0.26, 0.9, 10).rotateZ(-s * PI / 2), '#8a9a9a', { p: [s * 1.1, 1.12, 0] }); }
     fires([[-7.6, -0.1, -18.2], [7.6, -0.1, -18.2]], 1.35, '#5affd8');
   }
+  if (F.water) { const m = foam(foamAt.map(([x, z, r]) => [R.x + x, R.y - 1.02, R.z + z, r])); root.add(m); tick.push((t) => { m.material.uniforms.t.value = t; }); }
   const G = K.build(R.mats); G.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); if (G.flames) tick.push((t) => { G.flames.material.uniforms.uT.value = t; }); root.add(G);
   return { root, tick: (t) => { for (const f of tick) f(t); } };
 }
-/** Göktürk harfi: taşın yüzüne yatan ince levha (ışıyan). */
-const glyphs = new Map();
+/**
+ * Göktürk harfleri tek dokuda (5x5 göz): kenarları yumuşak, çevresinde ince bir ışıma. İnce geometri yerine doku:
+ * uzaktaki küçük harf kamera dönerken kırpışmaz.
+ */
+const HARF = [...new Set(Object.values(GODS).flatMap((D) => [...D.ad]))]; let atlas = null;
+export function letters() {
+  if (atlas) return atlas; const c = document.createElement('canvas'); c.width = c.height = 1024; const q = c.getContext('2d'), n = 1024 / 5; q.fillStyle = q.strokeStyle = '#fff';
+  HARF.forEach((ch, i) => { const x = ((i % 5) + 0.5) * n, y = (((i / 5) | 0) + 0.5) * n; q.save(); q.beginPath(); q.rect(x - n / 2, y - n / 2, n, n); q.clip(); q.shadowColor = 'rgba(255,255,255,.55)'; q.shadowBlur = 20; harfCiz(q, ch, x, y, 0.16); q.shadowBlur = 0; harfCiz(q, ch, x, y, 0.16); q.restore(); });
+  const d = q.getImageData(0, 0, 1024, 1024), D = d.data; for (let i = 0; i < D.length; i += 4) D[i] = D[i + 1] = D[i + 2] = 255; q.putImageData(d, 0, 0); // renk hep ak: saydam kenar kararmaz
+  atlas = new THREE.CanvasTexture(c); atlas.premultiplyAlpha = false; atlas.anisotropy = 4; return atlas;
+}
+export const signMaterial = (o = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, map: letters(), transparent: true, depthWrite: false, ...o });
+/** Bir harflik levha (Mason 'sign' parçası). */
 export function GLYPH(ch, k) {
-  let g = glyphs.get(ch);
-  if (!g) { const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; harfCiz(q, ch, 48, 48, 0.1); const D = q.getImageData(0, 0, 96, 96).data, on = (x, y) => D[(y * 96 + x) * 4 + 3] > 110, L = [];
-    for (let y = 0; y < 96; y += 2) for (let x = 0; x < 96;) { if (!on(x, y)) { x++; continue; } let e = x; while (e < 96 && on(e, y)) e++; L.push(new THREE.PlaneGeometry((e - x) * 10, 20.4).translate(((x + e) / 2 - 48) * 10, (47 - y) * 10, 0)); x = e; }
-    g = mergeGeometries(L); g.deleteAttribute('uv'); glyphs.set(ch, g); }
-  return g.clone().scale(k, k, 1);
+  const i = HARF.indexOf(ch), g = new THREE.PlaneGeometry(1280 * k, 1280 * k), U = g.attributes.uv; for (let j = 0; j < 4; j++) U.setXY(j, ((i % 5) + U.getX(j)) / 5, 1 - (((i / 5) | 0) + 1 - U.getY(j)) / 5); return g;
 }
 /** Hilal levha: iki yayın arası, hafif kabarık. */
 function crescent(r, w) {

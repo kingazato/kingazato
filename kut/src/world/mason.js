@@ -30,13 +30,13 @@ function roundBox(w, h, d, b) {
 }
 
 export class Mason {
-  constructor(ox, oy, oz, seed = 1) { this.o = [ox, oy, oz]; this.parts = { stone: [], metal: [], glow: [], dark: [] }; this.fires = []; this.rnd = mulberry32(seed); this.base = new THREE.Matrix4(); }
+  constructor(ox, oy, oz, seed = 1) { this.o = [ox, oy, oz]; this.parts = { stone: [], metal: [], glow: [], dark: [], sign: [] }; this.fires = []; this.rnd = mulberry32(seed); this.base = new THREE.Matrix4(); }
   /** Sonraki parçaların yerel eksenini değiştirir. */
   at(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) { this.base.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')).clone(), new THREE.Vector3(s, s, s)); return this; }
   /** Geometriyi ekler. ao: tabana doğru koyulaşma boyu; wear: yıpranma miktarı (metre). */
   add(kind, g, color, { p = [0, 0, 0], r = [0, 0, 0], s, ao = 0, wear = 0, tone = 0.12 } = {}) {
     if (!g.index) g = mergeVertices(g, 1e-4);
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color' && !(k === 'uv' && kind === 'sign')) g.deleteAttribute(k);
     M4.compose(V.set(...p), Q.setFromEuler(E.set(r[0], r[1], r[2], 'YXZ')), s ? new THREE.Vector3(...(Array.isArray(s) ? s : [s, s, s])) : S1);
     g.applyMatrix4(M4).applyMatrix4(this.base);
     const P = g.attributes.position, n = P.count, old = g.attributes.color, c = new Float32Array(n * 3), k = 1 + (this.rnd() - 0.5) * 2 * tone; C.set(color);
@@ -109,7 +109,7 @@ export class Mason {
   build(mats) {
     const G = new THREE.Group(); G.position.set(...this.o);
     for (const [k, l] of Object.entries(this.parts)) if (l.length && mats[k]) {
-      const m = new THREE.Mesh(mergeGeometries(l), mats[k]); m.castShadow = k === 'stone'; m.receiveShadow = k !== 'glow'; m.geometry.computeBoundingSphere(); G.add(m); G[k] = m;
+      const m = new THREE.Mesh(mergeGeometries(l), mats[k]); m.castShadow = k === 'stone'; m.receiveShadow = k !== 'glow' && k !== 'sign'; m.geometry.computeBoundingSphere(); G.add(m); G[k] = m;
     }
     if (this.fires.length) { for (const f of this.fires) if (f[3] > 0.6) flameSpots.add([f[0] + this.o[0], f[1] + this.o[1], f[2] + this.o[2], f[4]]); // gece ışığı en yakın ateşe taşınır
       G.flames = flameField(this.fires); G.flames.frustumCulled = true; G.flames.geometry.computeBoundingSphere(); G.flames.geometry.boundingSphere.radius += 2; G.add(G.flames); }
@@ -125,7 +125,7 @@ export function sweep(pts, rad, radial, seg) {
 }
 
 /** Döşeli dairesel meydan: halka halka taşlar + ortada simge; kenarı ota karışır. draw(g, R): simge çizimi (merkez 0,0; birim metre). */
-export function pavement(x, z, R, seed, { stone = '#8a8791', line = '#c8a25a', moss = 0.5, rings = 1.15, draw } = {}) {
+export function pavement(x, z, R, seed, { stone = '#8a8791', line = '#c8a25a', moss = 0.5, rings = 1.15, draw, mat = {} } = {}) {
   const cv = document.createElement('canvas'), N = cv.width = cv.height = 1024, g = cv.getContext('2d'), rnd = mulberry32(seed), k = N / 2 / R, base = new THREE.Color(stone), c = new THREE.Color();
   g.translate(N / 2, N / 2); g.scale(k, k); g.fillStyle = '#' + base.clone().multiplyScalar(0.34).getHexString(); g.beginPath(); g.arc(0, 0, R * 0.93, 0, T); g.fill();
   for (let r = 0.9, i = 0; r < R * 0.97; r += rings * (0.85 + (i % 3) * 0.16), i++) {
@@ -141,8 +141,8 @@ export function pavement(x, z, R, seed, { stone = '#8a8791', line = '#c8a25a', m
   const n = 28, geo = new THREE.RingGeometry(0.001, R, 40, n / 2 | 0).rotateX(-PI / 2), P = geo.attributes.position, uv = geo.attributes.uv, col = new Float32Array(P.count * 3).fill(1);
   for (let i = 0; i < P.count; i++) { const px = P.getX(i), pz = P.getZ(i); P.setY(i, heightAt(x + px, z + pz) + 0.035); uv.setXY(i, 0.5 + px / R / 2, 0.5 - pz / R / 2); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(geo, rockMaterial({ kind: 'kaya', scale: 1.7, bump: 0.6, moss: moss * 0.6, wet: 0.25, map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40 }));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(geo, rockMaterial({ kind: 'kaya', scale: 1.7, bump: 0.6, moss: moss * 0.6, wet: 0.25, map: t, transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -40, ...mat }));
   m.position.set(x, 0, z); m.receiveShadow = true; return m;
 }
 

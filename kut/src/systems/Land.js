@@ -542,12 +542,12 @@ export class Land extends Story {
     T.t += dt;
     if (!T.oath) {
       this.now = S.hint; if (d > S.R - 2 || T.ask) return; T.ask = true;
-      return g.ui.choose(this.q.iye, 'Kılıca elini bas. Neyin üstüne and içiyorsun?', OATHS, (i) => { T.oath = OATHS[i].id; T.pot = P.potions; g.sfx.gong(); });
+      return g.ui.choose(this.q.iye, 'Kılıca elini bas. Neyin üstüne ant içiyorsun?', OATHS, (i) => { T.oath = OATHS[i].id; T.pot = P.potions; g.sfx.gong(); });
     }
     if (!T.c) { const [c] = this.spawn('s', p, [S.cap.type], { r: 7, chase: true, min: 6 }); this.crown(c, S.cap); T.c = this.champ = c; c.champ = true; g.ui.toast(`${S.cap.name}: andını tut, bozarsan güçlenir`, 'warn', 5); g.sfx.drum(); }
     const c = T.c; if (c.dead) return this.fallen(dt, T, S);
     const bad = !T.broken && (T.oath === 'kimiz' ? P.potions < T.pot : T.oath === 'cember' ? d > S.R + 0.4 : P.action?.type === 'skill');
-    if (bad) { T.broken = true; c.hp = min(c.maxHp, c.hp + c.maxHp * 0.25); g.ui.banner('And bozuldu', 'Bey güçlendi, ödülün azaldı'); g.sfx.slam(); T.ring.material.color.set('#ff4a3a'); g.particles.shockwave(c.pos.clone(), 7, '#ff4a3a'); }
+    if (bad) { T.broken = true; c.hp = min(c.maxHp, c.hp + c.maxHp * 0.25); g.ui.banner('Ant bozuldu', 'Bey güçlendi, ödülün azaldı'); g.sfx.slam(); T.ring.material.color.set('#ff4a3a'); g.particles.shockwave(c.pos.clone(), 7, '#ff4a3a'); }
     T.pot = P.potions; // bir bey yarılanınca kılıç yağdırır; kendi demiri onu da vurur
     if (c.hp < c.maxHp * 0.7 && (T.f = (T.f ?? 1) - dt) <= 0) { T.f = c.hp < c.maxHp * 0.35 ? 3.4 : 5; this.fallAt(T, P.pos, 2.6, 1.35, 'kilic'); }
     this.falls(dt, T);
@@ -591,7 +591,7 @@ export class Land extends Story {
     if (S.bait !== 'tarak') { if (T.shut) { T.shut = false; T.tok = { dead: false }; } if (!T.tok.dead && !c.ward) c.setWard([T.tok]); }
     this['b_' + S.bait](dt, T, S, p, c);
     if (c.hp > c.maxHp * 0.2) this.press(dt, T, S.foes, p, S.bait === 'suru' ? 2 : 1, S.bait === 'suru' ? 2.6 : 7);
-    if (S.bait !== 'suru') this.now = T.open > 0 ? `${S.cap.name} açık, vur!` : S.rule;
+    if (S.bait !== 'suru') this.now = T.open > 0 ? `${S.cap.name} açık. Vur!` : S.rule;
   }
   /** Yolu kapanan önder: uzun süre yaklaşamazsa sıçrayıp oyuncunun yakınına iner. */
   reach(dt, T, c) {
@@ -624,7 +624,7 @@ export class Land extends Story {
   b_suru(dt, T, S, p, c) {
     this.pack(dt, T); for (const e of T.kills.splice(0)) if (e.saga && T.open <= 0) T.n++;
     if (T.n >= 3) { T.n = 0; this.expose(8); this.game.sfx.howl(); this.game.ui.toast('Sürü üstüne atladı!', 'quest', 2); for (const m of T.W) { const q = this.clear(c.pos.x + Math.random() * 3 - 1.5, c.pos.z + Math.random() * 3 - 1.5, 0.4); m.pos.set(q.x, heightAt(q.x, q.z), q.z); m.bite = 0; } }
-    this.now = T.open > 0 ? `${S.cap.name} açık, vur!` : `Adamlarını düşür: ${T.n}/3`;
+    this.now = T.open > 0 ? `${S.cap.name} açık. Vur!` : `Adamlarını düşür: ${T.n}/3`;
   }
   /** Kara kazıklar: hepsi yıkılınca önder açılır, bir süre sonra yenileri dikilir. */
   b_totem(dt, T, S, p, c) {

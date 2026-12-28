@@ -255,7 +255,8 @@ export class Game {
   groundShades() {
     this.peekHole();
     const C = this.contact ||= new Contact(this.scene), w = this.world, P = this.player; C.begin(this.camera.position, w.daylight ?? 1);
-    if (!w.free && !w.under) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
+    const sky = !!this.gods?.below, M = this.gods?.body; if (M?.root.visible && M.cm && !(sky && M.pos.y > this.gods.C.y + 1)) C.put(M.pos, 0.55 * M.root.scale.x, 0, 1, 1, sky ? 1.25 : 0.9);
+    if (sky || (!w.free && !w.under)) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
     C.end();
   }
 

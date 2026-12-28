@@ -29,8 +29,8 @@ function pool(G, warm, cold, dark) {
 /** Göğe uzanan ışık direği. */
 function shaft(G, r, color, h = 16) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r, h, 32, 1, true).translate(0, h / 2, 0), new THREE.ShaderMaterial({ uniforms: { c: { value: col(color) }, k: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    vertexShader: 'varying vec2 u; varying float f; void main() { u = uv; vec4 q = modelViewMatrix * vec4(position, 1.); f = abs(normalize(normalMatrix * normal).z); gl_Position = projectionMatrix * q; }',
-    fragmentShader: 'varying vec2 u; varying float f; uniform vec3 c; uniform float k; void main() { gl_FragColor = linearToOutputTexel(vec4(c * k * .34 * pow(1. - u.y, 1.6) * f * f, 1.)); }' }));
+    vertexShader: 'varying vec2 u; varying float f; void main() { u = uv; vec4 q = modelViewMatrix * vec4(position, 1.); f = abs(dot(normalize(normalMatrix * normal), normalize(q.xyz))); gl_Position = projectionMatrix * q; }',
+    fragmentShader: 'varying vec2 u; varying float f; uniform vec3 c; uniform float k; void main() { gl_FragColor = linearToOutputTexel(vec4(c * k * .2 * pow(1. - u.y, 1.8) * smoothstep(.02, .95, f), 1.)); }' }));
   m.frustumCulled = false; m.renderOrder = 3; m.userData.own = true; G.B.root.add(m); return m;
 }
 const orb = (G, color, r = 0.28) => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), glow(color, 0.95)); o.userData.own = true; o.visible = false; G.B.root.add(o); return o; };
@@ -43,17 +43,17 @@ function bird(G) {
     for (const s of [-1, 1]) L.push(tri([0.05 * s, 0.05, 0.13, 0.42 * s, 0.05, 0.03, 0.06 * s, 0.05, -0.12, 0.42 * s, 0.05, 0.03, 0.62 * s, 0.05, -0.13, 0.06 * s, 0.05, -0.12, 0.42 * s, 0.05, 0.03, 0.4 * s, 0.05, -0.17, 0.06 * s, 0.05, -0.12]));
     L.push(tri([0, 0.02, -0.13, 0.11, 0.02, -0.42, -0.11, 0.02, -0.42])); birdG = mergeGeometries(L.map((g) => (g.index ? g.toNonIndexed() : g)));
     birdM = new THREE.MeshBasicMaterial({ color: '#fff0fb', side: THREE.DoubleSide, fog: false }); birdM.onBeforeCompile = (sh) => { sh.uniforms.uT = birdM.userData.t = { value: 0 };
-      sh.vertexShader = 'uniform float uT; varying float vB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float x = abs(position.x), w = smoothstep(.09, .6, x) * step(position.z, .14); transformed.y += w * .34 * sin(uT * 15. + modelMatrix[3].x * 3. + modelMatrix[3].z * 5.); vB = .72 + .28 * smoothstep(-.1, .16, position.y) - w * .12; }');
-      sh.fragmentShader = 'varying float vB;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vec3(1., .78 + .22 * vB, .94) * vB * 1.15;'); };
+      sh.vertexShader = 'uniform float uT; varying float vB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float x = abs(position.x), w = smoothstep(.09, .6, x) * step(position.z, .14); transformed.y += w * .34 * sin(uT * 15. + modelMatrix[3].x * 3. + modelMatrix[3].z * 5.); vB = .5 + .5 * smoothstep(-.12, .15, position.y) - w * .2 * (.6 + .4 * sin(position.z * 60.)); }');
+      sh.fragmentShader = 'varying float vB;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(.62, .42, .66), vec3(1., .95, .97), vB) * 1.02;'); };
   }
-  const m = new THREE.Mesh(birdG, birdM); m.frustumCulled = false; G.B.root.add(m); return m;
+  const m = new THREE.Mesh(birdG, birdM); m.frustumCulled = false; m.scale.setScalar(0.78); G.B.root.add(m); return m;
 }
 /** Sudaki toprak parçası: altı kara toprak, üstü çayır. */
 let clodG, clodM;
 function clod(G) {
   if (!clodG) {
-    clodG = rockGeo(913, { detail: 4, cuts: 7, sy: 0.72 }); const p = clodG.attributes.position, c = [], a = col('#4c321f'), b = col('#6f9a3c'), q = new THREE.Color();
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = min(1, max(0, (y - 0.12 - 0.1 * sin(p.getX(i) * 9)) * 7)); if (y > 0.35) p.setY(i, 0.35 + (y - 0.35) * 0.3); q.copy(a).lerp(b, k).multiplyScalar(0.8 + 0.4 * ((i * 7919) % 13) / 13); c.push(q.r, q.g, q.b); }
+    clodG = rockGeo(913, { detail: 4, cuts: 7, sy: 0.72 }); const p = clodG.attributes.position, c = [], a = col('#4c321f'), b = col('#4f7230'), q = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = min(1, max(0, (y - 0.12 - 0.1 * sin(p.getX(i) * 9)) * 7)); if (y > 0.35) p.setY(i, 0.35 + (y - 0.35) * 0.3); q.copy(a).lerp(b, k).multiplyScalar(0.55 + 0.75 * ((i * 7919) % 13) / 13); c.push(q.r, q.g, q.b); }
     clodG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); clodG.computeVertexNormals(); clodM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   }
   const m = new THREE.Mesh(clodG, clodM); m.scale.setScalar(0.85); m.castShadow = true; m.visible = false; G.B.root.add(m); return m;
@@ -119,6 +119,7 @@ export const FIGHTS = {
   // ================================================================== Alaz Han: Ocağı Besle
   barbar: {
     start(G, B) {
+      B.dk = 0.8;
       const K = new Mason(G.C.x, G.C.y, G.C.z, 6); for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU; K.at(sin(a) * 1.5, 0, cos(a) * 1.5, a).boulder(60 + (i % 4), 0.42, 0.36, 0.38, '#8a7a74', { p: [0, 0.1, 0], detail: 3 }); }
       for (let i = 0; i < 6; i++) { const a = i * 1.05; K.at(0, 0, 0).tube([[sin(a) * 1.15, 0.08, cos(a) * 1.15], [sin(a) * 0.45, 0.62, cos(a) * 0.45], [sin(a + 2.6) * 0.16, 1.1, cos(a + 2.6) * 0.16]], 0.13, '#5a3a26', { seg: 5, radial: 7, wear: 0.04 }); }
       B.root.add(K.build(G.realm.mats)); B.fl = [[0, 0, 1], [0.35, 0.2, 0.75], [-0.3, -0.25, 0.7]].map(([x, z, s]) => { const f = smallFlame(G.C.x + x, G.C.y + 0.35, G.C.z + z, 1); f.userData.s = s; f.frustumCulled = false; B.root.add(f); return f; });
@@ -142,19 +143,19 @@ export const FIGHTS = {
       const c = B.c; if (!B.b2) { B.b2 = true; B.heat = 55; } this.fire(G, B, dt, 1.2); const inn = G.off(c.pos) < B.rad; if (inn && !(B.thaw > 0) && !(B.out > 0) && c.hp < (B.ch ?? c.hp)) B.heat = min(100, B.heat + ((B.ch - c.hp) / c.maxHp) * 170); B.ch = c.hp; G.ward(c, !inn && !(B.thaw > 0), 0.35); G.press(B, ['boru', 'golge', 'boru'], 2, 3.6, dt);
       if (B.thaw > 0) { B.thaw -= dt; if ((B.tk = (B.tk || 0) - dt) <= 0) { B.tk = 0.5; G.burst(c.pos, '#bfe6ff', 8, 0.8, 1.4); } }
       else if (B.heat >= 100) { B.thaw = 5; B.heat = 48; G.stop(c, 4.6); G.over(c, 'BUZU ÇÖZÜLDÜ', '#ffe39a'); G.sfx('gong'); G.sfx('thunder'); G.blast(G.C, 16, 1.4, '#ffa040', 5); G.game.cam.shake = 0.5; }
-      G.aim(inn || B.thaw > 0 ? null : G.C); return B.out > 0 ? 'Ocak söndü, dayan' : B.thaw > 0 ? 'Buzu çözüldü, vur!' : `Ocak %${Math.round(B.heat)} · ${inn ? 'ışıkta, vur' : 'onu ışığa çek'}`;
+      G.aim(inn || B.thaw > 0 ? null : G.C); return B.out > 0 ? 'Ocak söndü, dayan' : B.thaw > 0 ? 'Buzu çözüldü, vur!' : `Ocak %${Math.round(B.heat)} · ${inn ? 'ışıkta. Vur!' : 'onu ışığa çek'}`;
     },
     stop(G) { delete G.game.player.buffs.soguk; },
   },
 
   // ================================================================== Karaş Han: Işığı Kovala
   suikast: {
-    start(G, B) { B.pool = pool(G, '#cdb8ff', '#07040f', 0.68); B.L = [0, 1].map((i) => ({ i, x: G.C.x, z: G.C.z, r: 0, ph: i * 2.4 + 1, s: shaft(G, 4.4, '#a88aff') })); B.L[1].s.visible = false; B.kills = 0; },
+    start(G, B) { B.dk = 0.72; B.pool = pool(G, '#cdb8ff', '#07040f', 0.68); B.L = [0, 1].map((i) => ({ i, x: G.C.x, z: G.C.z, r: 0, ph: i * 2.4 + 1, s: shaft(G, 4.4, '#a88aff') })); B.L[1].s.visible = false; B.kills = 0; },
     light(G, B, dt, n, v) {
       const t = G.game.time; B.pool.t.value = t;
       B.L.forEach((l, i) => {
         if (i >= n) { l.s.visible = false; return; } l.ph += dt * v; const a = l.ph * 0.62 + i * Math.PI, d = 6.4 + 3.6 * sin(l.ph * 0.47 + i * 1.3); l.x = G.C.x + sin(a) * d; l.z = G.C.z + cos(a * 1.12 + 0.4) * d; l.r += (5.2 - l.r) * min(1, dt * 1.6);
-        l.s.visible = true; l.s.position.set(l.x, G.C.y, l.z); l.s.scale.set(l.r / 4.4, 1, l.r / 4.4); { const Q = G.game.camera.position, k = hypot(Q.x - l.x, Q.z - l.z) / l.r; l.s.material.uniforms.k.value = (0.9 + 0.1 * sin(t * 2 + i)) * (0.16 + 0.84 * min(1, max(0, (k - 0.9) / 0.9))); } B.pool[i ? 'b' : 'a'].value.set(l.x - G.C.x, l.z - G.C.z, l.r);
+        l.s.visible = true; l.s.position.set(l.x, G.C.y, l.z); l.s.scale.set(l.r / 4.4, 1, l.r / 4.4); { const Q = G.game.camera.position, k = hypot(Q.x - l.x, Q.z - l.z) / l.r; l.s.material.uniforms.k.value = (0.9 + 0.1 * sin(t * 2 + i)) * min(1, max(0, (k - 1) / 1.1)); } B.pool[i ? 'b' : 'a'].value.set(l.x - G.C.x, l.z - G.C.z, l.r);
         if ((l.m = (l.m || 0) - dt) <= 0) { l.m = 0.2; G.burst(V.set(l.x + (rand() - 0.5) * 6, G.C.y + 0.2, l.z + (rand() - 0.5) * 6), '#d8c8ff', 1, 0.2, 0.3, { up: 1.4, gravity: 0, size: 0.06, life: 2 }); }
       });
       const lit = (p) => B.L.some((l, i) => i < n && hypot(p.x - l.x, p.z - l.z) < l.r); B.tk = (B.tk || 0) - dt; const beat = B.tk <= 0; if (beat) B.tk = 0.6;
@@ -163,8 +164,8 @@ export const FIGHTS = {
     },
     kill(G, B) { B.kills++; if (B.kills % 3 === 1) G.say(B, 'fis'); },
     a1(G, B, dt) { this.light(G, B, dt, 1, 0.55); if (B.kills < 8) G.press(B, ['golge', 'golge', 'karakus'], min(3, 8 - B.kills), 1.8, dt); const l = B.L[0]; G.aim(hypot(l.x - G.game.player.pos.x, l.z - G.game.player.pos.z) > l.r ? l : null); if (B.kills >= 8) return G.act2(); return `Dağılan gölge ${min(8, B.kills)}/8`; },
-    a2(G, B, dt) { const k = B.c.hp / B.c.maxHp; this.light(G, B, dt, 2, k < 0.5 ? 1.05 : 0.7); G.press(B, ['karakus', 'golge'], 1, 7, dt); G.aim(B.c.lit ? null : G.nearest(B.L)); return B.c.lit ? 'Işıkta, vur!' : 'Onu ay ışığına çek'; },
-    stop() {},
+    a2(G, B, dt) { const k = B.c.hp / B.c.maxHp; this.light(G, B, dt, 2, k < 0.5 ? 1.05 : 0.7); G.press(B, ['karakus', 'golge'], 1, 7, dt); G.aim(B.c.lit ? null : G.nearest(B.L)); return B.c.lit ? 'Işıkta. Vur!' : 'Onu ay ışığına çek'; },
+    stop(G, B) { for (const l of B.L) l.s.visible = false; B.pool.k.value = 0.12; }, // ay geri geldi: sütunlar söner, meydan aydınlanır
   },
 
   // ================================================================== Ülgen: Yarat!
@@ -231,7 +232,7 @@ export const FIGHTS = {
       if (own.length && k < 0.16 + (own.length - 1) * 0.17) { own[0].s = 'don'; G.heal(0.08); G.over(c, 'BİR CAN KURTULDU', '#ffd0f0'); G.sfx('chime'); G.burst(c.pos, '#ffd0f0', 24, 0.8, 4); }
       return `Kurtulan can ${5 - own.length}/5`;
     },
-    stop() {},
+    stop(G, B) { for (const b of B.birds) { b.s = 'dal'; b.p.copy(b.h); b.m.position.copy(b.h); b.m.visible = true; } },
   },
 
   // ================================================================== Demir Han: Göğün Çekici
@@ -243,14 +244,15 @@ export const FIGHTS = {
       if (h.s === 'izle') { const k = min(1, dt * 3.4); h.q.x += (P.pos.x - h.q.x) * k; h.q.z += (P.pos.z - h.q.z) * k; h.o.visible = true; h.o.position.set(h.q.x, C.y + 15 + 0.4 * sin(h.t * 2), h.q.z); h.o.rotation.y = h.t * 0.3; h.r1.material.opacity = 0.35; at(0.08 + 0.05 * sin(h.t * 6)); if (h.t > gap) { h.s = 'kilit'; h.t = 0; G.sfx('cue'); for (const m of [h.r1, h.r2]) m.material.color.set('#ff7a3a'); } }
       else if (h.s === 'kilit') { const k = h.t / 0.95; h.r1.material.opacity = 0.9; at(0.15 + 0.4 * k); h.o.position.y = C.y + 15 + 2.4 * ease(min(1, k / 0.72)) - (k > 0.72 ? 17.4 * ((k - 0.72) / 0.28) ** 2 : 0); if (h.t > 0.95) { h.s = 'yerde'; h.t = 0; h.o.position.y = C.y; this.land(G, B, h); } }
       else { h.r1.material.opacity = h.r2.material.opacity = 0; h.o.position.y = C.y + (h.t < 0.55 ? 0 : 15 * ease(min(1, (h.t - 0.55) / 0.8))); if (h.t > 1.35) { h.s = 'izle'; h.t = 0; for (const m of [h.r1, h.r2]) m.material.color.set('#4affd0'); } }
+      const Q = G.game.camera.position; h.o.visible = !(hypot(Q.x - h.q.x, Q.z - h.q.z) < 5.4 && h.o.position.y - Q.y < 4); // kameranın önünü kapatmaz
     },
+    stop(G, B) { B.h.o.visible = false; for (const r of [B.h.r1, B.h.r2]) r.visible = false; },
     land(G, B, h) {
       G.sfx('slam'); G.sfx('gong'); G.game.cam.shake = max(G.game.cam.shake, 0.7); G.game.particles.shockwave(V.set(h.q.x, G.C.y + 0.2, h.q.z).clone(), 8, '#7affe0'); G.burst(h.q, '#c8fff0', 34, 1.8, 7); G.strike(h.q, 3.4, 0.26); if (B.kills % 2 === 0 || B.act === 2) G.say(B, 'fis');
       for (const e of G.mobs(true)) if (hypot(e.pos.x - h.q.x, e.pos.z - h.q.z) < 3.5 + e.radius) { if (e === B.c) { B.hits++; G.over(e, B.hits >= 3 ? 'ZIRHI KALMADI' : `${B.hits}. KAT KIRILDI`, '#ffe39a'); G.stop(e, 2.4); B.open = B.hits >= 3 ? 1e9 : 7.5; } else { e.broke = true; G.over(e, 'ZIRHI KIRILDI', '#ffe39a'); G.stop(e, 2.8); } G.ward(e, false); e.takeDamage(Math.round(e.maxHp * (e === B.c ? 0.06 : 0.22)), 0, 0, true, '#aaffee', true); }
     },
     kill(G, B, e) { if (e.type === 'nobetci') B.kills++; },
     a1(G, B, dt) { this.swing(G, B, dt, 2.1); for (const e of G.mobs()) if (e.type === 'nobetci') { if (e.fresh !== B) { e.fresh = B; e.broke = false; } G.ward(e, !e.broke, 0.1); } G.press(B, B.kills > 2 ? ['nobetci', 'okcu', 'nobetci'] : ['nobetci', 'nobetci', 'boru'], 3, 3, dt); if (B.kills >= 5) return G.act2(); return `Dövülen zırh ${B.kills}/5${B.h.s === 'kilit' ? ' · KAÇ!' : ''}`; },
-    a2(G, B, dt) { this.swing(G, B, dt, B.hits > 1 ? 1.7 : 2.4); if (B.open > 0) B.open -= dt; const op = B.open > 0; G.ward(B.c, !op, 0.12); G.press(B, ['okcu', 'boru'], 1, 8, dt); return op ? 'Zırhı açık, vur!' : `Zırh ${3 - B.hits}/3 kat · çekicin altına çek${B.h.s === 'kilit' ? ' · KAÇ!' : ''}`; },
-    stop() {},
+    a2(G, B, dt) { this.swing(G, B, dt, B.hits > 1 ? 1.7 : 2.4); if (B.open > 0) B.open -= dt; const op = B.open > 0; G.ward(B.c, !op, 0.12); G.press(B, ['okcu', 'boru'], 1, 8, dt); return op ? 'Zırhı açık. Vur!' : `Zırh ${3 - B.hits}/3 kat · çekicin altına çek${B.h.s === 'kilit' ? ' · KAÇ!' : ''}`; },
   },
 };

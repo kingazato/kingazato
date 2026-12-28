@@ -439,8 +439,9 @@ export class HUD {
     document.querySelector('#app').append(el);
     this.game.sfx.quest?.(); this.game.buzz?.([20, 40, 60]);
   }
-  banner(title, sub) {
-    const b = this.el.banner;
+  /** cls 'kural': adı önder çubuğunda zaten yazan dövüşte yalnız kural satırı görünür (yüzün önünü kapatmaz). */
+  banner(title, sub, cls = '') {
+    const b = this.el.banner; b.classList.toggle('kural', cls === 'kural');
     b.querySelector('.t').textContent = title;
     b.querySelector('.s').textContent = sub;
     b.classList.remove('hidden');
@@ -449,8 +450,9 @@ export class HUD {
     b.classList.add('show');
     this.banOn = true; this.banB = b.getBoundingClientRect().bottom + 14;
     clearTimeout(this.bannerT);
-    this.bannerT = setTimeout(() => { b.classList.add('hidden'); this.banOn = false; }, 3200);
+    this.bannerT = setTimeout(() => this.bannerOff(), cls ? 5200 : 3200);
   }
+  bannerOff() { clearTimeout(this.bannerT); this.el.banner.classList.add('hidden'); this.banOn = false; }
   /** İyenin fısıltısı: dövüşü durdurmayan alt yazı. */
   whisper(who, text, color = '#ffe39a') {
     const w = (this.whisp ??= this.el.hud.appendChild(Object.assign(document.createElement('div'), { id: 'fisilti' })));

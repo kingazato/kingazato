@@ -85,7 +85,7 @@ export const PANTHEON = {
     talks: [
       { lines: ['Beni Erlik\'in oğlu diye bilirler. Oğlum diye çağırdığını hiç duymadım.', 'Babamın sarayında dokuz kapı vardı, dokuzunda da birimiz beklerdik. Kimse içeri buyur edilmedi.'],
         q: 'Babasını seçemeyen neyi seçer?', opts: [['Kime benzemeyeceğini', 12, 'Bunu bir taşa yazdırmalı.'], ['Dostlarını', 4, 'Dost... Yeni bir söz benim için.'], ['Hiçbir şeyi. Kan çeker', -10, 'O zaman ben de Erlik\'im, öyle mi?']] },
-      { lines: ['Ay tutulunca aşağıda herkes davul çalar, demire vurur, göğe ok atar.', 'Yedi başlı Yelbeğen ayı yuttu derler. Gürültüden korkup geri bırakırmış.'],
+      { lines: ['Ay tutulunca aşağıda herkes davul çalar, demire vurur, göğe ok atar.', 'Yedi başlı Yelbeğen Ay\'ı yuttu derler. Gürültüden korkup geri bırakırmış.'],
         q: 'Sence gürültü işe yarıyor mu?', opts: [['Yarıyor. Karanlıkta birbirlerini buluyorlar', 12, 'Yelbeğen\'i değil, yalnızlığı kovuyorlar. Doğru.'], ['Ay geri geliyor ya, yeter', 4, 'Pratik adamsın.'], ['Boş iş', -10, 'Bir gece tek başına kal da öyle söyle.']] },
       { lines: ['Suskunluğu korkaklık sanırlar. Oysa avcı susar, av bağırır.', 'Bir sır iki kişinin bildiğidir. Üçüncü kişi rüzgârdır, o da herkese söyler.'],
         q: 'Sana bir sır versem?', opts: [['Verme. Verirsen de sende kalır, bende kalır', 12, 'Sırrı aldın bile. Bunu hak ettin.'], ['Kuzguna söylemem, söz', 4, 'O kuş zaten biliyordur.'], ['Kim daha çok akçe verirse', -10, 'Bunu duymamış gibi yapmam.']] },
@@ -100,9 +100,9 @@ export const PANTHEON = {
     blood: { note: 'yürüyüş hızı +%5', buff: { speed: 0.05 } },
     sky: {
       rule: 'Gölgeleri ay ışığına çek, ancak orada yaralanırlar', cap: { type: 'golge', name: "Yelbeğen'in Gölgesi" }, rule2: 'İki ışık var. Onu birine çek, ışıkta vur',
-      fis: ['Ay tutuldu. Aşağıda herkes davula, demire vuruyor. Duyuyor musun?', 'Yedi başlı Yelbeğen ayı yuttu derler. Gürültüden korkar, geri bırakırmış.', 'Işık kaçar, sen kovala. Ben hep öyle yaptım.'],
-      mid: 'Yavruları bitti. Şimdi ayı yutanın gölgesi geliyor.', cap2: 'Karanlıkta ona vurma, boşa yorulursun.',
-      end: ['Ayı geri bıraktı. Bu gece kimse benim yüzümden korkmayacak.', 'Bana Erlik\'in oğlu derler. Babamı seçmedim. Bu geceyi seçtim.', '@Yanlış oğulmuşsun.', 'Belki de doğru olan tek oğul. Sofrada taşımın gölgesinde bekliyorum.'],
+      fis: ['Ay tutuldu. Aşağıda herkes davula, demire vuruyor. Duyuyor musun?', 'Yedi başlı Yelbeğen Ay\'ı yuttu derler. Gürültüden korkar, geri bırakırmış.', 'Işık kaçar, sen kovala. Ben hep öyle yaptım.'],
+      mid: 'Yavruları bitti. Şimdi Ay\'ı yutanın gölgesi geliyor.', cap2: 'Karanlıkta ona vurma, boşa yorulursun.',
+      end: ['Ay\'ı geri bıraktı. Bu gece kimse benim yüzümden korkmayacak.', 'Bana Erlik\'in oğlu derler. Babamı seçmedim. Bu geceyi seçtim.', '@Yanlış oğulmuşsun.', 'Belki de doğru olan tek oğul. Sofrada taşımın gölgesinde bekliyorum.'],
       again: ['Ay yine yerinde. Sessizce teşekkür ederim.'],
     },
   },

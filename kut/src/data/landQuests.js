@@ -75,7 +75,7 @@ export const LANDS = [
       { t: 'zones', kind: 'ocak', what: 'Kızan örs ocağı', hint: 'Örs ocaklarını kızdır', ring: [[-9, 5], [9, 3], [1, -10]], hold: 4.5, foes: ['abasi', 'nobetci', 'abasi', 'abasi'], boom: 'Ocak harladı!',
         fis: ['Ergenekon\'dan çıkarken demir dağı yetmiş körükle erittiler.', 'O günü her yıl anarlar. Bey bir demiri kızdırır, örsün üstünde döver.'] },
       { t: 'duel', R: 10, cap: { type: 'nobetci', name: 'Andını Bozan Bey', k: [3.2, 1.1] }, hint: 'Çemberin ortasında beyi karşıla',
-        fis: ['Kırgız da Kıpçak da and içerken kılıcını kınından çeker, önüne koyardı.', '"Gök girsin, kızıl çıksın." Sözünden dönenin kanı bulaşsın demektir.'],
+        fis: ['Kırgız da Kıpçak da ant içerken kılıcını kınından çeker, önüne koyardı.', '"Gök girsin, kızıl çıksın." Sözünden dönenin kanı bulaşsın demektir.'],
         say: [['Sen andını tuttun ya da tutmadın, kılıç bunu bilir. Bey artık uyuyor, zırhlar da onunla.'], ['Örsüm yeniden ısındı. Kalenin kapısına hangi tanrı dursun?']] },
     ],
   },
