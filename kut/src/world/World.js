@@ -8,7 +8,7 @@ import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES,
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
-import { foliageMaterial, bark, nearFade } from './foliage.js';
+import { foliageMaterial, bark, nearFade, woodGeo } from './foliage.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -137,7 +137,7 @@ export class World {
     this.buildPollen();
     this.buildButterflies();
     // Çadır keçesi ve ahşap parçalar da yüzey dokusu alsın (birleştirmede uv yansıtılır)
-    const FELT = ['e3d8c0', 'd6c7a8', '8e2a20', '9b2a1f'], WOOD = ['5a3b22', '5a3e28', '4a3220'];
+    const FELT = ['ab9a77', 'a08e6b', '8e2a20', '9b2a1f'], WOOD = ['5a3b22', '5a3e28', '4a3220'];
     for (const root of this.statics) root.traverse((o) => {
       const m = o.material;
       if (!m?.isMeshStandardMaterial || m.map || m.transparent) return;
@@ -431,14 +431,15 @@ export class World {
     this.addCollider(0, 0, 1.0);
     this.firePos = new THREE.Vector3(0, heightAt(0, 0), 0);
 
+    let logGeo, logMat;
     for (let i = 0; i < 3; i++) { // ateş başındaki kütükler
       const a = i * 2.1 + 0.6;
-      const log = M.at(M.cyl(0.25, 0.25, 1.8, M.mat('#5a3e28'), 22), 0, 0.25, 0, 0, 0, Math.PI / 2);
+const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.3, 0.015, 0.03], [0.35, 0, -0.025], [0.9, 0.01, 0]], r: [0.262, 0.243], seg: 14, steps: 6 }, { pts: [[0.35, 0.1, 0.1], [0.42, 0.25, 0.26]], r: [0.05, 0.03], seg: 6, steps: 1 }]), logMat ??= new THREE.MeshStandardMaterial({ ...bark('pine'), color: '#a58d78', roughness: 0.95 })), 0, 0.23, 0); log.castShadow = log.receiveShadow = true; // V56: gerçek kabuklu kütük
       const g = new THREE.Group();
       g.add(log);
       const ends = new THREE.Group(); // yıllık halkalı uçlar
       ends.position.copy(log.position);
-      ends.rotation.copy(log.rotation);
+      ends.rotation.set(0, 0, Math.PI / 2); ends.scale.set(0.98, 1, 0.98);
       g.add(ends);
       M.addLogEnds(ends);
       this.place(g, Math.sin(a) * 3.2, Math.cos(a) * 3.2, a + Math.PI / 2);

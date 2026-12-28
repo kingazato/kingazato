@@ -260,12 +260,34 @@ export function makeTepegoz() {
 // ---------------------------------------------------------------------------
 // Yapılar ve dekor
 // ---------------------------------------------------------------------------
+/** Çadır keçesi (V56): dokunmuş parçaların ek yerleri, çatıda kirişler arasında sarkma, saçak altı gölgesi, eteklerde toprak lekesi köşe renginde. */
+function feltShell(color, seg, prof, fn) {
+  const pos = [], col = [], idx = [], n = prof.length;
+  for (let j = 0; j < n; j++) for (let i = 0; i <= seg; i++) {
+    const a = (i / seg) * Math.PI * 2, [r, y] = prof[j], [dr, dy, c, w = 1] = fn(a, j / (n - 1), y);
+    pos.push(Math.sin(a) * (r + dr), y + dy, Math.cos(a) * (r + dr)); col.push(c, c * w, c * w * w);
+    if (j < n - 1 && i < seg) { const k = j * (seg + 1) + i; idx.push(k, k + 1, k + seg + 1, k + 1, k + seg + 2, k + seg + 1); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const N = geo.attributes.normal; // ek yerinde ışık kırılmasın
+  for (let j = 0; j < n; j++) { const a = j * (seg + 1), b = a + seg, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z); for (const k of [a, b]) N.setXYZ(k, x / l, y / l, z / l); }
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.97, vertexColors: true })); m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
 export function makeYurt() {
-  const g = new THREE.Group();
-  g.add(at(cyl(3.2, 3.2, 2.0, mat('#e3d8c0', { roughness: 0.95 }), 24), 0, 1.0, 0));
-  g.add(at(cone(3.45, 1.7, mat('#d6c7a8', { roughness: 0.95 }), 24), 0, 2.85, 0));
-  g.add(at(cyl(3.24, 3.24, 0.25, mat('#8e2a20'), 18), 0, 1.85, 0));
-  g.add(at(cyl(3.22, 3.22, 0.06, mat('#5a3b22'), 18), 0, 0.6, 0));
+  const g = new THREE.Group(), { sin, cos, abs, exp, max } = Math;
+  const blot = (a, y) => 0.5 + 0.25 * sin(a * 5 + y * 2.1) + 0.25 * sin(a * 11 - y * 3.7 + 1.3);
+  g.add(feltShell('#ab9a77', 48, [[3.215, -0.05], [3.215, 0.22], [3.205, 0.5], [3.2, 0.85], [3.2, 1.3], [3.2, 1.72], [3.19, 2.02]], (a, t, y) => {
+    const dirt = exp(-max(0, y) * 2.4) * (0.6 + 0.4 * blot(a, y)), eave = exp((y - 2.02) * 4.2), seam = abs(sin(a * 3 + 0.25)) < 0.12 ? 0.1 : 0;
+    return [0.018 * sin(a * 12) * (y < 1.6 ? 1 : 0.3) - seam * 0.08, 0, (1.05 - 0.55 * dirt - 0.36 * eave - seam - 0.16 * blot(a * 2, y)), 1 - 0.09 * dirt];
+  }));
+  g.add(feltShell('#a08e6b', 48, [[3.45, 1.98], [3.44, 2.03], [2.75, 2.35], [2.0, 2.716], [1.25, 3.085], [0.5, 3.455], [0.02, 3.69]], (a, t, y) => {
+    const r = 1 - (y - 2) / 1.7, k = 0.5 + 0.5 * cos(a * 12), sag = k * 0.055 * sin(Math.PI * Math.min(1, max(0, 1 - r) * 1.15)); // kirişler tek sıra numarasında
+    return [0, -sag, 1 - 0.2 * (1 - k) ** 6 - 0.2 * blot(a, y * 3) - 0.4 * exp(-(3.7 - y) * 2.6) - (t === 0 ? 0.3 : 0), 0.985];
+  }));
+  g.add(at(cyl(3.24, 3.24, 0.25, mat('#8e2a20'), 48), 0, 1.85, 0));
+  for (const y of [0.62, 1.12]) { const rope = new THREE.Mesh(new THREE.TorusGeometry(3.225, 0.021, 4, 48), mat('#5a3e28')); g.add(at(rope, 0, y, 0, Math.PI / 2)); } // kıl urgan kuşak
   g.add(at(cyl(0.55, 0.55, 0.25, mat('#5a3b22'), 10), 0, 3.72, 0));
   g.add(at(box(1.1, 1.6, 0.14, mat('#9b2a1f')), 0, 0.8, 3.17));
   g.add(at(box(1.3, 0.16, 0.18, mat('#c9a03a')), 0, 1.66, 3.19));

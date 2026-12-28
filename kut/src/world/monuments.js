@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import { heightAt, PLACES } from './Terrain.js';
+import { heightAt, groundColor, PLACES } from './Terrain.js';
+import { grassTuft } from './meadow.js';
+import { addWind } from './wind.js';
+import { mulberry32 } from '../util/noise.js';
 import { Mason, pavement, mistField } from './mason.js';
 import { rockMaterial, flameSpots, PEEK, PEEK_GLSL } from './rock.js';
 
 /** Adım 32 · Bölüm II'nin anıtları: Üç Damga, Kül Kapısı, Sis Mezarlığı, Zümrüt Avlu (çarpışma yerleri eskisiyle aynı).
  * Hepsi parça parça kurulur (yield): Chapter.step her karede birkaç ms çalıştırır, oyun donmaz. */
-const { sin, cos, PI, hypot, min } = Math, T = PI * 2;
+const { sin, cos, PI, hypot, min, max } = Math, T = PI * 2;
 const metal = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.4 });
 const glow = () => {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true });
@@ -103,6 +106,15 @@ export function* ashGate(world) {
   return { G, P };
 }
 
+/** Otlanmış toprak tümsek: kenarı yere yayılır, sırtı hafif çöküktür; ot kümelerinin yerini turf listesine ekler. */
+function turfMound(world, K, wx, wz, s, seed, turf) {
+  const rings = 9, seg = 34, pos = [], idx = [], top = (q, b) => { const lump = 1 + 0.07 * sin(b * 3 + seed * 9) + 0.05 * sin(b * 5 + seed * 4); return s * 0.46 * max(0, 1 - (q * lump) ** 2) ** 1.35 * (1 - 0.10 * Math.exp(-q * q * 9)) - 0.05 - 0.12 * q ** 6; };
+  const D = new THREE.Object3D(), rng = mulberry32(Math.round(seed * 1000)), y0 = heightAt(wx, wz) - 0.15;
+  for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) { const q = (j / rings) ** 0.9 * 1.12, b = i / seg * T; pos.push(sin(b) * q * s, top(q, b), cos(b) * q * s); if (j < rings && i < seg) { const o = j * (seg + 1) + i; idx.push(o, o + seg + 1, o + 1, o + 1, o + seg + 1, o + seg + 2); } }
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setIndex(idx); m.computeVertexNormals(); K.add('stone', m, '#6c7348', { wear: 0.3 });
+  for (let i = 0; i < 150; i++) { const b = rng() * T, q = Math.sqrt(rng()) * 1.05, x = wx + sin(b) * q * s, z = wz + cos(b) * q * s; D.position.set(x, max(y0 + top(q, b), heightAt(x, z)) - 0.05, z); D.rotation.set((rng() - 0.5) * 0.3, rng() * T, (rng() - 0.5) * 0.3); D.scale.set(1.5, 0.75 + rng() * 0.5, 1.5); D.updateMatrix(); turf.push(D.matrix.clone()); }
+}
+
 /** Sis Mezarlığı: çember hâlinde balballar ve dikili taşlar, kümbet, kurganlar, taş sandukalar, mavi ruh ateşleri. */
 export function* mistTombs(world) {
   const { x, z, h: c } = PLACES.tomb, K = new Mason(x, c, z, 31), S = '#8b8a92', S2 = '#76757f', B = '#8f9aa8';
@@ -131,7 +143,12 @@ export function* mistTombs(world) {
   }, 3.2);
   // Kurganlar ve sandukalar
   yield;
-  for (const [a, r, s] of [[0.5, 27, 3.6], [1.9, 26, 2.8], [2.8, 28, 3.3], [5.6, 27, 3]]) site(a, r, () => { K.add('stone', new THREE.SphereGeometry(1, 36, 12, 0, T, 0, PI / 2), '#7c8a5c', { s: [s, s * 0.46, s], wear: 0.5 }); for (let i = 0; i < 12; i++) { const b = i * T / 12, q = 0.3 + K.rnd() * 0.2; K.boulder(820 + i, q, q * 0.9, q, S2, { p: [sin(b) * s * 0.98, q * 0.4, cos(b) * s * 0.98], detail: 3 }); } K.slab(0.6, 1.9, 0.34, S, { p: [0, s * 0.42 - 0.3, 0], r: [0.08, 0, 0.1], detail: 5 }); }, s * 0.8);
+  const turf = [];
+  for (const [a, r, s] of [[0.5, 27, 3.6], [1.9, 26, 2.8], [2.8, 28, 3.3], [5.6, 27, 3]]) site(a, r, () => { turfMound(world, K, x + sin(a) * r, z + cos(a) * r, s, a, turf); for (let i = 0; i < 12; i++) { const b = i * T / 12, q = 0.3 + K.rnd() * 0.2; K.boulder(820 + i, q, q * 0.9, q, S2, { p: [sin(b) * s * 0.98, q * 0.4, cos(b) * s * 0.98], detail: 3 }); } K.slab(0.6, 1.9, 0.34, S, { p: [0, s * 0.42 - 0.3, 0], r: [0.08, 0, 0.1], detail: 5 }); }, s * 0.8);
+  { // Tümseğin çimi: bozkırın otuyla aynı renk
+    const gm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95 }), tone = new THREE.Color(); addWind(gm, 0.08, 0.5);
+    world.instanced(grassTuft(26, 91), gm, turf, (i, c) => c.copy(groundColor(x, z, 8, 0.1, tone)).multiplyScalar(1.15 + 0.4 * Math.abs(sin(i * 7.3))), false, 64, 62);
+  }
   yield;
   for (const [a, r, tilt] of [[0.95, 21.5, 0], [2.35, 21.5, 0.1], [4.7, 21, -0.05], [5.15, 22, 0.04]]) site(a, r, () => { K.block(1.5, 0.3, 2.9, S2, { p: [0, 0.2, 0] }); K.block(1.15, 0.8, 2.5, S, { p: [0, 0.7, 0], b: 0.08, ao: 0.6 }); K.block(1.35, 0.26, 2.7, S2, { p: [tilt * 3, 1.22, 0], r: [0, tilt * 2, tilt], b: 0.1 }); K.add('stone', new THREE.TorusGeometry(0.3, 0.05, 5, 16).rotateX(PI / 2), S, { p: [tilt * 3, 1.38, 0.5] }); K.slab(0.9, 2, 0.28, S, { p: [0, 0, -1.7], top: 1 }); }, 1.3);
   yield;
