@@ -1,0 +1,62 @@
+# V56 değişiklik günlüğü: Çetin Bozkır
+
+V55 üzerine kuruldu. Mekanik çıkarılmadı, eski kayıtlar açılır.
+
+İstekler: "Dövüşler her zaman kolay", "Şahmeran'ın görüntüsü daha da iyileştirilebilir, 3D olabilir diğerleri gibi" ve "bu işi meslek olarak yapan biri görünce etkilensin; bir ağaç ya da arkadaki su sahte görünürse fark ederim."
+
+## Dövüşler
+Aynı kahraman, aynı eşya, Normal zorluk (Yiğit). "Vuruş" düşmanı devirmek için gereken vuruş, "darbe" düşmanın bir vuruşunun götürdüğü can.
+
+| Seviye | Düşman | V55 vuruş | V56 vuruş | V55 darbe | V56 darbe |
+|---|---|---|---|---|---|
+| 8 | Abası | 4 | 7 | %7 | %11 |
+| 14 | Abası | 3 | 7 | %6 | %11 |
+| 34 | Abası | 3 | 7 | %4 | %10 |
+| 8 | Tepegöz | 86 | 130 | %14 | %16 |
+| 14 | Tepegöz | 64 | 124 | %11 | %15 |
+| 34 | Tepegöz | 41 | 121 | %7 | %13 |
+
+- **Güçlendikçe kolaylaşma bitti.** Bosslar artık kahramanın gerçek gücünü ölçüp ona göre can ve hasar alır. İyi eşya yine öne geçirir ama dövüşü bitirmez.
+- **Direnç:** sıradan düşman birkaç hafif darbeden sonra sendelemeyi bırakıp karşılık verir. Ağır saldırı, yetenek ve tam anında blok direnci kırar.
+- Düşmanlar saldırıdan sonra daha kısa dinlenir. Uyarı süresi kısalmadı, yani kaçmak hâlâ mümkün.
+- Vurdukça can kazanma tek hedefte sınırlandı; kalabalığa vurup hiç ölmeden durulamıyor.
+- **Bozkırın Sınavı:** oyun dövüşleri izler. Üst üste kolay kazanırsan düşmanlar bir basamak sertleşir ve ödül artar. Düşersen ya da zor kurtulursan bir basamak yumuşar. Kolay zorlukta hiç sertleşmez. Basamak çantada yazar.
+- Er Meydanı, Yedi Kat Yeraltı ve Boss Anıları da aynı ölçüde sertleşti.
+- **Tanrılık sınavı zorlaşmadı.** Çok zor bulmuştun, V55'teki ayarında tutuldu (35 saniyelik dövüş, aynı can kaybı).
+- Tek bir darbe canın çoğunu alamaz: bir hata affedilir, art arda hata affedilmez.
+
+## Şahmeran baştan yapıldı
+Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
+- Kadın yüzü ve gövdesi, pul zırh, yedi canlı yılanlı taç, saç ve yelpaze.
+- Pullu, kalın bir yılan gövdesi. Kuyruğunun ucunda ikinci bir baş var ve ayrı kıpırdar.
+- Dövüşte kamera onun yüzünü gösterir. Kıvrımlar artık bacağın içine girmez.
+
+## Doğa baştan yapıldı
+- **Ağaçlar:** çam, huş, kavak, geniş yapraklı ağaç ve kuru ağaç yeniden kuruldu. Yapraklar dal dal, kabuk türüne göre ayrı, dallar gövdenin içinden çıkar. Uzaktaki hâlleri yakındakine benzer.
+- **Göl:** dağları, ağaçları ve gökyüzünü gerçekten yansıtır. Kıyıda ıslak taş, köpük, su altında dip görünür.
+- **Ak Çağlayan:** su bir kaya ağzından dökülür, basamakta kırılır, dipte buğu ve akıntı köpüğü yapar. Uçurum yeniden oyuldu.
+- **Dağlar ve hava:** sıradağlar aşınmış gerçek dağ biçiminde, arada kat kat sis var. Yağmur, gece ve gün batımı ışığı yenilendi.
+- **Yer:** iki tür çayır, sorguç otu, eğrelti, kamış, yosunlu devrik kütük, yuvarlak çakıl. Yamaçlar uzamış lastik gibi görünmüyor.
+- **Balbal Ovası:** ot kaplı gerçek kurgan ve yontma taş atalar.
+- Ağaç, taş ve çadırların dibinde yumuşak temas gölgesi. Ocak, kandil ve fenerde gerçek alev.
+
+## Hayvanlar ve dövüş görüntüsü
+- **Kara Börü** baştan yapıldı: kurt oranları, kürk, yere basan yürüyüş ve dörtnal. Yanında dövüşen ruh kurtlar da kürklü.
+- **Kuzgun** baştan modellendi.
+- Uyarı halkaları, büyü topları ve patlamalar yeniden çizildi.
+
+## Ekranda
+- Hasar sayıları bossun yüzünü kapatmaz, başının iki yanında çıkar.
+- Hamle adları, sayılar ve duyurular birbirinin üstüne binmez.
+- Ağaç ya da taş önüne girince kahraman görünür kalır.
+
+## Bulunup düzeltilen hatalar
+- Kamera iri kayaların içine giriyordu.
+- Oyun Yüksek'te açılıp Düşük'e alınınca yapraklarda siyah benekler oluşuyordu.
+- Şok halkasında arada siyah kareler çıkıyordu.
+- Haritadan yolculuk edince gölgeler bir kare geç geliyordu.
+- Kale yolunun ortasında ot öbekleri bitiyordu.
+- Çantada iki cümle birbirine yapışıktı.
+
+## Telefon yükü
+Kamera arkasında kalan ağaç ve kamışlar artık çizilmiyor. Çizilen üçgen sayısı (Düşük ayar): oba 498 bin → 531 bin, göl 339 → 303, orman 303 → 325, tepeler 319 → 335, bozkır 252 → 235. Yani yük V55'e yakın. Gerçek telefondaki kare hızı ölçülemedi.

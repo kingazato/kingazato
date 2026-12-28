@@ -99,8 +99,16 @@ const ELITE_GEO = softRing(0.62, 1.12, 40).translate(0, 0.06, 0);
 const ELITE_MAT = {};
 for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
 const WARD_MAT = new THREE.MeshBasicMaterial({ color: '#b06aff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
-// Okçunun nişan çizgisi: yerde uzanan ince şerit (tek malzeme, düşman başına ağ)
-const AIM_GEO = new THREE.PlaneGeometry(0.16, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+// Okçunun nişan çizgisi: ortası parlak, kenarı ve iki ucu sönen, içinden ok uçları geçen ışık (köşe rengi siyah = görünmez)
+const AIM_GEO = (() => {
+  const N = 72, X = [-0.24, -0.075, 0, 0.075, 0.24], pos = [], col = [], idx = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j < 5; j++) {
+    const t = i / N, end = Math.min(1, t * 9) * Math.min(1, (1 - t) * 5), chev = 0.5 + 0.5 * Math.cos(t * Math.PI * 24), k = [0, 0.34, 1, 0.34, 0][j] * end * (0.5 + 0.7 * chev);
+    pos.push(X[j], 0, Math.min(1, Math.max(0, t - Math.abs(X[j]) * 0.13))); col.push(k, k * (j === 2 ? 1.25 : 0.85), k * (j === 2 ? 1.5 : 0.7));
+    if (i < N && j < 4) { const a = i * 5 + j; idx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+})();
 const CUE = 0.3; // karşılama penceresi: vuruştan önceki son an (sn)
 const VENOM_MAT = new THREE.MeshBasicMaterial({ color: 0x79ff43 });
 
@@ -640,7 +648,7 @@ export class Enemy {
   /** Okçunun nişanı: oyuncuya uzanan, atış yaklaştıkça parlayan çizgi. */
   aimLine(left, dist) {
     if (!this.aim) {
-      this.aim = new THREE.Mesh(AIM_GEO, new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.aim = new THREE.Mesh(AIM_GEO, new THREE.MeshBasicMaterial({ color: '#ff5a2a', vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       this.game.scene.add(this.aim);
     }
     const k = clamp(1 - left / this.windupDur, 0, 1), L = Math.min(22, dist + 4);
@@ -840,7 +848,7 @@ export class Enemy {
     if (this.cm) { this.cm.root.rotation.y = 0; this.cm.root.position.y = 0; }
     g.sfx.at(this.pos, () => g.sfx.enemyDie()); g.sfx.voice(this, 'die');
     g.particles.burst(this.pos.clone().setY(this.pos.y + 1 * this.scale), {
-      count: this.def.boss ? 60 : 24, color: '#1a1020', speed: 3, up: 3, gravity: 1.5, size: 0.22 * Math.min(this.scale, 1.3), life: 1.4, spread: this.scale,
+      count: this.def.boss ? 60 : 22, color: '#2a2130', speed: 2.6, up: 1.6, gravity: 1.2, size: 0.24 * Math.min(this.scale, 1.3), life: 1.4, spread: this.scale,
     });
     g.onEnemyKilled(this);
     const kb = this.knock.length();

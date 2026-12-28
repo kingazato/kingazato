@@ -43,6 +43,7 @@ export class Land extends Story {
   goal() { return this.live; }
 
   reset() {
+    this.block = null;
     this.state = Object.fromEntries(LANDS.map((L) => [L.id, { status: 'idle', progress: 0 }]));
     this.cur = this.lead = this.inLand = null; this.told = new Set();
     this.wipe(); this.hide(); for (const id of Object.keys(this.stones)) this.unbuild(id);
@@ -111,6 +112,7 @@ export class Land extends Story {
       if (d < bd) { bd = d; this.near1 = L; }
     }
     if (bd > 60) this.near1 = null;
+    if (this.block && this.block !== 'iye' + this.near1?.id) this.block = null; // haritayla uzaklaşınca da sıfırlanır: geri dönünce taş yeniden sorar
     if (this.near1 && bd < 32 && this.open(this.near1.id)) g.tips?.queue('iyetasi', 'Işıldayan taş bir iyenindir. Halkasında dur: kısa bir dövüş başlatır, sonunda orası kayıt noktan olur.');
     else if (LANDS.some((L) => this.open(L.id))) g.tips?.queue('toprak', 'Bazı toprakların iyesi uyandı. Defter\'i aç, "Taşın yerini göster" düğmesine bas: ışık seni götürür.');
     const R = !P.dead && LANDS.find((L) => this.isDone(L.id) && this.dist(PLACES[L.place]) < PLACES[L.place].r + 24);

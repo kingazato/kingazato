@@ -64,7 +64,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .bar.xp b { font-size: 12px; }
 
 /* ---- Boss ---- */
-#boss .bname { font-family: var(--head); font-size: 24px; letter-spacing: .06em; color: #ffd0b4; margin-bottom: 5px; }
+#boss .bname { font-family: var(--head); font-size: 24px; letter-spacing: .06em; color: #ffd9c2; text-shadow: 0 0 3px #1a0d08, 0 1px 2px #1a0d08, 0 0 12px rgba(20, 10, 6, .75); margin-bottom: 5px; }
 .bframe { position: relative; display: inline-block; padding: 0 12px; }
 .bframe::before, .bframe::after { content: ''; position: absolute; top: 50%; width: 15px; height: 15px; margin-top: -8px; transform: rotate(45deg); background: linear-gradient(135deg, #ffe3a0, #a8752c 60%, #5e4018); box-shadow: 0 0 0 1px #0a0705, inset 0 0 0 3px rgba(40, 20, 6, .55); }
 .bframe::before { left: 3px; } .bframe::after { right: 3px; }
@@ -75,7 +75,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 /* ---- Küçük harita, görev ---- */
 #mapwrap { border: 0; box-shadow: 0 0 0 2px #0a0705, 0 0 0 6px #5c4320, 0 0 0 7px #e0b25a, 0 0 0 8px #0a0705, 0 5px 14px rgba(0, 0, 0, .6); display: grid; place-items: center; }
 #mapwrap .n { top: -14px; width: 22px; height: 22px; line-height: 21px; font-size: 13px; font-weight: 700; background: #1d1510; }
-#place { font-family: var(--head); font-size: 17px; letter-spacing: 0; bottom: -32px; color: var(--gold-hi); }
+#place { font-family: var(--head); font-size: 17px; letter-spacing: 0; bottom: -32px; color: var(--gold-hi); text-shadow: 0 0 3px #1a0d08, 0 1px 2px #1a0d08, 0 0 10px rgba(20, 10, 6, .75); }
 #quest { background: linear-gradient(90deg, transparent, rgba(16, 12, 8, .86) 22%); border-right: 2px solid #c4923f; }
 #quest .qt { font-size: 12px; letter-spacing: .06em; color: var(--gold); font-weight: 700; }
 #quest .qn { font-family: var(--head); font-size: 20px; line-height: 1.1; color: var(--gold-hi); }

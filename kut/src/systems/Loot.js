@@ -24,22 +24,54 @@ const TABLE = {
 };
 const LUCK = { kolay: 0, normal: 0.15, zor: 0.35, efsane: 0.5 };
 
-const beamGeo = new THREE.CylinderGeometry(0.08, 0.2, 3.2, 8, 1, true);
-beamGeo.translate(0, 1.6, 0);
-const gemGeo = new THREE.OctahedronGeometry(0.22, 0);
+/** Köşe rengi verilmiş parça: f(x, y, z) → [r, g, b, ışıma]. */
+function tint(g, f) {
+  const p = g.attributes.position, c = new Float32Array(p.count * 3), e = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) { const v = f(p.getX(i), p.getY(i), p.getZ(i)); c.set(v.slice(0, 3), i * 3); e[i] = v[3] || 0; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(e, 1)); return g.index ? g.toNonIndexed() : g;
+}
+// Işık sütunu: dipte parlak, yukarı doğru söner (siyah köşe = görünmez)
+const beamGeo = new THREE.CylinderGeometry(0.05, 0.17, 3.4, 12, 6, true).translate(0, 2.05, 0);
+{ const p = beamGeo.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.fill(Math.max(0, 1 - (p.getY(i) - 0.35) / 3.4) ** 1.7, i * 3, i * 3 + 3); beamGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+const lootMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.05 });
+lootMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = 'attribute float aGlow; varying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow;');
+  sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vGlow;');
+};
+/** Ağzı kordonla büzülmüş deri kese; kordon ve boncuk eşyanın nadirlik renginde. tall: kımız tulumu. */
+function pouch(color, tall = false) {
+  const V2 = (a) => a.map(([x, y]) => new THREE.Vector2(x, y)), C = new THREE.Color(color), rim = [C.r, C.g, C.b, Math.max(C.r, C.g, C.b) - Math.min(C.r, C.g, C.b) > 0.3 ? 0.85 : 0.2];
+  const body = new THREE.LatheGeometry(V2(tall ? [[0, 0], [0.1, 0.008], [0.165, 0.05], [0.185, 0.13], [0.165, 0.23], [0.1, 0.32], [0.05, 0.37], [0.042, 0.43], [0.055, 0.45], [0.055, 0.475], [0, 0.48]] : [[0, 0], [0.13, 0.006], [0.2, 0.05], [0.218, 0.12], [0.19, 0.2], [0.115, 0.265], [0.066, 0.29], [0.075, 0.315], [0.125, 0.36], [0.135, 0.385], [0.09, 0.372], [0.03, 0.33]]), 20);
+  const p = body.attributes.position, neck = tall ? 0.37 : 0.29;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), near = Math.exp(-(((y - neck) / 0.08) ** 2)), k = 1 + (tall ? 0.06 : 0.14) * near * Math.sin(a * 7) + 0.035 * Math.sin(a * 3 + y * 9) * (1 - near); p.setXYZ(i, x * k * (tall ? 1 : 1.04), y, z * k * (tall ? 0.72 : 0.92)); }
+  body.computeVertexNormals();
+  const skin = tall ? [0.3, 0.175, 0.085] : [0.15, 0.072, 0.03];
+  const parts = [tint(body, (x, y, z) => { const a = Math.atan2(z, x), near = Math.exp(-(((y - neck) / 0.07) ** 2)), k = (0.55 + 0.6 * Math.min(1, y / 0.16)) * (1 - 0.5 * near * (0.5 + 0.5 * Math.sin(a * 7 + 1.6))) * (0.92 + 0.12 * Math.sin(a * 5 + y * 31)); return [skin[0] * k, skin[1] * k, skin[2] * k, 0.12]; })];
+  const add = (g, x = 0, y = 0, z = 0, rx = 0, rz = 0) => parts.push(tint(g.rotateX(rx).rotateZ(rz).translate(x, y, z), () => rim));
+  add(new THREE.TorusGeometry(tall ? 0.056 : 0.078, 0.013, 6, 18), 0, neck, 0, Math.PI / 2); add(new THREE.TorusGeometry(tall ? 0.054 : 0.074, 0.01, 6, 18), 0, neck + 0.021, 0, Math.PI / 2 + 0.12);
+  const fz = tall ? 0.055 : 0.082; add(new THREE.CylinderGeometry(0.007, 0.007, 0.13, 5), 0.035, neck - 0.065, fz + 0.024, 0.35, 0.3); add(new THREE.CylinderGeometry(0.007, 0.007, 0.1, 5), -0.03, neck - 0.05, fz + 0.018, 0.35, -0.35);
+  add(new THREE.OctahedronGeometry(0.034, 1).scale(1, 1.25, 0.7), 0, neck - 0.005, fz + 0.012); add(new THREE.SphereGeometry(0.017, 7, 5), 0.056, neck - 0.13, fz + 0.046); add(new THREE.SphereGeometry(0.017, 7, 5), -0.05, neck - 0.1, fz + 0.034);
+  for (const g of parts) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'aGlow'].includes(k)) g.deleteAttribute(k);
+  return mergeGeometries(parts).scale(1.3, 1.3, 1.3);
+}
 const coinGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.03, 12);
 const coinMat = new THREE.MeshStandardMaterial({ color: '#e8b830', metalness: 0.9, roughness: 0.3, emissive: '#5a3a00', emissiveIntensity: 0.6 });
 
 /** Yere düşen eşya ve akçeler: üstünden geçince (ya da yakınından) toplanır. */
 // Ganimet görünüşleri ortaktır: her eşya için yeni malzeme kurmak ekran kartında birikiyordu
-const LOOKS = {}, potGeo = new THREE.SphereGeometry(0.16, 10, 8), potMat = new THREE.MeshStandardMaterial({ color: '#f3ead2', emissive: '#a08a50', emissiveIntensity: 0.6 });
+const LOOKS = {};
 function lookOf(color) {
   if (LOOKS[color]) return LOOKS[color];
-  const gem = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.3 });
-  const beam = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
-  beam.color.multiplyScalar(1.6);
-  return (LOOKS[color] = { gem, beam });
+  const beam = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
+  beam.color.multiplyScalar(1.7);
+  beam.onBeforeCompile = (sh) => { // kenarı keskin şerit değil: ortası parlak, yanları sönen ışık
+    sh.vertexShader = 'varying vec3 vNo, vVi;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vNo = normalMatrix * normal; vVi = -mvPosition.xyz;');
+    sh.fragmentShader = 'varying vec3 vNo, vVi;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float f = abs(dot(normalize(vNo.xz), normalize(vVi.xz))); diffuseColor.rgb *= f * f * f; }');
+  };
+  return (LOOKS[color] = { beam });
 }
+/** Açılışta derlenecek ganimet malzemeleri: ilk eşya düşünce takılma olmasın. */
+export const lootWarm = () => { const k = lookOf('#c8c2b4'); return [new THREE.Mesh((k.bag ||= pouch('#c8c2b4')), lootMat), new THREE.Mesh(beamGeo, k.beam), new THREE.Mesh(coinPile(), coinMat)]; };
 let pile = null;
 function coinPile() {
   if (pile) return pile;
@@ -86,16 +118,14 @@ export class Loot {
     let color = '#ffd34a';
     if (what.item) {
       color = RARITY[what.item.rarity].color;
-      const look = lookOf(color), gem = new THREE.Mesh(gemGeo, look.gem);
-      gem.position.y = 0.45;
-      grp.add(gem);
-      grp.userData.spin = gem;
+      const look = lookOf(color), bag = new THREE.Mesh((look.bag ||= pouch(color)), lootMat);
+      grp.add(bag);
+      grp.userData.spin = bag;
       if (what.item.rarity !== 'common') {
         grp.add(new THREE.Mesh(beamGeo, look.beam));
       }
     } else if (what.potion) {
-      const m = new THREE.Mesh(potGeo, potMat);
-      m.position.y = 0.3;
+      const look = lookOf('#f3e2b0'), m = new THREE.Mesh((look.tulum ||= pouch('#f3e2b0', true)), lootMat);
       grp.add(m);
       grp.userData.spin = m;
     } else {
@@ -120,7 +150,7 @@ export class Loot {
       d.t += dt;
       const p = d.grp.position;
       const hop = d.t < 0.45 ? Math.sin((d.t / 0.45) * Math.PI) * 0.9 : 0;
-      if (d.grp.userData.spin) { d.grp.userData.spin.rotation.y += dt * 2; d.grp.userData.spin.position.y = 0.45 + Math.sin(d.t * 3) * 0.08; }
+      if (d.grp.userData.spin) { d.grp.userData.spin.rotation.y += dt * 1.1; d.grp.userData.spin.position.y = 0.1 + Math.sin(d.t * 2.4) * 0.05; }
       const dx = P.pos.x - p.x, dz = P.pos.z - p.z, dist = Math.hypot(dx, dz);
       // Yakındaysa oyuncuya doğru süzülür (telefonda tam üstüne basmak gerekmesin)
       if (!P.dead && d.t > 0.5 && (dist < 3.2 || d.pull) && !d.full) {

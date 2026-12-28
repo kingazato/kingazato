@@ -1,7 +1,7 @@
 import { PEEK } from '../world/rock.js';
 import { Contact } from '../world/contact.js';
 import { LEAF_MATS } from '../world/foliage.js';
-import { Loot } from '../systems/Loot.js';
+import { Loot, lootWarm } from '../systems/Loot.js';
 import { CharMenu } from '../ui/CharMenu.js';
 import { DIFFICULTY } from '../data/difficulty.js';
 import * as THREE from 'three';
@@ -126,7 +126,7 @@ export class Game {
     this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
     this.projectiles = new Projectiles(this);
     this.pool = new EnemyPool(this); // çağrılan düşmanlar yeniden kullanılır
-    this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff')), new GroundMark().show(0.5, 1, 0), landProp('iye'), landProp('kilic')]);
+    this.particles.prewarm([new THREE.Mesh(this.projectiles.geo, this.projectiles.matFor('#ffffff')), new GroundMark().show(0.5, 1, 0), landProp('iye'), landProp('kilic'), ...lootWarm()]);
     this.setDifficulty(null);
     this.threat = new Threat(this); // Karanlık: güçlendikçe kademeli sertleşen düşmanlar
     this.ui = new HUD(this);
@@ -1015,7 +1015,7 @@ export class Game {
     c.sky = damp(c.sky || 0, sky ? 1 : 0, sky ? 7 : 3, dt); if (!sky && c.sky < 0.004) c.sky = 0;
     const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0) + (sky ? (boss ? 2 : 4.5) : 0);
     // V56: uzun boss'un (Tepegöz, Erlik…) başı üstteki can çubuğunun arkasında kalmasın: yakındayken kamera biraz açılır ve yukarı bakar
-    const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * 2.35 - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
+    const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * (boss.type === 'karasatli' ? 3.2 : 2.35) - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
     c.tall = damp(c.tall || 0, tall, 2.5, dt); if (!tall && c.tall < 0.004) c.tall = 0;
     c.curDist = damp(c.curDist || dist, dist + tall * 0.8, 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi

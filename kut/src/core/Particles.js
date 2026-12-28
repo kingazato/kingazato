@@ -18,11 +18,19 @@ export class Particles {
     this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
     this.alpha.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aAlpha', this.alpha);
+    this.smoke = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); // 0: ışıklı nokta; 0'dan büyükse duman ya da toz (sayı: biçim tohumu)
+    this.smoke.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aSmoke', this.smoke);
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
     mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha; varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha; vP = position.xy / 1.3;')
+      sh.vertexShader = 'attribute float aAlpha, aSmoke;\nvarying float vAlpha, vS; varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlpha = aAlpha; vS = aSmoke; vP = position.xy / 1.3;')
         .replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.xy += position.xy * instanceMatrix[0][0]; gl_Position = projectionMatrix * mvPosition;');
-      sh.fragmentShader = 'varying float vAlpha; varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float pr = length(vP), pc = max(0., 1. - pr); diffuseColor.a *= vAlpha * min(1., pc * pc * 2.1); diffuseColor.rgb *= 1. + .55 * smoothstep(.55, .0, pr); }');
+      sh.fragmentShader = 'varying float vAlpha, vS; varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { float pr = length(vP), pc = max(0., 1. - pr);
+          if (vS > 0.) { // duman ve toz: yuvarlak nokta değil, kenarı yırtık, dönerek dağılan bulut
+            vec2 q = vP * 1.7 + vec2(vS * 7.1, vS * 3.3 - vAlpha * .8); q += .4 * sin(q.yx * 2.3 + vS * 5.);
+            float n = .5 + .27 * sin(q.x * 3.1 + vS) + .23 * sin(q.y * 3.9 + q.x * 1.9);
+            diffuseColor.a *= vAlpha * .48 * smoothstep(0., .5, pc) * smoothstep(.12, .95, n * .8 + pc * .55); diffuseColor.rgb *= .8 + .5 * n * (.6 + .4 * vP.y);
+          } else { diffuseColor.a *= vAlpha * min(1., pc * pc * 2.1); diffuseColor.rgb *= 1. + .55 * smoothstep(.55, .0, pr); } }`);
     };
     this.im = new THREE.InstancedMesh(geo, mat, max);
     this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -120,6 +128,8 @@ export class Particles {
   burst(pos, o = {}) {
     const { color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
     let count = o.count ?? 12; if (count > 4) count = Math.max(4, Math.round(count * this.k)); // k: uyum basamağı
+    // Koyu ya da toprak rengi parçacık dumandır: noktadan iri başlar, büyüyerek dağılır
+    const c = this.white.set(color), hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), smoke = o.smoke ?? (size >= 0.09 && (hi < 0.05 || (hi < 0.4 && lo > hi * 0.33)));
     for (let k = 0; k < count; k++) {
       const slot = this.i;
       const p = this.pool[slot];
@@ -135,6 +145,7 @@ export class Particles {
       p.g = gravity;
       p.size = size * (0.6 + Math.random() * 0.8);
       p.life = p.max = life * (0.6 + Math.random() * 0.6);
+      p.smoke = smoke; this.smoke.array[slot] = smoke ? 0.1 + Math.random() : 0; this.smoke.needsUpdate = true; if (smoke) p.vel.multiplyScalar(0.75);
     }
   }
 
@@ -175,8 +186,9 @@ export class Particles {
       if (p.life <= 0) { this.im.setMatrixAt(i, this.zero); this.alpha.array[i] = 0; continue; }
       top = i + 1;
       p.vel.y += p.g * dt;
+      if (p.smoke) p.vel.multiplyScalar(Math.max(0, 1 - 2.2 * dt)); // hava dumanı yavaşlatır
       p.pos.addScaledVector(p.vel, dt);
-      const k = p.life / p.max, sz = p.size * (0.4 + k * 0.6);
+      const k = p.life / p.max, sz = p.smoke ? p.size * (2.6 - 1.7 * k * k) : p.size * (0.4 + k * 0.6);
       this.m4.makeScale(sz, sz, sz).setPosition(p.pos);
       this.im.setMatrixAt(i, this.m4);
       this.alpha.array[i] = Math.min(1, k * 1.5);
