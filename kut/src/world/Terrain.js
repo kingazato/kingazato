@@ -261,7 +261,11 @@ export function buildTerrain(textures) {
         cragG = mix(vec3(rb.g - .5, rb.b - .5, 0.), vec3(0., ra.b - .5, ra.g - .5), kx) * crag;
         // Yakında kayanın ince dokusu (2 m'lik ikinci kat): dibinden bakınca bulanıklaşmaz
         float nearK = smoothstep(26., 6., length(vFogRel)); float grit = 1.;
-        if (nearK > .01) { vec4 qa = textureGrad(kutRock, kzy * 4.3, gx.xy * 4.3, gx.zw * 4.3), qb = textureGrad(kutRock, kxy * 4.3, gz.xy * 4.3, gz.zw * 4.3); grit = mix(1., .5 + mix(qb.r, qa.r, kx), nearK); cragG += mix(vec3(qb.g - .5, qb.b - .5, 0.), vec3(0., qa.b - .5, qa.g - .5), kx) * crag * nearK * .7; }
+        if (nearK > .01) { vec4 qa = textureGrad(kutRock, kzy * 4.3, gx.xy * 4.3, gx.zw * 4.3), qb = textureGrad(kutRock, kxy * 4.3, gz.xy * 4.3, gz.zw * 4.3); grit = mix(1., .5 + mix(qb.r, qa.r, kx), nearK); cragG += mix(vec3(qb.g - .5, qb.b - .5, 0.), vec3(0., qa.b - .5, qa.g - .5), kx) * crag * nearK * .7;
+          // Üçüncü kat (55 cm): yalnız 7 metreden yakın kayada, avuç içi kadar pürüz ve çatlak
+          float tipK = smoothstep(7., 2.5, length(vFogRel));
+          if (tipK > .01) { vec4 pa = textureGrad(kutRock, kzy * 16.3 + .37, gx.xy * 16.3, gx.zw * 16.3), pb = textureGrad(kutRock, kxy * 16.3 + .61, gz.xy * 16.3, gz.zw * 16.3);
+            grit *= mix(1., .55 + .9 * mix(pb.r, pa.r, kx), tipK); cragG += mix(vec3(pb.g - .5, pb.b - .5, 0.), vec3(0., pa.b - .5, pa.g - .5), kx) * crag * tipK * .55; } }
         // İri kabartı: uzaktan bakınca yamacın oyukları ve burunları ışık alır
         { vec3 T = normalize(vec3(-gN.z, 1e-3, gN.x)); T *= sign(T.x + T.z + 1e-4); bigG = (T * (rc.g - .5) + vec3(0., 1., 0.) * (rc.b - .5)) * crag; }
         float turf = smoothstep(.5, .68, rl + (gN.y - .72) * 1.1) * .55;
