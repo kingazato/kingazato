@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32, valueNoise } from '../util/noise.js';
-import { Canopy, crownShade, woodGeo, foliageMaterial } from './foliage.js';
+import { Canopy, crownShade, woodGeo, onStem, foliageMaterial } from './foliage.js';
 
 // ---------------------------------------------------------------------------
 // Bitki örtüsü ve kaya geometrileri. Hepsi InstancedMesh ile çizilir; her tür
@@ -89,11 +89,11 @@ function larch({ height, radius, start, whorls, boughs, seed }) {
 /** Sarıçam: çıplak kızıl gövde, yukarıda yayvan dalların ucunda kat kat iğne öbekleri. */
 function pineTree({ height, seed }) {
   const rnd0 = mulberry32(seed), wood = [{ pts: [[0, -0.25, 0], [0.1, height * 0.28, 0.04], [-0.05, height * 0.6, 0.08], [0.1, height * 0.94, 0]], r: [0.21, 0.03], seg: 9, steps: 8, flare: 0.7 }];
-  const at = (t) => V(lerp(0, 0.06, t) + 0.05 * sin(t * 6), height * t, 0.06 * sin(t * 3)), tips = [];
+  const at = (t) => onStem(wood[0], height * t), tips = [];
   for (let i = 0; i < 15; i++) {
     const t = 0.4 + (i / 15) * 0.52, a = i * FIB + (rnd0() - 0.5) * 0.5, L = height * (0.31 - 0.21 * ((t - 0.4) / 0.52) ** 1.3) * (0.78 + rnd0() * 0.4), up = lerp(0.12, 0.6, (t - 0.4) / 0.52), p0 = at(t);
     const p1 = p0.clone().add(V(sin(a) * L * 0.55, L * up * 0.35, cos(a) * L * 0.55)), p2 = p0.clone().add(V(sin(a + 0.12) * L, L * (up * 0.7 + 0.16), cos(a + 0.12) * L));
-    wood.push({ pts: [p0.toArray(), p1.toArray(), p2.toArray()], r: [0.062 * (1.2 - t * 0.6), 0.014], seg: 5, steps: 4 });
+    wood.push({ pts: [p0.toArray(), p1.toArray(), p2.toArray()], r: [0.062 * (1.2 - t * 0.6), 0.014], seg: 5, steps: 4, flare: 1.1 });
     tips.push([p1, a, 0.8, L], [p2, a, 1, L]);
     const q = a + (i % 2 ? 0.75 : -0.75), p3 = p1.clone().add(V(sin(q) * L * 0.42, L * 0.16, cos(q) * L * 0.42)); wood.push({ pts: [p1.toArray(), p3.toArray()], r: [0.024, 0.009], seg: 4, steps: 1 }); tips.push([p3, q, 0.82, L]);
   }
@@ -145,7 +145,7 @@ function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, lig
 }
 
 /** Topağa uzanan dal: gövdeden çıkar, yukarı kıvrılır, topağın içinde biter. */
-const limbTo = (from, [x, y, z], r0, r1 = 0.02, seg = 6) => ({ pts: [from, [lerp(from[0], x, 0.42), lerp(from[1], y, 0.36), lerp(from[2], z, 0.42)], [lerp(from[0], x, 0.8), lerp(from[1], y, 0.82), lerp(from[2], z, 0.8)], [x, y + 0.15, z]], r: [r0, r1], seg, steps: 5 });
+const limbTo = (from, [x, y, z], r0, r1 = 0.02, seg = 6) => ({ pts: [from, [lerp(from[0], x, 0.42), lerp(from[1], y, 0.36), lerp(from[2], z, 0.42)], [lerp(from[0], x, 0.8), lerp(from[1], y, 0.82), lerp(from[2], z, 0.8)], [x, y + 0.15, z]], r: [r0, r1], seg, steps: 5, flare: 0.5 });
 
 /** Ağaç türleri: { trunk, canopy, lo, trunkColor, colors } */
 export function treeTypes() {
@@ -166,16 +166,16 @@ export function treeTypes() {
     const H = 7.4, start = 1.9, rnd0 = mulberry32(31), px = (y) => 0.1 * sin(y * 0.8), pz = (y) => 0.06 * sin(y * 1.1 + 1), env = (t) => 1.75 * sin(Math.PI * (0.16 + t * 0.8)) ** 0.85 * (1 - 0.28 * t);
     const wood = [{ pts: [[0, -0.2, 0], ...[1.5, 3.1, 4.8, 6.4, H].map((y) => [px(y), y, pz(y)])], r: [0.15, 0.008], seg: 8, steps: 8, flare: 0.55 }], tips = [];
     for (let i = 0; i < 19; i++) {
-      const t = i / 18, a = i * FIB + rnd0() * 0.5, y = start + t * (H - start - 0.5), L = env(t) * (0.8 + rnd0() * 0.35), up = lerp(0.75, 1.5, t), p0 = V(px(y), y, pz(y)), dx = sin(a), dz = cos(a);
+      const t = i / 18, a = i * FIB + rnd0() * 0.5, y = start + t * (H - start - 0.5), L = env(t) * (0.8 + rnd0() * 0.35), up = lerp(0.75, 1.5, t), p0 = onStem(wood[0], y), dx = sin(a), dz = cos(a);
       const p1 = p0.clone().add(V(dx * L * 0.45, L * up * 0.42, dz * L * 0.45)), p2 = p0.clone().add(V(dx * L * 0.82, L * up * 0.6, dz * L * 0.82)), p3 = p0.clone().add(V(dx * L, L * up * 0.52, dz * L));
-      wood.push({ pts: [p0, p1, p2, p3].map((v) => v.toArray()), r: [0.042 * (1.2 - t * 0.7), 0.006], seg: 4, steps: 4 }); tips.push([p1, p2, p3, a, t, L]);
+      wood.push({ pts: [p0, p1, p2, p3].map((v) => v.toArray()), r: [0.042 * (1.2 - t * 0.7), 0.006], seg: 4, steps: 4, flare: 1 }); tips.push([p1, p2, p3, a, t, L, p0]);
     }
     const make = (far) => {
-      const c = new Canopy('birch', 31), rnd = c.rnd, shade = crownShade(V(0, 4.6, 0), 2.6, 2, H, 0.62, 1.28);
-      tips.forEach(([p1, p2, p3, a, t, L], i) => {
-        if (far && i % 3 === 2) return; const n = far ? 4 : 12, S = (0.8 + 0.24 * L) * (far ? 1.6 : 1) * (1 - 0.25 * t);
+      const c = new Canopy('birch', 31), rnd = c.rnd, shade = crownShade(V(0, 4.6, 0), 2.6, 1.2, H, 0.8, 1.24);
+      tips.forEach(([p1, p2, p3, a, t, L, p0], i) => {
+        if (far && i % 3 === 2) return; const n = far ? 4 : 13, S = (0.74 + 0.22 * L) * (far ? 1.6 : 1) * (1 - 0.25 * t);
         for (let j = 0; j < n; j++) {
-          const k = (j + 0.5) / n, p = k < 0.5 ? p1.clone().lerp(p2, k * 2) : p2.clone().lerp(p3, k * 2 - 1), b = a + (rnd() - 0.5) * 2.4 + (j % 2 ? 0.7 : -0.7), hang = j % 4 === 0 ? 0.5 : -0.9 - rnd() * 1.1;
+          const k = (j + 0.5) / n, p = k < 0.26 ? p0.clone().lerp(p1, 0.5 + k * 1.9) : k < 0.6 ? p1.clone().lerp(p2, (k - 0.26) / 0.34) : p2.clone().lerp(p3, (k - 0.6) / 0.4), b = a + (rnd() - 0.5) * 2.4 + (j % 2 ? 0.7 : -0.7), hang = j % 4 === 0 ? 0.5 : -0.9 - rnd() * 1.1;
           c.card(p.add(V((rnd() - 0.5) * 0.1, 0.05, (rnd() - 0.5) * 0.1)), V(sin(b) * 0.62, hang, cos(b) * 0.62), 0, S * (0.8 + rnd() * 0.45), { roll: rnd() * 6.28, bend: hang > 0 ? 0.5 : 0.14, seg: far ? 1 : hang > 0 ? 3 : 2, shade });
         }
       });
@@ -195,6 +195,7 @@ export function treeTypes() {
         const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.9 - 0.25 * t) * (0.8 + rnd() * 0.45) * (far ? 1.65 : 1), q = 0.18 + rnd() * 0.25;
         c.card(V(sin(a) * r * q, y, cos(a) * r * q), V(sin(a) * (0.62 + rnd() * 0.3), 0.95 + rnd() * 0.4, cos(a) * (0.62 + rnd() * 0.3)), 0, h, { kind: i % 3 ? 'leaf2' : 'leaf', roll: rnd() * 6.28, bend: 0.06, seg: far ? 1 : 2, shade });
       }
+      for (const s of far ? [0] : [0, 1.05, 2.1]) c.card(V(0, H - 1.35, 0), V(0.03, 1, 0), 0, 1.25, { kind: 'leaf2', roll: s, seg: 1, shade }); // sivri uç
       return c.build();
     };
     return {
@@ -206,11 +207,11 @@ export function treeTypes() {
   const dead = (() => {
     const rnd = mulberry32(77), H = 5.9, wood = [{ pts: [[0, -0.25, 0], [0.18, 1.35, 0.06], [-0.1, 2.8, 0.12], [0.16, 4.2, -0.08], [0.04, H, 0.05]], r: [0.2, 0.01], seg: 9, steps: 10, flare: 0.8 }];
     const c = new Canopy('twig', 5), shade = crownShade(V(0, 3.6, 0), 2.4, 1.6, H, 0.9, 1.12), F = new Canopy('twig', 5); shade.normal = (p) => V(p.x * 0.6, 0.8, p.z * 0.6).normalize();
-    const px = (y) => 0.12 * sin(y * 1.9), pz = (y) => 0.08 * sin(y * 1.4 + 1);
+    
     for (let i = 0; i < 17; i++) {
       const t = i / 17, a = i * FIB + (rnd() - 0.5) * 0.5, y = 1.5 + t * 3.9, L = lerp(2.0, 0.5, t ** 1.1) * (0.78 + rnd() * 0.45), dx = sin(a), dz = cos(a), up = lerp(0.16, 0.75, t);
-      const P0 = V(px(y), y, pz(y)), P1 = P0.clone().add(V(dx * L * 0.36, L * (up * 0.4 - 0.02), dz * L * 0.36)), P2 = P0.clone().add(V((dx * 0.72 + dz * 0.1) * L, L * (up * 0.62 + 0.03), (dz * 0.72 - dx * 0.1) * L)), P3 = P0.clone().add(V(dx * L, L * (up + 0.18), dz * L));
-      wood.push({ pts: [P0, P1, P2, P3].map((v) => v.toArray()), r: [0.062 * (1.15 - t * 0.75), 0.006], seg: 5, steps: 5 });
+      const P0 = onStem(wood[0], y), P1 = P0.clone().add(V(dx * L * 0.36, L * (up * 0.4 - 0.02), dz * L * 0.36)), P2 = P0.clone().add(V((dx * 0.72 + dz * 0.1) * L, L * (up * 0.62 + 0.03), (dz * 0.72 - dx * 0.1) * L)), P3 = P0.clone().add(V(dx * L, L * (up + 0.18), dz * L));
+      wood.push({ pts: [P0, P1, P2, P3].map((v) => v.toArray()), r: [0.062 * (1.15 - t * 0.75), 0.006], seg: 5, steps: 5, flare: 1.4 });
       const card = (p, d, h, far) => { for (const s of [0, 1]) if (s < (far ? 1 : 2)) (far ? F : c).card(p, d, 0, h, { roll: s * 1.4 + i, bend: -0.04, seg: far ? 1 : 2, shade }); };
       card(P2, V(dx, up + 0.35, dz), L * 0.74); card(P2, V(dx + dz * 0.8, up + 0.1, dz - dx * 0.8), L * 0.5); card(P1, V(dx + dz * 0.9, up + 0.4, dz - dx * 0.9), L * 0.6); card(P1.clone().lerp(P2, 0.6), V(dx - dz * 0.95, up + 0.25, dz + dx * 0.95), L * 0.56);
       card(P1, V(dx, up + 0.3, dz), L * 1.1, true);

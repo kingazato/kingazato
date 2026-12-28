@@ -137,7 +137,7 @@ const NEAR_VS = `#include <project_vertex>
   nK = 1.;
   #ifdef USE_INSTANCING
   { vec2 nd = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz - cameraPosition.xz, vd = normalize(-vec2(viewMatrix[0][2], viewMatrix[2][2]) + 1e-5); float al = dot(nd, vd), sd = abs(nd.x * vd.y - nd.y * vd.x);
-    nK = max(max(smoothstep(2.5, 3.1, al), smoothstep(.85, 1.3, sd)), step(al, 0.)); }
+    nK = min(max(max(smoothstep(2.5, 3.1, al), smoothstep(.85, 1.3, sd)), step(al, 0.)), smoothstep(2.1, 2.9, length(nd))); }
   #endif`;
 /** Saydamlık çoklu örneklemede kademeli; örnekleme yoksa (telefon) eşikte açılıp kapanır: iki durumda da nokta deseni yok. */
 const nearFS = (k) => `#include <alphatest_fragment>
@@ -150,7 +150,7 @@ const nearFS = (k) => `#include <alphatest_fragment>
   }`;
 const nearPatch = (sh, k) => { sh.vertexShader = 'varying float nK;\n' + sh.vertexShader.replace('#include <project_vertex>', NEAR_VS); sh.fragmentShader = 'varying float nK;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', nearFS(k)); };
 export function nearFade(mat) {
-  LEAF_MATS.push(mat); mat.onBeforeCompile = (sh) => nearPatch(sh, 'smoothstep(1.7, 2.5, nd)');
+  LEAF_MATS.push(mat); mat.onBeforeCompile = (sh) => nearPatch(sh, 'smoothstep(.7, 1.3, nd)');
   mat.customProgramCacheKey = () => 'kut-near56';
   return mat;
 }
@@ -285,6 +285,13 @@ export function crownShade(center, R, lo, hi, dark = 0.5, light = 1.25) {
  * Gövde ve dallar: eğri boyunca incelen, yumuşak normalli tüpler.
  * paths: [{ pts:[[x,y,z],...], r:[r0,r1], seg, flare }]
  */
+/** Eğri gövdenin y yüksekliğindeki orta noktası: dal gerçekten gövdenin içinden çıkar (boşlukta başlamaz). */
+export function onStem({ pts, steps = 8 }, y) {
+  const c = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))); let a = c.getPointAt(0);
+  for (let j = 1; j <= steps; j++) { const b = c.getPointAt(j / steps); if (b.y >= y) return a.lerp(b, Math.max(0, (y - a.y) / (b.y - a.y))); a = b; } // çizilen düz parçaların üstünde
+  return a;
+}
+
 export function woodGeo(paths) {
   const pos = [], nor = [], uv = [], idx = [];
   for (const { pts, r: [r0, r1], seg = 7, steps = 4, flare = 0 } of paths) {
