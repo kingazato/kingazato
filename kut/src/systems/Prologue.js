@@ -61,7 +61,7 @@ export class Prologue {
     for (let i = 0; i < 40 && !(g.world.canWalk(x, z) && g.world.isClear(x, z, 1.4)); i++) { a += 0.35; x = P.x + Math.sin(a) * d; z = P.z + Math.cos(a) * d; }
     const e = new Enemy(g, type, x, z);
     e.summoned = true; e.raid = true; e.respawnT = Infinity;
-    e.waveK = type === 'basbug' ? [0.42, 0.62] : [0.7, 0.5];
+    e.waveK = type === 'basbug' ? [0.23, 0.55] : [0.52, 0.46]; // öğretici dövüş: genel sertlik (V56) arttı, burası ilk hâliyle aynı kalsın
     e.setElite(null); e.rescale(); e.hp = e.maxHp;
     e.pos.set(x, heightAt(x, z), z); e.mesh.position.copy(e.pos); e.facing = Math.atan2(P.x - x, P.z - z);
     g.enemies.push(e); this.foes.push(e); e.aggro();
