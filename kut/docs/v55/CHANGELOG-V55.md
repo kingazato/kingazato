@@ -58,5 +58,14 @@ Defter'e yeni bir sekme geldi. Karşılaştığın varlıkların ve geleneklerin
 - Kül Bey bir kayanın arkasında kalıp gelmeyebiliyordu. Yolu kapanan önder artık sıçrayıp yanına iner.
 - Gizlenen Suikastçı önderi yerine geri gönderip canını doldurabiliyordu.
 - Dövüş sırasında "deftere yazıldı" bildirimi çıkmıyor, dövüş bitince çıkıyor.
+- Taşın yanında düşman varken iye konuşmuyordu ve halkadan çıkıp yeniden girmek gerekiyordu. Artık düşmanlar temizlenince kendisi soruyor.
+- Önder gelince büyük duyuru, can çubuğu ve bildirimler üst üste biniyordu. Ad can çubuğunda, kural küçük bildirimde kaldı.
+- Telefon dik tutulunca bildirimler görev panelini örtüyordu, altına alındı.
+- Kaynaklarda destek bulunamayan birkaç söylence cümlesi çıkarıldı ya da desteklenen hâline çevrildi.
+- Eski sürümlerden kalan küçük bir bellek birikmesi kapatıldı (ölen bazı düşmanların gövdesi ekran kartında kalıyordu).
 
 Yeni model, ses ya da resim dosyası eklenmedi. Taşlar, yapılar ve ruhlar oyundaki parçalardan kodla kuruldu; lisans listesi değişmedi.
+
+## Deneme dosyaları
+- **Kut-Bolge-Deneme.html (yeni):** 14. seviyede başlar, on bir taş da uyanıktır. Alttaki BÖLGE SEÇ düğmesiyle istediğin taşın yanına inersin. Kaydı ayrıdır.
+- Kut-Hikaye-Deneme.html ve Kut-Evrim-Deneme.html V55 ile yenilendi.

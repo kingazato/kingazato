@@ -131,7 +131,9 @@ export class Land extends Story {
     }
     if (!this.open(L.id)) { if (d < 4 && this.quiet !== L.id) { this.quiet = L.id; g.ui.toast(`Taş uyuyor. ${L.why}`, 'info', 4); } return done(); }
     if (P.riding && d < 4) { if (this.block !== key) { this.block = key; g.ui.toast('İyeyle konuşmak için bineğinden in', 'info', 2.5); } return done(); }
-    if (this.hold(key, c, REST_R, 1, dt)) { this.block = key; this.greet(L); } else if (this.block !== key) this.held ??= { p: c, r: REST_R, k: 0 };
+    if (this.hold(key, c, REST_R, 1, dt)) { // yakında düşman varsa bekler; temizlenince halkadan çıkmadan sorar
+      const why = this.why(); if (!why) { this.block = key; this.greet(L); } else if (g.time > (this.whyT || 0)) { this.whyT = g.time + 7; g.ui.toast(why, 'warn', 3); }
+    } else if (this.block !== key) this.held ??= { p: c, r: REST_R, k: 0 };
     done();
   }
   rest(L) {

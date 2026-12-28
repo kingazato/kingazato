@@ -72,7 +72,7 @@ export const LANDS = [
     steps: [
       { t: 'fight', hint: 'Demir Nöbetçileri sustur', title: 'Boş zırhlar', sub: 'Kalkanlarını ağır vuruş kırar', near: 26, waves: [['nobetci', 'nobetci'], ['nobetci', 'okcu', 'nobetci']],
         fis: ['Yakutlar şöyle der: demirci ile kam aynı yuvadan çıkmadır.', 'Lohusanın başucuna demir koyarlar. Kötü ruh demirden korkar.'] },
-      { t: 'zones', kind: 'ocak', what: 'Kızan örs ocağı', hint: 'Örs ocaklarını kızdır', ring: [[-9, 5], [9, 3], [1, -10]], hold: 5, foes: ['nobetci', 'abasi', 'okcu', 'abasi'], boom: 'Ocak harladı!',
+      { t: 'zones', kind: 'ocak', what: 'Kızan örs ocağı', hint: 'Örs ocaklarını kızdır', ring: [[-9, 5], [9, 3], [1, -10]], hold: 4.5, foes: ['abasi', 'nobetci', 'abasi', 'abasi'], boom: 'Ocak harladı!',
         fis: ['Ergenekon\'dan çıkarken demir dağı yetmiş körükle erittiler.', 'O günü her yıl anarlar. Bey bir demiri kızdırır, örsün üstünde döver.'] },
       { t: 'duel', R: 10, cap: { type: 'nobetci', name: 'Andını Bozan Bey', k: [3.2, 1.1] }, hint: 'Çemberin ortasında beyi karşıla',
         fis: ['Kırgız da Kıpçak da and içerken kılıcını kınından çeker, önüne koyardı.', '"Gök girsin, kızıl çıksın." Sözünden dönenin kanı bulaşsın demektir.'],
@@ -172,7 +172,7 @@ export const LANDS = [
         fis: ['Göktürk yoğunda atlılar ölünün çadırını yedi kez dolanırdı.', 'Her dönüşte kapının önünde durur, yüzlerini bıçakla çizer, ağlarlardı.', 'At da koyun da kurban edilir, çadırın önüne serilirdi.'] },
       { t: 'zones', kind: 'mum', what: 'Yanan kandil', hint: 'Kurganın kandillerini yak', ring: [[-10, 6], [9, 7], [8, -9], [-8, -9]], hold: 4.5, foes: ['golge', 'boru', 'golge', 'golge'], boom: 'Işık gölgeleri yaktı!',
         fis: ['Çin yıllığı yazar: atını da eşyasını da onunla yakar, külünü gününü bekleyip gömerlerdi.', 'Gömmek için gün saymazlardı, mevsimin dönmesini beklerlerdi.'] },
-      { t: 'champ', bait: 'totem', kind: 'mum', cap: { type: 'golge', name: 'Ad Yutan', k: [2.2, 0.5] }, foes: ['abasi'], hint: 'Ad Yutan toprağın altından çıkıyor', rule: 'Kara kazıklar onu besliyor, önce onları yık',
+      { t: 'champ', bait: 'totem', kind: 'mum', cap: { type: 'golge', name: 'Ad Yutan', k: [2.2, 0.4] }, foes: ['abasi'], hint: 'Ad Yutan toprağın altından çıkıyor', rule: 'Kara kazıklar onu besliyor, önce onları yık',
         fis: ['Yoğu tutulan rahat uyur. Tutulmayanın adını bu yer.'],
         say: [['Yedi tur, bir ad. Bey artık kim olduğunu biliyor, sis de çekildi.'], ['Ölülerin de bir bekçisi olmalı. Kurganın başına hangi tanrıyı koyalım?']] },
     ],
