@@ -771,7 +771,12 @@ export class Enemy {
     this.lastHitT = g.time;
     this.hp -= amount;
     this.flash = 0.12;
-    g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.4 * this.scale), amount, crit ? 'crit' : 'hit', color);
+    const at = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
+    if (this.def.boss) { // sayı bossun yüzünü kapatmasın: sırayla başın sağında ve solunda çıkar
+      const E = g.camera.matrixWorld.elements, k = (this.numSide = -(this.numSide || 1)) * (0.8 + Math.random() * 0.4) * this.scale;
+      at.x += E[0] * k; at.z += E[2] * k; at.y -= Math.random() * 0.5 * this.scale;
+    }
+    g.ui.damageNumber(at, amount, crit ? 'crit' : 'hit', color);
     const k = this.def.boss ? kb * 0.12 : kb;
     this.knock.set(Math.sin(dir) * k, Math.cos(dir) * k);
     // Darbe tepkisi: gövde vurulduğu yöne yaylanır (bosslar da sarsılır, saldırıları bozulmaz)
