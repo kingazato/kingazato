@@ -148,7 +148,7 @@ function bossMaterial(m, cm) {
  totalEmissiveRadiance*=kutGlow;
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
- { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.14+1.2*kf*kf); }`);
+ { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
     if (hero) { heroLight(sh); addFace(sh, cm); }
   };
   m.customProgramCacheKey = () => (hero ? 'kuthero' : 'kutboss');

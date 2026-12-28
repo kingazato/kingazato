@@ -241,6 +241,8 @@ export function buildTerrain(textures) {
         vec4 ra = textureGrad(kutRock, kzy, gx.xy, gx.zw), rb = textureGrad(kutRock, kxy, gz.xy, gz.zw), rc = textureGrad(kutRock, big, gb.xy, gb.zw); float rl = mix(rb.r, ra.r, kx);
         cragG = mix(vec3(rb.g - .5, rb.b - .5, 0.), vec3(0., ra.b - .5, ra.g - .5), kx) * crag;
         float turf = smoothstep(.5, .68, rl + (gN.y - .72) * 1.1) * .55;
+        // V56: dikte yer dokusu uzayıp sürtülmüş gibi görünmesin: yerine onun ortalaması
+        vec4 o1 = mix(t1, t2, .32), o2 = textureLod(map, vMapUv, 7.); diffuseColor.rgb *= mix(vec3(1.), o2.rgb / max(o1.rgb, vec3(.04)), crag);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .9 + vec3(.052, .046, .04), diffuseColor.rgb, turf) * (.35 + 1.3 * rl) * (.55 + .9 * rc.r), crag);
       }
       float offset = abs(ground.x + .65 * sin(ground.y * .17) + .39 * (t2.r - .55));
@@ -276,7 +278,7 @@ export function buildTerrain(textures) {
       diffuseColor.rgb *= 1. - .45 * puddle; roughnessFactor = mix(roughnessFactor, .13, puddle);`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  { float sp = max3(reflectedLight.directSpecular); if (sp > .2) reflectedLight.directSpecular *= (.2 + (sp - .2) * .06) / sp; } // ıslak zeminde ateşin yansıması ekranı beyaza boyamasın`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef USE_MAP
-        if (crag > .01) { vec3 gN = normalize(groundN); normal = normalize(normal - (viewMatrix * vec4(cragG - gN * dot(cragG, gN), 0.)).xyz * 2.4 * smoothstep(120., 25., length(vViewPosition))); }
+        if (crag > .01) { vec3 gN = normalize(groundN); normal = normalize(mix(normal, nonPerturbedNormal, crag)); normal = normalize(normal - (viewMatrix * vec4(cragG - gN * dot(cragG, gN), 0.)).xyz * 2.4 * smoothstep(120., 25., length(vViewPosition))); }
         if (puddle > .01) normal = normalize(mix(normal, (viewMatrix * vec4(normalize(groundN), 0.)).xyz, puddle));
       #endif`);
   };

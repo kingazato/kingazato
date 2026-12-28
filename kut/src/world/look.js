@@ -52,7 +52,7 @@ export const WET_GLSL = `
 SC.roughnessmap_fragment += WET_GLSL;
 // Vuruş ve haber parıltısı (V56): setFlash eksi renk verir; ışık gövdenin içini düz beyaza boyamaz, kenarlarında toplanır
 SC.emissivemap_fragment += `
-  if (emissive.r < 0.) { float kutF = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance -= emissive * (1.16 + 1.5 * kutF * kutF); }`;
+  if (emissive.r < 0.) { float kutF = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance -= emissive * (1.05 + 1.25 * kutF * kutF * kutF); }`;
 
 // Bölge renkleri: [aydınlık tonu], [gölge tonu], doygunluk, kontrast, pozlama
 // (Terrain.js bu dosyayı dolaylı olarak kullandığı için liste ilk karede kurulur)

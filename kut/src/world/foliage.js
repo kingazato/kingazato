@@ -19,7 +19,7 @@ const W = 2048, H = 1024;
 /** Hücre: sütun, satır ve dalın kökten iki yana kapladığı pay. Kök hücrenin alt ortasında, uç üstte. */
 const CELL = {
   larch: [0, 0, 0.33], pine: [1, 0, 0.5], leaf: [2, 0, 0.48], birch: [3, 0, 0.33],
-  twig: [0, 1, 0.5], leaf2: [1, 1, 0.36], fern: [2, 1, 0.36], leafFill: [3, 1], needleFill: [3.5, 1],
+  twig: [0, 1, 0.5], leaf2: [1, 1, 0.36], fern: [2, 1, 0.25], leafFill: [3, 1], needleFill: [3.5, 1],
 };
 /** [u0, u1, vKök, vUç] (v dokuda yukarıdan aşağı artar). */
 const REGION = {};

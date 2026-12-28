@@ -17,10 +17,14 @@ import { Mason, mistField } from './mason.js';
 const { sin, cos, PI, hypot, max, min } = Math, T = PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color();
 
 /** Eğrelti otu: gövdeden kavislenerek açılan iğneli yapraklar. */
-function fernGeo() {
-  const c = new Canopy('fern', 9), shade = crownShade(V(0, 0.1, 0), 0.9, 0, 0.6, 0.55, 1.25);
+export function fernGeo() {
+  const c = new Canopy('fern', 9), rnd = c.rnd, shade = crownShade(V(0, 0.1, 0), 0.9, 0, 0.6, 0.5, 1.2);
   shade.normal = (p) => V(p.x * 0.5, 1, p.z * 0.5).normalize();
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, up = 0.85 + (i % 3) * 0.45; c.card(V(sin(a) * 0.04, -0.03, cos(a) * 0.04), V(sin(a), up, cos(a)), 0, 0.88 + (i % 4) * 0.09, { bend: 0.62, seg: 4, shade }); }
+  // Tek kökten huni gibi açılan 11 yaprak: içtekiler dik ve kısa, dıştakiler uzun ve kemerli
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.4 + rnd() * 0.35, k = i / 10, up = 2.3 - 1.5 * k, h = 0.62 + 0.42 * k + rnd() * 0.1;
+    c.card(V(sin(a) * 0.05, -0.04, cos(a) * 0.05), V(sin(a), up, cos(a)), 0, h, { bend: 0.24 + 0.34 * k, seg: 4, shade, roll: (rnd() - 0.5) * 0.5 });
+  }
   return c.build();
 }
 

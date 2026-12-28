@@ -125,7 +125,11 @@ function leafy({ lumps, lo, hi, cards, size, seed, wood, woodLo, dark = 0.5, lig
     const c = new Canopy('leaf', seed), rnd = c.rnd, shade = crownShade(center, R, lo, hi, dark, light), sizeK = far ? 1.35 : 1;
     for (const [x, y, z, r] of far ? farLumps || lumps : lumps) {
       const L = V(x, y, z), n = round((far ? 0.55 : 1) * cards * (r / lumps[0][3]) ** 1.4);
-      if (core) c.blob(L, r * core * (far ? 0.8 : 1), { detail: far ? 0 : 1, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.72 }, sy: 0.9, jit: 0.25 });
+      if (core && !far) { // iç yapraklar: güneş görmeyen koyu dallar taç arkasını kapatır (düz yumru görünmez)
+        const inner = { normal: shade.normal, tone: (p) => shade.tone(p) * 0.62 };
+        for (let i = 0; i < 7; i++) { const a = i * FIB + y * 3, up = 1 - (i + 0.5) / 7 * 2, q = sqrt(1 - up * up); c.card(L.clone().add(V(cos(a) * q, up, sin(a) * q).multiplyScalar(-0.3 * r)), V(cos(a) * q, up + 0.1, sin(a) * q), 0, size * 0.92, { kind: kinds[i % kinds.length], roll: i * 1.7, seg: 1, shade: inner }); }
+      }
+      if (core && far) c.blob(L, r * core * (far ? 0.8 : 1), { detail: far ? 0 : 1, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.72 }, sy: 0.9, jit: 0.25 });
       for (let i = 0; i < n; i++) {
         // Küre üstünde eşit dağılım; alt kısımda seyrek (oradan dallar görünür)
         const yy = 1 - ((i + 0.5) / n) * 1.78, rr = sqrt(max(0, 1 - yy * yy)), a = i * FIB + x * 5 + z * 3, d = V(rr * cos(a), yy, rr * sin(a));
@@ -150,33 +154,46 @@ export function treeTypes() {
   // Meşe/kayın: çatallanan kalın gövde, geniş kabarık taç
   const BL = [[0, 5.2, 0, 1.45], [1.55, 4.15, 0.5, 1.2], [-1.45, 4.35, -0.4, 1.2], [0.35, 3.95, -1.5, 1.1], [-0.55, 3.9, 1.45, 1.1], [0.95, 5.35, -0.75, 0.95], [-0.85, 5.45, 0.65, 0.95], [0.1, 6.15, 0.1, 0.85]];
   const broad = leafy({
-    lumps: BL, lo: 2.6, hi: 7, cards: 30, size: 1.2, seed: 7, core: 0.42,
+    lumps: BL, lo: 2.6, hi: 7, cards: 33, size: 1.16, seed: 7, core: 0.42,
     wood: [
       { pts: [[0, -0.25, 0], [0.08, 1.2, 0.04], [-0.05, 2.4, 0], [0.05, 4.9, 0]], r: [0.36, 0.05], seg: 10, steps: 8, flare: 0.85 },
       limbTo([0, 1.95, 0], BL[1], 0.16), limbTo([0, 2.1, 0], BL[2], 0.155), limbTo([0, 2.3, 0], BL[3], 0.13), limbTo([0, 2.45, 0], BL[4], 0.13), limbTo([0, 3.1, 0], BL[5], 0.1), limbTo([0, 3.3, 0], BL[6], 0.09),
     ],
     woodLo: { pts: [[0, -0.2, 0], [0, 3.6, 0]], r: [0.38, 0.2], seg: 5, steps: 1 },
   });
-  // Huş: ince ak gövde, uzunca ve seyrek, uçları sarkık taç
-  const BI = [[0, 4.1, 0, 1.0], [0.65, 4.8, 0.25, 0.85], [-0.6, 4.55, -0.35, 0.9], [0.05, 5.6, -0.1, 0.8], [0.1, 3.4, -0.6, 0.72], [-0.15, 3.55, 0.65, 0.72], [0.02, 6.3, 0.03, 0.55]];
-  const birch = leafy({
-    lumps: BI, lo: 2.6, hi: 6.8, cards: 19, size: 1.16, seed: 31, dark: 0.6, kinds: ['birch'], core: 0, hang: 0.55,
-    wood: [
-      { pts: [[0, -0.2, 0], [0.12, 1.5, 0.04], [0.0, 3.1, -0.04], [0.07, 4.8, 0.03], [0.02, 6.6, 0]], r: [0.155, 0.012], seg: 9, steps: 9, flare: 0.55 },
-      ...[[2.3, 1], [2.7, 2], [2.2, 4], [2.4, 5], [3.6, 0]].map(([y, i]) => limbTo([0.04, y, 0], BI[i], 0.05, 0.01, 5)),
-    ],
-    woodLo: { pts: [[0, -0.2, 0], [0, 5.2, 0]], r: [0.16, 0.05], seg: 4, steps: 1 },
-  });
+  // Huş: ince ak gövde; dallar yukarı kalkar, ince sürgünler uçlarından perde gibi sarkar; taç uzunca ve seyrektir
+  const birch = (() => {
+    const H = 7.4, start = 1.9, rnd0 = mulberry32(31), px = (y) => 0.1 * sin(y * 0.8), pz = (y) => 0.06 * sin(y * 1.1 + 1), env = (t) => 1.75 * sin(Math.PI * (0.16 + t * 0.8)) ** 0.85 * (1 - 0.28 * t);
+    const wood = [{ pts: [[0, -0.2, 0], ...[1.5, 3.1, 4.8, 6.4, H].map((y) => [px(y), y, pz(y)])], r: [0.15, 0.008], seg: 9, steps: 10, flare: 0.55 }], tips = [];
+    for (let i = 0; i < 19; i++) {
+      const t = i / 18, a = i * FIB + rnd0() * 0.5, y = start + t * (H - start - 0.5), L = env(t) * (0.8 + rnd0() * 0.35), up = lerp(0.75, 1.5, t), p0 = V(px(y), y, pz(y)), dx = sin(a), dz = cos(a);
+      const p1 = p0.clone().add(V(dx * L * 0.45, L * up * 0.42, dz * L * 0.45)), p2 = p0.clone().add(V(dx * L * 0.82, L * up * 0.6, dz * L * 0.82)), p3 = p0.clone().add(V(dx * L, L * up * 0.52, dz * L));
+      wood.push({ pts: [p0, p1, p2, p3].map((v) => v.toArray()), r: [0.042 * (1.2 - t * 0.7), 0.006], seg: 5, steps: 5 }); tips.push([p1, p2, p3, a, t, L]);
+    }
+    const make = (far) => {
+      const c = new Canopy('birch', 31), rnd = c.rnd, shade = crownShade(V(0, 4.6, 0), 2.6, 2, H, 0.62, 1.28);
+      tips.forEach(([p1, p2, p3, a, t, L], i) => {
+        if (far && i % 3 === 2) return; const n = far ? 4 : 12, S = (0.8 + 0.24 * L) * (far ? 1.6 : 1) * (1 - 0.25 * t);
+        for (let j = 0; j < n; j++) {
+          const k = (j + 0.5) / n, p = k < 0.5 ? p1.clone().lerp(p2, k * 2) : p2.clone().lerp(p3, k * 2 - 1), b = a + (rnd() - 0.5) * 2.4 + (j % 2 ? 0.7 : -0.7), hang = j % 4 === 0 ? 0.5 : -0.9 - rnd() * 1.1;
+          c.card(p.add(V((rnd() - 0.5) * 0.1, 0.05, (rnd() - 0.5) * 0.1)), V(sin(b) * 0.62, hang, cos(b) * 0.62), 0, S * (0.8 + rnd() * 0.45), { roll: rnd() * 6.28, bend: hang > 0 ? 0.5 : 0.14, seg: far ? 1 : hang > 0 ? 3 : 2, shade });
+        }
+      });
+      for (let j = 0; j < (far ? 2 : 5); j++) { const b = j * 2.4; c.card(V(px(H - 0.8), H - 0.95 + j * 0.1, pz(H - 0.8)), V(sin(b) * 0.4, 1.1, cos(b) * 0.4), 0, 0.72, { roll: b, bend: 0.12, seg: 2, shade }); }
+      return c.build();
+    };
+    return { trunk: woodGeo(wood), canopy: make(false), height: H, lo: { trunk: woodGeo([{ pts: [[0, -0.2, 0], [0, 5.6, 0]], r: [0.155, 0.05], seg: 4, steps: 1 }]), canopy: make(true) } };
+  })();
   // Kavak: dere ve göl boyunda dimdik; dallar gövdeye yatık tırmanır, taç mum alevi biçimindedir
   const poplar = (() => {
     const H = 9.2, start = 1.25, env = (t) => 0.98 * sin(Math.PI * min(1, 0.12 + t * 0.88)) ** 0.7 * (1 - 0.25 * t) + 0.1;
     const make = (far) => {
-      const c = new Canopy('leaf2', 53), rnd = c.rnd, shade = crownShade(V(0, 5, 0), 3.6, start, H, 0.6, 1.3), N = far ? 60 : 118; shade.normal = (p) => V(p.x, 0.32, p.z).normalize();
+      const c = new Canopy('leaf2', 53), rnd = c.rnd, shade = crownShade(V(0, 5, 0), 3.6, start, H, 0.6, 1.3), N = far ? 60 : 150; shade.normal = (p) => V(p.x, 0.32, p.z).normalize();
       shade.tone = (p) => { const t = clamp01((p.y - start) / (H - start)); return (0.68 + 0.5 * t) * (0.5 + 0.55 * min(1.1, hypot(p.x, p.z) / env(t)) ** 2); };
-      c.lathe([0, 0.25, 0.5, 0.75, 1].map((t) => [start + 0.5 + t * (H - start - 1.6), env(t) * (far ? 0.3 : 0.36) * (1 - t * 0.4)]), far ? 5 : 7, shade);
+      c.lathe([0, 0.25, 0.5, 0.75, 1].map((t) => [start + 0.5 + t * (H - start - 1.6), env(t) * (far ? 0.3 : 0.2) * (1 - t * 0.4)]), far ? 5 : 7, shade);
       for (let i = 0; i < N; i++) {
-        const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.95 - 0.25 * t) * (0.85 + rnd() * 0.35) * (far ? 1.45 : 1), q = 0.18 + rnd() * 0.25;
-        c.card(V(sin(a) * r * q, y, cos(a) * r * q), V(sin(a) * (0.62 + rnd() * 0.3), 0.95 + rnd() * 0.4, cos(a) * (0.62 + rnd() * 0.3)), 0, h, { kind: i % 3 ? 'leaf2' : 'birch', roll: rnd() * 6.28, bend: 0.06, seg: far ? 1 : 2, shade });
+        const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.9 - 0.25 * t) * (0.8 + rnd() * 0.45) * (far ? 1.45 : 1), q = 0.18 + rnd() * 0.25;
+        c.card(V(sin(a) * r * q, y, cos(a) * r * q), V(sin(a) * (0.62 + rnd() * 0.3), 0.95 + rnd() * 0.4, cos(a) * (0.62 + rnd() * 0.3)), 0, h, { kind: i % 3 ? 'leaf2' : 'leaf', roll: rnd() * 6.28, bend: 0.06, seg: far ? 1 : 2, shade });
       }
       return c.build();
     };
@@ -213,7 +230,7 @@ export function treeTypes() {
 
 /** Çalı: birkaç yumuşak topak ve üstünde yaprak kartları (gölge düşürmez, çarpışmasız). */
 export function bushGeo() {
-  const c = new Canopy('birch', 17), rnd = c.rnd, shade = crownShade(V(0, 0.25, 0), 0.95, -0.1, 1.1, 0.5, 1.25);
+  const c = new Canopy('leaf', 17), rnd = c.rnd, shade = crownShade(V(0, 0.25, 0), 0.95, -0.1, 1.1, 0.5, 1.25);
   for (const [x, y, z, r] of [[0, 0.42, 0, 0.52], [0.42, 0.3, 0.18, 0.38], [-0.38, 0.3, -0.24, 0.4]]) {
     c.blob(V(x, y - 0.12, z), r * 0.5, { detail: 0, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.7 } });
     for (let i = 0; i < 11; i++) {
