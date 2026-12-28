@@ -145,7 +145,7 @@ export function buildGrove(world) {
         [0x8f867a, 0x9e968a, 0x857c72, 0x7c7974][i % 4]);
     }
   }
-  const stone = rockGeo(41, { detail: 3, rough: 0.025, strata: 0.03 }), stoneMat = rockMaterial({ scale: 1.9, moss: 0.55 });
+  const stone = rockGeo(41, { detail: 3, rough: 0.025, strata: 0.03 }), stoneMat = rockMaterial({ scale: 1.9, moss: 0.7, fine: 0.8 });
   const rockMeshes = zones(rocks, zoneOfItem).map((l) => inst(l, stone, stoneMat, true));
   inst(pebbles, rockShape(0), rockMat, false);
 

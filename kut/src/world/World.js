@@ -484,7 +484,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     // Adım 32: düz yüzlü taşlar yerine kırık, katmanlı ve dokulu kaya oluşumu (aynı yer, aynı çarpışma)
     const forms = [[301, { cuts: 13 }], [302, { cuts: 10, strata: 0.1 }], [303, { cuts: 15, strata: 0.09 }], [304, { cuts: 9, soft: 20 }]];
     const shapes = forms.map(([q, o]) => rockGeo(q, { ...o, detail: 6 })); this.cragFar = forms.map(([q, o]) => rockGeo(q, { ...o, detail: 2 }));
-    const mat = this.cragMat = rockMaterial({ kind: 'kaya', scale: 4.6, moss: 0.55, bump: 1.2 }); mat.userData.keep = true; // mağara ağzı süzgecine takılmaz
+    const mat = this.cragMat = rockMaterial({ kind: 'kaya', scale: 4.6, moss: 0.7, bump: 1.2, fine: 0.8 }); mat.userData.keep = true; // mağara ağzı süzgecine takılmaz
     const put = shapes.map(() => []), tint = shapes.map(() => []), tone = ['#8d857b', '#7d756c', '#99917f', '#857a70'];
     const add = (k, x, y, z, sx, sy, sz, ry, rx = 0, rz = 0) => { put[k].push(mat4(x, y, z, sx, sy, sz, ry, rx, rz)); tint[k].push(tone[(put[k].length + k) % 4]); };
     const n = 16;
@@ -809,7 +809,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     }
     // Adım 32: üç kaya biçimi de katmanlı, dokulu ve yosunlu (yerleri, boyları ve çarpışmaları aynı)
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });
-    const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 6, rough: 0.032 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.6, color: '#d8d2c8' });
+    const W = [[311, { cuts: 12, sy: 0.92 }], [312, { cuts: 9, sx: 1.12, sy: 0.7, sz: 1.05, strata: 0.1 }], [313, { cuts: 11, sx: 0.8, sy: 1.35, sz: 0.85, strata: 0.09 }]].map(([s, o]) => [rockGeo(s, { ...o, detail: 6, rough: 0.032 }), rockGeo(s, { ...o, detail: 1 })]), wm = rockMaterial({ kind: 'kaya', scale: 3, moss: 0.8, fine: 1, color: '#c9c2b6' });
     shapes.forEach((g, k) => this.instanced(W[k]?.[0] || g, wm, lists[k], (i, cc) => cc.copy(cols[k][i]), true, 64, 0, W[k]?.[1], 48));
     // V56: su yuvarlamış çakıl (yakında yumuşak yüzlü ve dokulu, uzakta kaba)
     const round = rockGeo(341, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), pm = rockMaterial({ kind: 'kaya', scale: 1.1, bump: 0.7, calm: 0.3, roughness: 0.8 });
@@ -1113,7 +1113,8 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       });
     }
     this.lairLight.intensity = 60 + Math.sin(t * 2.1) * 15;
-    // Polen: oyuncunun etrafında sarılan, yavaş süzülen noktalar
+    // Polen: oyuncunun etrafında sarılan, yavaş süzülen noktalar (yağmurda söner)
+    this.pollen.material.opacity = 0.55 * (1 - Math.min(1, (this.storm || 0) * 1.6)); this.pollen.visible = this.pollen.material.opacity > 0.02;
     const p = this.pollen.geometry.attributes.position, b = this.pollenBase;
     for (let i = 0; i < p.count; i++) {
       const bx = b[i * 3] + Math.sin(t * 0.3 + i) * 1.5 + t * 0.6;

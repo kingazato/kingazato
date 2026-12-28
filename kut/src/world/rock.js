@@ -62,7 +62,7 @@ export const PEEK_GLSL = `if (vViewPosition.z < kutPeek.x - 1.) { float pk = len
   } }
 `;
 
-export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, carved = false, ...o } = {}) {
+export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, bake = false, bump = 1, color = '#ffffff', roughness = 0.92, glow = 0, calm = 0, mossColor = '#5d6b33', peek = false, carved = false, fine = 0, ...o } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, vertexColors: true, ...o });
   const f = (v) => v.toFixed(4), mc = new THREE.Color(mossColor);
   m.userData.rock = kind; if (peek) LEAF_MATS.push(m);
@@ -85,26 +85,29 @@ export function rockMaterial({ kind = 'kaya', scale = 3.2, moss = 0, wet = 0, ba
         ${carved ? `// Yontma taş: iri tabakalar yok; taşın kendi taneli yüzü (dokunun küçük ölçekli düz bölgesi) ve yağmurun aşındırdığı düşey izler
         { vec3 cP = vRP * .9; vec4 cX = texture2D(kutRock, cP.yz * vec2(.31, .23) + .1), cY = texture2D(kutRock, cP.xz * .27), cZ = texture2D(kutRock, cP.yx * vec2(.31, .23) + .6), c4 = cX * rw.x + cY * rw.y + cZ * rw.z; vec4 fX = texture2D(kutRock, vRP.yz * 1.7), fZ = texture2D(kutRock, vRP.yx * 1.7 + .3), f4 = mix(fZ, fX, smoothstep(.3, .7, abs(rN.x) / (abs(rN.x) + abs(rN.z) + 1e-3))); float rUp = smoothstep(.55, .8, abs(rN.y)); f4 = mix(f4, texture2D(kutRock, mat2(.8, .6, -.6, .8) * vRP.xz * 1.3), rUp); // yatay yüz kendi izdüşümünü okur (yandan okununca tahta gibi çizgilenirdi)
           t4.r = .5 + (c4.r - .5) * .35 + (f4.r - .5) * .45; rT = vec3(t4.r) * vec3(1. + (c4.a - .5) * .4, 1., 1. - (c4.a - .5) * .4); rG = (rG * .12 + vec3(0., 0., 0.) + mix(abs(rN.x) > abs(rN.z) ? vec3(0., f4.g - .5, f4.b - .5) : vec3(f4.b - .5, f4.g - .5, 0.), vec3(f4.g - .5, 0., f4.b - .5), rUp) * .55); }` : ''}
+        ${fine ? `// İnce doku (V56): yakındaki iri kaya bulanık kalmasın; aynı doku 4 kat sık okunur
+        { vec3 fp = mat3(.8, 0., -.6, 0., 1., 0., .6, 0., .8) * rP * 4.3 + .21; vec4 q4 = texture2D(kutRock, fp.zy) * rw.x + texture2D(kutRock, fp.xz) * rw.y + texture2D(kutRock, fp.xy) * rw.z;
+          float fk = ${f(fine)}; t4.r = clamp(t4.r + (q4.r - .5) * fk, 0., 1.); rT *= 1. + (q4.r - .5) * 1.5 * fk; rG += (vec3(q4.g - .5, 0., q4.b - .5) * rw.y + vec3(0., q4.b - .5, q4.g - .5) * rw.x + vec3(q4.g - .5, q4.b - .5, 0.) * rw.z) * .8 * fk; }` : ''}
         ${calm ? `t4.r = mix(t4.r, .5, ${f(calm)}); rT = mix(rT, vec3(.5), ${f(calm)}); rG *= ${f(1 - calm * 0.6)};` : ''}
         ${carved ? `// Yatay yüzde dokunun katman çizgileri tahta gibi görünüyordu: iki çapraz okuma, yumuşak basamakta
         float rBig = .5 + (texture2D(kutRock, vec2(rP.x + rP.z * .7, rP.y * 1.3 + rP.z * .4) * .31, 3.).a + texture2D(kutRock, vec2(rP.z - rP.x * .6 + rP.y, rP.x * .8 + rP.y * .5) * .37 + .3, 3.).a - 1.) * .8;`
         : 'float rBig = texture2D(kutRock, vec2(rP.x + rP.z * .7, rP.y * 1.3 + rP.z * .4) * .19).r;'}
         float rH = t4.r;
         diffuseColor.rgb *= rT * 2. * mix(${f(0.72 + 0.16 * calm)}, ${f(1.3 - 0.16 * calm)}, smoothstep(.3, .7, rBig));
-        ${moss ? `float rM = smoothstep(.42, .86, rN.y + (rH - .5) * .9 + (rBig - .5) * .8) * ${f(moss)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${f(mc.r)}, ${f(mc.g)}, ${f(mc.b)}) * (.6 + rH * .5 + .35 * ${carved ? 'texture2D(kutRock, vRP.xz * 1.7 + vRP.y * .3, 1.).a' : 'texture2D(kutRock, vRP.xz * .83 + vRP.y * .3).r'}), min(rM, 1.));` : ''}
+        ${moss ? `float rM = ${fine ? 'smoothstep(.5, .95, rN.y - .12 + (rH - .5) * 1.5 + (rBig - .5) * 1.7)' : 'smoothstep(.42, .86, rN.y + (rH - .5) * .9 + (rBig - .5) * .8)'} * ${f(moss)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${f(mc.r)}, ${f(mc.g)}, ${f(mc.b)}) * (${fine ? '.1 + rH * 1.35' : '.6 + rH * .5'} + .35 * ${carved ? 'texture2D(kutRock, vRP.xz * 1.7 + vRP.y * .3, 1.).a' : 'texture2D(kutRock, vRP.xz * .83 + vRP.y * .3).r'}), min(rM, 1.));` : ''}
         ${wet ? `float rW = clamp(${f(wet)} * (.55 + .9 * smoothstep(.62, .3, rBig) + .3 * rN.y), 0., 1.); diffuseColor.rgb *= 1. - .3 * rW;` : ''}`)
       // Mağarada güneş ve gök ışığı ağızdan içeri sönümlenir (vBake.a: açıklık)
       .replace('#include <lights_fragment_begin>', bake ? THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= vBake.a;') : '#include <lights_fragment_begin>')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${bake ? '\n reflectedLight.indirectDiffuse *= .3 + .7 * vBake.a; reflectedLight.indirectSpecular *= .25 + .75 * vBake.a;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(roughness + (.5 - rH) * .35${wet ? ' - rW * (.35 + .5 * rH)' : ''}, .08, 1.);${WET_GLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal - (viewMatrix * vec4(rG - rN * dot(rG, rN), 0.)).xyz * ${f(1.9 * bump)}${moss ? ' * (1. - .7 * min(rM, 1.))' : ''});`)
+        normal = normalize(normal - (viewMatrix * vec4(rG - rN * dot(rG, rN), 0.)).xyz * ${f(1.9 * bump)}${moss ? ` * (1. - ${fine ? '.35' : '.7'} * min(rM, 1.))` : ''});`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${bake ? 'totalEmissiveRadiance += diffuseColor.rgb * (vBake.rgb * kutFlick + kutDay * vBake.a * .28) * (.55 + rH * .9);' : ''}
         ${glow ? `totalEmissiveRadiance += vColor.rgb * step(1.6, vColor.r + vColor.g + vColor.b) * ${f(glow)};` : ''}`);
   };
-  m.customProgramCacheKey = () => `kut-rock-${peek ? 'p-' : ''}${carved ? 'y-' : ''}${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}`;
+  m.customProgramCacheKey = () => `kut-rock-${peek ? 'p-' : ''}${carved ? 'y-' : ''}${kind}-${scale}-${moss}-${wet}-${bake ? 1 : 0}-${bump}-${calm}-${glow}-${mossColor}-${fine}`;
   return m;
 }
 
