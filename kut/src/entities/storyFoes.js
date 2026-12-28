@@ -77,7 +77,7 @@ export const mirrorType = (cls) => 'golgeben_' + cls;
 export function registerMirrors() {
   for (const cls of Object.keys(CLASSES)) {
     const G = ENEMY_TYPES[trialType(cls)]; if (!G || ENEMY_TYPES[mirrorType(cls)]) continue;
-    ENEMY_TYPES[mirrorType(cls)] = { ...G, name: 'Tahtın Gölgesi', god: 0, tier: 3, hp: 1350, dmg: 27, scale: 1.3, radius: 0.85, xp: 1600, fx: '#8dffb0', blood: '#2a1a3a', equip: tint('#6e6688') };
+    ENEMY_TYPES[mirrorType(cls)] = { ...G, name: 'Tahtın Gölgesi', god: 0, tier: 3, hp: 1350, dmg: cls === 'suikast' ? 23 : 27, scale: 1.3, radius: 0.85, xp: 1600, fx: '#8dffb0', blood: '#2a1a3a', equip: tint('#6e6688') };
     BOSS_LORE[mirrorType(cls)] = { ...BOSS_LORE[trialType(cls)], title: 'Tahta En Çok Yakışan', sub: 'Senin yüzün, senin silahın, senin olmayan gözler', hazard: 'shade', tint: '#8dffb0', wave: '#8dffb0', waveName: 'Boş Söz', summon: undefined };
   }
 }

@@ -12,7 +12,7 @@ const done = (g, id) => g.quests.state[id]?.status === 'done';
 
 export const LANDS = [
   {
-    id: 'hills', place: 'hills', at: ['hills', -2, 25], title: 'Devrilen Taşlar', iye: 'Dağ İyesi', who: 'kazan', color: '#8fe0a0', card: 'dag', min: 4, xp: 260, gold: 60, item: 'good',
+    id: 'hills', place: 'hills', soft: 0.5, at: ['hills', -2, 25], title: 'Devrilen Taşlar', iye: 'Dağ İyesi', who: 'kazan', color: '#8fe0a0', card: 'dag', min: 4, xp: 260, gold: 60, item: 'good',
     need: (g) => done(g, 'q1'), why: 'Önce Kam Bögü\'nün ilk görevini bitir.',
     start: [
       ['Bu dağın geyiği de pınarı da benden sorulurdu. Sonra taşlarımı devirdiler, sesim kısıldı.'],
@@ -23,13 +23,13 @@ export const LANDS = [
         fis: ['Dağın da bir sahibi vardır. Avcı, ava çıkmadan önce ondan izin isterdi.', 'Geyik benim sürümdür. Avından pay bırakana yeniden veririm.'] },
       { t: 'zones', kind: 'obo', what: 'Dikilen taş yığını', hint: 'Taş yığınlarını yeniden dik', ring: [[-11, 6], [12, 4], [1, -13]], hold: 6, foes: ['abasi', 'boru', 'abasi', 'okcu'], boom: 'Dağ kaya yuvarladı!',
         fis: ['Geçitlerde böyle yığınlar olur. Gelip geçen her yolcu üstüne bir taş koyar, dilek tutar.', 'Yığının çevresini üç kez dolanırlar. Yol açık olsun diye.', 'Her dağın, her vadinin ayrı bir ruhu vardır. Birine selam verip ötekini unutma.'] },
-      { t: 'champ', bait: 'kaya', cap: { type: 'kirici', name: 'Taş Yutan', k: [1.15, 0.6] }, foes: ['abasi'], hint: 'Taş Yutan geliyor', rule: 'Derisi taş. Onu yuvarlanan kayanın altına çek',
+      { t: 'champ', bait: 'kaya', cap: { type: 'kirici', name: 'Taş Yutan', k: [1.15, 0.45] }, foes: ['abasi'], hint: 'Taş Yutan geliyor', rule: 'Derisi taş. Onu yuvarlanan kayanın altına çek',
         fis: ['Kayayı ben yuvarlarım, altına onu sen getir!'],
         say: [['Taşlarım yerinde, sesim yerinde. Duyuyor musun? Aşağıda pınar yeniden çağlıyor.'], ['Gölgeler buraya yine tırmanır. Yanıma bir koruyucu gerek. Hangi tanrı baksın bu dağa, sen seç.']] },
     ],
   },
   {
-    id: 'lake', place: 'lake', at: ['lake', -54, -6], title: 'Altın Tarak', iye: 'Su İyesi', who: 'ayse', color: '#7fd4ff', card: 'su', min: 5, xp: 340, gold: 80, item: 'good',
+    id: 'lake', place: 'lake', soft: 0.6, at: ['lake', -54, -6], title: 'Altın Tarak', iye: 'Su İyesi', who: 'ayse', color: '#7fd4ff', card: 'su', min: 5, xp: 340, gold: 80, item: 'good',
     need: (g) => done(g, 'q2'), why: 'Önce göl kıyısındaki Albastılarla işini bitir.',
     start: [
       ['Kıyıya her gece çıkar, saçımı altın tarağımla tarardım. Albastının biri tarağımı çaldı.'],
@@ -46,7 +46,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'balbal', place: 'balbal', at: ['balbal', 0, -24], title: 'Taşa Bağlananlar', iye: 'Atalar', who: 'temir', color: '#d9c9ff', card: 'balbal', min: 5, xp: 420, gold: 90, item: 'rare',
+    id: 'balbal', place: 'balbal', soft: 0.65, at: ['balbal', 0, -24], title: 'Taşa Bağlananlar', iye: 'Atalar', who: 'temir', color: '#d9c9ff', card: 'balbal', min: 5, xp: 420, gold: 90, item: 'rare',
     need: (g) => done(g, 'q2') && g.player.level >= 3, why: 'Kahramanın 3. seviyeye ulaşsın ve göldeki iş bitsin.',
     start: [
       ['Biz bu ovada yatanlarız. Yendiklerimizin taşları söküldü, onlar da ayağa kalktı.'],
@@ -63,7 +63,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'citadel', place: 'citadel', at: ['citadel', 43, 11], title: 'Demir Andı', iye: 'Demir İyesi', who: 'temur', color: '#ffbe86', card: 'demir', min: 5, xp: 520, gold: 110, item: 'rare',
+    id: 'citadel', place: 'citadel', soft: 0.75, at: ['citadel', 43, 11], title: 'Demir Andı', iye: 'Demir İyesi', who: 'temur', color: '#ffbe86', card: 'demir', min: 5, xp: 520, gold: 110, item: 'rare',
     need: (g) => done(g, 'q2') && g.player.level >= 4, why: 'Kahramanın 4. seviyeye ulaşsın ve göldeki iş bitsin.',
     start: [
       ['Demirin de iyesi olur, şaşırma. Bu kaledeki nöbetçiler bir beyin andına bağlıydı. Bey andını bozdu, onlar bozamadı.'],
@@ -97,7 +97,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'shrine', place: 'shrine', at: ['shrine', -21, -25], title: 'Son Kayın', iye: 'Umay Ana', who: 'ayse', color: '#ffe3a6', card: 'umay', min: 5, xp: 680, gold: 130, item: 'rare',
+    id: 'shrine', place: 'shrine', soft: 0.85, at: ['shrine', -21, -25], title: 'Son Kayın', iye: 'Umay Ana', who: 'ayse', color: '#ffe3a6', card: 'umay', min: 5, xp: 680, gold: 130, item: 'rare',
     need: (g) => done(g, 'q2') && g.player.level >= 6, why: 'Kahramanın 6. seviyeye ulaşsın ve göldeki iş bitsin.',
     start: [
       ['Yavaş bas, yavrum. Ayağının dibinde bir kayın fidanı var, boyu daha dizine gelmiyor.'],
@@ -112,7 +112,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'lair', place: 'lair', at: ['lair', 28, 22], title: 'Gök Börü', iye: 'Gök Börü', who: 'boru', color: '#7fb4ff', card: 'boru', min: 4, xp: 760, gold: 140, item: 'rare',
+    id: 'lair', place: 'lair', soft: 0.8, at: ['lair', 28, 22], title: 'Gök Börü', iye: 'Gök Börü', who: 'boru', color: '#7fb4ff', card: 'boru', min: 4, xp: 760, gold: 140, item: 'rare',
     need: (g) => done(g, 'q3'), why: 'Önce Tepegöz\'ü yen.',
     start: [
       ['Koku aldım. Sen o devi deviren iki ayaklısın. İyi.'],
@@ -144,7 +144,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'gate', place: 'gate', at: ['gate', -11, 13], title: 'Avuçtaki Köz', iye: 'Od Ana', who: 'ayse', color: '#ffa85c', card: 'od', min: 6, xp: 900, gold: 160, item: 'rare',
+    id: 'gate', place: 'gate', soft: 0.85, at: ['gate', -11, 13], title: 'Avuçtaki Köz', iye: 'Od Ana', who: 'ayse', color: '#ffa85c', card: 'od', min: 6, xp: 900, gold: 160, item: 'rare',
     need: (g) => done(g, 'q5') || done(g, 'q9'), why: 'Önce Kül Kapısı\'ndaki görevini ilerlet.',
     start: [
       ['Üç ocağım vardı burada. Kara su döktüler üstlerine. Ateşe su dökülmez, bunu çocuk bile bilir.'],
@@ -161,7 +161,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'tomb', place: 'tomb', at: ['tomb', -17, -2], title: 'Yedi Tur', iye: 'Kurgan İyesi', who: 'toyun', color: '#b9b2ea', card: 'yug', min: 6, xp: 980, gold: 170, item: 'rare',
+    id: 'tomb', place: 'tomb', soft: 0.85, at: ['tomb', -17, -2], title: 'Yedi Tur', iye: 'Kurgan İyesi', who: 'toyun', color: '#b9b2ea', card: 'yug', min: 6, xp: 980, gold: 170, item: 'rare',
     need: (g) => done(g, 'q6') || done(g, 'q9'), why: 'Önce Sis Mezarlığı\'ndaki görevini bitir.',
     start: [
       ['Şu toprağın altında bir bey yatıyor. Yoğu tutulmadı. Kimse atıyla çevresini dolanmadı.'],
@@ -178,7 +178,7 @@ export const LANDS = [
     ],
   },
   {
-    id: 'court', place: 'court', at: ['court', -19, 2], title: 'Dört Göze', iye: 'Yer-Su', who: 'alaca', color: '#9fe8c4', card: 'yersu', min: 6, xp: 1100, gold: 190, item: 'epic',
+    id: 'court', place: 'court', soft: 0.85, at: ['court', -19, 2], title: 'Dört Göze', iye: 'Yer-Su', who: 'alaca', color: '#9fe8c4', card: 'yersu', min: 6, xp: 1100, gold: 190, item: 'epic',
     need: (g) => done(g, 'q9'), why: 'Önce Şahmeran\'ın görevini bitir.',
     start: [
       ['Biz bir kişi değiliz. Yeriz, suyuz. İkimize tek ad verdiler: Yer-Su.'],
