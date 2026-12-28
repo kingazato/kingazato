@@ -193,7 +193,9 @@ function makeTreeTypes() {
     const make = (far) => {
       const c = new Canopy('leaf2', 53), rnd = c.rnd, shade = crownShade(V(0, 5, 0), 3.6, start, H, 0.6, 1.3), N = far ? 46 : 140; shade.normal = (p) => V(p.x, 0.32, p.z).normalize();
       shade.tone = (p) => { const t = clamp01((p.y - start) / (H - start)); return (0.68 + 0.5 * t) * (0.5 + 0.55 * min(1.1, hypot(p.x, p.z) / env(t)) ** 2); };
-      c.lathe([0, 0.25, 0.5, 0.75, 1].map((t) => [start + 0.5 + t * (H - start - 1.6), env(t) * (far ? 0.3 : 0.2) * (1 - t * 0.4)]), far ? 5 : 7, shade);
+      // Taç içi: uzakta ince dolgu, yakında gövdeye sarılı koyu iç yapraklar (düz koyu şerit görünürdü)
+      if (far) c.lathe([0, 0.25, 0.5, 0.75, 1].map((t) => [start + 0.5 + t * (H - start - 1.6), env(t) * 0.24 * (1 - t * 0.4)]), 5, { normal: shade.normal, tone: (p) => shade.tone(p) * 1.45 });
+      else for (let i = 0; i < 34; i++) { const t = (i + 0.5) / 34, a = i * FIB + 1, y = start + 0.35 + t * (H - start - 1.5); c.card(V(sin(a) * 0.05, y, cos(a) * 0.05), V(sin(a), 0.55 + rnd() * 0.5, cos(a)), 0, env(t) * 0.62 + 0.22, { kind: 'leaf', roll: rnd() * 6.28, seg: 1, shade: { normal: shade.normal, tone: (p) => shade.tone(p) * 0.85 } }); }
       for (let i = 0; i < N; i++) {
         const t = ((i + 0.5) / N) ** 0.92, a = i * FIB, r = env(t), y = start - 0.25 + t * (H - start - 0.85), h = (0.9 - 0.25 * t) * (0.8 + rnd() * 0.45) * (far ? 1.65 : 1), q = 0.18 + rnd() * 0.25;
         c.card(V(sin(a) * r * q, y, cos(a) * r * q), V(sin(a) * (0.62 + rnd() * 0.3), 0.95 + rnd() * 0.4, cos(a) * (0.62 + rnd() * 0.3)), 0, h, { kind: i % 3 ? 'leaf2' : 'leaf', roll: rnd() * 6.28, bend: 0.06, seg: far ? 1 : 2, shade });

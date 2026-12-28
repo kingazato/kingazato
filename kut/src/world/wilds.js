@@ -9,6 +9,7 @@ import { addWind } from './wind.js';
 import { rockMaterial, mat4 } from './rock.js';
 import { Mason, mistField } from './mason.js';
 import { SOFT, SOFT_GLSL } from './look.js';
+import { ringMaterial } from './models.js';
 
 /**
  * Adım 32 · Doğal ayrıntılar: orman altı (eğrelti, devrik kütük, kesik gövde, mantar), bozkırda sorguç otu öbekleri,
@@ -37,18 +38,28 @@ function tint(g, color, moss = 0) {
 }
 const cap = (r, seg, m) => new THREE.CircleGeometry(r, seg).applyMatrix4(m);
 
-function logGeo() {
-  const W = tint(woodGeo([
-    { pts: [[-1.8, 0.2, 0], [-0.5, 0.25, 0.08], [0.7, 0.22, 0.03], [1.8, 0.16, -0.1]], r: [0.27, 0.19], seg: 10, steps: 6 },
-    { pts: [[0.6, 0.3, 0], [0.75, 0.62, 0.16], [0.78, 0.86, 0.32]], r: [0.075, 0.03], seg: 5, steps: 2 }, { pts: [[-0.7, 0.32, 0.05], [-0.85, 0.5, -0.28]], r: [0.07, 0.035], seg: 5, steps: 1 },
-  ]), '#8d7155', 0.9);
-  const a = tint(cap(0.27, 10, new THREE.Matrix4().makeRotationY(-PI / 2 - 0.05).setPosition(-1.795, 0.2, 0)), '#d3b184'), b = tint(cap(0.19, 10, new THREE.Matrix4().makeRotationY(PI / 2).setPosition(1.795, 0.16, -0.1)), '#d3b184');
-  return mergeGeometries([W, a, b]);
+/** Kabuklu odunda yosun: üst yüzde, yama yama (kabuk dokusuyla çarpılır). */
+function mossy(g, k0) {
+  const n = g.attributes.normal, p = g.attributes.position, c = new Float32Array(p.count * 3), ss = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), pat = 0.5 + 0.28 * sin(x * 3.1 + z * 4.2) + 0.22 * sin(x * 7.3 - z * 2.6 + 1), k = k0 * ss(n.getY(i) + (pat - 0.5) * 0.9, 0.15, 0.75) * ss(pat, 0.2, 0.6), s = 0.42 + 0.58 * ss(n.getY(i), -0.9, 0.3);
+    c[i * 3] = (0.86 - 0.36 * k) * s; c[i * 3 + 1] = (0.74 + 0.12 * k) * s; c[i * 3 + 2] = (0.62 - 0.44 * k) * s;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
-function stumpGeo() {
-  return mergeGeometries([tint(woodGeo([{ pts: [[0, -0.2, 0], [0.01, 0.12, 0], [0, 0.48, 0.02]], r: [0.36, 0.3], seg: 11, steps: 5, flare: 0.75 }, { pts: [[0.2, 0.05, 0.2], [0.5, 0.02, 0.42], [0.72, -0.12, 0.5]], r: [0.1, 0.04], seg: 5, steps: 2 }, { pts: [[-0.2, 0.05, 0.1], [-0.55, 0, 0.2], [-0.75, -0.12, 0.12]], r: [0.1, 0.04], seg: 5, steps: 2 }]), '#836a50', 0.85),
-    tint(cap(0.3, 11, new THREE.Matrix4().makeRotationX(-PI / 2 + 0.05).setPosition(0, 0.48, 0.02)), '#cfac7c')]);
+/** Devrik gövde ve kesik kütük: kabuklu odun; kesik yüzleri yıllık halkalı ayrı ağ (yalnız yakında çizilir). */
+function logGeo(far) {
+  return mossy(woodGeo([
+    { pts: [[-1.8, 0.2, 0], [-0.5, 0.25, 0.08], [0.7, 0.22, 0.03], [1.8, 0.16, -0.1]], r: [0.27, 0.19], seg: far ? 7 : 14, steps: far ? 3 : 14 },
+    { pts: [[0.6, 0.3, 0], [0.75, 0.62, 0.16], [0.78, 0.86, 0.32]], r: [0.075, 0.03], seg: far ? 4 : 6, steps: 2 }, { pts: [[-0.7, 0.32, 0.05], [-0.85, 0.5, -0.28]], r: [0.07, 0.035], seg: far ? 4 : 6, steps: 1 },
+    ...(far ? [] : [{ pts: [[1.2, 0.2, -0.02], [1.32, 0.3, -0.3]], r: [0.05, 0.03], seg: 5, steps: 1 }]),
+  ]), 1);
 }
+const logEnds = () => mergeGeometries([cap(0.272, 20, new THREE.Matrix4().makeRotationY(-PI / 2 - 0.05).setPosition(-1.802, 0.2, 0)), cap(0.192, 20, new THREE.Matrix4().makeRotationY(PI / 2).setPosition(1.802, 0.16, -0.1))]);
+function stumpGeo(far) {
+  return mossy(woodGeo([{ pts: [[0, -0.2, 0], [0.01, 0.12, 0], [0, 0.48, 0.02]], r: [0.36, 0.3], seg: far ? 7 : 16, steps: far ? 2 : 7, flare: 0.75 }, ...(far ? [] : [[0.2, 0.2, 0.42, 0.62], [-0.2, 0.1, 0.18, -0.66], [0.05, -0.25, -0.6, 0.12]].map(([x, z, dz, dx]) => ({ pts: [[x, 0.06, z], [dx * 0.75, 0.01, dz * 0.8], [dx * 1.1, -0.12, dz * 1.1]], r: [0.1, 0.04], seg: 6, steps: 3 })))]), 0.9);
+}
+const stumpTop = () => cap(0.302, 22, new THREE.Matrix4().makeRotationX(-PI / 2 + 0.05).setPosition(0, 0.482, 0.02));
 /** Üçlü mantar öbeği: benekli kızıl şapka. */
 function shroomGeo() {
   const out = [];
@@ -154,10 +165,11 @@ export function buildWilds(world, trees) {
     const x = (rnd() * 2 - 1) * 195, z = (rnd() * 2 - 1) * 195; if (hypot(x, z) > 195 || fbm(x * 0.03 + 5, z * 0.03, 3, 91) < 0.53 || !ok(x, z, 0.5) || world.avoid(x, z, -8)) continue;
     const s = 0.65 + rnd() * 0.65; feather.push(mat4(x, heightAt(x, z) - 0.03, z, s, s * (0.8 + rnd() * 0.5), s, rnd() * T)); featherC.push(new THREE.Color(['#d9c98a', '#c8bd7c', '#e4d7a4', '#b9b46c'][(rnd() * 4) | 0]).multiplyScalar(0.95));
   }
-  const wm = new THREE.MeshStandardMaterial({ ...wood, vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }), sm = new THREE.MeshLambertMaterial({ vertexColors: true }), fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const wm = new THREE.MeshStandardMaterial({ ...bark('pine'), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }), sm = new THREE.MeshLambertMaterial({ vertexColors: true }), fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   addWind(fm, 0.17, 1.2, true, 2.6);
   const small = [];
-  world.instanced(fernGeo(), foliageMaterial(), ferns, (i, c) => c.copy(fernC[i]), false, 40, 62); world.instanced(logGeo(), wm, logs, null, true, 96, 120); world.instanced(stumpGeo(), wm, stumps, null, true, 96, 90); world.instanced(shroomGeo(), sm, shrooms, null, false, 64, 34);
+  world.instanced(fernGeo(), foliageMaterial(), ferns, (i, c) => c.copy(fernC[i]), false, 40, 62); world.instanced(logGeo(), wm, logs, null, true, 96, 120, logGeo(true), 26); world.instanced(stumpGeo(), wm, stumps, null, true, 96, 90, stumpGeo(true), 24);
+  world.instanced(logEnds(), ringMaterial(), logs, null, false, 96, 46); world.instanced(stumpTop(), ringMaterial(), stumps, null, false, 96, 46); world.instanced(shroomGeo(), sm, shrooms, null, false, 64, 34);
   small.push(...world.instanced(featherGeo(), fm, feather, (i, c) => c.copy(featherC[i]), false, 40, 66));
   // Işık demetleri ve sis: en sık korulukların içinde
   const spots = []; for (const i of trees.map((_, i) => i).sort((a, b) => dense[b] - dense[a])) { const t = trees[i]; if (spots.length >= 14) break; if (spots.every((s) => hypot(s.x - t.x, s.z - t.z) > 24) && !world.avoid(t.x, t.z, 6)) spots.push(t); }

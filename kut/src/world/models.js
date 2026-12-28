@@ -328,8 +328,8 @@ export function makeCampfire() {
 }
 
 let ringMat = null;
-/** Kütük uçlarına yıllık halkalı kesit (V12). `g`, kütükle aynı konum ve dönüşteki grup. */
-export function addLogEnds(g) {
+/** Yıllık halkalı kesit malzemesi (V12). */
+export function ringMaterial() {
   if (!ringMat) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 256;
@@ -365,6 +365,11 @@ export function addLogEnds(g) {
     tex.colorSpace = THREE.SRGBColorSpace;
     ringMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94 });
   }
+  return ringMat;
+}
+/** Kütük uçlarına yıllık halkalı kesit. `g`, kütükle aynı konum ve dönüşteki grup. */
+export function addLogEnds(g) {
+  ringMaterial();
   for (const s of [-1, 1]) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.25, 22), ringMat);
     m.position.y = s * 0.902;
