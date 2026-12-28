@@ -129,7 +129,7 @@ export class Particles {
     const { color = '#ffffff', speed = 5, size = 0.12, life = 0.7, gravity = -9, up = 2, spread = 1 } = o;
     let count = o.count ?? 12; if (count > 4) count = Math.max(4, Math.round(count * this.k)); // k: uyum basamağı
     // Koyu ya da toprak rengi parçacık dumandır: noktadan iri başlar, büyüyerek dağılır
-    const c = this.white.set(color), hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), smoke = o.smoke ?? (size >= 0.09 && (hi < 0.05 || (hi < 0.4 && lo > hi * 0.33)));
+    const c = this.white.set(color), hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), smoke = o.smoke ?? (size >= 0.09 && (hi < 0.05 || (hi < 0.7 && lo > hi * 0.33) || (hi < 0.35 && c.r > c.g && c.g > c.b && lo > hi * 0.15)));
     for (let k = 0; k < count; k++) {
       const slot = this.i;
       const p = this.pool[slot];

@@ -387,6 +387,10 @@ export class Enemy {
           break;
         }
         this.facing = dampAngle(this.facing, toP, d.boss ? 3 : d.turn || 7, dt);
+        if (d.model && !this.cm && !this.body.visible) { // modeli henüz gelmedi (yavaş telefonda bir an): görünmeden saldırmaz; 3 sn'de gelmezse basit gövdesi görünür
+          if ((this.lateT = (this.lateT || 0) + dt) >= 3) this.body.visible = true;
+          speed = dist > d.range + P.radius ? d.run : 0; break;
+        }
         // Uzaktan kullanılan kalıplar (hücum, atılış, kaya) ara sıra seçilir
         if (d.keep) { speed = this.kite(dist, toP, dt); break; }
         const far = d.patterns && this.stateT > 0.4 && Math.random() < dt * 1.6 && (d.boss || this.attackersNear() < this.slots()) ? this.pickPattern(dist, true) : null;
