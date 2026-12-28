@@ -272,7 +272,7 @@ export class HUD {
       this.$('.pause-feats').innerHTML = g.feats?.html() || '';
       this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
       setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı');
-      const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run);
+      const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run); up.querySelector('span').textContent = g.gods?.below ? 'Gökten İn' : 'Yeraltından Çık';
       up.onclick = (ev) => { ev.stopPropagation(); onResume(); g.descent.leave('cik'); };
       this.$('#btn-ctrl').onclick = (ev) => { ev.stopPropagation(); g.controls.open(); };
       const bq = this.$('#btn-q'), ql = () => { setRow(bq, 'resim', 'Grafik', QUALITY[g.quality].name); }; ql();
@@ -337,9 +337,9 @@ export class HUD {
     this.showLine();
   }
   /** Seçimli konuşma: options = [{ label, note }], cb(sıra). Dokunarak ya da 1-4 tuşlarıyla seçilir. */
-  choose(who, text, options, cb) {
+  choose(who, text, options, cb, side = false) {
     this.calmDialog(350); // hızlı geçen parmak seçim yapmasın
-    this.dialog = { lines: [[who, text]], i: 0, options, cb };
+    this.dialog = { lines: [[who, text]], i: 0, options, cb, side };
     this.dialogOpen = true;
     this.el.dialog.classList.remove('hidden');
     this.showLine();
@@ -363,7 +363,7 @@ export class HUD {
       b.onclick = (e) => { e.stopPropagation(); this.pick(i); };
       return b;
     }));
-    this.el.dialog.classList.toggle('choosing', !!opts);
+    this.el.dialog.classList.toggle('choosing', !!opts); this.el.dialog.classList.toggle('yan', !!this.dialog.side);
     this.el.who.textContent = who;
     this.el.text.textContent = text;
   }
@@ -573,7 +573,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || []), ...(g.land?.marks() || [])]) if (ev) {
+    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || []), ...(g.land?.marks() || []), ...(g.gods?.marks() || [])]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -677,6 +677,7 @@ export class HUD {
       const st = g.side.state[sq.id];
       html += `<div class="qs${sq.id === lead ? ' lead' : ''}">${!lead || sq.id === lead ? '◆' : '◇'} ${sq.title}: ${st.status === 'ready' ? (sq.post ? 'tamam, kuzgun geliyor' : 'tamam, obaya dön') : sq.line ? sq.id === 's5' && st.progress === 1 && st.running ? st.running : sq.line(st) : `${st.progress}/${sq.count}`}</div>`;
     }
+    if (!g.descent?.run && !g.land?.busy) html += g.gods?.hud() || '';
     if (html !== this.lastQuest) { el.quest.innerHTML = html; this.lastQuest = html; }
 
     // Yer adı
@@ -687,7 +688,8 @@ export class HUD {
     if (place !== this.lastPlace) { el.place.textContent = place; this.lastPlace = place; }
 
     // Boss barı
-    const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45) || (g.land?.champ && !g.land.champ.dead ? g.land.champ : null);
+    const CH = [g.land, g.gods].find((x) => x?.champ && !x.champ.dead); // iye ve gök önderleri de önder çubuğunu kullanır
+    const boss = g.enemies.find((e) => e.def.boss && e.engaged && e.pos.distanceTo(P.pos) < 45) || (CH ? CH.champ : null);
     tog(el.boss, 'hidden', !boss); this.bossOn = !!boss;
     if (boss) {
       if (this.lastBoss !== boss) { el.boss.querySelector('.bname').textContent = (boss.champ ? boss.title.replace('★ ', '') : boss.def.name).toLocaleUpperCase('tr-TR'); this.lastBoss = boss; }
@@ -700,8 +702,8 @@ export class HUD {
       const gw = Math.round(this.ghostF * 1000);
       if (gw !== this.ghostW) { this.ghostW = gw; (el.bossGhost ||= el.boss.querySelector('.ghost')).style.width = gw / 10 + '%'; }
       bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
-      tog(el.boss, 'stunned', boss.champ ? g.land.phase.startsWith('AÇIK') : boss.state === 'stun'); tog(el.boss, 'iye', !!boss.champ);
-      const ph = boss.champ ? g.land.phase : boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
+      tog(el.boss, 'stunned', boss.champ ? CH.phase.startsWith('AÇIK') : boss.state === 'stun'); tog(el.boss, 'iye', !!boss.champ);
+      const ph = boss.champ ? CH.phase : boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
       if (this.lastPhase !== ph) { el.bphase.textContent = ph; this.lastPhase = ph; }
     }
 

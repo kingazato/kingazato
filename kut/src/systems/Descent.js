@@ -256,7 +256,7 @@ export class Descent {
     e.summoned = true; e.descent = true; e.respawnT = Infinity;
     const k = (1 + 0.06 * (r.floor - 1)) * (1 + 0.2 * r.heat); // V56: taban güç yükseldi, kat ve kor payı indi
     e.waveK = [0.85 * k * (o.hp || 1), 0.85 * (1 + 0.03 * (r.floor - 1)) * (1 + 0.1 * r.heat) * (o.dmg || 1)]; // dinlenmeden yedi kat: açık bozkırdan biraz yumuşak başlar
-    e.setElite(o.elite ?? (!e.def.boss && r.floor > 2 && r.rnd() < 0.05 * r.floor ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(r.rnd() * 4)] : null));
+    e.setElite(o.elite === 'yok' ? null : o.elite ?? (!e.def.boss && r.floor > 2 && r.rnd() < 0.05 * r.floor ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(r.rnd() * 4)] : null));
     if (o.scale) { e.scale *= o.scale; e.radius *= o.scale; e.mesh.scale.setScalar(e.scale); }
     e.rescale(); e.hp = e.maxHp;
     e.home.set(this.realm.x, heightAt(this.realm.x, this.realm.z), this.realm.z);
@@ -264,7 +264,7 @@ export class Descent {
     e.facing = Math.atan2(g.player.pos.x - x, g.player.pos.z - z);
     g.enemies.push(e); if (!r.alive.includes(e)) r.alive.push(e); // havuzdan aynı kat içinde dönmüş olabilir
     e.aggro();
-    g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 16, color: FLOORS[r.floor - 1].vein, speed: 4, up: 3, size: 0.16, life: 0.8, spread: 1 });
+    g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 16, color: r.story?.below?.F.vein || FLOORS[r.floor - 1].vein, speed: 4, up: 3, size: 0.16, life: 0.8, spread: 1 });
     return e;
   }
 
@@ -460,7 +460,7 @@ export class Descent {
     g.enemies = r.foes;
     g.lockTarget = null;
     g.world.free = null;
-    this.realm.exit();
+    this.realm.exit(); g.gods?.restore();
     this.hud.classList.add('hidden');
     document.body.classList.remove('descent');
     P.recalc(); P.fx.collect();

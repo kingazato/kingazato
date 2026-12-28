@@ -117,9 +117,9 @@ export class Land extends Story {
     else if (LANDS.some((L) => this.open(L.id))) g.tips?.queue('toprak', 'Bazı toprakların iyesi uyandı. Defter\'i aç, "Taşın yerini göster" düğmesine bas: ışık seni götürür.');
     const R = !P.dead && LANDS.find((L) => this.isDone(L.id) && this.dist(PLACES[L.place]) < PLACES[L.place].r + 24);
     if (R) {
-      const G = GUARDS[this.st(R.id).god], B = G.buff;
-      P.addBuff('toprak', { t: 1.4, ...B, ...(B.hotK ? { hot: P.maxHp * B.hotK } : {}) });
-      if (this.inLand !== R.id) { this.inLand = R.id; if (g.time - (this.saidT ?? -999) > 150) { this.saidT = g.time; g.ui.whisper(G.name, `Bu toprağa ben bakıyorum. Burada ${G.note}.`, G.color); } }
+      const G = GUARDS[this.st(R.id).god], gk = g.gods?.guardK(this.st(R.id).god) ?? 1, B = Object.fromEntries(Object.entries(G.buff).map(([k, v]) => [k, v * gk])); // gücü tanrının gönlüne göre
+      if (gk) P.addBuff('toprak', { t: 1.4, ...B, ...(B.hotK ? { hot: P.maxHp * B.hotK } : {}) }); else delete P.buffs.toprak;
+      if (this.inLand !== R.id) { this.inLand = R.id; if (g.time - (this.saidT ?? -999) > 150) { this.saidT = g.time; g.ui.whisper(G.name, gk ? `Bu toprağa ben bakıyorum. Burada ${G.note}.` : 'Bu toprağa bakıyorum ama sana değil. Gönlümü almadan gücümü bekleme.', G.color); } }
       const c = this.at(R); // taşın halkası sığınaktır: yürüyen düşman giremez
       if (this.dist(c) < 5 && !this.cur) for (const e of g.enemies) if (!e.dead && !e.saga && !e.def.boss && e.engaged && e.state !== 'hurt' && hypot(e.pos.x - c.x, e.pos.z - c.z) < 12) e.setState('return');
     } else this.inLand = null;
@@ -208,12 +208,12 @@ export class Land extends Story {
       g.sfx.levelUp(); g.sfx.gong(); g.cam.shake = 0.3;
       g.ui.banner(`${PLACES[L.place].name} uyandı`, `${G.name} bekliyor · kayıt noktası açıldı`);
       g.ui.toast(`+${L.xp} EXP, +${L.gold} akçe, canın kalıcı olarak %1 arttı · ${this.doneN}/${LANDS.length} toprak`, 'quest', 5);
-      g.save();
+      g.gods?.onGuard(god); g.save();
       if (this.doneN === LANDS.length) setTimeout(() => { if (g.state === 'play') this.speak(LAND_END, () => { g.loot.grant('epic'); g.ui.banner('On bir toprak, on bir ses', 'Bozkırın her yeri seni tanıyor'); }); }, 3600);
     });
   }
   /** Defterden: koruyucuyu değiştir. */
-  swap(id) { const L = LAND[id]; if (!this.isDone(id)) return; this.choose(L, `${PLACES[L.place].name} için koruyucu seç.`, (god) => { this.st(id).god = god; this.scan(); this.game.ui.toast(`${PLACES[L.place].name} artık ${GUARDS[god].name} korumasında`, 'quest', 3); this.game.save(); }); }
+  swap(id) { const L = LAND[id]; if (!this.isDone(id)) return; this.choose(L, `${PLACES[L.place].name} için koruyucu seç.`, (god) => { if (this.st(id).god !== god) this.game.gods?.onGuard(god); this.st(id).god = god; this.scan(); this.game.ui.toast(`${PLACES[L.place].name} artık ${GUARDS[god].name} korumasında`, 'quest', 3); this.game.save(); }); }
   follow(id) { this.lead = this.lead === id ? null : id; this.game.saveSoon(); }
   get hpBonus() { return LAND_HP * this.doneN; }
 

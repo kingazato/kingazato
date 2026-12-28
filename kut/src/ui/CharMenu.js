@@ -111,6 +111,7 @@ export class CharMenu {
       this.sel = null; this.refresh();
     };
     b.querySelector('.cm-sellc').onclick = () => {
+      if (this.game.gods.forbid('sell')) return;
       let sum = 0;
       for (const it of [...P.inv]) if (it.rarity === 'common' || it.rarity === 'good') sum += P.sell(it.id);
       if (sum) { this.game.sfx.coin?.(); this.game.ui.toast(`+${sum} akçe`, 'quest', 1.5); }
@@ -121,7 +122,7 @@ export class CharMenu {
         const a = btn.dataset.a;
         if (a === 'equip') { P.equip(this.sel); this.sel = 'eq:' + this.selItem()?.slot; }
         if (a === 'unequip') { P.unequip(this.sel.slice(3)); this.sel = null; }
-        if (a === 'sell') { const v = P.sell(this.sel); this.game.sfx.coin?.(); this.game.ui.toast(`+${v} akçe`, 'quest', 1.2); this.sel = null; }
+        if (a === 'sell' && !this.game.gods.forbid('sell')) { const v = P.sell(this.sel); this.game.sfx.coin?.(); this.game.ui.toast(`+${v} akçe`, 'quest', 1.2); this.sel = null; }
         this.refresh();
       };
     });
@@ -174,8 +175,8 @@ export class CharMenu {
         <div class="cm-row"><span></span><button class="sm-all">Sıradan ve İyi'leri erit</button></div></div><div class="cm-detail sm-side">${side}</div></div>`;
     b.querySelectorAll('.cm-cell').forEach((c) => { c.onclick = () => { this.sel = c.dataset.k; this.refresh(); }; });
     b.querySelector('[data-f="up"]')?.addEventListener('click', () => { if (P.upgrade(it)) { this.refresh(); this.body.querySelector('.sm-side')?.classList.add('flash'); } });
-    b.querySelector('[data-f="melt"]')?.addEventListener('click', () => { const y = P.melt(it.id); this.sel = null; if (y) this.game.ui.toast(`+${y.demir} demir${y.kor ? `, +${y.kor} kor` : ''}`, 'quest', 1.5); this.refresh(); });
-    b.querySelector('.sm-all').onclick = () => { let n = 0; for (const x of [...P.inv]) if ((x.rarity === 'common' || x.rarity === 'good') && !x.up) n += P.melt(x.id)?.demir || 0; if (n) this.game.ui.toast(`+${n} demir`, 'quest', 1.5); this.sel = null; this.refresh(); };
+    b.querySelector('[data-f="melt"]')?.addEventListener('click', () => { if (this.game.gods.forbid('sell')) return; const y = P.melt(it.id); this.sel = null; if (y) this.game.ui.toast(`+${y.demir} demir${y.kor ? `, +${y.kor} kor` : ''}`, 'quest', 1.5); this.refresh(); });
+    b.querySelector('.sm-all').onclick = () => { if (this.game.gods.forbid('sell')) return; let n = 0; for (const x of [...P.inv]) if ((x.rarity === 'common' || x.rarity === 'good') && !x.up) n += P.melt(x.id)?.demir || 0; if (n) this.game.ui.toast(`+${n} demir`, 'quest', 1.5); this.sel = null; this.refresh(); };
   }
 
   // ---------------------------------------------------------------- eğitim
@@ -231,10 +232,12 @@ export class CharMenu {
     const inner = part === 'agac' ? `<div class="tree">${tree}</div>`
       : part === 'derece' ? this.rankPanel()
       : part === 'evrim' ? this.game.evo.panel()
+      : part === 'tanri' ? this.game.gods.panel()
       : part === 'beceri' ? `<div class="tr-attrs">${attrs}</div><div class="tr-sec">Destan ustalığı</div>${epics}`
         : `<p class="tr-note">Sınıfının kendi bineği ya da obadaki atlardan biri.</p>${stable}${mountRow}`;
-    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('evrim', `Evrim${this.game.evo.step < 3 && this.game.evo.ready() ? '<i class="new"></i>' : ''}`)}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
+    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('evrim', `Evrim${this.game.evo.step < 3 && this.game.evo.ready() ? '<i class="new"></i>' : ''}`)}${tab('tanri', 'Tanrılar')}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
     if (part === 'evrim') this.game.evo.bind(b);
+    if (part === 'tanri') this.game.gods.bind(b, () => this.refresh());
     b.querySelector('[data-rank]')?.addEventListener('click', () => { P.rankUp(); this.refresh(); });
     b.querySelectorAll('[data-tp]').forEach((x) => { x.onclick = () => { this.tpart = x.dataset.tp; this.refresh(); b.scrollTop = 0; }; });
     b.querySelectorAll('[data-s]').forEach((x) => { x.onclick = () => { P.trainSkill(+x.dataset.s); this.refresh(); }; });

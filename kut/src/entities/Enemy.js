@@ -376,7 +376,7 @@ export class Enemy {
             this.facing = dampAngle(this.facing, Math.atan2(wx, wz), 4, dt);
           } else this.wander = null;
         }
-        if (!P.dead && !P.stealthed && dist < d.aggro * (this.game.world.mist > 0.5 && !d.boss ? 0.65 : 1)) this.aggro(); // siste geç fark eder
+        if (!P.dead && !P.stealthed && !this.game.gods?.peace(this) && dist < d.aggro * (this.game.world.mist > 0.5 && !d.boss ? 0.65 : 1)) this.aggro(); // siste geç fark eder
         break;
       }
       case 'chase': {
@@ -487,7 +487,7 @@ export class Enemy {
       if (!this.def.boss) this.game.sfx.voice?.(this, 'alert');
       // Yakındaki aynı türler de saldırıya katılır
       for (const o of this.game.enemies) {
-        if (o !== this && !o.dead && o.state === 'idle' && o.pos.distanceTo(this.pos) < (this.def.pack || 10)) o.setState('chase');
+        if (o !== this && !o.dead && o.state === 'idle' && !this.game.gods?.peace(o) && o.pos.distanceTo(this.pos) < (this.def.pack || 10)) o.setState('chase');
       }
     }
   }
@@ -755,6 +755,7 @@ export class Enemy {
   takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
+    g.gods?.struck(this);
     const lore = RANK_DMG[rankOf(this.type, g.feats?.stats['kill_' + this.type] || 0)]; // Destan Defteri bilgisi
     if (lore && !g.testMode) amount = Math.round(amount * (1 + lore / 100));
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);

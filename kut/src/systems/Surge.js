@@ -91,6 +91,7 @@ export class Surge {
     const g = this.g, P = g.player, D = this.def;
     if (!D || P.dead || g.ui.dialogOpen || g.bossFight.cine) return false;
     if (!this.ready) { g.ui.toast(`Kut Coşkusu %${Math.floor(this.v)}. Kusursuz kaçış ve karşılama çabuk doldurur`, 'info', 1.6); return false; }
+    if (g.gods?.forbid('surge')) return false;
     if (P.riding) P.dismount();
     this.v = 0; this.busyT = this.god ? 2.5 : 1.7;
     P.buffered = null;

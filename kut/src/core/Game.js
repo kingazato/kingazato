@@ -28,6 +28,7 @@ import { Sons } from '../systems/Sons.js';
 import { Story } from '../systems/Story.js';
 import { registerMirrors } from '../entities/storyFoes.js';
 import { Land } from '../systems/Land.js';
+import { Gods } from '../systems/Gods.js';
 import { landProp } from '../world/landProps.js';
 import { Lore } from '../systems/Lore.js';
 import { prefetchParts } from '../entities/CharacterModel.js';
@@ -95,7 +96,7 @@ function reportError(err) {
 }
 
 /** Kaydın bölümleri (kahraman dışında): her biri serialize/load bilir. */
-const PARTS = ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale', 'land', 'lore', 'threat'];
+const PARTS = ['quests', 'side', 'arena', 'descent', 'smith', 'atlas', 'finale', 'land', 'lore', 'gods', 'threat'];
 
 export class Game {
   constructor(container) {
@@ -187,6 +188,7 @@ export class Game {
     this.story = new Story(this); // Bölüm V: Boş Taht ve ara görevler
     this.land = new Land(this); // Toprağın Sahipleri: bölge iyeleri, koruyucular, kayıt taşları
     this.lore = new Lore(this); // Destan Defteri'nin söylenceleri
+    this.gods = new Gods(this); // Gök Sofrası: konuşma, gönül, saçı, ant ve göğün katları
     this.evo = new Evolution(this); // tanrıya evrilme: koşullar, son sınav, dönüşüm sahnesi
     registerMirrors(); // Tahtın Gölgesi, tanrı kalıplarından kurulur
     this.atlas = new Atlas(this); // keşif, harita, yolculuk
@@ -363,7 +365,7 @@ export class Game {
       this.player.recalc();
       if (this.player.tier !== this.player.modelTier || this.player.god !== this.player.modelGod) this.player.loadModel();
       this.side.reset();
-      this.threat.load(); this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart(); this.story.reset(); this.land.reset(); this.lore.reset();
+      this.threat.load(); this.evo.reset(); this.surge.reset(); this.arena.reset(); this.descent.reset(); this.smith.reset(); this.finale.reset(); this.sons.reset(); this.quests.restart(); this.story.reset(); this.land.reset(); this.lore.reset(); this.gods.reset();
       this.player.ore = { demir: 0, kor: 0 }; this.player.bond = {}; this.player.title = '';
       this.atlas.reset();
       this.player.respawn();
@@ -493,7 +495,7 @@ export class Game {
     this.player.gainXp(Math.round(e.def.xp * (e.elite ? 3 : 1) * (e.def.boss || e.arena ? 1 : this.threat.gain)));
     if (e.elite) { this.loot.grant(Math.random() < 0.25 ? 'epic' : 'rare'); this.ui.toast(`${e.title} yenildi: nadir ganimet!`, 'quest', 2.5); }
     if (!e.def.next) this.loot.roll(e); // atından düşen Karaş Han ganimeti yaya düşünce bırakır
-    this.player.fx.kill(e); this.surge.on('kill'); this.land.onKill(e); this.lore.onKill(e); this.threat.onKill(e);
+    this.player.fx.kill(e); this.surge.on('kill'); this.land.onKill(e); this.lore.onKill(e); this.threat.onKill(e); this.gods.on('kill', e);
     if (e.elite && !this.descent.run) this.player.ore.demir += 2;
     this.feats.on('kill', e);
     // Çoklu kıyım: 2,5 sn içinde art arda yenilen düşmanlar
@@ -506,7 +508,7 @@ export class Game {
       const P = this.player;
       this.ui.damageNumber(P.pos.clone().setY(P.pos.y + 3.2), name, 'emove', n >= 4 ? '#ff9a3a' : '#ffe39a');
       this.sfx.tone?.(440 + n * 110, 0.18, 'triangle', 0.1);
-      this.feats.on('multi', n);
+      this.feats.on('multi', n); if (n === 3) this.gods.on('triple');
     }
     if (this.descent.run) { this.descent.onKill(e); return; }
     if (e.arena) { this.arena.onKill(e); return; } // meydan düşmanları görev sayacına ve hikâyeye dokunmaz
@@ -526,7 +528,7 @@ export class Game {
 
   onPlayerDeath() {
     this.save(); // ceza işlendi: oyunu kapatıp açmak onu geri almaz, kahraman obada uyanır
-    if (this.land.cur) this.land.fell = this.land.cur; const haven = this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
+    this.gods.on('die'); if (this.land.cur) this.land.fell = this.land.cur; const haven = this.gods.below ? this.gods.haven() : this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
     this.ui.showDeath(true, () => {
       this.rise(null);
     }, haven && { ...haven, go: () => this.rise(haven.p) });
@@ -689,6 +691,7 @@ export class Game {
       this.safe('oğullar', () => this.sons.update(rawDt));
       this.safe('hikâye', () => this.story.update(rawDt));
       this.safe('toprak', () => this.land.update(rawDt));
+      this.safe('sofra', () => this.gods.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
       this.gestures.update(rawDt);
       if (top) this.safe('hayvanlar', () => this.fauna.update(dt));
@@ -722,7 +725,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || this.land.champ || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || this.land.champ || this.gods.champ || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;

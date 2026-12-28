@@ -55,9 +55,11 @@ export function hillAt(x, z) {
   if (d >= 23 - 3 * t) return 0;
   return (10.2 - 2.4 * t) * (0.86 + 0.28 * fbm(x * 0.07 + 9, z * 0.07 + 9, 2, 19)) * smoothstep(23 - 3 * t, 5, d) * smoothstep(1.8, 10, c);
 }
-/** Bölüm II'nin taş döşeli meydanları: ot bitmez. */
+/** Gök Sofrası (V57): altı tanrının taşlarının durduğu tepe düzlüğü. */
+export const SOFRA = { x: 106, z: 26, r: 12.4 };
+/** Bölüm II'nin taş döşeli meydanları ve Gök Sofrası: ot bitmez. */
 export function paved(x, z) {
-  for (const [p, r] of [[PLACES.gate, 11], [PLACES.tomb, 12.5], [PLACES.court, 14.5]]) if (Math.hypot(x - p.x, z - p.z) < r) return true;
+  for (const [p, r] of [[PLACES.gate, 11], [PLACES.tomb, 12.5], [PLACES.court, 14.5], [SOFRA, 11]]) if (Math.hypot(x - p.x, z - p.z) < r) return true;
   return false;
 }
 /** Oyuncu mağaradayken zemin yüksekliğini mağara verir (src/world/cave.js); f(x, z) dışarıda null döner. */

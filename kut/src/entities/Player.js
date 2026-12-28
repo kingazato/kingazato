@@ -380,11 +380,12 @@ export class Player {
   toggleMount() {
     if (this.riding) return this.dismount();
     const g = this.game;
-    if (g.descent?.run) return g.ui.toast('Bineğin bu karanlığa inmez', 'warn', 1.5);
+    if (g.descent?.run) return g.ui.toast(g.gods?.below ? 'Bineğin göğün katına çıkmaz' : 'Bineğin bu karanlığa inmez', 'warn', 1.5);
     if (this.level < MOUNT_LEVEL) return g.ui.toast(`Binek ${MOUNT_LEVEL}. seviyede açılır`, 'warn', 1.5);
     if (this.action || this.dead) return;
     if (this.combatT < 2.5) return g.ui.toast('Savaşın ortasında binek çağrılamaz', 'warn', 1.5);
     if (this.ride.away?.mode === 'come') return;
+    if (g.gods?.forbid('mount')) return;
     if (g.testMode && !g.callInTest) return this.mountUp();
     this.ride.call();
   }
@@ -513,7 +514,7 @@ export class Player {
     // Yeni eylem başlat
     if (!blocked) {
       const wantAtk = inp.click(0), wantHeavy = inp.click(2);
-      const wantDodge = inp.pressed('Space'), wantDrink = inp.pressed('KeyR');
+      const wantDodge = inp.pressed('Space'), wantDrink = inp.pressed('KeyR') && !(this.potions > 0 && g.gods?.forbid('drink'));
       const wantSkill = inp.pressed('KeyQ') ? 0 : inp.pressed('KeyZ') ? 1 : inp.pressed('KeyX') ? 2 : -1;
       // F / Blok düğmesi: savaşta basılı tutunca blok, savaş dışında binek
       if (inp.pressed('KeyF')) { if (this.canGuard) { this.guardKey = true; this.guardPress = g.time; } else this.toggleMount(); }
@@ -1179,7 +1180,7 @@ export class Player {
     g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.5), 'KARŞILADIN!', 'emove', '#ffe6a0');
     g.hitStop = 0.13; g.slowMo(0.45, 0.3); g.cam.shake = Math.max(g.cam.shake, 0.3);
     g.sfx.parry?.(); g.buzz?.([15, 25, 40]);
-    g.feats?.on('parry'); g.surge.on('parry');
+    g.feats?.on('parry'); g.surge.on('parry'); g.gods?.on('parry');
     return true;
   }
 
@@ -1248,7 +1249,7 @@ export class Player {
     g.sfx.perfect?.();
     g.particles.shockwave(this.pos.clone(), 2.6, '#9fe0ff');
     g.side?.onEvent('perfect');
-    g.feats?.on('perfect'); g.surge.on('perfect');
+    g.feats?.on('perfect'); g.surge.on('perfect'); g.gods?.on('perfect');
     g.buzz?.([12, 40, 12]);
   }
 

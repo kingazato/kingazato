@@ -4,7 +4,7 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
 import { EnvLight } from './envlight.js';
-import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN } from './Terrain.js';
+import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN, SOFRA } from './Terrain.js';
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -83,7 +83,7 @@ function installAtmosphere(sunDir) {
 }
 
 /** İye taşlarının çevresi ağaçsızdır: dövüş alanı ve kamera açık kalır. */
-const GLADES = LANDS.map((L) => [PLACES[L.place].x + L.at[1], PLACES[L.place].z + L.at[2], L.glade || 11]);
+const GLADES = LANDS.map((L) => [PLACES[L.place].x + L.at[1], PLACES[L.place].z + L.at[2], L.glade || 11]).concat([[SOFRA.x, SOFRA.z, 17]]);
 const glade = (x, z) => GLADES.some((g) => (x - g[0]) ** 2 + (z - g[1]) ** 2 < g[2] * g[2]);
 
 export class World {

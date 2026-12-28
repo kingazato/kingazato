@@ -106,11 +106,11 @@ export function updateLook(world, pos, dt, cave = 0, realm = null) {
   const night = (1 - day) * gun; mix3(gain, [0.95, 1.0, 1.1], night); mix3(shade, [0.84, 0.96, 1.2], night); sat -= 0.3 * night; ex += 0.5 * night;
   const st = storm * gun; mix3(gain, [0.965, 1.0, 1.035], st); mix3(shade, [0.9, 1.0, 1.1], st); sat -= 0.17 * st; con -= 0.02 * st; ex += 0.3 * st + 0.4 * st * night; con -= 0.05 * st * night; // fırtınalı gecede düşman seçilsin
   if (cave > 0) { mix3(gain, [1.05, 1, 0.94], cave); mix3(shade, [0.86, 0.98, 1.16], cave); con = lerp(con, 1.02, cave); ex = lerp(ex, 1.1, cave); }
-  if (realm) { gain[0] = 1.02; gain[1] = 1; gain[2] = 0.99; shade[0] = 0.95; shade[1] = 0.97; shade[2] = 1.06; sat = 0.93; con = 1.03; ex = 1.16; }
+  if (realm) { gain[0] = 1.02; gain[1] = 1; gain[2] = 0.99; shade[0] = 0.95; shade[1] = 0.97; shade[2] = 1.06; sat = 0.93; con = 1.03; ex = 1.16; if (realm.cls) { sat = 1; ex = realm.ex ?? 1.1; } } // V57: gök katları (skythemes.js) daha açık ve canlı
   mul3(gain, R.gain, gun); mul3(shade, R.shade, gun); sat *= lerp(1, R.sat, gun); con *= lerp(1, R.con, gun); ex *= lerp(1, R.ex, gun);
   Object.assign(SH.kutGain.value, { x: gain[0], y: gain[1], z: gain[2], w: sat }); Object.assign(SH.kutShade.value, { x: shade[0], y: shade[1], z: shade[2], w: con });
 
-  LOOK.exposure = ex; LOOK.vignette = 0.24 + 0.12 * night + 0.14 * cave + (realm ? 0.16 : 0);
+  LOOK.exposure = ex; LOOK.vignette = 0.24 + 0.12 * night + 0.14 * cave + (realm ? (realm.cls ? 0.06 : 0.16) : 0);
   LOOK.bloom = 0.075 + 0.075 * night + 0.05 * cave + (realm ? 0.05 : 0); LOOK.bloomCut = lerp(1.35, 1.0, Math.max(night, cave, realm ? 0.7 : 0));
   LOOK.beam = gun * (1 - storm) * (0.16 + 0.34 * golden) * ss(day, 0.25, 0.7); LOOK.beamCol.copy(world.sun.color);
   LOOK.ao = 0.72;

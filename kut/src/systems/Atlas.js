@@ -40,6 +40,7 @@ export class Atlas {
     if (G) out.push({ x: G.x, z: G.z, r: G.r, kind: 'goal', color: '#ffd75a' });
     for (const m of [g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || [])]) if (m) out.push({ ...m, kind: 'event' });
     for (const m of g.land?.marks(true) || []) out.push({ ...m, kind: m.done ? 'tas' : 'event' });
+    for (const m of g.gods?.marks(true) || []) out.push({ ...m, kind: 'tas' });
     for (const n of g.npcs) { const m = !n.away && g.markOf(n.id); if (m) out.push({ x: n.pos.x, z: n.pos.z, kind: 'npc', text: m, color: '#ffe36a' }); }
     if (this.pin) out.push({ ...this.pin, kind: 'pin', color: '#7fe5ff' });
     return out;
@@ -65,7 +66,7 @@ export class Atlas {
   /** Neden yolculuk edilemiyor? Edilebiliyorsa null. */
   blocked() {
     const g = this.game, P = g.player;
-    if (g.descent.run) return 'Yeraltından yolculuk edilemez';
+    if (g.descent.run) return g.gods?.below ? 'Göğün katından yolculuk edilemez' : 'Yeraltından yolculuk edilemez';
     if (g.evo.run) return 'Son sınav bitmeden ayrılamazsın';
     if (g.arena.run) return 'Er Meydanı bitmeden ayrılamazsın';
     if (g.bossFight.active || P.combatT < 5) return 'Dövüşürken yolculuk edilemez';
