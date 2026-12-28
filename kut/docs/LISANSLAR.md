@@ -29,7 +29,8 @@
 | Almendra yazı tipi (başlıklar) | Google Fonts, Ana Sanfelippo | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/Almendra-OFL.txt` |
 | Alegreya Sans yazı tipi (metinler) | Google Fonts, Juan Pablo del Peral (Huerta Tipográfica) | SIL Open Font License 1.1 | Lisans metni `src/ui/yazi/AlegreyaSans-OFL.txt` |
 | Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
-| Ağaç kabuğu, su dalgası ve arazi yükselti dokuları; ışık, renk ve efekt gölgelendiricileri (Adım 33) | Kodla üretiliyor (`src/world/textures.js`, `src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
+| V56: dal ve yaprak atlası, ağaç kabukları (`src/assets/doku/yaprak.webp`, `kabuk-*.webp`) | Bu proje için kodla üretildi (`tools/agac-uretim`: her dal Blender'da yaprak yaprak kurulup çekildi) | Projeye ait | Serbest; hazır doku, fotoğraf ya da yapay zekâ görseli kullanılmadı |
+| Su dalgası (`src/world/lake.js`), çağlayan (`src/world/falls.js`); ışık, renk ve efekt gölgelendiricileri | Kodla üretiliyor (`src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 | Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
 | Tanrı binekleri: Kızıl Buğra, Evren, Kara Barak, Gök Maralı, Gümüş Yeleli Kısrak, Gök Öküz (`src/assets/models/{bugra,evren,barak,maral,kisrak,okuz}.glb`) | Bu proje için kodla yontuldu (`tools/yontu/`); yapay zekâ modeli ve dış dosya kullanılmadı | Projeye ait | Yürüyüşleri bugünkü bineklerin iskeletinden gelir; o dosyaların belgesi yukarıdaki gibi eksik |
