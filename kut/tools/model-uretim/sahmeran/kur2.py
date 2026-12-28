@@ -106,7 +106,7 @@ for i,a in enumerate(LB):
 yer_=-UP; r0=lambda t_:np.interp(t_,[0,.04,.10,.18,.30,.45,.65,.82,.93,1],[.128,.146,.158,.178,.186,.178,.150,.112,.082,.066])
 pts=[[0,.03,.004],[0,-.12,.014],[0,-.30,.030],[0,-.47,.020],[.005,-.62,-.045],[.03,-.735,-.185]]; n=30; TUR=1.74
 for i in range(1,n+1):
-    ta=i/n*TUR; a=pi+.05-ta*2*pi; t_=.29+.53*i/n; rr=r0(t_); Rr=np.interp(ta,[0,.12,.25,.5,.8,1.0,1.12,1.22,1.34,1.46,1.6,1.74],[.27,.38,.43,.50,.60,.665,.63,.56,.56,.68,.84,.93]); yk_=np.interp(ta,[0,.92,1.02,1.12,1.22,1.32,1.42,1.54,2],[0,0,.10,.26,.335,.330,.20,0,0]); yk_=yk_; pts.append([Rr*sin(a),yer_+rr*.95+.010+yk_,Rr*cos(a)*.97])
+    ta=i/n*TUR; a=pi+.05-ta*2*pi; t_=.29+.53*i/n; rr=r0(t_); Rr=np.interp(ta,[0,.12,.25,.5,.75,1.0,1.12,1.25,1.5,1.74],[.27,.345,.395,.455,.525,.655,.715,.765,.820,.905]); yk_=.05*np.interp(ta,[0,.98,1.1,1.3,1.45,2],[0,0,1,1,0,0]); pts.append([Rr*sin(a),yer_+rr*.95+.010+yk_,Rr*cos(a)*.97])
 P_=np.array(pts); P_[6:]=gaussian_filter1d(P_[6:],.8,axis=0,mode='nearest'); pts=P_.tolist()
 e=np.array(pts[-1]); d=nrm(e-np.array(pts[-2])); yn=nrm(np.array([e[0],0,e[2]])); pts+=[(e+d*.16+yn*.05+[0,.07,0]).tolist(),(e+d*.25+yn*.10+[0,.24,0]).tolist(),(e+d*.22+yn*.10+[0,.42,0]).tolist(),(e+d*.13+yn*.02+[0,.55,0]).tolist(),(e+d*.10-yn*.10+[0,.575,.05]).tolist()]
 RN,SG=140,22; Q,T,Ln=egri(pts,RN); TL=Ln[-1]; t=np.linspace(0,1,RN); r=r0(t); hv=np.array([[0,-1.,0,np.clip((x-.16)/.06,0,.5)*(x<.86)] for x in t]); g=tup(Q,r*np.interp(t,[0,.08,.16],[1.05,1.02,1.0]),SG,kapak=False,rb=r*np.interp(t,[0,.12,.2],[.96,.96,.94]),T=T,b0=(0,0,1),yer=hv); U=g[2].copy(); 

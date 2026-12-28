@@ -374,3 +374,5 @@ body.touch .ev-me .ev-am { width: 96px; height: 96px; } body.touch .evo [data-ev
 /* V56 · Dövüş sırasında ipucu: kumandaların arasında, altta */
 .toast.low { position: absolute; left: 47%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 40vw; z-index: 4; animation: none; font-size: 13px; padding: 4px 22px; }
 #hud:has(#fisilti.on) .toast.low, #hud:has(#dialog:not(.hidden)) .toast.low { display: none; }
+/* V56: büyük duyuru çıkınca vuruş sayacı altına iner, yazılar birbirine binmez */
+body.touch #hud:has(#banner:not(.hidden)) #combo { transform: translateY(58px); }

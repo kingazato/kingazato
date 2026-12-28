@@ -1000,7 +1000,7 @@ export class Game {
         // Kamera, oyuncu ile hedef arasındaki çizgiyi izler
         const T = this.lockTarget;
         c.yaw = dampAngle(c.yaw, Math.atan2(T.pos.x - P.pos.x, T.pos.z - P.pos.z), 5, dt);
-        c.pitch = damp(c.pitch, T.trial ? 0.17 : 0.38, 3, dt); // tanrı uzun: kamera alçalır, başı üst düğmelerin altında kalmaz
+        c.pitch = damp(c.pitch, T.trial ? 0.17 : 0.38 - 0.13 * (c.tall || 0), 3, dt); // tanrı uzun: kamera alçalır, başı üst düğmelerin altında kalmaz
       } else if (c.recenter) {
         c.yaw = dampAngle(c.yaw, P.facing, 10, dt);
         if (Math.abs(angleDiff(c.yaw, P.facing)) < 0.03) c.recenter = false;
@@ -1014,7 +1014,10 @@ export class Game {
     const sky = this.surge.busyT > 0 && this.surge.god; // tanrı hamlesi: kamera geri çekilir ve göğe açılır
     c.sky = damp(c.sky || 0, sky ? 1 : 0, sky ? 7 : 3, dt); if (!sky && c.sky < 0.004) c.sky = 0;
     const dist = c.dist + (P.riding ? 1.65 : 0) + (boss ? 4 : 0) + (sky ? (boss ? 2 : 4.5) : 0);
-    c.curDist = damp(c.curDist || dist, dist, 3, dt);
+    // V56: uzun boss'un (Tepegöz, Erlik…) başı üstteki can çubuğunun arkasında kalmasın: yakındayken kamera biraz açılır ve yukarı bakar
+    const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * 2.35 - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
+    c.tall = damp(c.tall || 0, tall, 2.5, dt); if (!tall && c.tall < 0.004) c.tall = 0;
+    c.curDist = damp(c.curDist || dist, dist + tall * 0.8, 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
     const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
     // Darbe tekmesi görüşü kısa süre daraltır (telefonda ucuz: yalnız görüş açısı)
@@ -1066,7 +1069,8 @@ export class Game {
       const k = tight * 3.5;
       this._look = (this._look || new THREE.Vector3()).set(c.target.x + sy * k, c.target.y, c.target.z + cy * k);
       this.camera.lookAt(this._look);
-    } else this.camera.lookAt(c.target);
+    } else if (c.tall) this.camera.lookAt((this._look || (this._look = new THREE.Vector3())).copy(c.target).setY(c.target.y + c.tall * 0.17 * camD));
+    else this.camera.lookAt(c.target);
   }
 
   /** Hedeften kameraya giden çizgide ilk engele kadarki güvenli uzaklık. */
@@ -1112,6 +1116,7 @@ export class Game {
     const dir = [hx, sp, hz];
     if (!this.world.free) for (const B of this.world.camBlockers) {
       if (Math.hypot(B.cx - T.x, B.cz - T.z) > best + B.rad + 0.5) continue;
+      if (B.tri) { const t = rayRock(T, dir, B, best); if (t !== null) best = Math.max(0.35, t - 0.1); continue; }
       // Önce paylı dene; hedef payın içinde kalıyorsa (duvara yaslanmış) paysız dene
       let t = rayBlocker(T, dir, hl2, B, 0.45, best);
       if (t !== null && t <= 0.05) t = rayBlocker(T, dir, hl2, B, 0, best);
@@ -1120,6 +1125,22 @@ export class Game {
     }
     return best;
   }
+}
+
+/** Işının kayaya dışarıdan girdiği ilk t, ya da null (yalnız ışına bakan yüzler; kayanın içinden çıkış sayılmaz). */
+function rayRock(T, d, B, maxT) {
+  const ox = T.x - B.cx, oy = T.y - B.cy, oz = T.z - B.cz, bb = ox * d[0] + oy * d[1] + oz * d[2];
+  if (bb * bb - (ox * ox + oy * oy + oz * oz - B.rad * B.rad) < 0) return null;
+  const P = B.tri; let best = maxT, hit = null;
+  for (let i = 0; i < P.length; i += 9) {
+    const ax = P[i], ay = P[i + 1], az = P[i + 2], ux = P[i + 3] - ax, uy = P[i + 4] - ay, uz = P[i + 5] - az, vx = P[i + 6] - ax, vy = P[i + 7] - ay, vz = P[i + 8] - az;
+    const px = d[1] * vz - d[2] * vy, py = d[2] * vx - d[0] * vz, pz = d[0] * vy - d[1] * vx, det = ux * px + uy * py + uz * pz;
+    if (det < 1e-7) continue;
+    const sx = T.x - ax, sy = T.y - ay, sz = T.z - az, u = sx * px + sy * py + sz * pz; if (u < 0 || u > det) continue;
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = d[0] * qx + d[1] * qy + d[2] * qz; if (v < 0 || u + v > det) continue;
+    const t = (vx * qx + vy * qy + vz * qz) / det; if (t > 0.05 && t < best) { best = t; hit = t; }
+  }
+  return hit;
 }
 
 /** Işının (T + dir·t) yapıya girdiği ilk t, ya da null. */

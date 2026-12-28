@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 /** Kenarları yumuşak halka (yere yatık): köşe rengi ortada 1, iki kenarda 0; toplamalı karışımda keskin kenar kalmaz. */
-export function softRing(r0, r1, seg, peak = 0.5) {
+export function softRing(r0, r1, seg, peak = 0.5, pow = 1.8) {
   const g = new THREE.RingGeometry(r0, r1, seg, 6).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const k = (Math.hypot(p.getX(i), p.getZ(i)) - r0) / (r1 - r0), v = k < peak ? (k / peak) ** 1.8 : ((1 - k) / (1 - peak)) ** 1.4; c.fill(Math.max(0, v), i * 3, i * 3 + 3); }
+  for (let i = 0; i < p.count; i++) { const k = (Math.hypot(p.getX(i), p.getZ(i)) - r0) / (r1 - r0), v = k < peak ? Math.max(0, k / peak) ** pow : Math.max(0, (1 - k) / (1 - peak)) ** 1.4; c.fill(v, i * 3, i * 3 + 3); } // kenarda k sıfırın altına bir kıl inebilir: üssü alınmadan kırpılır (yoksa siyah leke)
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
 
@@ -47,7 +47,7 @@ export class Particles {
     // Yere yayılan şok dalgaları
     this.waves = [];
     this.slashes = [];
-    this.waveGeo = softRing(0.6, 1.04, 56, 0.72);
+    this.waveGeo = softRing(0.5, 1.04, 56, 0.84, 3.2);
     // Malzeme havuzları: efekt başına yeni malzeme yaratıp atmak gölgelendirici programını
     // serbest bırakıp sonraki efektte yeniden derletiyordu (anlık takılma).
     this.waveMats = [];
@@ -82,7 +82,7 @@ export class Particles {
 
   /** Yerde genişleyip sönen halka (Batur'un Yer Sarsıntısı vb.). */
   shockwave(pos, radius, color = '#ffcf7a') {
-    const mesh = new THREE.Mesh(this.waveGeo, this.takeMat(this.waveMats, color, 2.5, true));
+    const mesh = new THREE.Mesh(this.waveGeo, this.takeMat(this.waveMats, color, 1.7, true));
     mesh.position.copy(pos).setY(pos.y + 0.2);
     mesh.frustumCulled = false;
     this.scene.add(mesh);

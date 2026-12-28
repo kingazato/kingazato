@@ -198,6 +198,13 @@ export class World {
   addCamCyl(x, z, r, y0, y1) {
     this.camBlockers.push({ box: false, x, z, r, y0, y1, cx: x, cz: z, rad: r });
   }
+  /** Kamera engeli: büyük kayanın gerçek biçimi (uzak görünüşün üçgenleri, her yana bir karış şişirilmiş). Kutular kayanın
+   *  köşelerini dışarıda bırakıyordu; kamera oradan kayanın içine giriyordu. */
+  addCamRock(geo, m) {
+    const g = geo.index ? geo.toNonIndexed() : geo, A = g.attributes.position, n = A.count, tri = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Vector3().setFromMatrixPosition(m);
+    let rad = 0; for (let i = 0; i < n; i++) { v.fromBufferAttribute(A, i).applyMatrix4(m).sub(c); const l = v.length() || 1; v.multiplyScalar((l + 0.7) / l); rad = Math.max(rad, l + 0.7); v.add(c).toArray(tri, i * 3); }
+    this.camBlockers.push({ tri, cx: c.x, cy: c.y, cz: c.z, rad });
+  }
   /** Bir doğru parçasının geçtiği bütün hücrelerdeki çarpışma çemberleri. */
   nearSeg(x0, z0, x1, z1) {
     const out = this.segHits ||= []; out.length = 0;
@@ -500,10 +507,9 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       // Dibine düşmüş parçalar: kaya yere tek başına oturmuş durmasın
       for (let k = 0; k < 3; k++) { const b = i * 2.1 + k * 2.2, q = s * (1 + 0.25 * k), px = x + Math.sin(b) * q, pz = z + Math.cos(b) * q, g = s * (0.2 + 0.09 * k); if (!mouthZone(px, pz, 1)) add((i + k) % 4, px, heightAt(px, pz) + g * 0.3, pz, g * 1.2, g * 0.85, g, b * 3, 0.2 * k); }
       this.addCollider(x, z, s * 0.85).camBox = true;
-      this.camRock(x, heightAt(x, z) + sy * 0.42, z, sx * 0.8, sy, sz * 0.8);
     }
     this.cragShapes = shapes;
-    shapes.forEach((g, k) => this.instanced(g, mat, put[k], (i, c) => c.set(tint[k][i]), true, 96, 0, this.cragFar[k], 46));
+    this.crags = shapes.flatMap((g, k) => this.instanced(g, mat, put[k], (i, c) => c.set(tint[k][i]), true, 96, 0, this.cragFar[k], 46).map((im) => [im, this.cragFar[k]]));
 
     for (let i = 0; i < 22; i++) {
       const a = this.rng() * Math.PI * 2, r = 3 + this.rng() * 16;
@@ -535,13 +541,14 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
         const x = m.x + m.dx * c + m.dz * s, z = m.z + m.dz * c - m.dx * s, y = h > 5 ? y0 + h : Math.min(y0 + 1.5, heightAt(x, z)) + h;
         put[g].push(mat4(x, y, z, sx, sy, sz, ang, 0, (ry - 2) * 0.05));
         if (h < 5) this.addCollider(x, z, Math.min(sx, sz) * 0.78).camBox = true;
-        if (sx > 2) this.camRock(x, y, z, sx * 0.72, sy * 0.85, sz * 0.72);
       }
     });
     this.caveLock = this.addCollider(MOUTHS[0].x, MOUTHS[0].z, 2.9);
     this.caveLockB = this.addCollider(MOUTHS[1].x, MOUTHS[1].z, 2.9);
     const tone = ['#8d857b', '#7d756c', '#99917f', '#857a70'];
-    this.cragShapes.forEach((g, k) => this.instanced(g, this.cragMat, put[k], (i, q) => q.set(tone[(i + k) % 4]), true, 96, 0, this.cragFar[k], 46));
+    this.crags = [...(this.crags || []), ...this.cragShapes.flatMap((g, k) => this.instanced(g, this.cragMat, put[k], (i, q) => q.set(tone[(i + k) % 4]), true, 96, 0, this.cragFar[k], 46).map((im) => [im, this.cragFar[k]]))];
+    // Hepsi son yerinde: kameranın çarpacağı biçim örneklerin kendi matrislerinden çıkar
+    const M4 = new THREE.Matrix4(); for (const [im, far] of this.crags) for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M4); if (M4.getMaxScaleOnAxis() > 1.6) this.addCamRock(far, M4); }
   }
 
   /** B tepesinin üstüne denk gelen her şeyi tepe kadar yükseltir (bkz. Terrain.hillAt). */

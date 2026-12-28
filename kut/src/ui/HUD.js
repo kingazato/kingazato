@@ -419,7 +419,7 @@ export class HUD {
     d._src = text;
     if (html) d.innerHTML = text; else d.textContent = text;
     // Telefonda dövüşürken ipucu ekranın ortasını kapatmaz: kumandaların arasında, altta çıkar
-    if (kind === 'tip' && this.game.touch && this.game.vw > this.game.vh && this.game.enemies.some((e) => !e.dead && e.engaged && e.pos.distanceToSquared(this.game.player.pos) < 400)) {
+    if (!html && this.game.touch && this.game.vw > this.game.vh && this.game.enemies.some((e) => !e.dead && e.engaged && (kind === 'tip' || e.def.boss) && e.pos.distanceToSquared(this.game.player.pos) < 400)) { // boss dövüşünde bütün bildirimler: üst orta boss'un canına ve hamle adına ayrılır
       this.low?.remove(); d.classList.add('low'); this.low = this.el.hud.appendChild(d); setTimeout(() => d.classList.add('out'), dur * 1000); setTimeout(() => d.remove(), dur * 1000 + 400); return;
     }
     this.el.toasts.appendChild(d);
@@ -447,8 +447,9 @@ export class HUD {
     b.classList.remove('show');
     void b.offsetWidth;
     b.classList.add('show');
+    this.banOn = true; this.banB = b.getBoundingClientRect().bottom + 14;
     clearTimeout(this.bannerT);
-    this.bannerT = setTimeout(() => b.classList.add('hidden'), 3200);
+    this.bannerT = setTimeout(() => { b.classList.add('hidden'); this.banOn = false; }, 3200);
   }
   /** İyenin fısıltısı: dövüşü durdurmayan alt yazı. */
   whisper(who, text, color = '#ffe39a') {
@@ -478,6 +479,8 @@ export class HUD {
     d.textContent = value;
     if (color) d.style.color = color;
     this.el.floaters.appendChild(d);
+    // Yeni hamle adı, aynı düşmanın eskisinin üstüne binmesin: eskisi hemen kalkar
+    if (kind === 'emove') for (let i = this.floaters.length - 1; i >= 0; i--) { const f = this.floaters[i]; if (f.call && f.pos.distanceToSquared(pos) < 9) { f.el.remove(); this.floaters.splice(i, 1); } }
     this.floaters.push({ el: d, pos: pos.clone(), t: 0, dx: (Math.random() - 0.5) * 30, call: kind === 'emove' });
   }
 
@@ -718,15 +721,13 @@ export class HUD {
       f.t += dt;
       const s = this.project(f.pos, camera);
       if (f.t > 1 || !s) { f.el.remove(); this.floaters.splice(i, 1); continue; }
-      let y = s[1] - f.t * 60;
-      if (f.call && this.bossOn) { // hamle adı boss'un adının ve can çubuğunun üstüne binmesin
-        if (this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
-        y = Math.max(y, this.barB);
-      }
-      let x = s[0] + f.dx * f.t;
+      let y = s[1] - f.t * 60, x = s[0] + f.dx * f.t;
+      if (this.bossOn && this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
+      const lim = Math.max(this.bossOn ? this.barB || 0 : 0, this.banOn ? this.banB : 0); // boss'un can çubuğu ve büyük duyuru: hiçbir yazı üstlerine binmez
       if (f.call && g.touch) { // hamle adı: üst düğmelerin altında, görev panelinin ve küçük haritanın dışında; kısa ömrü boyunca yukarı kaçmaz
-        y = Math.max(s[1] - f.t * 22, this.bossOn ? this.barB || 0 : 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
-      }
+        y = Math.max(s[1] - f.t * 22, lim || 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
+      } else if (f.call) y = Math.max(y, lim);
+      else if (lim && Math.abs(x - g.vw / 2) < 230) y = Math.max(y, lim + 30 - f.t * 24); // hasar sayısı da çubuğun altında kalır
       f.el.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       f.el.style.opacity = String(Math.min(1, (1 - f.t) * 2.5));
     }
@@ -779,7 +780,7 @@ export class HUD {
       const up = s[1] > (this.bossOn ? 210 : 136) ? -1 : 1; let y = s[1];
       for (let k = 0, hit = true; hit && k < 6; k++) { hit = false; for (const q of put) if (Math.abs(q[0] - s[0]) < 74 && Math.abs(q[1] - y) < 21) { y = q[1] + up * 22; hit = true; } }
       put.push([s[0], y]); b._y = b._y === undefined || !b._shown || Math.abs(b._y - y) > 90 ? y : b._y + (y - b._y) * 0.3;
-      b.style.transform = `translate(${s[0].toFixed(1)}px, ${b._y.toFixed(1)}px) translate(-50%,-100%)`;
+      b.style.transform = `translate(${s[0].toFixed(1)}px, ${(this.banOn && Math.abs(s[0] - g.vw / 2) < 240 ? Math.max(b._y, this.banB + 26) : b._y).toFixed(1)}px) translate(-50%,-100%)`;
       const w = Math.round((e.hp / e.maxHp) * 1000) / 10;
       if (b._w !== w) { b._w = w; (b._i || (b._i = b.querySelector('i'))).style.width = w + '%'; }
     }
