@@ -2,6 +2,9 @@ import { Canopy, foliageMaterial } from './foliage.js';
 import { fernGeo } from './wilds.js';
 import * as THREE from 'three';
 import { buildFalls } from './falls.js';
+import dagRenk from '../assets/doku/dag-renk.webp?inline';
+import dagYon from '../assets/doku/dag-yon.webp?inline';
+import dagBin from '../assets/doku/dag.bin?inline';
 import { SH, LIT } from './look.js';
 import { heightAt } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
@@ -160,80 +163,40 @@ export function projectUV(geo, kind) {
 
 // ------------------------------------------------------------- uzak dağlar
 /**
- * Dünyanın çevresinde iki katlı, karlı sıradağ halkası (V23 biçimi). Halka 8 dilime bölünür: her dilim
- * kendi sınır kutusuyla ayrı ağdır, görüş dışındakiler çizilmez. Düşük/orta kalitede her dilim için
- * ikişer atlayan yarım dizin kullanılır (dönen işlev ile seçilir).
+ * Dünyanın çevresinde karlı sıradağ (V56): biçimi su aşındırması benzetimiyle, rengi ve ışık yönü önceden işlenerek
+ * üretildi (`tools/agac-uretim/dag.py`, `boya.py`). Halka 8 dilimdir, görüş dışındakiler çizilmez; düşük ve orta
+ * kalitede her dilim dörtte bir üçgenle çizilir (dönen işlev ile seçilir). Piksel başına iki doku okuması.
  */
 function buildMountainRing(scene) {
-  const pos = [], col = [], idx = [];
-  const low = new THREE.Color('#455970'), mid = new THREE.Color('#7e91a1'), snow = new THREE.Color('#f7fcff');
-  const SEG = 960, ROWS = 14, PARTS = 8;
-  for (let ring = 0; ring < 2; ring++) for (let s = 0; s <= SEG; s++) {
-    const a = ((s % SEG) * Math.PI * 2) / SEG, cx = Math.cos(a), sz = Math.sin(a);
-    const big = fbm(cx * 6 + 15, sz * 6 + 17, 5, 43 + ring);
-    const ridge = Math.abs(0.5 - fbm(cx * 19, sz * 19, 4, 89 + ring));
-    const peak = 13 + ring * 35 + big * 74 + ridge * 68 + 28 * Math.sin(9 * a + ring) * Math.cos(3 * a) - 12 * Math.sin(23 * a)
-      + 35 * Math.abs(Math.cos(8 * a + ring)) ** 9 + 9 * Math.sin(47 * a + ring);
-    for (let r = 0; r <= ROWS; r++) {
-      const f = r / ROWS;
-      const m = fbm(cx * 55 + f * 2, sz * 55 - f * 3, 4, 77);
-      const dist = 291 + ring * 71 + f * 85 + (64 - 26 * f) * (m - 0.5) + 19 * Math.sin(a * 14 + ring);
-      const y = -14 + f * peak + 19 * (m - 0.5);
-      const snowK = THREE.MathUtils.smoothstep(y + m * 30 + 10 * Math.sin(27 * a), 105, 148);
-      const c = low.clone().lerp(mid, m).lerp(snow, snowK).multiplyScalar(0.59 + m * 0.72);
-      pos.push(cx * dist, y, sz * dist);
-      col.push(c.r, c.g, c.b);
-    }
+  const SEG = 960, ROWS = 30, PARTS = 8, R0 = 288, R1 = 460, TAU = Math.PI * 2;
+  const bin = atob(dagBin.slice(dagBin.indexOf(',') + 1)), pos = [], uv = [], nor = [];
+  const h = (s, r) => { const k = (r * SEG + (s % SEG)) * 2; return ((bin.charCodeAt(k) | (bin.charCodeAt(k + 1) << 8)) << 16 >> 16) / 128; };
+  for (let s = 0; s <= SEG; s++) for (let r = 0; r <= ROWS; r++) {
+    const a = (s * TAU) / SEG, d = R0 + (r / ROWS) * (R1 - R0);
+    pos.push(Math.cos(a) * d, h(s, r), Math.sin(a) * d); uv.push(s / SEG, r / ROWS); nor.push(0, 1, 0);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  // Tam dizin (normaller için) ve dilim başına tam/yarım dizinler
-  const V = (ring, s, r) => (ring * (SEG + 1) + s) * (ROWS + 1) + r;
-  const quad = (out, ring, s0, s1, r) => out.push(V(ring, s0, r - 1), V(ring, s1, r - 1), V(ring, s1, r), V(ring, s0, r - 1), V(ring, s1, r), V(ring, s0, r));
-  for (let ring = 0; ring < 2; ring++) for (let s = 1; s <= SEG; s++) for (let r = 1; r <= ROWS; r++) quad(idx, ring, s - 1, s, r);
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const geo = { position: new THREE.Float32BufferAttribute(pos, 3), uv: new THREE.Float32BufferAttribute(uv, 2), normal: new THREE.Float32BufferAttribute(nor, 3) };
+  const V = (s, r) => s * (ROWS + 1) + r, quad = (out, s0, s1, q, r) => out.push(V(s0, q), V(s1, r), V(s1, q), V(s0, q), V(s0, r), V(s1, r));
+  const L = new THREE.TextureLoader(), tex = (u, srgb) => { const t = L.load(u); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const mat = new THREE.MeshLambertMaterial({ map: tex(dagRenk, true), side: THREE.DoubleSide }), yon = { value: tex(dagYon) };
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.kutRock = { value: rockTexture('kaya') };
-    sh.fragmentShader = `uniform sampler2D kutRock;
-    float ridgeHash(vec2 p){ vec3 q=fract(p.xyx*vec3(.1031,.103,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-    float ridgeField(vec2 p){ vec2 k=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-      return mix(mix(ridgeHash(k),ridgeHash(k+vec2(1,0)),f.x),mix(ridgeHash(k+vec2(0,1)),ridgeHash(k+1.),f.x),f.y); }
-    ` + sh.fragmentShader.replace('#include <color_fragment>', `
-    #include <color_fragment>
-    // V23: oyuk, kaya ve raf katmanlarıyla yamaç; kar çizgisi kayaya göre kırılır
-    vec3 wp=cameraPosition+vFogRel;
-    vec2 uvRock=vec2(wp.x*.89-wp.z*.71,wp.y);
-    uvRock.x+=12.*sin(wp.z*.043+wp.x*.021)+wp.y*.34;
-    float gully=ridgeField(uvRock*vec2(.089,.032));
-    float rock=ridgeField(uvRock*vec2(.39,.114)+gully*2.7);
-    float shelf=ridgeField(uvRock*vec2(.21,.5)+rock);
-    float lee=clamp(.08+.54*gully+.67*rock+.19*shelf,0.,1.3);
-    float face=texture2D(kutRock,uvRock*.0125).r,fine=texture2D(kutRock,uvRock.yx*vec2(.031,.027)+.3).r; // Adım 32: kaya yüzü
-    lee=clamp(lee*(.3+1.4*face)*(.62+.76*fine),0.,1.35);
-    float snowM=smoothstep(94.,117.,wp.y+46.*(rock-.52)+44.*(gully-.56)+14.*shelf);
-    vec3 scree=mix(vec3(.028,.044,.073),vec3(.26,.235,.215),lee*.76);
-    diffuseColor.rgb=.08*diffuseColor.rgb+.92*mix(scree*lee*.65,vec3(.68,.79,.91)*(.46+.57*lee),snowM);
-    `);
+    sh.uniforms.dagYon = yon;
+    sh.fragmentShader = 'uniform sampler2D dagYon;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 dagN = texture2D(dagYon, vMapUv).xyz; diffuseColor.rgb *= dagN.z * 1.12;`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      { vec2 q = dagN.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(q.x, sqrt(max(.02, 1. - dot(q, q))), q.y, 0.)).xyz); }`);
   };
+  mat.customProgramCacheKey = () => 'kut-dag56';
   const per = SEG / PARTS, parts = [], tmp = new THREE.Vector3();
   for (let p = 0; p < PARTS; p++) {
-    const full = [], half = [], box = new THREE.Box3();
-    for (let ring = 0; ring < 2; ring++) {
-      for (let s = p * per + 1; s <= (p + 1) * per; s++) for (let r = 1; r <= ROWS; r++) quad(full, ring, s - 1, s, r);
-      for (let s = p * per + 2; s <= (p + 1) * per; s += 2) for (let r = 1; r <= ROWS; r++) quad(half, ring, s - 2, s, r);
-    }
-    for (const i of full) box.expandByPoint(tmp.fromBufferAttribute(geo.attributes.position, i));
-    const g = new THREE.BufferGeometry();
-    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    const full = [], half = [], box = new THREE.Box3(), g = new THREE.BufferGeometry();
+    for (let s = p * per; s < (p + 1) * per; s++) for (let r = 0; r < ROWS; r++) quad(full, s, s + 1, r, r + 1);
+    for (let s = p * per; s < (p + 1) * per; s += 2) for (let r = 0; r < ROWS; r += 2) quad(half, s, s + 2, r, r + 2);
+    for (const i of full) box.expandByPoint(tmp.fromBufferAttribute(geo.position, i));
+    for (const k in geo) g.setAttribute(k, geo[k]);
     const fa = new THREE.Uint32BufferAttribute(full, 1), ha = new THREE.Uint32BufferAttribute(half, 1);
-    g.setIndex(fa);
-    g.boundingBox = box;
-    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const dag = new THREE.Mesh(g, mat); dag.name = 'dag'; scene.add(dag);
-    parts.push([g, fa, ha]);
+    g.setIndex(fa); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const dag = new THREE.Mesh(g, mat); dag.name = 'dag'; scene.add(dag); parts.push([g, fa, ha]);
   }
   return (lowRes) => { for (const [g, fa, ha] of parts) g.setIndex(lowRes ? ha : fa); };
 }
@@ -251,12 +214,13 @@ function dayCycle(world, rng) {
   u.storm = { value: 0 };
   u.bolt = { value: 0 };
   u.golden = { value: 0 };
-  sm.fragmentShader = 'uniform float dayLight, storm, bolt, golden;\n' + sm.fragmentShader.replace('gl_FragColor = vec4( texColor * uSkyScale, 1.0 );', `
+  sm.fragmentShader = 'uniform float dayLight, storm, bolt, golden;\n' + sm.fragmentShader.replace('cloudColor *= max( dayFactor, 0.03 );', `cloudColor *= max( dayFactor, 0.03 );
+        cloudColor = mix(vec3(dot(cloudColor, vec3(.3, .55, .15))) * vec3(1.16, 1.14, 1.12), cloudColor, golden); // V56: öğlen bulutu beyaz, altın saatte renkli`).replace('gl_FragColor = vec4( texColor * uSkyScale, 1.0 );', `
     vec3 night = mix(vec3(.045, .082, .154), vec3(.002, .004, .023), smoothstep(-.04, .56, direction.y));
     float moon = max(0., cosTheta); // ay, ışığın geldiği yerde
     night += vec3(.51, .75, 1.) * (.19 * pow(moon, 85.) + 2. * smoothstep(.9987, .99895, moon));
     // Ufukta sıcak, tepede serin gök; güneşin çevresinde parlak hale (V12)
-    vec3 skyFinal = mix(night, texColor * uSkyScale * mix(vec3(1.46, .86, .53), vec3(.72, .91, 1.04), smoothstep(.015, .38, direction.y)) + vec3(1.5, .68, .22) * pow(max(cosTheta, 0.), 54.), dayLight);
+    vec3 skyFinal = mix(night, texColor * uSkyScale * mix(mix(vec3(1.08, .98, .88), vec3(1.46, .86, .53), golden), vec3(.72, .91, 1.04), smoothstep(.015, .38, direction.y)) + vec3(1.5, .68, .22) * pow(max(cosTheta, 0.), 54.), dayLight);
     // V23: ufukta havanın kalınlığı (gündüz pus ve güneş yönünde sıcak parıltı)
     float air = 1. - smoothstep(.025, .46, direction.y);
     float glow = pow(max(0., cosTheta), 8.);
@@ -273,13 +237,17 @@ function dayCycle(world, rng) {
     const a = rng() * 6.283, y = rng(), r = Math.sqrt(1 - y * y);
     stars.push(424 * r * Math.cos(a), 424 * y, 424 * r * Math.sin(a));
   }
-  for (let i = 0; i < 550; i++) {
-    const x = rng() * 20 - 10, y = rng() * 16, z = rng() * 20 - 10;
-    rain.push(x, y, z, x - 0.07, y + 0.32, z);
+  // V56: damlalar gölgelendiricide düşer (işlemciye iş yok); yakındaki uzun ve belirgin, uzaktaki kısa ve soluk
+  const rainK = [], rr = mulberry32(550); for (let i = 0; i < 1650; i++) rng(); // eski sıradaki sayılar harcanır: dünyanın geri kalanı değişmez
+  for (let i = 0; i < 1500; i++) {
+    const a = rr() * 6.283, r = 1.2 + 17 * Math.sqrt(rr()), x = r * Math.cos(a), z = r * Math.sin(a), y = rr() * 16, v = 0.8 + rr() * 0.45, len = 0.34 + 0.4 * rr();
+    for (const e of [0, 1]) { rain.push(x, y, z); rainK.push(e * len, v, (0.35 + 0.65 * rr()) * (1.1 - r / 24)); }
   }
   const geo = (a) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
   const starPts = new THREE.Points(geo(stars), new THREE.PointsMaterial({ color: 0xd1e8ff, size: 1.55, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
-  const rainLines = new THREE.LineSegments(geo(rain), new THREE.LineBasicMaterial({ color: 0xbed5ed, transparent: true, depthWrite: false }));
+  const rainLines = new THREE.LineSegments(geo(rain).setAttribute('k', new THREE.Float32BufferAttribute(rainK, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(0xbed5ed) }, kutLit: LIT },
+    vertexShader: `attribute vec3 k; uniform float uT; varying float vA; void main() { vec3 p = position; p.y = mod(p.y - uT * 15. * k.y, 16.) + k.x; p.xz += vec2(-.24, -.1) * (p.y - 8.); vA = k.z * (k.x > 0. ? .15 : 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
+    fragmentShader: 'uniform float uA; uniform vec3 uC, kutLit; varying float vA; void main() { gl_FragColor = linearToOutputTexel(vec4(uC * (.35 + .65 * kutLit), uA * vA)); }' }));
   const embers = new THREE.Points(geo(new Float32Array(135)), new THREE.PointsMaterial({ size: 0.067, color: 0xffac46, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   // Yıldız ve kıvılcımlar yumuşak, yuvarlak nokta (V12)
   const dotCv = document.createElement('canvas');
@@ -350,7 +318,7 @@ function dayCycle(world, rng) {
     // Yağmur yüzeyleri yavaşça ıslatır, dindikten sonra yaklaşık 40 saniyede kurur
     wet = Math.min(1, Math.max(0, wet + (storm > 0.3 ? 0.13 * storm : -0.025) * dt)); if (world.dryIn) wet = 0;
     SH.kutAir.value.x = wet; SH.kutAir.value.y = day * (1 - storm);
-    world.scene.fog.density = 0.0056 + storm * 0.004 + mist * 0.0105;
+    world.scene.fog.density = 0.0047 + storm * 0.004 + mist * 0.0105;
     // Gökkuşağı yalnız fırtına azalırken ve gündüz
     const want = storm < prevStorm && storm > 0.02 && storm < 0.75 && day > 0.6 && sunH < 0.85 ? 1 : 0; prevStorm = storm;
     bowK += (want - bowK) * Math.min(1, dt * 0.5);
@@ -374,18 +342,7 @@ function dayCycle(world, rng) {
     starPts.material.opacity = (1 - day) * (1 - storm);
     starPts.visible = starPts.material.opacity > 0.015;
     rainLines.visible = storm > 0.01;
-    rainLines.material.opacity = (0.13 + 0.15 * day) * storm;
-    rainLines.position.copy(camPos);
-    rainLines.position.y -= 7;
-    if (rainLines.visible) {
-      const p = rainLines.geometry.attributes.position;
-      for (let i = 0; i < p.count; i += 2) {
-        const y = (((rain[3 * i + 1] - t * 14) % 16) + 16) % 16;
-        p.setY(i, y);
-        p.setY(i + 1, y + 0.32);
-      }
-      p.needsUpdate = true;
-    }
+    if (rainLines.visible) { const U = rainLines.material.uniforms; U.uA.value = (0.34 + 0.22 * day) * storm; U.uT.value = t % 3600; rainLines.position.copy(camPos); rainLines.position.y -= 7; }
     const e = embers.geometry.attributes.position;
     for (let i = 0; i < e.count; i++) {
       const k = (t * 0.51 + i * 0.618) % 1;

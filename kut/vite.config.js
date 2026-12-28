@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: [models(single)],
-    assetsInclude: ['**/*.glb'],
+    assetsInclude: ['**/*.glb', '**/*.bin'],
     build: { outDir: single ? 'dist-tek' : 'dist', chunkSizeWarningLimit: 4000, modulePreload: false, rollupOptions: single ? { output: { inlineDynamicImports: true } } : {} },
   };
 });

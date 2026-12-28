@@ -157,7 +157,7 @@ export function groundColor(x, z, h, slope, out = new THREE.Color()) {
   out.lerp(C.rock, smoothstep(0.5, 0.85, slope) * (1 - bank * 0.75));
   out.lerp(C.moist, bank * 0.35);
   out.lerp(C.rockDark, smoothstep(0.85, 1.3, slope) * 0.6);
-  out.lerp(C.snow, smoothstep(30, 42, h) * (1 - smoothstep(0.9, 1.4, slope) * 0.6));
+  out.lerp(C.snow, smoothstep(38, 54, h + 9 * (fbm(x * 0.05, z * 0.05, 3, 91) - 0.5)) * (1 - smoothstep(0.55, 1, slope) * 0.75) * 0.8); // V56: dış tepelerde kar yalnız yüksek ve yatık yerde
   const dc = Math.hypot(x - PLACES.camp.x, z - PLACES.camp.z);
   out.lerp(C.dirt, smoothstep(13, 5, dc) * 0.6);
   const dlr = Math.hypot(x - PLACES.lair.x, z - PLACES.lair.z);

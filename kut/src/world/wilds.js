@@ -72,7 +72,7 @@ function shaftField(list) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uK: { value: 1 } },
     vertexShader: 'attribute vec3 q; varying vec3 vQ; varying float vF; void main() { vQ = q; vec4 b = modelViewMatrix * vec4(position, 1.); vF = smoothstep(3., 9., -b.z) * smoothstep(75., 40., -b.z); gl_Position = projectionMatrix * b; }',
     fragmentShader: `varying vec3 vQ; varying float vF; uniform float uT, uK; void main() { float x = vQ.x, s = .55 + .25 * sin(x * 9. + vQ.z * 5. + uT * .13) + .2 * sin(x * 21. - uT * .09 + vQ.z);
-      float a = (1. - x * x) * smoothstep(0., .22, vQ.y) * smoothstep(1., .55, vQ.y) * s * vF * uK * .15; gl_FragColor = linearToOutputTexel(vec4(vec3(1., .87, .6) * a, 1.)); }` });
+      float a = (1. - x * x) * smoothstep(0., .22, vQ.y) * smoothstep(1., .55, vQ.y) * s * vF * uK * .15; gl_FragColor = linearToOutputTexel(vec4(vec3(1., .87, .6) * a, 1.)); }` })
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.raycast = () => {}; return mesh;
 }
 
@@ -168,8 +168,8 @@ export function buildWilds(world, trees) {
     spots, stones: stones.map(([, x, z]) => [x, z]), logs: logs.map((m) => [m.elements[12], m.elements[14]]),
     count: { fern: ferns.length, log: logs.length, stump: stumps.length, shroom: shrooms.length, feather: feather.length, stone: stones.length },
     quality(k) { q = k; for (const m of small) m.count = Math.floor(m.full * (k < 0.5 ? 0.45 : 1)); },
-    tick(t, cam, day) {
-      const near = spots.some((s) => hypot(s.x - cam.x, s.z - cam.z) < 85), k = max(0, day - 0.25) * 1.33;
+    tick(t, cam, day, storm = 0) {
+      const near = spots.some((s) => hypot(s.x - cam.x, s.z - cam.z) < 85), k = max(0, day - 0.25) * 1.33 * max(0, 1 - storm * 1.6); // fırtınada huzme olmaz
       shafts.visible = q >= 0.5 && near && k > 0.02; mist.visible = q >= 0.5 && near; shafts.material.uniforms.uT.value = t; shafts.material.uniforms.uK.value = k; mist.tick(t);
       for (const [g, x, z] of stones) g.visible = hypot(x - cam.x, z - cam.z) < 130;
     },

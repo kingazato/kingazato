@@ -59,20 +59,21 @@ function installAtmosphere(sunDir) {
       float fogY = cameraPosition.y + vFogRel.y;
       fogFactor *= mix(0.44, 1.0, exp(- max(fogY - 4.0, 0.0) * 0.05));
       vec3 fogDir = vFogRel / max(fogDist, 0.001);
-      float fogSun = 0.0;
+      float fogSun = 0.0; // V56: güneş pusu dar bir alanda kalır, uzak tepeler katman katman ayrılır
       #if NUM_DIR_LIGHTS > 0 && (defined(STANDARD) || defined(LAMBERT) || defined(PHONG))
         vec3 solar = (vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz;
-        fogSun = pow(max(dot(fogDir, solar), 0.0), 5.0) * smoothstep(0.9, 3.0, directionalLights[0].color.r);
+        fogSun = pow(max(dot(fogDir, solar), 0.0), 8.0) * smoothstep(0.9, 3.0, directionalLights[0].color.r);
       #else
         fogSun = pow(max(dot(fogDir, vec3(${f(sunDir.x)}, ${f(sunDir.y)}, ${f(sunDir.z)})), 0.0), 6.0) * 0.5;
       #endif
-      fogFactor = 1.0 - (1.0 - fogFactor) * exp(- fogDist * (0.0017 + 0.005 * fogSun * kutSun.w));
+      fogFactor = 1.0 - (1.0 - fogFactor) * exp(- fogDist * (0.0009 + 0.0034 * fogSun * kutSun.w));
+      fogFactor = min(fogFactor, 0.78 + 0.16 * smoothstep(140.0, 420.0, fogDist) + 0.2 * smoothstep(0.007, 0.012, fogDensity));
       // Bulut gölgeleri: dünyaya sabit, ucuz sinüs örtüsü
       vec2 kutCloudXZ = (vFogRel + cameraPosition).xz;
       float cover = sin(0.119 * kutCloudXZ.x + 0.085 * kutCloudXZ.y) + 0.59 * sin(0.213 * kutCloudXZ.y - 0.047 * kutCloudXZ.x) + 0.33 * cos(0.41 * kutCloudXZ.x + 0.18 * kutCloudXZ.y);
       // linearToOutputTexel: efektsiz (düşük) kalitede sis ekran renk uzayında karışır; renkler de oraya çevrilir
       gl_FragColor.rgb *= mix(vec3(1.0), linearToOutputTexel(vec4(0.48, 0.59, 0.72, 1.0)).rgb, smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist) * kutAir.y);
-      vec3 fogCol = mix(fogColor, linearToOutputTexel(vec4(kutSun.rgb, 1.0)).rgb, clamp(fogSun * 0.88 * kutSun.w, 0.0, 1.0));
+      vec3 fogCol = mix(fogColor * mix(vec3(0.9, 0.95, 1.0), vec3(1.02, 1.06, 1.12), smoothstep(60.0, 330.0, fogDist)), linearToOutputTexel(vec4(kutSun.rgb, 1.0)).rgb, clamp(fogSun * 0.88 * kutSun.w, 0.0, 1.0));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
     #else
       float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
@@ -1048,7 +1049,7 @@ export class World {
     if (!buried) this.updateHerd(dt, camPos);
     this.livingWorld(t, camPos);
     { const d = Math.hypot(camPos.x + 90, camPos.z - 35), b = this.balbals; b.visible = d < 150; b.children[0].castShadow = d < 62; } // uzaktan görünmeyen taşlar çizilmez
-    if (!buried) this.wilds.tick(t, camPos, this.daylight ?? 1);
+    if (!buried) this.wilds.tick(t, camPos, this.daylight ?? 1, this.storm);
     if (!buried) this.meadow(camPos, this.meadowDensity ?? 1);
     wind.uTime.value = t;
     if (focus) wind.uTrample.value.set(focus.x, focus.z, this.trampleR ?? 1.1);
