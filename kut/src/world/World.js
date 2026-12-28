@@ -148,6 +148,13 @@ export class World {
     this.mergeStatics();
   }
 
+  /** Uzaktaki çakıl: birkaç noktalık taş için sekiz yüz yeter (yakındakinin ortalama tonuyla). */
+  farPebble() {
+    const g = new THREE.OctahedronGeometry(0.85, 0), a = rockGeo(343, { detail: 0, cuts: 6, soft: 9, rough: 0.05, strata: 0 }).attributes.color, n = g.attributes.position.count, m = [0, 0, 0];
+    for (let i = 0; i < a.count; i++) { m[0] += a.getX(i) / a.count; m[1] += a.getY(i) / a.count; m[2] += a.getZ(i) / a.count; }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => m).flat(), 3)); return g;
+  }
+
   /** Kale yolunda çakıl taşları. */
   buildRoadPebbles() {
     const rng = mulberry32(249), list = [], cols = [], d = new THREE.Object3D();
@@ -163,7 +170,7 @@ export class World {
       list.push(d.matrix.clone());
       cols.push(new THREE.Color(pal[i % 4]));
     }
-    this.instanced(rockGeo(343, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), rockMaterial({ kind: 'kaya', scale: 0.9, bump: 0.6, calm: 0.3, roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 14, 42, rockGeo(343, { detail: 0, cuts: 6, soft: 9, rough: 0.05, strata: 0 }), 9);
+    this.instanced(rockGeo(343, { detail: 1, cuts: 14, soft: 9, rough: 0.05, strata: 0 }), rockMaterial({ kind: 'kaya', scale: 0.9, bump: 0.6, calm: 0.3, roughness: 0.93 }), list, (i, c) => c.copy(cols[i]), false, 14, 30, this.farPebble(), 9);
   }
 
   // ---------------------------------------------------------------- çarpışma
@@ -1072,12 +1079,14 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     wind.uTime.value = t;
     if (focus) wind.uTrample.value.set(focus.x, focus.z, this.trampleR ?? 1.1);
     this.terrain.updateLod(camPos);
+    // Sade ağlar tek parça olduğu için ekran kartı onları bölge bölge ayıklayamaz: tamamı kameranın arkasında kalan bölge kopyalanmaz
+    const E = this.renderCam?.matrixWorld.elements, fl = E ? Math.hypot(E[8], E[10]) : 0, bx = fl > 0.35 ? E[8] / fl : 0, bz = fl > 0.35 ? E[10] / fl : 0;
     for (const c of this.lodChunks) {
-      const d = Math.hypot(c.x - camPos.x, c.z - camPos.z);
+      const d = Math.hypot(c.x - camPos.x, c.z - camPos.z), back = (c.x - camPos.x) * bx + (c.z - camPos.z) * bz - c.r;
       const far = d - c.r * 0.5 > c.dist;
       if (far !== c.far) { c.far = far; c.hi.visible = !far; }
       // Basit (uzak) ağaçlar da kaliteye bağlı bitki menzilinin ötesinde çizilmez (sisin içinde)
-      const on = far && d - c.r < Math.min(this.vegetationRange ?? 260, c.near?.max ?? 1e9);
+      const on = far && d - c.r < Math.min(this.vegetationRange ?? 260, c.near?.max ?? 1e9) && back < (c.loOn ? 14 : 8);
       if (c.G && on !== c.loOn) { c.loOn = on; c.G.dirty = true; }
     }
     // Uzak ağaç kümesi değiştiyse sade ağları yeniden doldur (yalnız eşik geçilince, her karede değil)

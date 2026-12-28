@@ -71,8 +71,24 @@ function shroomGeo() {
 }
 /** Sorguç otu: sık, uzun, ucu gümüşi püsküllü öbek (bozkırın simgesi). */
 function featherGeo() {
-  const g = grassTuft(42, 71).scale(1.25, 1.75, 1.25), P = g.attributes.position, c = g.attributes.color;
-  for (let i = 0; i < P.count; i++) { const t = min(1, P.getY(i) / 1.1); c.setXYZ(i, 0.42 + 0.72 * t, 0.42 + 0.6 * t, 0.26 + 0.42 * t * t); }
+  // Sorguç otu (Stipa): dipte ince yaprak yumağı, üstünde yay gibi eğilen saplar ve gümüşi, tüylü uçlar
+  const r = mulberry32(71), pos = [], col = [], nrm = [], idx = [];
+  const blade = (h, bend, w, a, br, T, plume) => {
+    const o = pos.length / 3, dx = cos(a), dz = sin(a), b0 = Math.sqrt(r()) * br, ba = r() * 6.283, bx = cos(ba) * b0, bz = sin(ba) * b0, n = T.length - 1;
+    T.forEach(([t, k, c], i) => {
+      const f = bend * t ** 2.1, y = h * (t - 0.16 * t ** 3 * (bend / h) * 2.2), at = [bx + dx * f, y, bz + dz * f];
+      for (const q of i === n ? [0] : [-1, 1]) { pos.push(at[0] - dz * q * w * k, at[1], at[2] + dx * q * w * k); col.push(...c); nrm.push(dx * 0.3, 0.92, dz * 0.3); }
+      if (i < n) { const e = o + i * 2; idx.push(e, e + 1, e + 2); if (i < n - 1) idx.push(e + 2, e + 1, e + 3); }
+    });
+  };
+  const L0 = [0.3, 0.36, 0.17], L1 = [0.62, 0.72, 0.38], L2 = [0.92, 0.9, 0.62];
+  for (let i = 0; i < 34; i++) { const h = 0.34 + r() * 0.42; blade(h, h * (0.35 + r() * 0.65), 0.006 + r() * 0.005, i * 2.399 + r(), 0.13, [[0, 1, L0], [0.55, 0.8, L1], [1, 0, L2]]); }
+  for (let i = 0; i < 17; i++) { // tüylü saplar: rüzgârın yatırdığı yana biraz daha çok
+    const h = 0.82 + r() * 0.42, a = 0.7 + (r() - 0.5) * (i % 3 ? 2.6 : 6.2);
+    blade(h, h * (0.38 + r() * 0.42), 0.0085 + r() * 0.004, a, 0.08, [[0, 0.42, L0], [0.5, 0.4, [0.66, 0.65, 0.37]], [0.7, 0.95, [0.95, 0.9, 0.66]], [0.88, 0.75, [1.1, 1.04, 0.84]], [1, 0, [1.18, 1.13, 0.96]]]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   return g;
 }
 
@@ -165,6 +181,8 @@ export function buildWilds(world, trees) {
     const x = (rnd() * 2 - 1) * 195, z = (rnd() * 2 - 1) * 195; if (hypot(x, z) > 195 || fbm(x * 0.03 + 5, z * 0.03, 3, 91) < 0.53 || !ok(x, z, 0.5) || world.avoid(x, z, -8)) continue;
     const s = 0.65 + rnd() * 0.65; feather.push(mat4(x, heightAt(x, z) - 0.03, z, s, s * (0.8 + rnd() * 0.5), s, rnd() * T)); featherC.push(new THREE.Color(['#d9c98a', '#c8bd7c', '#e4d7a4', '#b9b46c'][(rnd() * 4) | 0]).multiplyScalar(0.95));
   }
+  // Kale yolunun ortasında ot bitmez (liste sonradan ayıklanır: dünyanın geri kalan rastgele sırası kaymasın)
+  for (let i = feather.length - 1; i >= 0; i--) { const e = feather[i].elements, x = e[12], z = e[14]; if (z < 2 && z > -94 && Math.abs(x + 0.65 * sin(z * 0.17)) < 4.4) { feather.splice(i, 1); featherC.splice(i, 1); } }
   const wm = new THREE.MeshStandardMaterial({ ...bark('pine'), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }), sm = new THREE.MeshLambertMaterial({ vertexColors: true }), fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   addWind(fm, 0.17, 1.2, true, 2.6);
   const small = [];

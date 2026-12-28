@@ -116,11 +116,7 @@ export function foliageMaterial() {
       #include <project_vertex>`);
     sh.fragmentShader = sh.fragmentShader
       // Arka yüz normali ters çevrilmesin: normal zaten taç hacminden geliyor
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        { // Tam yandan görülen kart ince bir bıçak gibi durmasın: kenardan bakışta söner (dolgu hariç)
-          vec3 fn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-          if (vMapUv.x < .75 || vMapUv.y < .5) diffuseColor.a *= smoothstep(.06, .3, abs(dot(fn, normalize(vViewPosition)))); }`);
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
   };
   throughLight(mat);
   mat.customProgramCacheKey = () => 'foliage56';
@@ -162,6 +158,10 @@ export function throughLight(mat, up = 0) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
+    // Tam yandan görülen dal kartı ince, ezik bir şerit gibi durmasın: kenardan bakışta söner, yan durdukça koyulaşır (iç dolgu hariç)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { float yan = abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition)));
+      if (vMapUv.x < .75 || vMapUv.y < .5) { diffuseColor.a *= smoothstep(.1, .44, yan); diffuseColor.rgb *= mix(.7, 1., smoothstep(.2, .65, yan)); } }`);
     nearPatch(sh, 'smoothstep(2.5, 3.6, nd)', true); // kameraya çok yakın yapraklar erir: ekranı dal kaplamaz
     if (up) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n normal = normalize(normal + (viewMatrix * vec4(0., 1., 0., 0.)).xyz * ${up.toFixed(2)});`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

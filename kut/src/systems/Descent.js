@@ -255,7 +255,7 @@ export class Descent {
     const e = g.pool.take(type, x, z);
     e.summoned = true; e.descent = true; e.respawnT = Infinity;
     const k = (1 + 0.06 * (r.floor - 1)) * (1 + 0.2 * r.heat); // V56: taban güç yükseldi, kat ve kor payı indi
-    e.waveK = [k * (o.hp || 1), (1 + 0.03 * (r.floor - 1)) * (1 + 0.1 * r.heat) * (o.dmg || 1)];
+    e.waveK = [0.85 * k * (o.hp || 1), 0.85 * (1 + 0.03 * (r.floor - 1)) * (1 + 0.1 * r.heat) * (o.dmg || 1)]; // dinlenmeden yedi kat: açık bozkırdan biraz yumuşak başlar
     e.setElite(o.elite ?? (!e.def.boss && r.floor > 2 && r.rnd() < 0.05 * r.floor ? ['hizli', 'demir', 'ofkeli', 'yenilen'][Math.floor(r.rnd() * 4)] : null));
     if (o.scale) { e.scale *= o.scale; e.radius *= o.scale; e.mesh.scale.setScalar(e.scale); }
     e.rescale(); e.hp = e.maxHp;

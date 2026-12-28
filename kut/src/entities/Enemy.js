@@ -200,7 +200,7 @@ export class Enemy {
     }
     const T = !this.def.boss && this.game.threat; // Karanlık: kahramanın eşyası ve eğitimiyle kademeli sertleşme
     if (T) { // Er Meydanı'nda gücün küçük bir payı işler (orada asıl güçlenme dalgayla gelir)
-      const bk = this.arena ? [1, 1] : T.balK(), n = this.arena ? 0.4 : 1;
+      const bk = this.arena ? [1, 1] : T.balK(), n = this.arena ? 0.15 : 1;
       this.maxHp = Math.round(this.maxHp * T.hpK ** n * bk[0]); this.hp = Math.max(1, Math.round(this.maxHp * frac)); this.dmg *= T.dmgK ** n * bk[1]; if (!this.arena) this.tempo *= T.tempo;
     }
     const F = this.game.finale; // Destan+

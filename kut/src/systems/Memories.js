@@ -22,7 +22,7 @@ const LIST = [
 const TIERS = [ // k: can ve hasar katı (V56: bosslar kahramanın gücüne ayak uydurduğu için katlar indirildi)
   { name: 'I', k: [0.75, 0.88], gold: 120, xp: 1200, loot: 'rare' },
   { name: 'II', k: [0.95, 1], gold: 240, xp: 2000, loot: 'epic' },
-  { name: 'III', k: [1.2, 1.15], gold: 420, xp: 3000, loot: 'epic' },
+  { name: 'III', k: [1.1, 1.08], gold: 420, xp: 3000, loot: 'epic' },
 ];
 export const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 

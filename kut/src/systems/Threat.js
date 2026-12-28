@@ -6,7 +6,7 @@
  *    Artış kesintisiz ve hep kahramanınkinden küçük olduğu için daha iyi bir eşya her zaman işe yarar.
  *  - İlk seviyelerde yumuşak başlar, 10. seviyede tam etkisine ulaşır.
  *  - Kademe: ekranda görünen basamak. Her kademe EXP'yi ve akçeyi de artırır; seçkin düşman biraz sıklaşır.
- * Bosslar kendi ölçüsünü kullanır (Enemy.rescale); Er Meydanı'nın düşmanı dalgayla güçlenir, oraya bu payın yalnız küçük bir bölümü (üssün 0,4'ü) yansır.
+ * Bosslar kendi ölçüsünü kullanır (Enemy.rescale); Er Meydanı'nın düşmanı dalgayla güçlenir, oraya bu payın yalnız küçük bir bölümü (üssün 0,15'i) yansır.
  *
  * Bozkırın Sınavı (V56): oyuncunun ustalığını dövüş dövüş ölçer. Üst üste kolay geçen dövüşlerden sonra düşmanlar (bosslar da,
  * yarı payla) bir basamak sertleşir; kahraman düşerse ya da bütün kımızını harcayıp zor kurtulursa bir basamak iner. Sınırları zorluk

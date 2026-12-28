@@ -120,7 +120,7 @@ export class Game {
 
     this.input = new Input(renderer.domElement);
     this.sfx = new Sfx();
-    this.world = new World(this.scene, renderer.r);
+    this.world = new World(this.scene, renderer.r); this.world.renderCam = this.camera;
     renderer.before = (r, sc, cam) => this.world.lake.draw(r, sc, cam);
     this.particles = new Particles(this.scene);
     this.trails = new Trails(this); // silahın gerçek yolundan örülen iz
