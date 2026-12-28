@@ -803,7 +803,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     }
     // Çakıllar: kıyıda ve yamaç diplerinde küçük taşlar (çarpışmasız, gölgesiz)
     const L = PLACES.lake;
-    for (let i = 0; i < 12000 && pebbles.length < 1400; i++) {
+    for (let i = 0, n = 0; i < 12000 && n < 1400; i++) {
       const nearShore = i % 2 === 0;
       let x, z;
       if (nearShore) {
@@ -819,9 +819,9 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       dummy.position.set(x, heightAt(x, z) - s * 0.3, z);
       dummy.rotation.set((this.rng() - 0.5) * 0.5, this.rng() * 6, (this.rng() - 0.5) * 0.5); // V56: çakıl yatar, sivri dikilmez
       dummy.scale.set(s * (0.8 + this.rng() * 0.6), s * 0.6, s * (0.8 + this.rng() * 0.6));
-      dummy.updateMatrix();
-      pebbles.push(dummy.matrix.clone());
-      pebbleCols.push(c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar((0.9 + this.rng() * 0.25) * (nearShore ? 0.5 + 0.5 * THREE.MathUtils.smoothstep(dummy.position.y, WORLD.water, WORLD.water + 0.5) : 0.85)));
+      dummy.updateMatrix(); n++;
+      const col = c.set(pal[Math.floor(this.rng() * pal.length)]).clone().multiplyScalar((0.9 + this.rng() * 0.25) * (nearShore ? 0.5 + 0.5 * THREE.MathUtils.smoothstep(dummy.position.y, WORLD.water, WORLD.water + 0.5) : 0.85));
+      if (slopeAt(x, z) < 0.8) { pebbles.push(dummy.matrix.clone()); pebbleCols.push(col); } // dik kayada çakıl durmaz (rastgele sıra bozulmasın diye en sonda elenir)
     }
     // Adım 32: üç kaya biçimi de katmanlı, dokulu ve yosunlu (yerleri, boyları ve çarpışmaları aynı)
     const rm = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 });

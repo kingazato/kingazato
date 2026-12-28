@@ -584,7 +584,7 @@ export class Land extends Story {
     this.reach(dt, T, c);
     if (S.bait !== 'tarak') { if (T.shut) { T.shut = false; T.tok = { dead: false }; } if (!T.tok.dead && !c.ward) c.setWard([T.tok]); }
     this['b_' + S.bait](dt, T, S, p, c);
-    if (c.hp > c.maxHp * 0.2) this.press(dt, T, S.foes, p, S.bait === 'suru' ? 2 : 1, S.bait === 'suru' ? 1.6 : 7);
+    if (c.hp > c.maxHp * 0.2) this.press(dt, T, S.foes, p, S.bait === 'suru' ? 2 : 1, S.bait === 'suru' ? 2.6 : 7);
     if (S.bait !== 'suru') this.now = T.open > 0 ? `${S.cap.name} açık, vur!` : S.rule;
   }
   /** Yolu kapanan önder: uzun süre yaklaşamazsa sıçrayıp oyuncunun yakınına iner. */

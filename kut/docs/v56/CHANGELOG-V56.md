@@ -35,7 +35,7 @@ Eski hâli önden güzel, yandan yassıydı. Yenisi her yönden dolu bir model:
 ## Doğa baştan yapıldı
 - **Ağaçlar:** çam, huş, kavak, geniş yapraklı ağaç ve kuru ağaç yeniden kuruldu. Yapraklar dal dal, kabuk türüne göre ayrı, dallar gövdenin içinden çıkar. Uzaktaki hâlleri yakındakine benzer.
 - **Göl:** dağları, ağaçları ve gökyüzünü gerçekten yansıtır. Kıyıda ıslak taş, köpük, su altında dip görünür.
-- **Ak Çağlayan:** su bir kaya ağzından dökülür, basamakta kırılır, dipte buğu ve akıntı köpüğü yapar. Uçurum yeniden oyuldu.
+- **Ak Çağlayan:** su bir kaya ağzından dökülür, basamakta kırılır, dipte buğu ve akıntı köpüğü yapar. Uçurum yeniden oyuldu. Buğu tek parça durmaz, tel tel yükselip dağılır.
 - **Dağlar ve hava:** sıradağlar aşınmış gerçek dağ biçiminde, arada kat kat sis var. Yağmur, gece ve gün batımı ışığı yenilendi.
 - **Yer:** iki tür çayır, sorguç otu, eğrelti, kamış, yosunlu devrik kütük, yuvarlak çakıl. Yamaçlar uzamış lastik gibi görünmüyor.
 - **Balbal Ovası:** ot kaplı gerçek kurgan ve yontma taş atalar.

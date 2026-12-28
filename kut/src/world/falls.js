@@ -64,19 +64,22 @@ export function buildFalls(scene) {
   const rnd = mulberry32(77), N = 46, quad = new THREE.PlaneGeometry(1, 1), pg = new THREE.InstancedBufferGeometry(); pg.index = quad.index; pg.setAttribute('position', quad.attributes.position); pg.setAttribute('uv', quad.attributes.uv);
   pg.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(N * 4).map(() => rnd()), 4)); pg.instanceCount = N; pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 - 4, W + 3, z0), 14);
   const puff = new THREE.Mesh(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...FOG(), ...uni, ...SOFT },
-    vertexShader: `attribute vec4 s; varying vec2 vUv2; varying float vA, vS; varying vec3 vP3; uniform float clock;
+    vertexShader: `attribute vec4 s; varying vec2 vUv2; varying float vA, vS, vL; varying vec3 vP3; uniform float clock;
       #include <fog_pars_vertex>
       void main() {
-        float life = fract(clock * (.1 + .07 * s.w) + s.x), a = s.y * 6.283 + clock * .15 * (s.z - .5); float up = step(.68, s.x); vec3 c = mix(vec3(${x0.toFixed(2)} - .4 - life * (3. + 6.5 * s.z), ${W.toFixed(2)} + .5 + life * (.6 + 4.2 * s.w * s.w), ${z0.toFixed(1)} + (s.y - .5) * 10.5 + life * (s.x - .5) * 5.), vec3(${(shelf[0] - 0.6).toFixed(2)} - life * (1.5 + 3. * s.z), ${(shelf[1] + 0.3).toFixed(2)} + life * (.8 + 1.6 * s.w), ${z0.toFixed(1)} + (s.y - .5) * 8. + life * (s.z - .5) * 3.), up);
+        float life = fract(clock * (.1 + .07 * s.w) + s.x), a = s.y * 6.283 + clock * .15 * (s.z - .5); float up = step(.68, s.x); vec3 c = mix(vec3(${x0.toFixed(2)} - .4 - life * (1.6 + 4.2 * s.z), ${W.toFixed(2)} + .5 + life * (.6 + 4.2 * s.w * s.w), ${z0.toFixed(1)} + (s.y - .5) * 10.5 + life * (s.x - .5) * 5.), vec3(${(shelf[0] - 0.6).toFixed(2)} - life * (1.5 + 3. * s.z), ${(shelf[1] + 0.3).toFixed(2)} + life * (.8 + 1.6 * s.w), ${z0.toFixed(1)} + (s.y - .5) * 8. + life * (s.z - .5) * 3.), up);
         vec4 mvPosition = modelViewMatrix * vec4(c, 1.); float r = (1.5 + 3.6 * life) * mix(1., .62, up); vec2 q = position.xy; mvPosition.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * q * r * 1.5; vP3 = mvPosition.xyz;
-        vUv2 = uv; vS = s.w * 40.; vA = sin(3.1416 * pow(life, .6)) * smoothstep(2., 11., -mvPosition.z) * .25; gl_Position = projectionMatrix * mvPosition;
+        vUv2 = uv; vS = s.w * 40.; vL = life; vA = sin(3.1416 * pow(life, .6)) * smoothstep(2., 11., -mvPosition.z) * .34; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec2 vUv2; varying float vA, vS; varying vec3 vP3; uniform float clock; uniform vec3 kutLit; ${NOISE} ${SOFT_GLSL}
+    fragmentShader: `varying vec2 vUv2; varying float vA, vS, vL; varying vec3 vP3; uniform float clock; uniform vec3 kutLit; ${NOISE} ${SOFT_GLSL}
       #include <common>
       #include <fog_pars_fragment>
-      void main() { vec2 q = vUv2 * 2. - 1.; float r = dot(q, q), n = n2(vUv2 * 3.1 + vS) * .6 + n2(vUv2 * 7.3 - vS + clock * .2) * .4, a = smoothstep(1., .1, r + (n - .5) * .9) * smoothstep(1., .82, r) * vA * kutSoft(vP3, 2.2); if (a < .004) discard;
-        gl_FragColor = vec4(vec3(.74, .8, .83) * kutLit, a);${END} }` }));
+      void main() { vec2 q = vUv2 * 2. - 1.; float r = dot(q, q); if (r > 1.) discard;
+        // Bükülmüş gürültü: öbek yaşlandıkça eşik yükselir, buğu tek parça kalmaz; tel tel çözülür
+        float m = n2(vUv2 * 2.3 + vS + clock * .05), n = n2(vUv2 * vec2(4.6, 3.4) - vS + m * 1.9) * .62 + n2(vUv2 * vec2(11., 8.) + vS + m * 3.1 + clock * .12) * .38, e = mix(.08, .5, vL);
+        float a = smoothstep(e, e + .56, n) * smoothstep(1., .08, r) * vA * kutSoft(vP3, 2.6); if (a < .004) discard;
+        gl_FragColor = vec4(mix(vec3(.62, .69, .74), vec3(.8, .85, .87), n) * kutLit, a);${END} }` }));
   puff.renderOrder = 3; G.add(puff);
 
   // Damlalar: dibe çarpan sudan ve perdenin kenarlarından yay çizerek sıçrar
