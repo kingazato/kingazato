@@ -247,19 +247,20 @@ export class Land extends Story {
   appear(L) {
     const g = this.game, P = g.player.pos, c = this.at(L); this.hide();
     const m = (this.souls ??= {})[L.who] ??= (() => { const x = person(L.who); ghost(x.mesh); return x; })();
-    const a = atan2(P.x - c.x, P.z - c.z); let q = null, best = 99;
-    for (const k of [0.9, -0.9, 1.4, -1.4, 0.5, -0.5]) { // önü açık yanı seç: kaya ya da sütun arkasında belirmesin
-      const s = this.clear(c.x + sin(a + k) * 1.9, c.z + cos(a + k) * 1.9, 0.5), n = this.hidden(g.camera.position, s) + this.hidden(P, s);
+    const a = atan2(P.x - c.x, P.z - c.z), y = g.cam.yaw, K = { x: P.x - sin(y) * 5.2, z: P.z - cos(y) * 5.2 }; let q = null, best = 99; // K: kameranın duracağı yer
+    for (const k of [0.9, -0.9, 1.3, -1.3, 1.7, -1.7, 0.6, -0.6]) { // önü açık yanı seç: kaya, sütun ya da kahramanın arkasında belirmesin
+      const s = this.clear(c.x + sin(a + k) * 1.9, c.z + cos(a + k) * 1.9, 0.5), n = this.hidden(K, s, P) + this.hidden(P, s);
       if (n < best) { best = n; q = s; } if (!n) break;
     }
     m.pos.set(q.x, heightAt(q.x, q.z), q.z); m.v = 0; m.want = undefined; m.face = atan2(P.x - q.x, P.z - q.z); m.mesh.position.copy(m.pos); m.mesh.rotation.y = m.face;
     ghost(m.mesh, L.color); g.scene.add(m.mesh); this.ghostM = m; this.puff(q, L.color); g.sfx.chime();
   }
-  /** İki nokta arasındaki engel sayısı (kuş bakışı). */
-  hidden(A, B) {
+  /** İki nokta arasındaki engel sayısı (kuş bakışı); `who` verilirse kahramanın gövdesi de sayılır. */
+  hidden(A, B, who) {
     const dx = B.x - A.x, dz = B.z - A.z, L = dx * dx + dz * dz || 1; let n = 0;
-    for (const c of this.game.world.nearSeg(A.x, A.z, B.x, B.z)) { const t = Math.max(0, Math.min(1, ((c.x - A.x) * dx + (c.z - A.z) * dz) / L)); if (c.r > 0.3 && hypot(A.x + dx * t - c.x, A.z + dz * t - c.z) < c.r * 0.9) n++; }
-    return n;
+    const cut = (x, z, r) => { const t = Math.max(0, Math.min(1, ((x - A.x) * dx + (z - A.z) * dz) / L)); if (hypot(A.x + dx * t - x, A.z + dz * t - z) < r) n++; };
+    for (const c of this.game.world.nearSeg(A.x, A.z, B.x, B.z)) if (c.r > 0.3) cut(c.x, c.z, c.r * 0.9);
+    if (who) cut(who.x, who.z, 0.7); return n;
   }
   hide() { if (this.ghostM) { this.ghostM.mesh.removeFromParent(); this.ghostM = null; } }
   shimmer(dt) { walk(this.ghostM, 0, dt, this.game.player.pos); this.ghostM.mesh.position.y += 0.12 + 0.05 * sin(this.ghostM.t * 1.6); }

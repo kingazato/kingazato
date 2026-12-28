@@ -61,6 +61,8 @@ Defter'e yeni bir sekme geldi. Karşılaştığın varlıkların ve geleneklerin
 - Taşın yanında düşman varken iye konuşmuyordu ve halkadan çıkıp yeniden girmek gerekiyordu. Artık düşmanlar temizlenince kendisi soruyor.
 - Önder gelince büyük duyuru, can çubuğu ve bildirimler üst üste biniyordu. Ad can çubuğunda, kural küçük bildirimde kaldı.
 - Telefon dik tutulunca bildirimler görev panelini örtüyordu, altına alındı.
+- İye bazen bir kayanın ya da sütunun arkasında beliriyor, konuşurken görünmüyordu (en çok Kül Kapısı'nda Od Ana). Artık önü açık tarafta beliriyor.
+- İlk bölgelerin düşmanları o seviyeye göre çok sert vuruyordu, yumuşatıldı. Suikastçının Bölüm V'teki gölgesi de biraz hafifledi.
 - Kaynaklarda destek bulunamayan birkaç söylence cümlesi çıkarıldı ya da desteklenen hâline çevrildi.
 - Eski sürümlerden kalan küçük bir bellek birikmesi kapatıldı (ölen bazı düşmanların gövdesi ekran kartında kalıyordu).
 
