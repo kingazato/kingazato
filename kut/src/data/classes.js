@@ -84,7 +84,7 @@ export const MODELS = {
   erlik: bossModel('erlik', 2.4),
   basbug: bossModel('basbug', 2.2),
   gulyabani: bossModel('gulyabani', 2.6, { attack: 'PenceSag', jab: 'PenceSol', cast: 'Cagir' }),
-  sahmeran: bossModel('sahmeran', 2.0, { idle: 'Dur', cast: 'Buyu', attack: 'PenceSag', thrust: 'PenceSag', heavy: 'Cagir', death: 'Yikil' }),
+  sahmeran: bossModel('sahmeran', 2.2, { cast: 'Buyu', attack: 'SahPence', jab: 'KesikSol', thrust: 'SahPence', heavy: 'SahCagir', intro: 'SahCagir', death: 'Yikil' }),
   kor: ownModel('kor', 1.88, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   kirici: bossModel('kirici', 2.12, { cast: 'Cagir' }),
   abasi2: ownModel('abasi2', 2.05, { attack: 'TepeDarbe', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'TepeDarbe', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),

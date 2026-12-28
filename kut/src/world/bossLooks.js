@@ -204,45 +204,25 @@ function sahmeran(body) {
 }
 
 /**
- * Yeni Şahmeran'ın kobra yelpazesi ve yedi yılanı: kuyruğun pul dokusuyla (KutScale) örülür; ortası karın
- * plakası, yanları pul. Altın kenar, dişler, gözler ayrı dövme ağ. Toplam iki çizim. Ölçüler göğüs kemiğine göre (m).
+ * Şahmeran'ın yelpazesindeki yedi yılan: modelin kendi kemikleri (Yilan1a..7b) her karede hafifçe salınır; boss güçlendikçe
+ * hızlanır, saldırı hazırlığında geri çekilir, vuruşta öne atılır. Klipler bu kemiklere dokunmaz.
  */
-function cobraCrest(parent, scaleMat) {
-  const pos = [], uv = [], idx = [], f = new Forge();
-  const grid = (nu, nv, fn, flip = false) => {
-    const b = pos.length / 3;
-    for (let r = 0; r <= nv; r++) for (let c = 0; c <= nu; c++) { const q = fn(c / nu, r / nv); pos.push(q[0], q[1], q[2]); uv.push(q[3], q[4]); }
-    for (let r = 0; r < nv; r++) for (let c = 0; c < nu; c++) { const a = b + r * (nu + 1) + c, d = a + nu + 1; if (flip) idx.push(a, d, a + 1, a + 1, d, d + 1); else idx.push(a, a + 1, d, a + 1, d + 1, d); }
-  };
-  const W = (v) => 0.41 * sin(PI * Math.min(1, 0.14 + v * 0.86)) ** 0.6, Y = (v) => -0.06 + 0.76 * v;
-  const hood = (s, v, k) => [s * W(v), Y(v) + 0.03 * (1 - s * s), -0.2 + 0.11 * s * s - 0.05 * sin(v * PI) + k * 0.026 * (1 - s ** 4) * sin(PI * Math.min(1, v + 0.06)) ** 0.5];
-  grid(26, 22, (u, v) => { const s = u * 2 - 1; return [...hood(s, v, 1), s * 0.44, v * 1.5]; });
-  grid(26, 22, (u, v) => { const s = u * 2 - 1; return [...hood(s, v, -1), 0.5 + s * 0.3, v * 1.5]; }, true);
-  // Altın kenar ve kısa güneş dişleri
-  f.m = 0.85;
-  for (const s of SIDES) {
-    f.tube(GOLD, Array.from({ length: 9 }, (_, i) => hood(s, (i / 8) * 0.985, 0)), 0.0085, 6, 26);
-    for (let i = 0; i < 8; i++) { const v = 0.12 + i * 0.1, [x, y, z] = hood(s, v, 0), a = 0.1 + v * 1.1, L = (i % 2 ? 0.045 : 0.085) * (0.7 + 0.5 * sin(v * PI)); f.tube(i % 2 ? BRONZE : GOLD, [[x, y, z], [x + s * cos(a) * L * 0.6, y + sin(a) * L * 0.6, z + 0.008], [x + s * cos(a) * L, y + sin(a) * L, z + 0.022]], taper(0.013, 0.9), 6, 4); }
-  }
-  // Yılanlar: yelpazenin arkasından çıkar, öne kıvrılır; baş gövdenin devamıdır
-  const X = new THREE.Vector3(), prof = [[0, 0.03], [0.55, 0.031], [0.7, 0.027], [0.82, 0.047], [0.91, 0.041], [0.97, 0.026], [1, 0.002]];
-  const R = (t) => { let i = 1; while (i < prof.length - 1 && t > prof[i][0]) i++; const [a, x] = prof[i - 1], [b, y] = prof[i], k = Math.min(1, (t - a) / (b - a)); return x + (y - x) * (k * k * (3 - 2 * k)); };
-  for (let i = 0; i < 7; i++) {
-    const a = ((i - 3) / 3) * 1.42, sx = sin(a), cy = cos(a), out = i % 2 ? 0.055 : 0.12, at = (q, z) => vec3(sx * (0.37 + q), 0.36 + cy * (0.35 + q), z);
-    const curve = new THREE.CatmullRomCurve3([at(-0.12, -0.25), at(-0.02, -0.25), at(out, -0.19), at(out + 0.045, -0.07), at(out + 0.01, 0.04), at(out - 0.01, 0.13)]);
-    const N = 30, P = curve.getSpacedPoints(N), B = vec3(0, 0, 1), rings = P.map((p, k) => { const T = curve.getTangentAt(k / N); B.addScaledVector(T, -B.dot(T)).normalize(); return { p, T, B: B.clone(), S: new THREE.Vector3().crossVectors(T, B) }; });
-    grid(14, N, (u, v) => { const g = rings[Math.round(v * N)], r = R(v), an = u * TAU, head = Math.max(0, Math.min(1, (v - 0.68) / 0.1)); X.copy(g.p).addScaledVector(g.B, cos(an) * r * (1 - 0.38 * head)).addScaledVector(g.S, sin(an) * r); return [X.x, X.y, X.z, u, v * 1.1 + i * 0.3]; });
-    const g = rings[Math.round(N * 0.88)], e = rings[N], P3 = (o, t, b, s) => { X.copy(o.p).addScaledVector(o.T, t).addScaledVector(o.B, b).addScaledVector(o.S, s); return [X.x, X.y, X.z]; };
-    for (const k of SIDES) {
-      f.m = 1; f.egg(0xffb52e, ...P3(g, 0, -0.016, k * 0.034), 0.0085, 0.0085, 0.0085, 0, 8, 6);
-      f.m = 0.3; f.tube(BONE, [P3(e, -0.016, 0.012, k * 0.012), P3(e, -0.012, 0.026, k * 0.012), P3(e, -0.018, 0.042, k * 0.011)], taper(0.0042), 5, 3);
-      f.tube(0xb81f3e, [P3(e, -0.006, 0.01, 0), P3(e, 0.028, 0.013, k * 0.002), P3(e, 0.05, 0.02, k * 0.013)], taper(0.0026), 4, 4);
+function crestSnakes(e, bone) {
+  const list = [];
+  for (let i = 1; i <= 7; i++) for (const k of ['a', 'b']) { const b = bone[`Yilan${i}${k}`]; if (b) list.push({ b, q: b.quaternion.clone(), i, end: k === 'b' }); }
+  if (!list.length) return null;
+  const E = new THREE.Euler(), Q = new THREE.Quaternion(); let lean = 0, last = 0;
+  return (time, pow) => {
+    const dt = Math.min(0.1, Math.max(0, time - last)); last = time;
+    const want = e.state === 'windup' ? -0.24 : e.state === 'strike' || e.state === 'attack' ? 0.34 : 0;
+    lean += (want - lean) * Math.min(1, dt * (want > 0 ? 14 : 5));
+    const w = 0.9 + 1.3 * pow, amp = 0.07 + 0.06 * pow;
+    for (const { b, q, i, end } of list) {
+      const p = time * w + i * 1.7 - (end ? 0.9 : 0), k = end ? 1.35 : 1;
+      E.set(sin(p) * amp * k + lean * (end ? 0.7 : 0.5), sin(p * 0.7 + 1) * amp * 0.8 * k, sin(p * 0.83 + i) * amp * k);
+      b.quaternion.copy(q).multiply(Q.setFromEuler(E));
     }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const skin = new THREE.Mesh(geo, scaleMat); skin.castShadow = true; skin.receiveShadow = true; parent.add(skin);
-  return f.mesh(parent).material;
+  };
 }
 const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)),
   // Bölüm IV: Erlik'in Oğulları
@@ -262,7 +242,7 @@ const KOMUR_LOOK = { rim: [0.8, 0.26, 0.03], halos: [['Chest', '#ff7a1c', 1, 0.4
 const TEMIR_LOOK = { rim: [0.5, 0.42, 0.26], halos: [['Chest', '#ffd08a', 0.8, 0.32, 0, 0.05, 0.25], ['Head', '#ffe2a8', 0.45, 0.4, 0, 0.1, 0.18]] };
 const KARAS_LOOK = { rim: [0.34, 0.16, 0.75], halos: [['Chest', '#a98bff', 0.95, 0.4, 0, 0.12, 0.22], ['Hand.R', '#b79cff', 0.7, 0.4, -0.05, -0.2, 0.6]], orbit: ['#a98bff', '#6a4aff'] };
 const GUL_LOOK = { rim: [0.2, 0.3, 0.6], halos: [['Head', '#7fb8ff', 0.55, 0.4, 0, 0.2, 0.2], ['Chest', '#8f7bff', 0.95, 0.5, 0, 0.1, 0.12]], orbit: ['#b9a6ff', '#8fd8ff'] };
-const SAH_LOOK = { rim: [0.06, 0.42, 0.28], hood: [0, 0, 0], halos: [['Head', '#6dffd2', 1.1, 0.28, 0, 0.12, -0.18], ['Hand.L', '#6dffd2', 0.4, 0.4, 0.05, 0, 0.05], ['Hand.R', '#6dffd2', 0.4, 0.4, -0.05, 0, 0.05]] };
+const SAH_LOOK = { rim: [0.06, 0.42, 0.28], halos: [['Head', '#6dffd2', 1.1, 0.2, 0, 0.12, -0.2], ['Hand.L', '#6dffd2', 0.4, 0.4, 0.05, 0, 0.05], ['Hand.R', '#6dffd2', 0.4, 0.4, -0.05, 0, 0.05]] };
 const BAS_LOOK = { rim: [0.7, 0.24, 0.04], halos: [['Chest', '#ff7a1c', 0.7, 0.45, 0.03, 0.02, 0.24], ['Hips', '#ff7a1c', 0.5, 0.4, 0.03, 0, 0.24]] };
 function modelLook(e, L) {
   const cm = e.cm, lights = [], key = (n) => n.replace(/\W/g, ''), bone = {}, inv = {};
@@ -270,16 +250,12 @@ function modelLook(e, L) {
   cm.model.traverse((o) => { if (o.isSkinnedMesh && !bone.Hips) o.skeleton.bones.forEach((b, i) => { bone[key(b.name)] = b; inv[key(b.name)] = new THREE.Quaternion().setFromRotationMatrix(o.skeleton.boneInverses[i]); }); });
   for (const [b, color, size, op, x, y, z] of L.halos) { const p = bone[key(b)]; if (!p) continue; const s = halo(color, size, op); s.position.set(x, y, z).applyQuaternion(inv[key(b)]); p.add(s); lights.push(s); }
   const glows = [];
-  if (L.hood && bone.Chest) { // Şahmeran: yelpaze göğüs kemiğiyle birlikte eğilir
-    let skin = null; cm.model.traverse((o) => { if (o.material?.name === 'KutScale') skin = o.material; });
-    const g = new THREE.Group(); g.position.set(...L.hood).applyQuaternion(inv.Chest); g.quaternion.copy(inv.Chest); bone.Chest.add(g);
-    if (skin) glows.push(cobraCrest(g, skin));
-  }
+  const snakes = crestSnakes(e, bone); // Şahmeran
   // Çevresinde dönen ruh alevleri (Gulyabani)
   const orbit = L.orbit && new THREE.Group();
   if (orbit) { cm.root.add(orbit); for (let i = 0; i < 6; i++) { const w = halo(L.orbit[i % 2], 0.32, 0.7); orbit.add(w); lights.push(w); } }
   const rim = new THREE.Color(...L.rim), base = new THREE.Color(0.05, 0.06, 0.08);
-  return { glows, lights, rim, update(time, pow, beat) { cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
+  return { glows, lights, rim, update(time, pow, beat) { snakes?.(time, pow); cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
 }
 
 /** Bossa görünüş katmanını takar; her karede çağrılan (dt) => void döndürür (boss değilse null). */
