@@ -739,6 +739,8 @@ export function buildLivingWorld(world) {
       if (b.y1 > heightAt(b.x, b.z) + 0.5 && b.y0 < heightAt(b.x, b.z) + 1.5) world.addCollider(b.x, b.z, b.r * 0.8).camBox = true;
     }
   }
+  // Sağdaki çıkıntının altını tutan ayaklar (kaya boşlukta durmasın)
+  for (const [x, y, z, sx, sy, sz, r] of [[161.8, 3.6, 86.4, 3.4, 5.6, 2.9, 0.4], [163.4, 9.6, 86.6, 3.6, 4.6, 3, 1.7], [160.4, -0.4, 74.6, 2.4, 2.2, 2.2, 2.6]]) { const g = spot(x, z); g.position.y = 0; const m = add(g, fallRocks[(r * 3 | 0) % 3], fallMat[0], 0, y, 0); m.scale.set(sx, sy, sz); m.rotation.set(0.1, r, 0.08); }
   const streamRocks = [rockGeo(511, { detail: 5, soft: 20 }), rockGeo(512, { detail: 5, cuts: 9 }), rockGeo(513, { detail: 5, cuts: 13 })];
   for (let i = 0; i < 27; i++) { // derede dağınık taşlar
     const g = spot(145 + rng() * 13, 80 + (i % 2 ? 1 : -1) * (6 + rng() * 8));

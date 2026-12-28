@@ -2,8 +2,8 @@ import * as THREE from 'three';
 /** Çim ve ağaçlar için ortak rüzgâr zamanı. */
 export const wind = { uTime: { value: 0 }, uTrample: { value: new THREE.Vector3(0, 0, 0) } };
 
-/** Örneklenmiş (instanced) bir ağ malzemesine rüzgârda sallanma ekler; trample: oyuncu çevresinde yatar. */
-export function addWind(material, strength = 0.15, height = 1, trample = false) {
+/** Örneklenmiş (instanced) bir ağ malzemesine rüzgârda sallanma ekler; trample: oyuncu çevresinde yatar; near: bu uzaklıktan yakında kısalır (dev yaprak ekranı bölmez). */
+export function addWind(material, strength = 0.15, height = 1, trample = false, near = 0) {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.uTime;
     sh.uniforms.uTrample = wind.uTrample;
@@ -18,7 +18,8 @@ export function addWind(material, strength = 0.15, height = 1, trample = false) 
       float gust = 0.6 + 0.4 * sin(uTime * 0.35 + ip.x * 0.02);
       float sway = (sin(uTime * 1.7 + ip.x * 0.31 + ip.z * 0.23) * 0.65 + sin(uTime * 3.3 + ip.x * 0.9 + ip.z * 0.7) * 0.35) * gust;
       float wk = clamp(position.y / ${height.toFixed(2)}, 0.0, 1.0);
-      wk *= wk;
+      wk *= wk;${near ? `
+      transformed.y *= smoothstep(${(near * 0.35).toFixed(2)}, ${near.toFixed(2)}, distance(cameraPosition, ip + vec3(0., .5, 0.)));` : ''} // kameranın dibindeki ot yere iner
       transformed.x += sway * ${strength.toFixed(3)} * wk;
       transformed.z += cos(uTime * 2.1 + ip.z * 0.37) * ${(strength * 0.5).toFixed(3)} * wk * gust;${trample ? `
       #ifdef USE_INSTANCING
@@ -35,5 +36,5 @@ export function addWind(material, strength = 0.15, height = 1, trample = false) 
       #endif` : ''}`,
     );
   };
-  material.customProgramCacheKey = () => `wind-${strength}-${height}${trample ? '-t' : ''}`;
+  material.customProgramCacheKey = () => `wind-${strength}-${height}${trample ? '-t' : ''}-${near}`;
 }

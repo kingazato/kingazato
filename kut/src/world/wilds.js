@@ -150,7 +150,7 @@ export function buildWilds(world, trees) {
     const s = 0.65 + rnd() * 0.65; feather.push(mat4(x, heightAt(x, z) - 0.03, z, s, s * (0.8 + rnd() * 0.5), s, rnd() * T)); featherC.push(new THREE.Color(['#d9c98a', '#c8bd7c', '#e4d7a4', '#b9b46c'][(rnd() * 4) | 0]).multiplyScalar(0.95));
   }
   const wm = new THREE.MeshStandardMaterial({ ...wood, vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }), sm = new THREE.MeshLambertMaterial({ vertexColors: true }), fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  addWind(fm, 0.17, 1.2, true);
+  addWind(fm, 0.17, 1.2, true, 2.6);
   const small = [];
   world.instanced(fernGeo(), foliageMaterial(), ferns, (i, c) => c.copy(fernC[i]), false, 40, 62); world.instanced(logGeo(), wm, logs, null, true, 96, 120); world.instanced(stumpGeo(), wm, stumps, null, true, 96, 90); world.instanced(shroomGeo(), sm, shrooms, null, false, 64, 34);
   small.push(...world.instanced(featherGeo(), fm, feather, (i, c) => c.copy(featherC[i]), false, 40, 66));

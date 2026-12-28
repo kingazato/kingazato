@@ -837,8 +837,8 @@ export class World {
         cols.push(c.set(['#6f8a3a', '#7e9442', '#8c8f48', '#a09452'][Math.floor(this.rng() * 4)]).clone());
       }
     }
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    addWind(m, 0.12, 2);
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide });
+    addWind(m, 0.11, 1, true, 3.4);
     this.instanced(reedGeo(), m, list, (i, cc) => cc.copy(cols[i]), false, 40, 90);
   }
 
@@ -856,7 +856,7 @@ export class World {
     this.meadow = buildMeadow(this.scene);
     const N = 75000;
     const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    addWind(gm, 0.14, 1, true);
+    addWind(gm, 0.14, 1, true, 3.2);
     const flower = new THREE.IcosahedronGeometry(0.028, 0);
     flower.translate(0, 0.42, 0);
     const FN = 2600;

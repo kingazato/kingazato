@@ -1,3 +1,4 @@
+import { Contact } from '../world/contact.js';
 import { LEAF_MATS } from '../world/foliage.js';
 import { Loot } from '../systems/Loot.js';
 import { CharMenu } from '../ui/CharMenu.js';
@@ -237,6 +238,13 @@ export class Game {
     this.world.setGrassDensity(q.grass);
     this.tierChanged(this.renderer.T);
     if (announce) this.ui.toast(`Grafik kalitesi: ${QUALITY[level].name}`, 'info', 2);
+  }
+
+  /** Düşmanların, obalıların ve bineğin altındaki temas gölgeleri. */
+  groundShades() {
+    const C = this.contact ||= new Contact(this.scene), w = this.world, P = this.player; C.begin(this.camera.position, w.daylight ?? 1);
+    if (!w.free && !w.under) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
+    C.end();
   }
 
   /** Uyum basamağı değişince: gölge haritası, görünürlük uzaklığı ve parçacık sayısı (0. basamak seçili ayarın tam hâli). */
@@ -760,6 +768,7 @@ export class Game {
       const near = d < 24;
       if (e.shadowNear !== near) { e.shadowNear = near; for (const o of e.shadowParts) o.castShadow = near; }
     }
+    this.safe('temas gölgesi', () => this.groundShades());
     this.safe('sadeleştirme', () => this.lod.update(rawDt));
     this.renderer.render();
     for (const m of hidden) m.visible = true;

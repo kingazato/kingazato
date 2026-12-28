@@ -249,28 +249,20 @@ export function rockGeos() {
 
 /** Kamış: üç yaprak, uçları kahverengi. */
 export function reedGeo() {
-  const blades = [];
-  for (let i = 0; i < 3; i++) {
-    const g = new THREE.BufferGeometry();
-    const w = 0.03;
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, -w * 0.6, 0.6, 0.03, w * 0.6, 0.6, 0.03, 0, 1, 0.1], 3));
-    g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
-    g.rotateY(i * 2.1);
-    g.rotateZ((i - 1) * 0.12);
-    g.scale(1, 0.85 + i * 0.15, 1);
-    blades.push(g.toNonIndexed());
+  // V56: kökten açılan, ucuna doğru incelip bükülen yapraklar ve ortada başaklı bir kamış
+  const P = [], C = [], N = [], I = [];
+  const strip = (pts, tone) => { // pts: [x, y, z, yarı en], yaprak yüzü a yönüne bakar
+    const o = P.length / 3; for (const [x, y, z, w, a] of pts) for (const s of [-1, 1]) { if (s > 0 && !w) continue; P.push(x + Math.cos(a) * w * s, y, z - Math.sin(a) * w * s); const c = tone(y); C.push(...c); N.push(Math.sin(a) * 0.35, 0.94, Math.cos(a) * 0.35); }
+    const n = pts.length; for (let i = 0; i < n - 1; i++) { const k = o + i * 2; if (pts[i + 1][3]) I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); else I.push(k, k + 1, k + 2); }
+  };
+  const leaf = (y) => { const t = Math.min(1, y); return [0.3 + 0.72 * t, 0.36 + 0.6 * t, 0.2 + 0.22 * t * t]; };
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4 + 0.3, h = [1, 0.78, 0.9, 0.62, 0.7][i], r = 0.035 + 0.03 * (i % 3), b = 0.1 + 0.07 * i, w = 0.017 - 0.0015 * i, x = Math.sin(a), z = Math.cos(a);
+    strip([[x * r, 0, z * r, w * 0.8, a], [x * (r + b * 0.22), h * 0.48, z * (r + b * 0.22), w, a + 0.35], [x * (r + b * 0.62), h * 0.82, z * (r + b * 0.62), w * 0.7, a + 0.6], [x * (r + b * 1.25), h * (i % 2 ? 0.9 : 1), z * (r + b * 1.25), 0, a]], leaf);
   }
-  const geo = mergeGeometries(blades);
-  const p = geo.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  const n = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const t = p.getY(i);
-    col[i * 3] = 0.5 + t * 0.35; col[i * 3 + 1] = 0.55 + t * 0.2; col[i * 3 + 2] = 0.4;
-    n[i * 3 + 1] = 1;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  strip([[0, 0, 0, 0.006, 0.8], [0.012, 0.86, 0.01, 0.005, 0.8]], () => [0.62, 0.66, 0.34]);
+  for (const a of [0.8, 2.37]) strip([[0.012, 0.84, 0.01, 0.007, a], [0.013, 0.865, 0.011, 0.019, a], [0.016, 1.02, 0.014, 0.019, a], [0.017, 1.05, 0.015, 0, a]], () => [0.52, 0.27, 0.12]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I);
   return geo;
 }
 
