@@ -5,7 +5,7 @@ Sınamalar ekran kartsız bir bilgisayarda, bir tarayıcı içinde yapıldı. Ge
 ## Dövüş sertliği
 Bir sınama programı dövüştü: gerçek yön ve saldırı girişiyle yürür, vurur, yalnız bazı darbelerden kaçar.
 
-Sıradan düşman ve boss tablosu değişiklik günlüğünde. Bölge görevlerinde "dakikada can boyu", bir dakikada kaç can dolusu hasar yediğini gösterir (V56 değeri üç koşunun ortalaması):
+Sıradan düşman ve boss tablosu değişiklik günlüğünde. Bölge görevlerinde "dakikada can boyu", bir dakikada kaç can dolusu hasar yediğini gösterir (V56 değeri en az üç koşunun ortalaması):
 
 | Bölge | Kahraman, seviye | V55 | V56 |
 |---|---|---|---|
@@ -15,13 +15,13 @@ Sıradan düşman ve boss tablosu değişiklik günlüğünde. Bölge görevleri
 | Demir Kale | Suikastçı 5 | 5,7 | 6,2 |
 | Ak Çağlayan | Şaman 6 | 1,5 | 2,4 |
 | Gök Tapınağı | Şaman 6 | 0,4 | 2,3 |
-| Tepegöz İni | Suikastçı 7 | 4,0 | 9,2 |
+| Tepegöz İni | Suikastçı 7 | 4,0 | 5,1 |
 | Üç Damga | Ayça 8 | 1,5 | 3,3 |
 | Kül Kapısı | Demir 10 | 3,3 | 4,3 |
 | Sis Mezarlığı | Yiğit 11 | 4,4 | 6,7 |
 | Zümrüt Avlu | Barbar 12 | 4,1 | 6,1 |
 
-- **Tepegöz İni en çok sertleşen yer** ve koşudan koşuya çok oynuyor (6,3 - 12,9). Zor gelirse ilk bakılacak yer burası.
+- En sert yerler Sis Mezarlığı, Demir Kale ve Zümrüt Avlu. Zor gelirse ilk bakılacak yerler bunlar.
 - Koşular arası fark büyük; tablo yönü gösterir, kesin oranı değil.
 
 | Deneme | V55 | V56 |
@@ -34,6 +34,7 @@ Sıradan düşman ve boss tablosu değişiklik günlüğünde. Bölge görevleri
 ## Son denetimde yakalanıp düzeltilenler
 - **Şaman dolu candan tek anda ölebiliyordu.** Kömür Han'ın baltası ile yerdeki ateş aynı ana denk gelince üç koşudan birinde oldu. Aynı ana denk gelen darbelere sınır kondu; sonraki üç koşuda ve son listede olmadı.
 - **Oyunun ilk dövüşü iki kat uzamıştı.** Oba baskınındaki başbuğ 450 yerine 860 canla geliyordu ve sınama oyuncusu orada öldü. V55 sertliğine çekildi; altı sınıf da baskını atlatıyor.
+- **Tepegöz, kendi inindeki bölge görevine karışıyordu.** Bir ok ya da sıçrayan darbe onu uyandırınca dövüş üç katına çıkıyordu (dakikada 15 can boyu). V55'te de vardı. Artık görev sürerken inine çekiliyor; dört koşuda hiç karışmadı, görev bitince döndü.
 - Düşük ayarda göl, ilk hâlinde V55'ten iki buçuk kat ağır çiziliyordu. Şimdi V55'ten hafif.
 - Takılma anında çift dokunuş sayılmıyordu.
 - Çağlayanın dibindeki buğu tek parça pamuk gibi duruyordu, dik kayalara çakıl yapışmıştı.
@@ -42,13 +43,19 @@ Sıradan düşman ve boss tablosu değişiklik günlüğünde. Bölge görevleri
 | Liste | Hangi derleme | Sonuç |
 |---|---|---|
 | 192 deneme (dövüş, boss, görev, kayıt, arayüz, dört grafik ayarı, evrim, yeraltı, tek dosya, hikâye, bölgeler) | Son düzeltmelerden önce | 184'ü ilk koşuda geçti. Kalan 8: bir gerçek hata (iye taşı), bir gerçek hata (çift dokunuş), 2 zaman aşımı, 4'ü eski kurallara göre yazılmış deneme |
-| 52 deneme (bölgeler, dövüşler, kayıt, eski kayıtlar, dosyalar) | Hasar sınırı ve yeni uyarı parıltısı eklendikten sonra | 45'i geçti. Kalan 7'nin 5'i makine aşırı yüklüyken zaman aşımı; tek tek koşulunca geçtiler |
+| 52 deneme (bölgeler, dövüşler, kayıt, eski kayıtlar, dosyalar) | Aynı ana denk gelen darbe sınırı ve yeni uyarı parıltısı eklendikten sonra | 45'i geçti. Kalan 7'nin 5'i makine aşırı yüklüyken zaman aşımı; tek tek koşulunca geçtiler |
 | Aynı 52'nin kalan ikisi | Aynı | Üç Damga'da sınama oyuncusu bir kez yenildi, üç tekrarda kazandı. Suikastçının gölgesinde seyrek bir hamle 89 saniyede kurada çıkmadı; hasarı sınırın altında |
 
 **192 denemenin tamamı en son derlemede baştan koşulmadı.** En son derlemede koşulanlar aşağıda.
 
 ## En son derleme
-SON_DERLEME
+Son dört düzeltmeden (ilk dövüş, buğu, çakıl, Tepegöz İni) sonra koşulanlar:
+
+| Ne | Sonuç |
+|---|---|
+| 23 deneme (dövüş, boss, final, baskın, eski kayıtlar, taş durumları, dokunma, dosyalar); Tepegöz düzeltmesinden hemen önceki derleme | 23'ü geçti |
+| 15 deneme (Tepegöz İni, Zümrüt Avlu, taş durumları, Şaman - Kömür Han, Şahmeran, final, baskın, giriş, kayıt, eski kayıt, site, tek dosya, üç deneme dosyası); **teslim edilen derleme** | 14'ü geçti, eski kayıt denemesi yük altında zaman aşımına uğradı, tek başına koşulunca geçti |
+| Giriş baskını, altı sınıf | Altısı da atlattı |
 
 ## Eski kayıtlar
 V55 sürümünde alınan kayıtlar (yeni başlayandan Bölüm V'e kadar) "Devam Et" ile açıldı: seviye, akçe, eşya ve görev yerinde, hiçbir görev kendiliğinden başlamadı.
@@ -62,7 +69,12 @@ V55 sürümünde alınan kayıtlar (yeni başlayandan Bölüm V'e kadar) "Devam 
 Çizim süresi tablosu değişiklik günlüğünde. Bu makinede ilk görüntü Düşük ayarda 14,9 yerine 17,0 saniyede, Yüksek'te 14,6 yerine 17,6 saniyede geldi. Telefondaki süre değildir ama **açılışın biraz uzadığını** gösterir.
 
 ## Uygulama
-UYGULAMA
+| Deneme | Sonuç |
+|---|---|
+| Sürüm 57 (V56), imza önceki sürümle aynı | Doğrulandı; eskisinin üstüne kurulabilir |
+| Uygulama içindeki oyun dosyaları ile sınanan oyun aynı mı | Aynı (yalnız açılış sayfasında uygulamaya özel satırlar farklı) |
+| Yeni oyun, oynanış, kayıt kodu, geri tuşu; teslim edilen uygulama, taklit edilen ortamda | Geçti |
+| Android 8, 9, 10, 11 ve 14 kabuk sınamaları (benzetim) | Her birinde 10 sınama geçti (kabuk sonra değişmedi) |
 
 ## Hâlâ zayıf olanlar
 - Uzaktaki yüksek yamaçlar (Taş Atalar ve Zümrüt Avlu'nun arkası) yakındaki kaya kadar ayrıntılı değil, düz ve boyuna çizgili görünüyor.
