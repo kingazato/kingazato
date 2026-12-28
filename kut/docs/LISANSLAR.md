@@ -31,6 +31,7 @@
 | Arayüz simgeleri, nişanlar, çerçeve ve boynuz süsleri | Kodla çizildi (`src/ui/icons.js`, `src/ui/theme.css`) | Projeye ait | Serbest |
 | V56: dal ve yaprak atlası, ağaç kabukları (`src/assets/doku/yaprak.webp`, `kabuk-*.webp`) | Bu proje için kodla üretildi (`tools/agac-uretim`: her dal Blender'da yaprak yaprak kurulup çekildi) | Projeye ait | Serbest; hazır doku, fotoğraf ya da yapay zekâ görseli kullanılmadı |
 | V56: uzak dağların biçimi, renk ve yön dokusu (`dag.bin`, `dag-renk.webp`, `dag-yon.webp`) | Bu proje için kodla üretildi (`tools/agac-uretim/dag.py`, `boya.py`) | Projeye ait | Serbest; gerçek arazi verisi kullanılmadı |
+| V56: Kara Börü (kurt) modeli, kemikleri ve kürk dokusu (`src/assets/kurt/kurt.bin`, `kurt.webp`) | Bu proje için kodla üretildi (`tools/kurt`: gövde matematiksel yontuyla, kürk teller hâlinde dokunarak) | Projeye ait | Serbest; hazır model, fotoğraf ya da yapay zekâ görseli kullanılmadı |
 | Su dalgası (`src/world/lake.js`), çağlayan (`src/world/falls.js`); ışık, renk ve efekt gölgelendiricileri | Kodla üretiliyor (`src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
 | Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
