@@ -174,8 +174,8 @@ export class Lod {
       const D = this.data(E.geo); let d;
       if (o.isSkinnedMesh) d = V.setFromMatrixPosition(o.matrixWorld).distanceTo(cam) - 1.5;
       else { const B = o.isInstancedMesh ? o : E.geo; if (!B.boundingSphere) B.computeBoundingSphere(); SP.copy(B.boundingSphere).applyMatrix4(o.matrixWorld); d = SP.center.distanceTo(cam) - SP.radius; }
-      const allow = (Math.max(d, 0.5) * tol) / focal; let want = -1;
-      for (let k = 0; k <= E.max; k++) if (ERR[k] <= allow * (k <= E.k ? 1.12 : 1)) want = k;
+      const allow = (Math.max(d, 0.5) * tol) / focal; let want = -1; // kutTam: konuşma kadrajındaki kişi (TalkView) hep tam ayrıntıda
+      if (!o.kutTam) for (let k = 0; k <= E.max; k++) if (ERR[k] <= allow * (k <= E.k ? 1.12 : 1)) want = k;
       // İstenen düzey hazır değilse sırayla hazırlanır; o ana dek hazır olan en yakın düzey çizilir
       let use = -1;
       for (let k = 0; k <= want; k++) {
@@ -190,7 +190,8 @@ export class Lod {
     for (let i = Math.ceil(T.length / 8); i > 0 && T.length; i--) {
       const j = (this.ti = (this.ti + 1) % T.length), o = T[j];
       if (!(o.kutI >= 0)) { if (o.userData.minik) { o.userData.minik = false; o.layers.mask = 1; } T[j] = T[T.length - 1]; T.pop(); this.small.delete(o); this.seen.delete(o); continue; }
-      const S = o.geometry.boundingSphere; if (!S) continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); // gizliyken sadesiyle değişen biçimin küresi hiç hesaplanmıyor, parça geri gelmiyordu
+      const S = o.geometry.boundingSphere;
       SP.copy(S).applyMatrix4(o.matrixWorld); const px = (SP.radius * focal) / Math.max(1, SP.center.distanceTo(cam)), off = !!o.userData.minik;
       if (off ? px > min * 1.2 : px < min && o.layers.mask === 1) { o.userData.minik = !off; o.layers.mask = off ? 1 : 0; }
     }

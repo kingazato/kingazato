@@ -22,20 +22,26 @@ export class TalkView {
 
   /** Kameranın duracağı omuz: açık olan taraf (dünya açısı) ya da null. */
   shoulder(n) {
-    const g = this.g, P = g.player, dx = P.pos.x - n.pos.x, dz = P.pos.z - n.pos.z, d = Math.hypot(dx, dz) || 1, to = Math.atan2(dx, dz), s = this.size(n), want = 3.05 * s;
+    const g = this.g, P = g.player, dx = P.pos.x - n.pos.x, dz = P.pos.z - n.pos.z, d = Math.max(P.riding ? 0 : 2.1, Math.hypot(dx, dz)) || 1, to = Math.atan2(dx, dz), s = this.size(n), want = 3.05 * s;
     const lean = P.riding ? 0.85 : clamp(Math.asin(clamp(1.3 / d, 0.4, 0.9)), 0.42, 0.95), cam = g.cam.vyaw + Math.PI, first = angleDiff(to, cam) >= 0 ? 1 : -1;
     F.set(n.pos.x, n.pos.y + 1.45 * s, n.pos.z);
     for (const k of [first, -first]) { const a = to + lean * k, free = g.cameraClearance(F, -Math.sin(a), -Math.cos(a), 0.996, 0.09, want + 0.4); if (free >= want * 0.86) return [a, Math.min(want, free - 0.25)]; }
     return null;
   }
   size(n) { return n.mesh.scale.y || 1; }
+  /** Yüz yakına gelince uzak için sadeleştirilmiş biçim kullanılmaz (kaş ve dudak çizgisi silinmesin). */
+  full(n, on) { n.mesh.traverse((o) => { if (o.isMesh) o.kutTam = on; }); }
 
   update(dt) {
     const g = this.g, n = g.state === 'play' || g.state === 'menu' ? this.speaker() : null, D = g.ui.dialog;
-    if (n && n !== this.npc) { const s = this.shoulder(n); if (this.npc && this.npc !== n) this.shut(this.npc); this.npc = n; this.okay = !!s; if (s) { this.from = this.k > 0.05 ? this.yaw : s[0]; this.to = s[0]; this.yaw = this.from; this.dist = s[1]; } }
+    if (n && n !== this.npc) { const s = this.shoulder(n); if (this.npc && this.npc !== n) this.shut(this.npc); this.npc = n; this.full(n, true); this.okay = !!s; if (s) { this.from = this.k > 0.05 ? this.yaw : s[0]; this.to = s[0]; this.yaw = this.from; this.dist = s[1]; } }
     this.on = !!n && this.okay; this.k = damp(this.k, this.on ? 1 : 0, this.on ? 3.8 : 4.6, dt); if (this.k < 0.004 && !this.on) this.k = 0;
     if (this.on !== this.cls) { this.cls = this.on; document.body.classList.toggle('sohbet', this.on); }
     if (this.on) this.yaw += angleDiff(this.yaw, this.to) * (1 - Math.exp(-5 * dt));
+    if (this.on && !g.player.riding && !g.player.dead) { // çok yakın durulduysa kahraman yarım adım geri çekilir: kılıcı kişiye değmez
+      const p = g.player.pos, dx = p.x - this.npc.pos.x, dz = p.z - this.npc.pos.z, d = Math.hypot(dx, dz) || 1, gap = 2.1 - d;
+      if (gap > 0.02) { const v = Math.min(gap, 1.7 * dt); g.world.move(p, (dx / d) * v, (dz / d) * v, g.player.radius); }
+    }
     if (!this.npc) return;
     // Ağız: sesin gürlüğü, yoksa yazının boyunca mırıltı
     const line = D && n ? D.lines[D.i] : null; if (line !== this.line) { this.line = line; this.fake = line && line[0] === n.name ? Math.min(3.8, 0.4 + line[1].length * 0.05) : 0; }
@@ -77,5 +83,5 @@ export class TalkView {
     for (let i = 0; i < ix.length; i++) { const y = base[i * 3 + 1] - hy, z = base[i * 3 + 2], k = w[i]; A.setXYZ(ix[i], base[i * 3], hy + y + (y * c - z * s - y) * k, z + (y * s + z * c - z) * k); }
     A.needsUpdate = true; J.hole.visible = v > 0; J.hole.scale.set(0.017 + 0.005 * (1 - v), 0.0015 + 0.0082 * v, 0.02); J.hole.position.y = J.y0 - 0.0055 * v;
   }
-  shut(n) { this.mouth(n, 0); if (n.marker) n.marker.material.opacity = 1; }
+  shut(n) { this.mouth(n, 0); this.full(n, false); if (n.marker) n.marker.material.opacity = 1; }
 }
