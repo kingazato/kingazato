@@ -70,7 +70,15 @@ export class Field {
     this.beam.visible = !!aim;
     if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(this.game.time * 3)) * Math.min(1, Math.max(0, (d - 7) / 14)); }
     const H = this.held; this.ring.visible = !!H;
-    if (H) { this.ring.position.set(H.p.x, heightAt(H.p.x, H.p.z) + 0.16, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.setScalar(Math.max(0.02, H.k)); }
+    if (H) { const y0 = heightAt(H.p.x, H.p.z), k = Math.max(0.02, H.k); this.ring.position.set(H.p.x, y0 + 0.14, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.set(k, 1, k); this.drape(H, y0, k); }
+  }
+
+  /** V58: halka zemine serilir; eğimde bir yanı toprağa gömülmez. Yalnız yeri ya da doluluğu değişince hesaplanır. */
+  drape(H, y0, k) {
+    this.ring.children.forEach((m, i) => {
+      const q = i ? k : 1, key = `${H.p.x.toFixed(1)},${H.p.z.toFixed(1)},${H.r},${i ? Math.round(q * 24) : 0}`; if (m.userData.key === key) return; m.userData.key = key;
+      const a = m.geometry.attributes.position; for (let n = 0; n < a.count; n++) a.setY(n, heightAt(H.p.x + a.getX(n) * H.r * q, H.p.z + a.getZ(n) * H.r * q) - y0); a.needsUpdate = true;
+    });
   }
 
   mat(c, o = {}) { const k = c + JSON.stringify(o); return ((this.mats ??= {})[k] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true, ...o })); }

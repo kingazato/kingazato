@@ -77,7 +77,7 @@ function ergeneAt(x, z, h) {
   const floor = ERGENE.h + 1.3 * (fbm(x * 0.07, z * 0.07, 2, 37) - 0.5) + 0.7 * smoothstep(12, 25, d);
   h = lerp(h, floor, smoothstep(rim + 10, rim + 3.4, d));
   if (ERGENE.notch && c < -20 && c > -41) h = lerp(h, floor, smoothstep(-40.5, -37.5, c) * smoothstep(8.2, 5.6, Math.abs(s))); // demir yüzün ardındaki tünel (üstünü duvarın sırtı örter)
-  if (c > 20 && c < 66) { const m = Math.abs(s - goatPath(c)) / goatLean(c), y = lerp(floor, base, smoothstep(30, 56, c)) + 0.35 * Math.sin(c * 0.55); h = lerp(h, y, smoothstep(ERGENE.w + 9, ERGENE.w + 2.8, m) * smoothstep(20, 24, c)); }
+  if (c > 20 && c < 66) { const m = Math.abs(s - goatPath(c)) / goatLean(c), y = lerp(floor, base, smoothstep(30, 56, c)) + 0.35 * Math.sin(c * 0.55); h = lerp(h, y, smoothstep(ERGENE.w + 10.5, ERGENE.w + 4.6, m) * smoothstep(20, 24, c)); }
   return h;
 }
 const ergeneNear = (x, z) => x > 70 && z < -70;
