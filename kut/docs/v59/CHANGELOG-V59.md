@@ -48,3 +48,8 @@ Yeni kart: **İki Taş** (ateşi insana kim öğretti?). Söylencede ne var, biz
 - Kısa ekranlı telefonlarda taş menüsünün alttaki seçenekleri görünmüyordu. Şimdi kayıyor ve altta seçenek kaldığını söylüyor.
 - Gece uzaktan görünen ışık sütunları düz bir şerit gibiydi; kenarları ve tepesi yumuşadı.
 - Demir Han'ın gökten inen demiri renkli bir top gibiydi; pürüzlü, kor çatlaklı bir taş oldu, ardında ışık bırakıyor.
+- Ayzıt'ın ay ışığı düz bir top gibiydi; lekeleri olan yumuşak bir ay oldu. Ülgen'in gök halkası buluta benzedi.
+- Üst üste binen düşman adları ayrıldı, saldırı adı can çubuğunun üstüne yazılmıyor.
+
+## Hemen denemek için
+Kut-Tanri-Deneme dosyasında **NE DENEYELİM?** düğmesi akını, düelloyu, tanrı çağırmayı ve taşları ayrı ayrı açar.
