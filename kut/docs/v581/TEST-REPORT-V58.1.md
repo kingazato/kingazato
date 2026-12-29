@@ -13,11 +13,11 @@ Sınamalar ekran kartsız bir bilgisayarda, bir tarayıcı içinde yapıldı. Ge
 | Kara Tepeler ormanında bir karede çizilen üçgen | V58'de 0,91-0,93 milyon, şimdi 0,85-0,86 milyon |
 
 ## Genel liste
-Eskiden kalan bütün sınamalar ve yenileri, teslim edilen derlemede koştu: 196 sınamalık ana liste ve 13 sınamalık ağır liste (hikâyenin baştan sona oynanması, V56 ve V57'den gelen kayıtlar, deneme dosyaları). **Hepsi geçti; 19 tanesi ikinci koşuda geçti.**
+Eskiden kalan bütün sınamalar ve yenileri, teslim edilen derlemede koştu: 196 sınamalık ana liste ve 15 sınamalık ağır liste (hikâyenin baştan sona oynanması, V56 ve V57'den gelen kayıtlar, deneme dosyaları). **Hepsi geçti; 19 tanesi ikinci koşuda geçti.**
 
 | İlk koşuda kalan | Neden |
 |---|---|
-| 15 sınama (görev, tanrı gölgesi, evrim, Tanrı şartları) | Üç oyun aynı anda açılırken biri 60 saniyede açılamadı. İkişerli koşunca geçti |
+| 15 sınama (görev, tanrı gölgesi, evrim, Tanrı şartları) | Üç oyun aynı anda açılırken biri 60 saniyede açılamadı. On dördü ikişerli, biri yalnız koşunca geçti |
 | 4 eski kayıt sınaması | Aynı makinede başka bir iş çalışırken bellek bitti. Yalnız koşunca geçti |
 
 ## Uygulama
