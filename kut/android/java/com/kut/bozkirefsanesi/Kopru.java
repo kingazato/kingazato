@@ -8,10 +8,13 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
@@ -80,6 +83,23 @@ final class Kopru {
             @Override
             public void run() { a.oyunDurumu(oyunda); }
         });
+    }
+
+    // ---- hız ve ısı günlüğü (Ayarlar): pil sıcaklığı ve telefonun ısınma durumu. İzin gerekmez, telefondan çıkmaz.
+    @JavascriptInterface
+    public String isi() {
+        JSONObject o = new JSONObject();
+        try {
+            Intent i = a.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (i != null) {
+                o.put("c", i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0);
+                o.put("p", 100 * i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)));
+                o.put("s", i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 ? 1 : 0);
+            }
+            if (Build.VERSION.SDK_INT >= 29) o.put("d", ((PowerManager) a.getSystemService(Context.POWER_SERVICE)).getCurrentThermalStatus());
+            o.put("m", Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE);
+        } catch (JSONException | RuntimeException e) { Log.e(MainActivity.TAG, "ısı okunamadı", e); }
+        return o.toString();
     }
 
     // ---- paylaşma ve kaydetme

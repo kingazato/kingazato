@@ -26,6 +26,8 @@ const TALK_KILLS = 12, GIFT_WAIT = 600, ASIDE = [240, 330];
 const OATH_ICON = { savas: '⚔', baris: '☮', armagan: '✦' };
 const NO_TXT = { drink: 'Kımız içersen andın bozulur', mount: 'Bineğe binersen andın bozulur', surge: 'Kut Coşkusu kullanırsan andın bozulur', sell: 'Eşyadan vazgeçersen andın bozulur', swim: 'Sudan çık! Andın bozuluyor' };
 
+/** Kural noktalarının ekrandaki adı (HUD.updateGoal). */
+const GOAL = { yigit: 'Tuğu dik', barbar: 'Ocak', suikast: 'Ay ışığı', saman: 'Toprak', ayca: 'Hırsız', demir: 'Çekiç' };
 export class Gods extends Story {
   constructor(game) { super(game); this.ready = true; this.reset(); }
 
@@ -279,13 +281,13 @@ export class Gods extends Story {
   }
   /** Descent.update'ten: gökteki her kare. */
   tick(dt, r) {
-    const g = this.game, B = this.below; if (!B || r.state !== 'play') return ''; B.t += dt; this.held = null; this.live = null; this.bodyTick(dt);
+    const g = this.game, B = this.below; this.goal = null; if (!B || r.state !== 'play') return ''; B.t += dt; this.held = null; this.live = null; this.bodyTick(dt);
     for (const e of r.alive) if (!e.dead && e.def.run) e.stuckT = 0;
     B.look?.tick(B, (p, color, n, spread, sp) => this.burst(p, color, n, spread, sp, { up: 1 }));
     if (B.won !== undefined) { if ((B.won += dt) > 2.2) this.finish(B); this.show(null, 0); return 'Gök açıldı'; }
     if (g.ui.dialogOpen) return B.txt || ''; if (B.wait > 0) { B.wait -= dt; if (B.act === 1) return PANTHEON[B.id].sky.rule; }
     if (B.act === 2 && B.c?.dead) { this.win(B); return ''; }
-    B.txt = FIGHTS[B.id]['a' + B.act](this, B, dt) || B.txt; const a = this.live; this.show(a, a ? hypot(g.player.pos.x - a.x, g.player.pos.z - a.z) : 0); return B.txt;
+    B.txt = FIGHTS[B.id]['a' + B.act](this, B, dt) || B.txt; const a = this.live, d = a ? hypot(g.player.pos.x - a.x, g.player.pos.z - a.z) : 0; this.show(a, d); this.goal = a ? { x: a.x, y: a.y, z: a.z, h: a.h, t: a.t, d, c: PANTHEON[B.id].color } : null; return B.txt;
   }
   /** İkinci perde: aynı kurallı önder. */
   act2() {
@@ -313,7 +315,7 @@ export class Gods extends Story {
   }
   /** Descent.leave'den (sahne kalkmadan hemen önce). */
   closed(why) {
-    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
+    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.goal = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
     B.root.traverse((o) => { if (!o.isMesh && !o.isPoints) return; g.lod.origin(o.geometry).dispose(); if (o.userData.own) o.material.dispose(); }); B.root.removeFromParent(); // ortak biçimler sonraki çıkışta kendiliğinden yeniden yüklenir
     this.size(17, 0, true);
     if (why !== 'zafer') { g.player.potions = min(g.player.potions, B.pot); /* girip çıkmak kımız doldurmaz */ g.ui.toast(`Göğün kapısı kapandı. ${this.name(B.id)} taşının önünden ${this.state[B.id].act === 2 ? 'ikinci perdeden ' : ''}yeniden çıkabilirsin`, 'warn', 4.5); return; }
@@ -333,7 +335,7 @@ export class Gods extends Story {
   press(B, list, n, every, dt) { if ((B.press -= dt) > 0) return; const have = this.mobs().filter((e) => !e.thief).length; if (have >= n) { B.press = 0.3; return; } B.press = have ? every : min(every, 1); this.foe(list[(B.pi = (B.pi ?? -1) + 1) % list.length]); }
   off(p) { return hypot(p.x - this.C.x, p.z - this.C.z); }
   nearest(L) { const P = this.game.player.pos; let b = null, bd = 1e9; for (const p of L) { const d = hypot(p.x - P.x, p.z - P.z); if (d < bd) { bd = d; b = p; } } return b; }
-  aim(p) { this.live = p ? { x: p.x, y: this.C.y, z: p.z } : null; }
+  aim(p, t, h = 2.2) { this.live = p ? { x: p.x, y: this.C.y, z: p.z, h, t: t || GOAL[this.B.id] } : null; }
   loop(q, r, color, op = 0.6, w = 0.14) { const o = this.game.land.loop(q, r, color, op, w); o.position.y -= 0.02; this.B.root.add(o); return o; }
   unring(o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); }
   blast(q, r, mult, color, kb) { const g = this.game; g.heavyBlast = true; for (const e of this.mobs(true)) if (hypot(e.pos.x - q.x, e.pos.z - q.z) < r + e.radius) e.takeDamage(max(1, Math.round(g.player.power * mult)), atan2(e.pos.x - q.x, e.pos.z - q.z), kb, true, color); g.heavyBlast = false; g.particles.shockwave(V.set(q.x, this.C.y + 0.2, q.z).clone(), r, color); }

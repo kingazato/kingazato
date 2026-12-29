@@ -151,6 +151,20 @@ public class KabukTest {
     }
 
     @Test
+    public void isi() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        Kopru k = (Kopru) shadowOf(web(a)).getJavascriptInterface("KutUygulama");
+        a.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 364).putExtra(android.os.BatteryManager.EXTRA_LEVEL, 80).putExtra(android.os.BatteryManager.EXTRA_SCALE, 100));
+        if (Build.VERSION.SDK_INT >= 29) shadowOf((android.os.PowerManager) a.getSystemService(android.content.Context.POWER_SERVICE)).setCurrentThermalStatus(2);
+        org.json.JSONObject o = new org.json.JSONObject(k.isi());
+        assertEquals(36.4, o.getDouble("c"), 0.01);
+        assertEquals(80, o.getInt("p"));
+        assertEquals(0, o.getInt("s"));
+        if (Build.VERSION.SDK_INT >= 29) assertEquals(2, o.getInt("d"));
+        assertTrue(o.getString("m").contains("Android"));
+    }
+
+    @Test
     public void kaydet() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Kopru k = (Kopru) shadowOf(web(a)).getJavascriptInterface("KutUygulama");

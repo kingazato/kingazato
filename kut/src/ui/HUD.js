@@ -128,7 +128,7 @@ export class HUD {
       <div id="pause" class="screen hidden"><div class="inner frame">
         <div class="set-top"><h2>Ayarlar</h2><p>Oyun duraklatıldı</p><button id="btn-resume" class="pri">${icon('oyna')}Oyuna Dön</button></div>
         <div class="set-grid">
-          <section><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-meter" class="set desk-only"></button><button id="btn-ctrl" class="set touch-only">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span class="olc-ad">Telefonu Ölç</span><b>40 sn</b></button></section>
+          <section><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-meter" class="set desk-only"></button><button id="btn-ctrl" class="set touch-only">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span class="olc-ad">Telefonu Ölç</span><b>40 sn</b></button><button id="btn-heat" class="set"></button></section>
           <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
           <section><h4>Oyun</h4><div class="diff-row"></div><button id="btn-up" class="set hidden">${icon('geri')}<span>Yeraltından Çık</span></button><button id="btn-photo" class="set">${icon('foto')}<span>Fotoğraf Modu</span></button><button id="btn-share" class="set">${icon('paylas')}<span>Destanını Paylaş</span></button><button id="btn-code" class="set">${icon('tasi')}<span>Kaydı Taşı</span></button></section>
         </div>
@@ -283,6 +283,7 @@ export class HUD {
       bm.onclick = (ev) => { ev.stopPropagation(); g.bench.showMeter(!g.bench.meter); ml(); };
       if (!g.touch) this.$('.olc-ad').textContent = 'Bilgisayarı Ölç';
       this.$('#btn-bench').onclick = (ev) => { ev.stopPropagation(); g.bench.start(); };
+      const bh = this.$('#btn-heat'); setRow(bh, 'isi', 'Hız ve Isı', g.bench.heat.label); bh.onclick = (ev) => { ev.stopPropagation(); g.bench.heat.open(); };
       const bt = this.$('#btn-full'), tl = () => { setRow(bt, 'ekran', 'Tam ekran', document.fullscreenElement ? 'Açık' : 'Kapalı'); }; tl();
       if (!document.fullscreenEnabled) bt.style.display = 'none';
       else { bt.onclick = (ev) => { ev.stopPropagation(); toggleFullscreen(); }; document.onfullscreenchange = tl; }
@@ -710,7 +711,7 @@ export class HUD {
     }
 
     this.updateFloaters(dt, camera);
-    this.updateEnemyBars(camera);
+    this.updateGoal(camera); this.updateEnemyBars(camera);
     this.updateThreats(camera);
     this.mapT = (this.mapT || 0) + dt;
     if (this.mapT > 0.08) { this.mapT = 0; this.drawMinimap(); }
@@ -762,6 +763,27 @@ export class HUD {
       if (!el._on) { el._on = true; el.style.display = 'block'; }
     }
     for (; n < 3; n++) { const el = this.threats[n]; if (el._on) { el._on = false; el.style.display = 'none'; } }
+  }
+
+  /**
+   * Kural noktası (V57.1): gök dövüşünde gidilecek yer (tuğ, toprak, ışık…) ekranda adı ve uzaklığıyla durur; görüş dışındaysa
+   * kenarda, ona dönük okla. Küçük ekranda uzaktaki halka seçilemiyordu.
+   */
+  updateGoal(camera) {
+    const g = this.game, W = g.state === 'play' && !this.dialogOpen ? g.gods?.goal : null; let el = this.goalEl;
+    if (!W) { if (el?._on) { el._on = false; el.style.display = 'none'; } return; }
+    if (!el) { el = this.goalEl = document.createElement('div'); el.id = 'kuralnok'; el.innerHTML = '<i></i><b></b><small></small>'; this.el.floaters.appendChild(el); }
+    if (!el._on) { el._on = true; el.style.display = 'flex'; }
+    const land = g.vw > g.vh, t = g.touch, x0 = t && land ? g.vw * 0.2 : 46, x1 = g.vw - (t && land ? 262 : 46), y0 = (this.bossOn ? this.barB || 120 : 92) + 26, y1 = g.vh - (t ? (land ? 96 : 300) : 90), cx = g.vw / 2, cy = g.vh * 0.5;
+    const s = this.project(this.v.set(W.x, W.y + W.h, W.z), camera); let x, y, off = true;
+    if (s) { [x, y] = s; off = x < x0 || x > x1 || y < y0 || y > y1; }
+    if (off) { // ekran ortasından noktaya doğru, güvenli dikdörtgenin kenarı
+      const P = g.player.pos, a = Math.atan2(W.x - P.x, W.z - P.z) - g.cam.yaw; let dx = s ? x - cx : -Math.sin(a), dy = s ? y - cy : Math.max(0.35, -Math.cos(a)); const k = Math.min(dx > 0 ? (x1 - cx) / dx : dx < 0 ? (x0 - cx) / dx : 1e9, dy > 0 ? (y1 - cy) / dy : dy < 0 ? (y0 - cy) / dy : 1e9);
+      x = cx + dx * k; y = cy + dy * k; el.style.setProperty('--a', `${(Math.atan2(dy, dx) * 57.3 - 90).toFixed(0)}deg`);
+    } else el.style.setProperty('--a', '0deg');
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; el.style.opacity = W.d < 3.2 ? 0 : Math.min(1, (W.d - 3.2) / 1.5).toFixed(2);
+    if (el._t !== W.t) { el._t = W.t; el.children[1].textContent = W.t; } const m = `${Math.round(W.d)} m`; if (el._m !== m) { el._m = m; el.children[2].textContent = m; }
+    if (el._c !== W.c) { el._c = W.c; el.style.setProperty('--c', W.c); }
   }
 
   updateEnemyBars(camera) {

@@ -21,7 +21,7 @@ export class Pace {
     this.pc = pc; this.list = pc ? PACES_PC : PACES; this.key = pc ? 'kut-kare-pc' : 'kut-kare'; this.ids = pc ? Object.keys(PACES_PC) : ['dengeli', 'serin', 'akici'];
     let m = mode; try { m = m || localStorage.getItem(this.key); } catch { /* özel kip */ }
     this.mode = this.list[m] ? m : this.ids[0];
-    this.period = 1000 / 60; this.fast = false; this.gaps = []; this.prev = 0; this.drawn = -1e9; this.locked = false; this.idle = 0; this.cap = 0;
+    this.period = 1000 / 60; this.fast = false; this.gaps = []; this.prev = 0; this.drawn = -1e9; this.locked = false; this.idle = 0; this.cap = 0; this.cool = 0; // cool (V57.1): telefon ısındı; 1: Dengeli 30'a iner, 2: hepsi
   }
   get name() { return this.list[this.mode].name + (this.pc && this.locked ? ' (30)' : ''); }
   /** Yetişemeyince sabit 30 kareye inebilen, oyuna bırakılmış seçenek. */
@@ -43,6 +43,7 @@ export class Pace {
   get goal() {
     let g = this.list[this.mode].goal;
     if (this.auto) g = this.locked ? 30 : !this.pc && this.fast && this.period < 12 ? 48 : 60;
+    if (this.cool && (this.auto || this.cool > 1)) g = Math.min(g, 30);
     return this.cap ? Math.min(g, this.cap) : g;
   }
   /** Kaç yenilemede bir çizileceği; aralık hep eşit kalsın diye tam sayı. (Bilgisayarda istenen hıza en yakını: 144 Hz ekranda "60" → 72.) */

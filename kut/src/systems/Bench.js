@@ -1,5 +1,6 @@
 import { QUALITY, LEVELS } from '../core/Renderer.js';
 import { openSheet, copy } from '../ui/Sheet.js';
+import { Heat } from './Heat.js';
 
 /**
  * Telefon ölçümü (Ayarlar > Telefonu Ölç). Olduğun yerde kamera kendi çevresinde bir tur atarken her grafik
@@ -12,6 +13,7 @@ const num = (v, d = 0) => v.toFixed(d).replace('.', ',');
 
 export class Bench {
   constructor(g) {
+    this.heat = new Heat(g); // hız ve ısı günlüğü
     this.g = g; this.run = null; this.prev = 0; this.meter = null; this.warm = 3.5; this.take = 6; // saniye: ısınma, ölçüm
     try { if (localStorage.getItem(METER) === '1') this.showMeter(true); } catch { /* özel kip */ }
   }
@@ -31,7 +33,7 @@ export class Bench {
     for (const t of ['touchstart', 'pointerdown', 'mousedown', 'click']) el.addEventListener(t, (e) => e.stopPropagation());
     el.querySelector('button').onclick = () => this.finish(true);
     document.body.appendChild(el);
-    this.run = { el, i: -1, t: 0, was: g.quality, pace: g.pace.on, hp: g.player.hp, res: [], gaps: [], cpu: [] };
+    this.run = { h0: this.heat.read(), el, i: -1, t: 0, was: g.quality, pace: g.pace.on, hp: g.player.hp, res: [], gaps: [], cpu: [] };
     g.pace.on = false; // ölçümde kare sınırı yok: cihazın gerçek gücü görülsün
     this.next();
   }
@@ -64,7 +66,7 @@ export class Bench {
       if (R.t >= this.warm + this.take) { this.keep(R); this.next(); }
       return;
     }
-    const A = this.acc;
+    this.heat.frame(gap); const A = this.acc;
     if (!this.meter) return;
     A.n++; A.t += gap; A.cpu += cpu; A.worst = Math.max(A.worst, gap);
     if (A.t < 500) return;
@@ -90,7 +92,7 @@ export class Bench {
     this.run = null; R.el.remove();
     g.pace.on = R.pace; g.setQuality(R.was, false); g.renderer.settle();
     if (cancel || !R.res.length) return;
-    this.show(R.res);
+    this.show(R.res, R.h0);
   }
 
   device() {
@@ -99,9 +101,9 @@ export class Bench {
     return `Ekran kartı: ${gpu}\nEkran: ${innerWidth}x${innerHeight}, yoğunluk ${num(devicePixelRatio, 2)}\nİşlemci: ${navigator.hardwareConcurrency || '?'} çekirdek, bellek: ${navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '?'}${mem ? `, oyunun kullandığı: ${Math.round(mem.usedJSHeapSize / 1048576)} MB` : ''}`;
   }
 
-  show(res) {
-    const g = this.g, best = Bench.pick(res), B = QUALITY[best].name;
-    const text = `KUT ${g.touch ? 'telefon' : 'bilgisayar'} ölçümü\n${this.device()}\n${res.map((r) => `${QUALITY[r.id].name}: ${Math.round(r.fps)} kare/sn, en yavaş yüzde birinde ${Math.round(r.low)}, işlemci ${num(r.cpu, 1)} ms, ${r.calls} çizim, ${Math.round(r.tri / 1000)} bin üçgen, ${r.w}x${r.h}`).join('\n')}\nÖneri: ${B}`;
+  show(res, h0) {
+    const g = this.g, best = Bench.pick(res), B = QUALITY[best].name, h1 = this.heat.read();
+    const text = `KUT ${g.touch ? 'telefon' : 'bilgisayar'} ölçümü\n${this.device()}\n${res.map((r) => `${QUALITY[r.id].name}: ${Math.round(r.fps)} kare/sn, en yavaş yüzde birinde ${Math.round(r.low)}, işlemci ${num(r.cpu, 1)} ms, ${r.calls} çizim, ${Math.round(r.tri / 1000)} bin üçgen, ${r.w}x${r.h}`).join('\n')}\nÖneri: ${B}${h0 && h1 ? `\nPil sıcaklığı: ölçümden önce ${num(h0.c, 1)}°, sonra ${num(h1.c, 1)}°` : ''}${h1?.m ? `\n${h1.m}` : ''}`;
     const S = openSheet(g, g.touch ? 'Telefon Ölçümü' : 'Bilgisayar Ölçümü', `<table class="olc"><tr><th>Grafik</th><th>Kare/sn</th><th>En yavaş</th><th>İşlemci</th></tr>${res.map((r) => `<tr${r.id === best ? ' class="best"' : ''}><td>${QUALITY[r.id].name}</td><td>${Math.round(r.fps)}</td><td>${Math.round(r.low)}</td><td>${num(r.cpu, 1)} ms</td></tr>`).join('')}</table>
       <p>${g.touch ? `Bu telefona uyan ayar: <b>${B}</b>. Telefon ısınıyorsa bir alt ayarı ya da Kare hızı: Serin'i seç.` : `Bu bilgisayara uyan ayar: <b>${B}</b>. Yine takılıyorsa bir alt grafiği ya da Kare hızı: 30 kare'yi seç.`}</p><textarea class="sh-out olc-t" readonly rows="2"></textarea>
       <div class="buttons"><button data-x="use">${B} Yap</button><button data-x="copy">Sonucu Kopyala</button><button data-x="meter"></button><button data-x="close">Kapat</button></div>`);

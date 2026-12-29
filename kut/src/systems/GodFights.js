@@ -110,7 +110,7 @@ export const FIGHTS = {
         if (K.n >= 3) { K.z.warn.material.opacity = 0; B.cast = null; B.next = 12; G.stop(c, 1.6); G.over(c, 'DURDU', '#ffe39a'); G.sfx('gong'); }
         else if (K.t > 3.4) { K.z.warn.material.opacity = 0; K.z.up = false; B.cast = null; B.next = 13; G.sfx('slam'); G.game.cam.shake = 0.4; G.burst(K.z.q, '#ff5a3a', 24, 0.4, 4); G.toast('Tuğ devrildi! Halkasında durup yeniden kaldır', 'warn'); }
       }
-      G.aim(B.cast ? c.pos : n < 2 ? G.nearest(B.T.filter((t) => !t.up).map((t) => t.q)) : null);
+      if (B.cast) G.aim(c.pos, 'Vur, durdur!', 4.4); else G.aim(n < 2 ? G.nearest(B.T.filter((t) => !t.up).map((t) => t.q)) : null);
       return B.cast ? `Vur, durdur: ${B.cast.n}/3` : n < 2 ? `Dikilen tuğ ${n}/3 · en az iki gerek` : 'Tuğlar ayakta, vur!';
     },
     stop(G) { delete G.game.player.buffs.tug; },
@@ -138,12 +138,12 @@ export const FIGHTS = {
       B.fly = B.fly.filter((f) => !f.done);
     },
     kill(G, B, e) { if (G.off(e.pos) < B.rad + 0.6) { const o = (B.orbs ??= []).find((x) => !x.visible) || (B.orbs.push(orb(G, '#ffb45a')), B.orbs.at(-1)); o.visible = true; B.fly.push({ o, t: 0, a: e.pos.clone().setY(e.pos.y + 1.2) }); B.fed = (B.fed || 0) + 1; if (B.fed % 3 === 1) G.say(B, 'fis'); } else G.over(e, 'IŞIK DIŞINDA', '#9fd0ff'); },
-    a1(G, B, dt) { this.fire(G, B, dt, 1.05); G.press(B, ['boru', 'golge', 'abasi', 'boru'], 3, 1.8, dt); G.aim(G.off(G.game.player.pos) > B.rad ? G.C : null); if (B.heat >= 100) return G.act2(); return B.out > 0 ? 'Ocak söndü, dayan' : `Ocak %${Math.round(B.heat)}`; },
+    a1(G, B, dt) { this.fire(G, B, dt, 1.05); G.press(B, ['boru', 'golge', 'abasi', 'boru'], 3, 1.8, dt); G.aim(G.off(G.game.player.pos) > B.rad ? G.C : null, 'Ocağa dön'); if (B.heat >= 100) return G.act2(); return B.out > 0 ? 'Ocak söndü, dayan' : `Ocak %${Math.round(B.heat)}`; },
     a2(G, B, dt) {
       const c = B.c; if (!B.b2) { B.b2 = true; B.heat = 55; } this.fire(G, B, dt, 1.2); const inn = G.off(c.pos) < B.rad; if (inn && !(B.thaw > 0) && !(B.out > 0) && c.hp < (B.ch ?? c.hp)) B.heat = min(100, B.heat + ((B.ch - c.hp) / c.maxHp) * 170); B.ch = c.hp; G.ward(c, !inn && !(B.thaw > 0), 0.35); G.press(B, ['boru', 'golge', 'boru'], 2, 3.6, dt);
       if (B.thaw > 0) { B.thaw -= dt; if ((B.tk = (B.tk || 0) - dt) <= 0) { B.tk = 0.5; G.burst(c.pos, '#bfe6ff', 8, 0.8, 1.4); } }
       else if (B.heat >= 100) { B.thaw = 5; B.heat = 48; G.stop(c, 4.6); G.over(c, 'BUZU ÇÖZÜLDÜ', '#ffe39a'); G.sfx('gong'); G.sfx('thunder'); G.blast(G.C, 16, 1.4, '#ffa040', 5); G.game.cam.shake = 0.5; }
-      G.aim(inn || B.thaw > 0 ? null : G.C); return B.out > 0 ? 'Ocak söndü, dayan' : B.thaw > 0 ? 'Buzu çözüldü, vur!' : `Ocak %${Math.round(B.heat)} · ${inn ? 'ışıkta. Vur!' : 'onu ışığa çek'}`;
+      G.aim(inn || B.thaw > 0 ? null : G.C, 'Onu ocağa çek'); return B.out > 0 ? 'Ocak söndü, dayan' : B.thaw > 0 ? 'Buzu çözüldü, vur!' : `Ocak %${Math.round(B.heat)} · ${inn ? 'ışıkta. Vur!' : 'onu ışığa çek'}`;
     },
     stop(G) { delete G.game.player.buffs.soguk; },
   },
@@ -164,7 +164,7 @@ export const FIGHTS = {
     },
     kill(G, B) { B.kills++; if (B.kills % 3 === 1) G.say(B, 'fis'); },
     a1(G, B, dt) { this.light(G, B, dt, 1, 0.55); if (B.kills < 8) G.press(B, ['golge', 'golge', 'karakus'], min(3, 8 - B.kills), 1.8, dt); const l = B.L[0]; G.aim(hypot(l.x - G.game.player.pos.x, l.z - G.game.player.pos.z) > l.r ? l : null); if (B.kills >= 8) return G.act2(); return `Dağılan gölge ${min(8, B.kills)}/8`; },
-    a2(G, B, dt) { const k = B.c.hp / B.c.maxHp; this.light(G, B, dt, 2, k < 0.5 ? 1.05 : 0.7); G.press(B, ['karakus', 'golge'], 1, 7, dt); G.aim(B.c.lit ? null : G.nearest(B.L)); return B.c.lit ? 'Işıkta. Vur!' : 'Onu ay ışığına çek'; },
+    a2(G, B, dt) { const k = B.c.hp / B.c.maxHp; this.light(G, B, dt, 2, k < 0.5 ? 1.05 : 0.7); G.press(B, ['karakus', 'golge'], 1, 7, dt); G.aim(B.c.lit ? null : G.nearest(B.L), 'Onu ışığa çek'); return B.c.lit ? 'Işıkta. Vur!' : 'Onu ay ışığına çek'; },
     stop(G, B) { for (const l of B.L) l.s.visible = false; B.pool.k.value = 0.12; }, // ay geri geldi: sütunlar söner, meydan aydınlanır
   },
 
@@ -181,12 +181,12 @@ export const FIGHTS = {
       B.hand.visible = !!B.have; if (B.have) { B.hand.position.set(P.pos.x + sin(P.facing + 1.2) * 0.6, P.pos.y + 1.7 + 0.05 * sin(t * 4), P.pos.z + cos(P.facing + 1.2) * 0.6); B.hand.rotation.y = t; }
       B.spot.material.opacity = B.have ? 0.5 + 0.3 * sin(t * 5) : 0.12;
       if (B.have && hypot(P.pos.x - C.x, P.pos.z - C.z) < 2.5) { B.have = false; B.n++; B.want = min(17, (B.want ?? B.r) + 2); B.glow = 1.4; G.sfx('gong'); G.sfx('slam'); G.game.cam.shake = 0.3; G.blast(C, B.r, 1.2, '#ffe08a', 7); G.heal(0.07); if (B.n % 2 === 1) G.say(B, 'fis'); }
-      G.aim(B.have ? C : G.nearest(B.K.filter((k) => k.o.visible).map((k) => k.q)));
+      if (B.have) G.aim(C, 'Ortaya götür'); else G.aim(G.nearest(B.K.filter((k) => k.o.visible).map((k) => k.q)));
     },
     a1(G, B, dt) {
       this.earth(G, B, dt); G.press(B, ['boru', 'karakus', 'abasi'], B.r > 11 ? 3 : 2, 3, dt);
       if (B.n >= 3 && !B.th) { const e = (B.th = G.foe('golge', { hp: 0.8 })); e.thief = true; e.title = 'Toprak hırsızı'; B.thO = clod(G); B.thO.scale.setScalar(0.42); B.thO.visible = true; B.tha = atan2(e.pos.x - G.C.x, e.pos.z - G.C.z); G.whisper(2); G.toast('Hırsız toprağı kaçırıyor, yakala!', 'warn'); }
-      if (B.th && !B.thD) { const e = B.th; if (e.dead) { B.thD = true; B.thO.visible = false; if (!B.have) B.have = true; else B.n++; G.sfx('chime'); } else { G.runner(e, dt, () => { B.tha += dt * 0.42; return { x: G.C.x + sin(B.tha) * (B.r - 1.4), z: G.C.z + cos(B.tha) * (B.r - 1.4) }; }, 4.6); B.thO.position.set(e.pos.x, e.pos.y + 2.5, e.pos.z); if (!B.have) G.aim(e.pos); } }
+      if (B.th && !B.thD) { const e = B.th; if (e.dead) { B.thD = true; B.thO.visible = false; if (!B.have) B.have = true; else B.n++; G.sfx('chime'); } else { G.runner(e, dt, () => { B.tha += dt * 0.42; return { x: G.C.x + sin(B.tha) * (B.r - 1.4), z: G.C.z + cos(B.tha) * (B.r - 1.4) }; }, 4.6); B.thO.position.set(e.pos.x, e.pos.y + 2.5, e.pos.z); if (!B.have) G.aim(e.pos, 'Hırsız', 3); } }
       if (B.n >= 5 && B.r >= 16.6) return G.act2(); return `Yer ${min(5, B.n)}/5 avuç`;
     },
     a2(G, B, dt) {
@@ -222,7 +222,7 @@ export const FIGHTS = {
         if (h.s === 'git') { G.runner(e, dt, () => C, 4.4); if (hypot(e.pos.x - C.x, e.pos.z - C.z) < 2.6) { const b = B.birds.find((x) => x.s === 'dal'); if (b) { b.s = 'el'; b.e = e; h.b = b; h.s = 'kac'; h.a = atan2(e.pos.x - C.x, e.pos.z - C.z) + (rand() - 0.5) * 2; G.sfx('cue'); G.over(e, 'KUŞU KAPTI', '#ff9ad0'); } else h.a ??= rand() * TAU; } }
         else { G.runner(e, dt, () => ({ x: C.x + sin(h.a) * 20, z: C.z + cos(h.a) * 20 }), 3.7); if (G.off(e.pos) > 15.6) { h.b.s = 'yok'; h.b = null; h.off = true; B.lost++; G.game.land.vanish(e); G.toast('Bir can kuşu suya götürüldü. Al Karısı\'ndan geri alacağız', 'warn'); G.sfx('dodge'); } }
       }
-      B.th = B.th.filter((h) => !h.off); const car = B.th.filter((h) => h.s === 'kac').map((h) => h.e.pos); G.aim(G.nearest(car.length ? car : B.th.map((h) => h.e.pos)));
+      B.th = B.th.filter((h) => !h.off); const car = B.th.filter((h) => h.s === 'kac').map((h) => h.e.pos); G.aim(G.nearest(car.length ? car : B.th.map((h) => h.e.pos)), car.length ? 'Kuşu kaçırıyor!' : 'Hırsız', 3.2);
     },
     drop(G, B, h) { if (h.b) { h.b.s = 'don'; h.b = null; } B.saved++; G.heal(0.03); if (B.saved % 3 === 1) G.say(B, 'fis'); },
     a1(G, B, dt) { this.fly(G, B, dt); if (B.saved < 9) { this.thieves(G, B, dt, B.saved > 4 ? 3 : 2); G.press(B, ['albasti', 'karakus'], 1, 7, dt); if (B.lost >= 5) { B.lost = 3; for (const b of B.birds.slice(0, 2)) { b.s = 'don'; b.p.set(G.C.x, G.C.y + 9, G.C.z); } G.hurt(0.15); G.toast('Ayzıt iki can daha indirdi. Bu kez bırakma', 'warn'); } } else return G.act2(); return `Durdurulan hırsız ${min(9, B.saved)}/9 · dalda ${B.birds.filter((b) => b.s !== 'yok').length} kuş`; },
