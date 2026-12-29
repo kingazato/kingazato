@@ -496,7 +496,7 @@ export const THRONE_QUESTS = [
     steps: [
       { t: 'below', scene: 'yol', title: 'Adı Söylenmeyen Yol', sub: 'Üç ruh ateşini yak', hint: 'Toyun\'la taht yoluna in', gate: 'Yol açık Alp. İniyor musun?',
         pre: [[TOY, 'Bu kapıyı bir kez de senin için açıyorum. Bu kez kimse zorlamadı.'], [TOY, 'Aşağıda ateşlerin yanında dur, yanana kadar bırakma.']],
-        sky: { name: 'Taht Yolu', sky: ['#04100d', '#1d5a4a'], vein: '#6affc8', fog: '#0e3329', light: '#b0ffe0', base: '#39463f' },
+        sky: { name: 'Taht Yolu', sky: ['#04100d', '#1d5a4a'], vein: '#6affc8', fog: '#0e3329', light: '#b0ffe0', base: '#39463f', aydin: 1.2 },
         waves: [['golge', 'golge', 'abasi'], ['nobetci', 'okcu', 'golge'], ['karakam', 'boru', 'boru'], ['suvari', 'albasti'], ['kirici', 'golge']],
         say: [[SEN, 'Üç ateş de yandı. Gölgeler kenara çekildi. Salon görünüyor... ve tahtın önünde biri var.'], [SIN, 'Işığı da getirmişsin! Güzel, karanlıkta kendimi göremiyordum. Yarın gel Alp. Bugün oturmayı deneyeceğim.']] },
     ],
@@ -515,7 +515,7 @@ export const THRONE_QUESTS = [
     steps: [
       { t: 'below', scene: 'singay', title: 'Şıngay Han', sub: 'Kargaşanın Hanı tahtın önünde', hint: 'Toyun\'la taht salonuna in', gate: 'Salonun kapısı açık. İniyor musun?',
         pre: [[TOY, 'Aşağıdan üç ses geliyor, üçü de aynı adam. Hangisine inanacağım bilemedim.']],
-        sky: { name: 'Taht Salonu', sky: ['#050b09', '#1c4a3a'], vein: '#8dffb0', fog: '#0c2a20', light: '#c0ffd8', base: '#33403a' },
+        sky: { name: 'Taht Salonu', sky: ['#050b09', '#1c4a3a'], vein: '#8dffb0', fog: '#0c2a20', light: '#c0ffd8', base: '#3a4841', aydin: 1.55 },
         say: [[SIN, 'Bak, üçümüz de yenildik. Komik değil mi? Ben gülemiyorum, siz gülün.'], [SIN, 'Oturamadım Alp. Her gece önüne geldim, oturamadım. Çünkü orada biri vardı.'], [SEN, 'Taht boş.'], [SIN, 'Boş mu? Yakından bak. Sana çok benziyor.']] },
     ],
     done: [
@@ -534,7 +534,7 @@ export const THRONE_QUESTS = [
     steps: [
       { t: 'below', scene: 'golge', title: 'Boş Taht', sub: 'Oturan sensin, gelen de sen', hint: 'Toyun\'la son kez in', gate: 'Son kez Alp. İniyor musun?', note: 'Son savaş: yaraların kapanır, andacın yanında',
         pre: [[TOY, 'Eşikte bekleyeceğim. Dönene kadar oturmam.'], [KER, 'Ben de geliyorum. Oturmayan ilk kişi bendim, ikincisini görmek isterim.']],
-        sky: { name: 'Boş Taht', sky: ['#030706', '#2a3a5a'], vein: '#9fd8c0', fog: '#0a1a1c', light: '#d8f0ff', base: '#2c3338' },
+        sky: { name: 'Boş Taht', sky: ['#030706', '#2a3a5a'], vein: '#9fd8c0', fog: '#0a1a1c', light: '#d8f0ff', base: '#363f46', aydin: 1.6 },
         say: (g) => [
           ['Tahtın Gölgesi', 'Yorgunsun. Otur biraz. Bir daha kimseye yetişmen gerekmez.'],
           [SEN, 'Yorgunum. Ama beni bekleyenler var.'],

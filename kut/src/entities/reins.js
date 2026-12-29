@@ -1,232 +1,126 @@
 import * as THREE from 'three';
 
-function riderViews(e) {
-  let t = [],
-    n = e.heroKind;
-  return (
-    e.model.traverse((r) => {
-      if (!r.isSkinnedMesh || r === e.trimMesh) return;
-      let i = r.geometry,
-        a = i.attributes,
-        o = r.material.name,
-        s = r.skeleton,
-        c = new THREE.Vector3(),
-        l = new THREE.Vector3(),
-        u = new THREE.Quaternion(),
-        d = new THREE.Vector3(),
-        f;
-      for (let e = 0; e < a.position.count; e++) {
-        let p = a.skinIndex.getX(e),
-          m = p === 9 ? -1 : 1;
-        if (n === `barbar` && p === 31)
-          (l.set(0.27, 1.17, 0.36), u.setFromEuler(new THREE.Euler(0, 0, 1.03)), d.set(0, 1.31, -0.265));
-        else if (n === `saman` && p === 37)
-          (l.set(-0.46, 0.93, 0.27), u.setFromEuler(new THREE.Euler(-0.25, 0, -0.43)), d.set(-0.05, 1.23, -0.27));
-        else if (n === `yigit` && p === 21 && o !== `Bozkir`)
-          (l.set(0.79, 1.6, 0), u.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), d.set(0, 1.3, -0.29));
-        else if (n === `yigit` && p === 9 && o !== `Bozkir`)
-          (l.set(-0.78, 1.42, 0), u.setFromEuler(new THREE.Euler(2.68, 0, 0)), d.set(-0.28, 1.04, -0.05));
-        else if (n === `suikast` && (p === 9 || p === 21) && [`brass`, `storm`, `steel`, `dark`, `cyan`].includes(o))
-          (l.set(0.78 * m, 1.42, 0), u.setFromEuler(new THREE.Euler(2.32, 0, 0)), d.set(0.24 * m, 1.05, -0.04));
-        else continue;
-        (f || ((f = i.clone()), t.push([r, i, f])),
-          c.fromBufferAttribute(a.position, e).sub(l).applyQuaternion(u).add(d),
-          f.attributes.position.setXYZ(e, c.x, c.y, c.z),
-          c.fromBufferAttribute(a.normal, e).applyQuaternion(u),
-          f.attributes.normal.setXYZ(e, c.x, c.y, c.z),
-          f.attributes.skinIndex.setXYZW(
-            e,
-            s.bones.findIndex((e) => e.name === `Chest`),
-            0,
-            0,
-            0,
-          ),
-          f.attributes.skinWeight.setXYZW(e, 1, 0, 0, 0));
-      }
-    }),
-    t
-  );
-}
-let l6 = new THREE.Vector3();
-let u6 = new THREE.Vector3();
-let d6 = new THREE.Vector3();
-let f6 = new THREE.Vector3();
-let p6 = new THREE.Vector3();
-let m6 = new THREE.Vector3();
-let h6 = new THREE.Vector3();
-let g6 = new THREE.Vector3();
-let _6 = new THREE.Matrix4();
-let v6 = new THREE.Quaternion();
-let y6 = new THREE.Quaternion();
-function b6(e, t, n) {
-  (e.parent.getWorldQuaternion(v6).invert(),
-    y6.setFromUnitVectors(t.normalize().applyQuaternion(v6), n.normalize().applyQuaternion(v6)),
-    e.quaternion.premultiply(y6),
-    e.updateMatrixWorld(!0));
-}
-function x6(e, t, n, r) {
-  let i = e.bones,
-    a = t < 0 ? `R` : `L`,
-    o = i[`UpperArm` + a],
-    s = i[`Forearm` + a],
-    c = i[`Hand` + a];
-  if (!o || !s || !c) return;
-  let l = e.ride.saved,
-    u = t < 0 ? 0 : 2;
-  ((l[u][0] = o),
-    l[u][1].copy(o.quaternion),
-    (l[u + 1][0] = s),
-    l[u + 1][1].copy(s.quaternion),
-    e.posed.push(l[u], l[u + 1]),
-    o.getWorldPosition(l6),
-    s.getWorldPosition(u6),
-    c.getWorldPosition(d6));
-  let d = l6.distanceTo(u6),
-    f = u6.distanceTo(d6),
-    p = Math.min(d + f - 0.002, Math.max(Math.abs(d - f) + 0.002, l6.distanceTo(n))),
-    m = (d * d - f * f + p * p) / (2 * p);
-  (f6.subVectors(n, l6).normalize(),
-    p6.set(t * 0.58, -1, -0.28).transformDirection(r.matrixWorld),
-    p6.addScaledVector(f6, -p6.dot(f6)).normalize(),
-    m6
-      .copy(f6)
-      .multiplyScalar(m)
-      .addScaledVector(p6, Math.sqrt(Math.max(0, d * d - m * m))),
-    b6(o, h6.subVectors(u6, l6), m6),
-    s.getWorldPosition(u6),
-    c.getWorldPosition(d6),
-    b6(s, h6.subVectors(d6, u6), g6.subVectors(n, u6)));
-}
-function S6(e, t, n) {
-  return n.applyMatrix4(e.boneInverses[t]).applyMatrix4(e.bones[t].matrixWorld).applyMatrix4(_6);
-}
-function C6(e) {
-  let t = [],
-    n = e.boneInverses.map((e) => new THREE.Quaternion().setFromRotationMatrix(e.clone().extractRotation(e)).invert()),
-    r = new THREE.Vector3(0, 0, 1);
-  for (let i of [-1, 1]) {
-    let a = i < 0 ? 9 : 21;
-    for (let o = 1; o <= 8; o++) {
-      let s = e.bones[a + o],
-        c = e.bones.indexOf(s.parent);
-      if (c < 0) continue;
-      let l = (o % 2 ? 1.31 : 1.14) + 0.035 * Math.floor((o - 1) / 2),
-        u = n[c]
-          .clone()
-          .invert()
-          .multiply(new THREE.Quaternion().setFromAxisAngle(r, -i * l))
-          .multiply(n[a + o]);
-      t.push([s, new THREE.Quaternion(), u]);
-    }
-  }
-  return t;
-}
-let w6 = Array.from({ length: 6 }, (e, t) => Math.cos((t * Math.PI) / 3));
-let T6 = Array.from({ length: 6 }, (e, t) => Math.sin((t * Math.PI) / 3));
-/**
- * V23 · Binekte dizgin: atın başındaki halkadan binicinin ellerine giden iki ip (6 kenarlı tüp, her
- * karede güncellenir), kollar için iki kemikli IK, parmak kavrama pozu. Silah binerken sırta asılır
- * (riderViews: silahın üçgenleri gövde kemiğine yeniden bağlanır), inerken geri alınır.
+/*
+ * V59.1 · Dizgin (V23'ün kaybolan dizgininin yerine). Binici dizgini sol elinde toplar, sağ eli silaha kalır.
+ * İki kayış, ağızlığın iki halkasından (geometri: userData.rein, baş kemiğine bağlı) boynun iki yanından
+ * geçip sol avuca gelir. Hız arttıkça gerilir, rahvanda sarkar. Kol iki kemikli çözümle ele götürülür.
+ * Bütün kahraman iskeletlerinde ortak kemikler: UpperArmL, ForearmL, HandL. Aynı çizimde iki üzengi de var: ayak bileğini izler, kayışı eyerden iner. Tek çizim, 348 köşe.
  */
+const RING = 6, SEG = 17, N = SEG * 2;
+const CX = Array.from({ length: RING }, (_, i) => Math.cos((i * Math.PI) / 3)), CY = Array.from({ length: RING }, (_, i) => Math.sin((i * Math.PI) / 3));
+const S = new THREE.Vector3(), E = new THREE.Vector3(), H = new THREE.Vector3(), D = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), T = new THREE.Vector3(), A = new THREE.Vector3(), Z = new THREE.Vector3(), V = new THREE.Vector3();
+/** Üzengi halkası (tabanın ortasına göre, m): düz geniş taban, yuvarlak kemer. 10 nokta x 6 köşe. */
+const USTIR = (() => {
+  const pts = [[-0.07, 0], [0, -0.004], [0.07, 0]]; for (let i = 0; i < 7; i++) { const a = -0.15 + (i / 6) * (Math.PI + 0.3); pts.push([0.074 * Math.cos(a), 0.075 + 0.074 * Math.sin(a) * (a > 0 && a < Math.PI ? 1.15 : 1)]); }
+  const p = [], n = [], idx = [], K = pts.length;
+  for (let i = 0; i < K; i++) { const a = pts[(i + K - 1) % K], b = pts[(i + 1) % K], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, base = i < 3;
+    for (let k = 0; k < RING; k++) { const r = base ? 0.007 : 0.0085; p.push([pts[i][0] + nx * CX[k] * r, pts[i][1] + ny * CX[k] * r, CY[k] * (base ? 0.036 : 0.013)]); n.push(nx * CX[k], ny * CX[k], CY[k] * (base ? 0.3 : 1)); const q = ((i + 1) % K) * RING, k1 = (k + 1) % RING; idx.push(i * RING + k, q + k, q + k1, q + k1, i * RING + k1, i * RING + k); } }
+  return { p, n, idx };
+})(), NS = USTIR.p.length, YN = 2 * RING + NS;
+const FM = new THREE.Matrix4(), XA = new THREE.Vector3(), YA = new THREE.Vector3(), ZA = new THREE.Vector3();
+const INV = new THREE.Matrix4(), QP = new THREE.Quaternion(), QT = new THREE.Quaternion(), Q0 = new THREE.Quaternion();
+/** Sol elin yeri: eyere göre [yan, yukarı, ileri] (m). Geniş gövdelilerde biraz daha dışarıda. */
+const HAND = { yigit: [0.17, 0.3, 0.4], barbar: [0.2, 0.33, 0.44], suikast: [0.13, 0.3, 0.37], saman: [0.16, 0.31, 0.38], ayca: [0.12, 0.3, 0.36], demir: [0.2, 0.34, 0.46] };
+/** Kayışın boyundan açıklığı (m): kürklü geniş boyunlarda daha dışarıdan geçer. */
+const WIDE = { BozAyi: 0.27, Tengrik: 0.19 };
+
+function turn(bone, from, to) {
+  bone.parent.getWorldQuaternion(QP).invert();
+  QT.setFromUnitVectors(from.normalize().applyQuaternion(QP), to.normalize().applyQuaternion(QP));
+  bone.quaternion.premultiply(QT); bone.updateWorldMatrix(false, true);
+}
+
+/** Tabanın üzengiye oturan noktası (ağ uzayında): ayak kemiğine bağlı köşelerin en altı, boyun üçte ikisi. */
+function sole(g, bone) {
+  const p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, b = new THREE.Box3(), v = new THREE.Vector3();
+  for (const need of [0.6, 0.3, 0.1]) { // ayağı baldırla paylaşan ağlarda eşik düşer
+    for (let i = 0; i < p.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bone) w += sw.getComponent(i, k); if (w > need) b.expandByPoint(v.fromBufferAttribute(p, i)); }
+    if (!b.isEmpty()) break;
+  }
+  return b.isEmpty() ? null : v.set((b.min.x + b.max.x) / 2, b.min.y, b.min.z + (b.max.z - b.min.z) * 0.64).clone();
+}
+
 export class Reins {
-  constructor(e, t, n) {
-    ((this.saved = Array.from({ length: 4 }, () => [null, new THREE.Quaternion()])),
-      (this.views = riderViews(e)),
-      (this.mesh = n));
-    let r = new THREE.BufferGeometry(),
-      i = [],
-      a = [];
-    this.points = new THREE.BufferAttribute(new Float32Array(612), 3).setUsage(THREE.DynamicDrawUsage);
-    for (let e = 0; e < 34; e++)
-      for (let t = 0; t < 6; t++) {
-        let n = e * 6 + t,
-          r = e * 6 + ((t + 1) % 6);
-        (e % 17 && a.push(n - 6, r - 6, r, r, n, n - 6),
-          i.push(...(t === 0 || e % 17 == 2 || e % 17 == 14 ? [0.8, 0.43, 0.12] : [0.095, 0.035, 0.015])));
-      }
-    (r.setIndex(a),
-      r.setAttribute(`position`, this.points),
-      r.setAttribute(`color`, new THREE.BufferAttribute(new Float32Array(i), 3)),
-      (this.line = new THREE.Mesh(r, new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.71, side: 2 }))),
-      (this.line.frustumCulled = !1),
-      (this.t = 0),
-      (this.m = t),
-      (this.fingers = C6(e.trimMesh.skeleton)),
-      (this.speed = 0),
-      (this.tension = 0),
-      (this.offset = 0),
-      (this.target = new THREE.Vector3()));
-  }
-  off() {
-    for (let [e, t] of this.views) e.geometry = t;
-    (this.line.removeFromParent(), (this.speed = this.tension = this.offset = 0), (this.lastY = void 0));
-  }
-  dispose() {
-    (this.off(), this.line.geometry.dispose(), this.line.material.dispose());
-    for (let [, , e] of this.views) e.dispose();
-  }
-  /** free: sağ el savuruyor; silah sırttan ele geçer, dizgin sol elde kalır. */
-  update(e, t, n, r, free = !1) {
-    if (free !== !!this.free) {
-      this.free = free;
-      for (let [e, t, n] of this.views) e.geometry = free ? t : n;
+  /** cm: kahraman modeli · m: binek · mesh: oyuncunun düğümü (kayış onun uzayında çizilir) */
+  constructor(cm, m, mesh) {
+    this.m = m; this.mesh = mesh; this.t = 0; this.speed = 0; this.seatZ = 0; this.dip = 0; this.dipV = 0; this.lastY = undefined;
+    const g = new THREE.BufferGeometry(), idx = [], col = [], nor = [];
+    for (let i = 0; i < N; i++) for (let k = 0; k < RING; k++) {
+      const a = i * RING + k, b = i * RING + ((k + 1) % RING), brass = i % SEG === 1 || i % SEG === 2;
+      if (i % SEG) idx.push(a - RING, b - RING, b, b, a, a - RING);
+      col.push(...(brass ? [0.72, 0.42, 0.12] : i % SEG === 9 ? [0.42, 0.16, 0.06] : [0.15, 0.062, 0.028])); nor.push(CX[k], CY[k], 0);
     }
-    if (!this.line.parent) {
-      this.mesh.add(this.line);
-      for (let [e, o, t] of this.views) e.geometry = free ? o : t;
+    for (let s = 0; s < 2; s++) { // üzengi kayışı ve halkası
+      const o = N * RING + s * YN; for (let k = 0; k < RING; k++) { const k1 = (k + 1) % RING; idx.push(o + k, o + k1, o + RING + k1, o + RING + k1, o + RING + k, o + k); }
+      for (let k = 0; k < 2 * RING; k++) { col.push(0.15, 0.062, 0.028); nor.push(CX[k % RING], 0, CY[k % RING]); }
+      for (const i of USTIR.idx) idx.push(o + 2 * RING + i); for (let i = 0; i < NS; i++) col.push(0.5, 0.33, 0.12); nor.push(...USTIR.n);
     }
-    if (!t.cm) return;
-    if (!this.tack) {
-      if (
-        (t.cm.model.traverse((e) => {
-          e.geometry?.userData.rein && (this.tack = e);
-        }),
-        !this.tack)
-      )
-        return;
-      this.head = this.tack.skeleton.bones.findIndex((e) => e.name === `Head`);
-    }
-    let i = this.mesh,
-      a = this.tack.skeleton,
-      [o, s, c] = this.tack.geometry.userData.rein;
-    ((this.t += n), _6.copy(i.matrixWorld).invert(), a.bones[this.head].updateWorldMatrix(!0, !1));
-    let l = t.saddleY + t.body.position.y,
-      u = Math.min(n, 0.05),
-      d = Math.min(1, r / 12);
-    this.speed += (d - this.speed) * (1 - Math.exp(-u * 8));
-    let f = l - (this.lastY ?? l);
-    ((this.lastY = l),
-      (this.tension += (-this.offset * 116 - this.tension * 14) * u - Math.max(-0.15, Math.min(0.15, f * 4))),
-      (this.offset = Math.max(-0.036, Math.min(0.036, this.offset + this.tension * u))));
-    for (let t of this.fingers) if (!free) (t[1].copy(t[0].quaternion), e.posed.push(t), t[0].quaternion.copy(t[2]));
-    for (let t of free ? [1, -1] : [-1, 1]) {
-      if (!(free && t < 0)) x6(
-        e,
-        t,
-        this.target
-          .set(
-            (0.163 + 0.016 * this.speed) * t,
-            l + 0.286 + 0.033 * this.speed + this.offset + 0.008 * t,
-            0.391 + 0.054 * this.speed - 0.4 * this.offset,
-          )
-          .applyMatrix4(i.matrixWorld),
-        i,
-      );
-      let n = S6(a, this.head, l6.set(o * t, s, c - 0.034)),
-        h = free ? 1 : t,
-        r = S6(e.trimMesh.skeleton, h < 0 ? 9 : 21, u6.set(0.78 * h, 1.42, 0));
-      for (let i = 0; i <= 16; i++) {
-        let a = i / 16,
-          o = 4 * a * (1 - a);
-        (f6.lerpVectors(n, r, a),
-          (f6.y -= o * (0.112 - 0.055 * this.speed + 0.011 * Math.sin(this.t * 5.3 - a * 3) + this.offset)),
-          (f6.x += t * o * (e.heroKind === `barbar` ? 0.27 : 0.128)));
-        for (let e = 0; e < 6; e++) {
-          let n = i === 2 || i === 14 ? 0.016 : i > 14 ? 0.014 : 0.011;
-          this.points.setXYZ(((t < 0 ? 0 : 17) + i) * 6 + e, f6.x + n * w6[e], f6.y + n * T6[e], f6.z);
-        }
+    this.pts = new THREE.BufferAttribute(new Float32Array((N * RING + 2 * YN) * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    g.setIndex(idx); g.setAttribute('position', this.pts); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+    this.line = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })); this.line.frustumCulled = false; this.line.name = 'Dizgin';
+  }
+
+  off() { this.line.removeFromParent(); this.speed = this.dip = this.dipV = 0; this.lastY = undefined; }
+
+  dispose() { this.off(); this.line.geometry.dispose(); this.line.material.dispose(); }
+
+  /** Ağızlık: en son takılan koşum (tanrı bineğinde dış örtü) ve baş kemiği. */
+  bit() {
+    if (this.tack && this.god === this.m.god) return this.tack;
+    this.god = this.m.god; this.tack = null; this.m.cm?.model.traverse((o) => { if (o.isSkinnedMesh && o.geometry.userData.rein) this.tack = o; });
+    if (this.tack) { this.head = this.tack.skeleton.bones.findIndex((b) => b.name === 'Head'); this.seatZ = this.tack.geometry.userData.seatZ || 0; this.wide = WIDE[this.tack.name.split('_')[0]] ?? 0.125; }
+    return this.tack && this.head >= 0 ? this.tack : null;
+  }
+
+  /** Sol kolu avuç T'ye gelecek biçimde büker; w: ağırlık (eyere otururken 0'dan 1'e). */
+  arm(cm, w) {
+    const b = cm.bones, u = b.UpperArmL, f = b.ForearmL, h = b.HandL; if (!u || !f || !h) return false;
+    cm.posed ??= []; cm.posed.push([u, u.quaternion.clone()], [f, f.quaternion.clone()]); const qu = cm.posed[cm.posed.length - 2][1], qf = cm.posed[cm.posed.length - 1][1];
+    u.getWorldPosition(S); f.getWorldPosition(E); h.getWorldPosition(H);
+    const a = S.distanceTo(E), c = E.distanceTo(H), d = Math.min(a + c - 0.003, Math.max(Math.abs(a - c) + 0.003, S.distanceTo(T))), m = (a * a - c * c + d * d) / (2 * d);
+    D.subVectors(T, S).normalize(); B.set(0.62, -1, -0.34).transformDirection(this.mesh.matrixWorld); B.addScaledVector(D, -B.dot(D)).normalize();
+    M.copy(D).multiplyScalar(m).addScaledVector(B, Math.sqrt(Math.max(0, a * a - m * m))); turn(u, V.subVectors(E, S), M);
+    f.getWorldPosition(E); h.getWorldPosition(H); turn(f, V.subVectors(H, E), D.subVectors(T, E));
+    if (w < 1) { u.quaternion.copy(Q0.copy(qu).slerp(u.quaternion, w)); f.quaternion.copy(Q0.copy(qf).slerp(f.quaternion, w)); u.updateWorldMatrix(false, true); }
+    return true;
+  }
+
+  /** Ayağın yeri ve yönü (oyuncu uzayında): tabanın ön ortası ağdan bir kez bulunur; kemik döndükçe üzengi de döner. */
+  foot(cm, s, w, seat) {
+    const nm = s ? 'FootR' : 'FootL', t = s ? -1 : 1; A.set(0.34 * t, seat - 0.7, this.seatZ + 0.14); XA.set(1, 0, 0); YA.set(0, 1, 0); ZA.set(0, 0, 1);
+    if (!this.feet) { this.feet = {}; const C = cm.feet; if (C) for (const q of ['L', 'R']) this.feet['Foot' + q] = [C.s[q].m, new THREE.Vector3(0, -C.c.ah, C.c.ball * 0.85)]; /* sonradan takılan çizmeler (feet.js) */ else cm.model.traverse((o) => { if (o.isSkinnedMesh) for (const n of ['FootL', 'FootR']) { const i = o.skeleton.bones.indexOf(cm.bones[n]); const q = i >= 0 && !this.feet[n] && sole(o.geometry, i); if (q) this.feet[n] = [o.skeleton.boneInverses[i], q]; } }); }
+    const F = this.feet[nm]; if (!F) return;
+    cm.bones[nm].updateWorldMatrix(true, false); FM.multiplyMatrices(cm.bones[nm].matrixWorld, F[0]).premultiply(INV); const e = FM.elements, k = Math.hypot(e[0], e[1], e[2]);
+    A.lerp(V.copy(F[1]).applyMatrix4(FM), w);
+    if (w > 0.99) { XA.set(e[0], e[1], e[2]).divideScalar(k); YA.set(e[4], e[5], e[6]).divideScalar(k); ZA.set(e[8], e[9], e[10]).divideScalar(k); }
+  }
+
+  /** w: eyere oturma (0-1). Oturana kadar kayışın ucu yelenin üstünde bekler. */
+  update(cm, m, dt, v, w = 1) {
+    const tack = this.bit(); if (!tack) return; const mesh = this.mesh, dt1 = Math.min(dt, 0.05); this.t += dt;
+    if (this.line.parent !== mesh) mesh.add(this.line);
+    mesh.updateWorldMatrix(true, false); INV.copy(mesh.matrixWorld).invert(); const sk = tack.skeleton, bone = sk.bones[this.head]; bone.updateWorldMatrix(true, false);
+    const seat = m.saddleY + m.body.position.y; this.speed += (Math.min(1, v / 12) - this.speed) * (1 - Math.exp(-dt1 * 8));
+    const hop = seat - (this.lastY ?? seat); this.lastY = seat; this.dipV += (-this.dip * 116 - this.dipV * 14) * dt1 - Math.max(-0.15, Math.min(0.15, hop * 4)); this.dip = Math.max(-0.036, Math.min(0.036, this.dip + this.dipV * dt1));
+    const s = this.speed, P = HAND[cm.heroKind] || HAND.yigit; T.set(P[0], seat + P[1] + 0.03 * s + this.dip, this.seatZ + P[2] + 0.05 * s).applyMatrix4(mesh.matrixWorld);
+    // Avuç: bilekten kol yönünde birkaç santim ileri
+    const has = this.arm(cm, w); if (has) { cm.bones.HandL.getWorldPosition(H); cm.bones.ForearmL.getWorldPosition(E); Z.subVectors(H, E).normalize().multiplyScalar(0.075).add(H).applyMatrix4(INV); } else Z.set(P[0], seat + P[1], P[2]);
+    Z.lerp(V.set(0.02, seat + 0.12, 0.5), 1 - w);
+    const [x, y, z] = tack.geometry.userData.rein, p = this.pts;
+    for (let side = 0; side < 2; side++) {
+      const t = side ? 1 : -1; A.set(x * t, y, z - 0.03).applyMatrix4(sk.boneInverses[this.head]).applyMatrix4(bone.matrixWorld).applyMatrix4(INV);
+      for (let i = 0; i < SEG; i++) {
+        const k = i / (SEG - 1), o = 4 * k * (1 - k), out = Math.sin(Math.PI * Math.min(1, k * 1.25)) * this.wide, px = A.x + (Z.x + 0.012 * t - A.x) * k + t * out, py = A.y + (Z.y - A.y) * k - o * (0.115 - 0.06 * s + 0.011 * Math.sin(this.t * 5.3 - k * 3) + this.dip), pz = A.z + (Z.z - A.z) * k, r = i === 1 || i === 2 ? 0.017 : i > SEG - 3 ? 0.013 : 0.0115;
+        for (let q = 0; q < RING; q++) p.setXYZ((side * SEG + i) * RING + q, px + r * CX[q], py + r * CY[q], pz);
       }
     }
-    this.points.needsUpdate = !0;
+    // Üzengi: tabanın altında; binici oturana kadar eyerin yanında sarkar
+    const zs = this.seatZ, fx = USTIR.p;
+    for (let s = 0; s < 2; s++) {
+      const t = s ? -1 : 1; this.foot(cm, s, w, seat); E.copy(A).addScaledVector(YA, 0.16);
+      let o = N * RING + s * YN; for (let e = 0; e < 2; e++) for (let k = 0; k < RING; k++) p.setXYZ(o++, (e ? E.x : 0.2 * t) + 0.004 * CX[k], e ? E.y : seat - 0.03, (e ? E.z : zs + 0.02) + 0.015 * CY[k]);
+      for (let k = 0; k < NS; k++) { V.copy(A).addScaledVector(XA, fx[k][0]).addScaledVector(YA, fx[k][1]).addScaledVector(ZA, fx[k][2]); p.setXYZ(o++, V.x, V.y, V.z); }
+    }
+    p.needsUpdate = true;
   }
 }

@@ -87,7 +87,7 @@ export class SkyRealm extends UnderRealm {
   build() {
     if (this.group) return;
     const S = this.group = new THREE.Group(), { x, z } = this, Y = (this.y = heightAt(x, z)), rnd = mulberry32(57), low = this.game.quality === 'low';
-    const c3 = () => ({ value: new THREE.Color() }), U = (this.u = { uT: { value: 0 }, uVein: c3(), uTop: c3(), uMid: c3(), uLow: c3(), uLit: c3(), uShade: c3(), uSunC: c3(), uSun: { value: new THREE.Vector3(0, 1, 0) }, uOrb: { value: new THREE.Vector4() }, uOrbD: { value: new THREE.Vector3(0, 0.5, -1) }, uBow: { value: 0 }, uDome: { value: null }, uSea: { value: null }, uPuff: { value: null }, uWater: { value: 0 }, uStar: { value: 0 }, uC: { value: new THREE.Vector3(x, Y, z) }, uGrow: { value: new THREE.Vector2(99, 0) } });
+    const c3 = () => ({ value: new THREE.Color() }), U = (this.u = { uT: { value: 0 }, uFl: { value: 1 }, uVein: c3(), uTop: c3(), uMid: c3(), uLow: c3(), uLit: c3(), uShade: c3(), uSunC: c3(), uSun: { value: new THREE.Vector3(0, 1, 0) }, uOrb: { value: new THREE.Vector4() }, uOrbD: { value: new THREE.Vector3(0, 0.5, -1) }, uBow: { value: 0 }, uDome: { value: null }, uSea: { value: null }, uPuff: { value: null }, uWater: { value: 0 }, uStar: { value: 0 }, uC: { value: new THREE.Vector3(x, Y, z) }, uGrow: { value: new THREE.Vector2(99, 0) } });
     // ---- Kubbe: hazır resim + güneş, ay ya da tutulma + ebemkuşağı
     const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec3 vD; uniform sampler2D uDome; uniform vec3 uSunC, uOrbD, uVein; uniform vec4 uOrb; uniform float uT, uBow; ${N3}
@@ -151,11 +151,11 @@ export class SkyRealm extends UnderRealm {
     this.floorCv = this.canvas(low ? 1024 : 2048); this.glowCv = this.canvas(low ? 512 : 1024);
     const fm = (this.floorMat = rockMaterial({ kind: 'kaya', scale: 2.4, bump: 0.45, carved: true, calm: 0.35, wet: 0.2, roughness: 0.84, map: this.floorCv.t })); fm.emissiveMap = this.glowCv.t; fm.emissive = new THREE.Color(1, 1, 1);
     const base = fm.onBeforeCompile, key = fm.customProgramCacheKey; // damgalar merkezden dışa ağır ağır soluk alır; Ülgen'in katında büyüyen toprağın kenarı kesilir
-    fm.onBeforeCompile = (sh) => { base(sh); Object.assign(sh.uniforms, { uT: U.uT, uVein: U.uVein, uSC: U.uC, uGrow: U.uGrow });
-      sh.fragmentShader = 'uniform float uT; uniform vec3 uVein, uSC; uniform vec2 uGrow;\n' + sh.fragmentShader
+    fm.onBeforeCompile = (sh) => { base(sh); Object.assign(sh.uniforms, { uT: U.uT, uVein: U.uVein, uSC: U.uC, uGrow: U.uGrow, uFl: U.uFl });
+      sh.fragmentShader = 'uniform float uT, uFl; uniform vec3 uVein, uSC; uniform vec2 uGrow;\n' + sh.fragmentShader
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float gR = length(vRP.xz - uSC.xz), gE = gR + .5 * sin(atan(vRP.x - uSC.x, vRP.z - uSC.z) * 7.) + .28 * sin(atan(vRP.x - uSC.x, vRP.z - uSC.z) * 17. + 2.); if (gE > uGrow.x) discard;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance = uVein * texture2D(emissiveMap, vEmissiveMapUv).r * (.75 + .35 * sin(gR * .55 - uT * 1.5)) + uVein * uGrow.y * smoothstep(1.6, .0, uGrow.x - gE) * .9;`); };
+          totalEmissiveRadiance = uFl * uVein * texture2D(emissiveMap, vEmissiveMapUv).r * (.75 + .35 * sin(gR * .55 - uT * 1.5)) + uVein * uGrow.y * smoothstep(1.6, .0, uGrow.x - gE) * .9;`); };
     fm.customProgramCacheKey = () => key() + 'gok';
     const rim = (a) => 17.9 + 0.75 * (valueNoise(sin(a) * 3 + 9, cos(a) * 3 + 9, 5) - 0.3) + 0.45 * valueNoise(sin(a) * 11 + 30, cos(a) * 11 + 30, 6), nA = 120, nR = 16, fp = [], fu = [], fi = [], fc = [];
     for (let i = 0; i <= nR; i++) for (let k = 0; k <= nA; k++) { const a = (k / nA) * T, r = rim(a % T) * (i / nR), px = sin(a) * r, pz = cos(a) * r; fp.push(px, 0, pz); fu.push(0.5 + px / 39, 0.5 - pz / 39); const q = 1 - 0.35 * max(0, i / nR - 0.86) * 7; fc.push(q, q, q); if (i < nR && k < nA) { const o = i * (nA + 1) + k, n = o + nA + 1; fi.push(o, n, o + 1, o + 1, n, n + 1); } }
@@ -182,7 +182,7 @@ export class SkyRealm extends UnderRealm {
     S.add(dome, stars, sea, puffs, floor, edge, isles, steps);
     // Yerden fışkıran ışık halkaları (UnderRealm.erupt ile ortak)
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; S.add(m); this.pits.push({ m, t: 0, on: false }); }
-    this.scape = { tick: (t) => { U.uT.value = t; this.floats(t); this.deco?.tick(t); this.px.value = this.game.renderer.r.getPixelRatio() * innerHeight / 620; } };
+    this.scape = { tick: (t) => { U.uT.value = t; const B = this.game.gods?.below; U.uFl.value += ((B && B.t > 2 && B.won === undefined ? 0.28 : 1) - U.uFl.value) * 0.04; /* dövüşürken zemin çizgileri kısılır: tehlike halkası onlarla karışmasın */ this.floats(t); this.deco?.tick(t); this.px.value = this.game.renderer.r.getPixelRatio() * innerHeight / 620; } };
     S.visible = false; this.game.scene.add(S);
   }
   canvas(n) { const c = document.createElement('canvas'); c.width = c.height = n; const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return { c, t, n }; }

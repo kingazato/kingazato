@@ -8,7 +8,7 @@ def hazir(Y,h,ucgen): v,f=Y.ag(h,ucgen); n,C,M,A,W,isim=Y.nitelik(v); print('ağ
 def ust(K,z,x=0): return float(K.isinla(np.array([[x,.9,z]]),np.array([[0,1.,0]]),1.6,0)[0][1])
 def bitir(ad,parca,**ek): yaz(parca,ad+'.glb',ek); print(ad,round(time.time()-T0,1),'s')
 def karis(C,k,renk): return C*(1-k[:,None])+hexc(renk)*k[:,None]
-def toynakli(Y,on,x,uz,diz,bil,ay,r,renk,alt,toy,mat,omuz,B='Back',catal=False,toymat=(.35,.4,0)):
+def toynakli(Y,on,x,uz,diz,bil,ay,r,renk,alt,toy,mat,omuz,B='Back',catal=False,toymat=(.35,.4,0),iri=0):
     """toynaklı bacak. uz…ay: (y,z). r: yarıçaplar [üst, diz üstü, diz, bilek, topuk]"""
     o=on=='Front'; k0,k1,k2,k3=on+'*',on+'Lower*',on+'Ankle*',on+'Paw*'
     Y.elips((x*.92,uz[0]+.02,uz[1]),omuz,{B:.5,k0:.5},renk,.09,rot=(.18 if o else -.28,0,0),mat=mat); Y.koni((x,uz[0]-.12,uz[1]),(x,*diz),r[0],r[1],k0,renk,.07,mat=mat)
@@ -16,6 +16,7 @@ def toynakli(Y,on,x,uz,diz,bil,ay,r,renk,alt,toy,mat,omuz,B='Back',catal=False,t
     Y.koni((x,*bil),(x,.17,ay[1]-.012),r[3],r[3]*.88,k2,alt,.03,mat=mat); Y.elips((x,.155,ay[1]-.008),(r[4],r[4]*1.05,r[4]*1.1),{k2:.4,k3:.6},alt,.025,mat=mat)
     if catal:
         for i in (-1,1): Y.koni((x+i*r[4]*.55,.115,ay[1]+.02),(x+i*r[4]*.72,.035,ay[1]+.055),r[4]*.78,r[4]*.98,k3,toy,.018,mat=toymat)
+    elif iri: Y.koni((x,.128,ay[1]+.006),(x,.028,ay[1]+.052),r[4]*1.02,r[4]*iri,k3,toy,.012,sx=.94,mat=toymat) # geniş, düz tabanlı toynak; ön duvar ~50°
     else: Y.koni((x,.12,ay[1]+.012),(x,.035,ay[1]+.045),r[4]*.95,r[4]*1.38,k3,toy,.018,mat=toymat)
     Y.elips((x,-.045,ay[1]+.04),(.2,.045,.2),k3,toy,.006,op='-')
 def tuyag(M,p0,p1,g,w,renk,uc,kemik,mat=(.6,.1,0,0),uis=0,esik=.7,L=7,kiv=.05):

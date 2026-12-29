@@ -44,9 +44,6 @@ Bölgeye hangi tanrının bakacağını oyuncu seçiyor. Ayrıntı: `docs/v55/CH
 
 **Oyuna bağlandı (V51, onay: "Evet"):** koşullar ve kayıt, Evrim sayfası, son sınav, dönüşüm sahnesi, altı yeni büyük hamle, eski görünüşe dönme, bineklerin birlikte evrilmesi. Ayrıntı: `docs/v51/CHANGELOG-V51.md`. Kod: `src/systems/Evolution.js` (koşullar, sınav, sayfa), `EvoScene.js` (sahne), `godSurge.js` (hamleler), `src/entities/godFoes.js` (altı tanrının dövüşü), `src/data/evolution.js`. **Yapılmadı:** telefonda hız ölçümü.
 
-## Binekler aşamasında düzeltilecek (25 Aralık 2026'da bulundu)
-- **Dizgin görünmüyor:** `src/entities/reins.js` yalnız `cm.trimMesh` varken çalışıyor. Bu ağ eski kahraman modellerindeki "KutDetail" parçasıydı; altı kahraman yeni modellere geçince (V51'den önce) kayboldu ve dizgin kodu sessizce devre dışı kaldı. Bütün binekleri etkiler. Düzeltirken kol ve parmak duruşu yeni iskeletlere göre yeniden ayarlanmalı.
-
 ## Sonraki hikâyeler (27 Aralık 2026)
 Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te yapıldı. Sıraya bırakılanlar:
 - **Toprağın Sahipleri:** V55'te yapıldı.
@@ -94,4 +91,4 @@ Açılma: Uyanış'ta sesler duyulur, Yarı Tanrı'da ant içilir, Tanrı'da kan
 Dayanaklar arama sonuçlarındaki özetlerden alındı; makalelerin tam metni bu ortamda açılamadı. Her destan yazılmadan önce kaynağı ayrıca doğrulanacak.
 
 ### Önerilen sıra
-V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 ve altı kısa gök dövüşü (Gök Sofrası), bitti · V57.1: yeni önder modelleri, tanrı sesleri, yol işareti, hız ve ısı ölçümü, bitti · V58: D3 (Demir Dağ ve hikâyenin VI. bölümü), bitti · V58.1: Demir Ağa'nın modeli, vadi halkına ses, konuşma ve yakın dövüş kamerası, bitti · V59: T4, T5, T6, T11 (rakip tanrılar, akın, düello, çağrı, ihanet ve barışma), bitti · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10
+V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 ve altı kısa gök dövüşü (Gök Sofrası), bitti · V57.1: yeni önder modelleri, tanrı sesleri, yol işareti, hız ve ısı ölçümü, bitti · V58: D3 (Demir Dağ ve hikâyenin VI. bölümü), bitti · V58.1: Demir Ağa'nın modeli, vadi halkına ses, konuşma ve yakın dövüş kamerası, bitti · V59: T4, T5, T6, T11 (rakip tanrılar, akın, düello, çağrı, ihanet ve barışma), bitti · V59.1: yeni binekler, dizgin, Bölüm I–V sesleri, bitti · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10

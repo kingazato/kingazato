@@ -1383,16 +1383,16 @@ export class Player {
     // Eyere otur: kalça kemiği eyerin tam üstüne gelsin (her modelin boyu/duruşu farklı)
     if (cm.bones?.Hips) { cm.bones.Hips.getWorldPosition(hipW); this.mesh.worldToLocal(hipW); }
     else hipW.set(0, (this.def.model.height || 1.9) * 0.47, 0).applyQuaternion(cm.root.quaternion);
-    cm.root.position.set(0, M.saddleY + M.body.position.y + 0.055 - hipW.y, -hipW.z);
+    cm.root.position.set(0, M.saddleY + M.body.position.y + 0.055 - hipW.y, (cm.ride?.m === M ? cm.ride.seatZ : 0) - hipW.z);
     if (up < 1) {
       const r = cm.root, k = smooth((up - 0.12) / 0.7), y = r.position.y;
       r.position.set(1.05 * (1 - k), y * k + 0.42 * Math.sin(Math.PI * clamp((up - 0.12) / 0.8, 0, 1)) - 0.1 * Math.sin(Math.PI * clamp(up / 0.2, 0, 1)), r.position.z * k);
       r.rotation.z += 0.34 * Math.sin(Math.PI * k); r.rotation.y = -0.9 * (1 - k);
     }
-    // V23: dizgin, kol IK'sı ve sırta asılan silah (kahraman modeli ve iskeletli binek gerekir)
-    if (cm.trimMesh && M.cm) {
+    // V59.1: dizgin sol elde, silah sağda (reins.js)
+    if (M.cm && cm.bones) {
       if (cm.ride?.m !== M) { cm.ride?.dispose(); cm.ride = new Reins(cm, M, this.mesh); }
-      cm.ride.update(cm, M, dt, this.speedNow, swing);
+      cm.ride.update(cm, M, dt, this.speedNow, smooth((up - 0.72) / 0.28));
     }
     this.mesh.visible = true;
   }

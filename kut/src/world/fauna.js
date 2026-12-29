@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { heightAt, PLACES, WORLD } from './Terrain.js';
 import { CharacterModel } from '../entities/CharacterModel.js';
+import { beastSkin } from './beastSkin.js';
 import { MODELS } from '../data/classes.js';
 
 /**
@@ -159,11 +160,11 @@ export class Fauna {
 
   loadDeer() {
     this.deerLoaded = true;
-    const def = { model: { ...MODELS.deer, height: 1.9 } };
+    const def = { model: { ...MODELS.deer, scale: 0.734 } };
     for (const D of this.deer) {
       CharacterModel.create(def, undefined, 1).then((cm) => {
-        // Umay'ın kutsal ak geyikleri: süslü örtüleri ve koşumlarıyla serbest dolaşırlar (yalnız oba eşyası gizlenir)
-        cm.model.traverse((o) => { if (o.material?.name === 'Oba') o.visible = false; });
+        // Umay'ın kutsal ak geyikleri: serbest dolaşırlar, eyersiz ve koşumsuz
+        beastSkin(cm, 'deer'); cm.model.traverse((o) => { if (/^Kut(Kosum|Ortu)$/.test(o.material?.name)) o.visible = false; });
         D.cm = cm; D.root.add(cm.root); cm.play('idle', 0);
       }).catch((err) => console.warn('Geyik modeli yüklenemedi:', err));
     }

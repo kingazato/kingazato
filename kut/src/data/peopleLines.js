@@ -4,7 +4,9 @@ import { IRON_QUESTS } from './ironQuests.js';
  * Bölüm VI'nın sesli sözleri (V58.1). Konuşanın adı ses paketini seçer (src/assets/ses/<id>.kses); söz, tanrılardaki gibi yazının
  * kendisinden bulunur. `spokenPeople` sesi üreten araç (tools/ses) ile oyunun ortak listesidir. Sesler yazılı tariften kurulur, gerçek kişi yoktur.
  */
-export const VOICED = { 'Kam Bögü': 'kam', 'Demirci Temür': 'temur', 'Kıyan Ana': 'kiyan', 'Nüküz Bey': 'nukuz', 'Börte': 'borte', 'Demir Ağa': 'demiraga', 'Demirin Sesi': 'demiraga' };
+export const VOICED = { 'Kam Bögü': 'kam', 'Demirci Temür': 'temur', 'Kıyan Ana': 'kiyan', 'Nüküz Bey': 'nukuz', 'Börte': 'borte', 'Demir Ağa': 'demiraga', 'Demirin Sesi': 'demiraga',
+  // V59.1: I-V. bölümler ve yan işler (tools/ses/liste_hikaye.mjs)
+  'Kapıcı Toyun': 'toyun', Kerey: 'kerey', 'Kazan Bey': 'kazan', Basat: 'basat', 'Ayşe Ana': 'ayse' };
 /** Vadide gezerken konuşulunca söyledikleri; kapı açıldıktan sonra `VALLEY_AFTER`. */
 export const VALLEY_IDLE = {
   kiyan: ['Kıyan Ana', ['Dışarının ateşi de bizimki gibi mi çıtırdar?', 'Dağ dinler Alp. Ona kötü söz etme.']],

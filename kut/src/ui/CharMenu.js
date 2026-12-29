@@ -235,7 +235,7 @@ export class CharMenu {
       : part === 'tanri' ? this.game.gods.panel()
       : part === 'beceri' ? `<div class="tr-attrs">${attrs}</div><div class="tr-sec">Destan ustalığı</div>${epics}`
         : `<p class="tr-note">Sınıfının kendi bineği ya da obadaki atlardan biri.</p>${stable}${mountRow}`;
-    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('evrim', `Evrim${this.game.evo.step < 3 && this.game.evo.ready() ? '<i class="new"></i>' : ''}`)}${tab('tanri', 'Tanrılar')}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span></div>${inner}`;
+    b.innerHTML = `<div class="cx-tabs">${tab('agac', 'Yetenek ağacı')}${tab('derece', `Derece${P.canRank ? '<i class="new"></i>' : ''}`)}${tab('evrim', `Evrim${this.game.evo.step < 3 && this.game.evo.ready() ? '<i class="new"></i>' : ''}`)}${tab('tanri', 'Tanrılar')}${tab('beceri', 'Beceriler')}${tab('binek', 'Binek')}${part === 'tanri' || part === 'binek' || part === 'evrim' ? '' : `<span class="tr-tp">${icon('puan')}<b>${P.tp}</b> eğitim puanı<small>Her seviyede 2 puan</small></span>`}</div>${inner}`;
     if (part === 'evrim') this.game.evo.bind(b);
     if (part === 'tanri') this.game.gods.bind(b, () => this.refresh());
     b.querySelector('[data-rank]')?.addEventListener('click', () => { P.rankUp(); this.refresh(); });

@@ -182,10 +182,10 @@ export class UnderRealm {
   /** World.update'ten sonra, çizimden hemen önce: ışık ve sis yeraltının rengine döner. */
   light() {
     if (!this.on || !this.F) return;
-    const w = this.game.world, F = this.F, f = w.scene.fog;
-    w.sun.color.set(F.light); w.sun.intensity = 2.1;
-    w.hemi.color.set(F.sky[1]).lerp(new THREE.Color(F.light), 0.45); w.hemi.intensity = 1.15;
-    w.scene.environmentIntensity = 0.24;
+    const w = this.game.world, F = this.F, f = w.scene.fog, a = F.aydin || 1; // aydin: hikâye sahnelerinde boss karanlıkta kaybolmasın
+    w.sun.color.set(F.light); w.sun.intensity = 2.1 * (1 + (a - 1) * 0.6);
+    w.hemi.color.set(F.sky[1]).lerp(new THREE.Color(F.light), 0.45); w.hemi.intensity = 1.15 * a;
+    w.scene.environmentIntensity = 0.24 * a * a;
     f.color.set(F.fog); f.density = 0.012;
     this.u.uT.value = this.game.time;
   }

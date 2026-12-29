@@ -209,7 +209,7 @@ export class Game {
     this.talk = new TalkView(this); // konuşma kadrajı, konuşan ağız
     this.passage = new Passage(this);
     // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
-    if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozkir', 'tengrik']), 6000);
+    if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozat', 'tengrik']), 6000);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false), () => openTransfer(this, true));
     if (resume?.go && hasSave()) this.start(false);
     if (this.testMode) {
@@ -742,12 +742,12 @@ export class Game {
     if (pcm?.trimMesh) {
       const cd = this.camera.position.distanceTo(this.player.pos);
       const far = this.state !== 'select' && cd > (this.quality === 'low' ? 4.4 : 8.4) + (pcm.farTrim ? 0 : 0.7);
-      const mcm = this.player.riding && this.player.mount?.cm; // V23: binilen atın uzak dizini
-      if (mcm?.mountLOD && mcm.lowDetail !== far) {
-        mcm.lowDetail = far;
-        for (const g of mcm.mountLOD) g.setDrawRange(0, far ? g.userData.rideFar : Infinity);
-      }
       if (pcm.farTrim !== far) { pcm.farTrim = far; pcm.personLOD?.(far); pcm.trimMesh.geometry.setDrawRange(0, far ? pcm.trimRange : Infinity); }
+    }
+    const mcm = this.player.riding && this.player.mount?.cm; // binilen hayvanın uzak dizini (seyrek kıl, sade koşum). V59.1'e dek trimMesh koşuluna takılı kalmıştı
+    if (mcm?.mountLOD) {
+      const far = this.camera.position.distanceTo(this.player.pos) > (this.quality === 'low' ? 4.4 : this.quality === 'mid' ? 6.4 : 11) + (mcm.lowDetail ? 0 : 0.7);
+      if (mcm.lowDetail !== far) { mcm.lowDetail = far; for (const g of mcm.mountLOD) g.setDrawRange(0, far ? g.userData.rideFar : Infinity); }
     }
     // Arazi: oyuncunun ayak altı temas gölgesi
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);

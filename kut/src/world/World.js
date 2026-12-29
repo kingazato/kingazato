@@ -493,7 +493,6 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
           if (o.isSkinnedMesh) {
             o.frustumCulled = true;
             o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.45);
-            o.castShadow = ['bay', 'hide'].includes(o.material.name);
           }
         });
       });
@@ -1073,10 +1072,9 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       h.root.visible = d2 < 4096 && h.horse !== this.departed;
       if (!h.root.visible || !h.cm) continue;
       const far = d2 > ((this.meadowDensity ?? 1) < 0.5 ? 81 : 196);
-      if (h.far !== far || h.detail !== d2 < 324) {
-        h.detail = d2 < 324; h.far = far;
+      if (h.far !== far) {
+        h.far = far;
         for (const g of h.cm.mountLOD || []) g.setDrawRange(0, far ? g.userData.rideFar : Infinity);
-        h.cm.model.traverse((o) => { if (o.material?.name === 'Oba') o.visible = d2 < 324; });
       }
       h.elapsed += dt;
       if (!far || h.elapsed >= 0.12) { h.update(Math.min(0.16, h.elapsed), 0); h.elapsed = 0; }

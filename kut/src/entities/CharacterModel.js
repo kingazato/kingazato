@@ -321,7 +321,6 @@ export class CharacterModel {
         for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
         o.geometry = g;
         (this.mountLOD ??= []).push(g);
-        if (src.name === 'KutHarness') o.castShadow = false;
       }
       if (src.name === 'KutDetail') prepareDetailMesh(this, o); // göz kapağı, kaş, saç/püskül ağı
       if (!seen.has(src)) {
@@ -343,9 +342,9 @@ export class CharacterModel {
     let box = boxCache.get(gltf);
     if (!box) { model.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(model, true); boxCache.set(gltf, box); }
     const h = box.max.y - box.min.y || 1;
-    const k = (def.model.height || 1.9) / h;
+    const k = def.model.scale || (def.model.height || 1.9) / h; // scale: ölçüsü metre olan yontu modelleri (binekler)
     model.scale.setScalar(k);
-    model.position.y = -box.min.y * k;
+    model.position.y = def.model.scale ? 0 : -box.min.y * k;
     if (def.model.rotY) model.rotation.y = def.model.rotY;
 
     this.root = new THREE.Group();
@@ -689,7 +688,7 @@ export class CharacterModel {
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
     if (this.gesture && !this.pose) applyGesture(this, dt);
     if (applyActs(this, dt)); else if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
-    // Binekte (pose) eller dizgini tutar (reins.js), iki elle kavrama uygulanmaz
+    // Binekte (pose) sol el dizgini tutar (reins.js), iki elle kavrama uygulanmaz
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
     holdWeapon(this, dt); if (this.feet) aimFeet(this);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));

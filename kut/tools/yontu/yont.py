@@ -162,7 +162,7 @@ def kure(M,c,r,renk,kemik,mat=(.1,0,0,0),n=8,ayna=True,oval=(1,1,1)):
         for i in range(n):
             for k in range(n+1): p=i*w+k; f+=[[p,p+1,p+w],[p+1,p+w+1,p+w]]
         no=np.array(v,F); q=no*r*np.array(oval,F)+np.array([c[0]*sg,c[1],c[2]],F); b=kemik.replace('*','L' if sg>0 else 'R'); M.kat(q.astype(F),no,np.tile(hexc(renk),(len(q),1)),np.tile(np.array(mat,F),(len(q),1)),np.ones((len(q),1),F),[b],np.array(f,np.int32))
-def tutam(M,Y,v,n,f,W,isim,adet,yog,boy,akis,renk,en=.03,seg=3,kalk=.35,tohum=3,mat=(.85,0,0,1),dus=.4,ic=.35):
+def tutam(M,Y,v,n,f,W,isim,adet,yog,boy,akis,renk,en=.03,seg=3,kalk=.35,tohum=3,mat=(.85,0,0,1),dus=.4,ic=.35,yuv=.75):
     """yüzeye kıl tutamları: yog(p,n)→olasılık, boy(p)→uzunluk, akis(p,n)→yön, renk(p,t)→doğrusal renk (N,3)"""
     R=np.random.default_rng(tohum); a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]]; al=np.linalg.norm(np.cross(b-a,c-a),axis=1); m=(a+b+c)/3; fn=n[f].mean(1); y=np.clip(yog(m,fn),0,1)*al; k=R.choice(len(f),size=adet*3,p=y/y.sum()); u=R.random((len(k),2)); g=u.sum(1)>1; u[g]=1-u[g]
     p=a[k]+(b[k]-a[k])*u[:,:1]+(c[k]-a[k])*u[:,1:]; # seyrek dağıt
@@ -183,7 +183,7 @@ def tutam(M,Y,v,n,f,W,isim,adet,yog,boy,akis,renk,en=.03,seg=3,kalk=.35,tohum=3,
     vs=[];ns=[];cs=[];say=len(p)
     for i in range(seg+1):
         t=i/seg; z=p-N*(.012*(1-t))+A*(L*t*(1-.12*t))[:,None]+N*(L*kalk*np.sin(min(1,t*1.1)*np.pi*.62))[:,None]+np.array([0,-1,0],F)*(L*dus*t*t)[:,None]; q=(e*(1-t)**.75*(1 if i else .85))[:,None]
-        for s_,h in ((-1,0),(0,.42),(1,0)): vs.append(z+B*q*s_+N*q*h); nn=N*(1.1-.4*t)+B*s_*.75+A*.25*t; ns.append(nn/np.linalg.norm(nn,axis=1,keepdims=True)); cs.append(renk(p,t)*(ton*(ic+(1-ic)*t**.8))[:,None]*(1 if s_ else 1.12))
+        for s_,h in ((-1,0),(0,.42),(1,0)): vs.append(z+B*q*s_+N*q*h); nn=N*(1.1-.4*t)+B*s_*yuv+A*.25*t; ns.append(nn/np.linalg.norm(nn,axis=1,keepdims=True)); cs.append(renk(p,t)*(ton*(ic+(1-ic)*t**.8))[:,None]*(1 if s_ else 1.12))
     vv=np.stack(vs,1).reshape(-1,3).astype(F); nn=np.stack(ns,1).reshape(-1,3).astype(F); cc=np.stack(cs,1).reshape(-1,3).astype(F); K=3*(seg+1); T=[]
     for i in range(seg):
         for s_ in (0,1): o=i*3+s_; T+=[[o,o+1,o+3],[o+1,o+4,o+3]] if i<seg-1 else [[o,o+1,o+4]]

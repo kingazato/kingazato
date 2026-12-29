@@ -75,6 +75,8 @@ export function addCape(cm, tier, o) {
   const pinTo = (c) => _v.copy(pins[c]).applyMatrix4(chest.matrixWorld);
   const settle = () => { for (let c = 0; c < C; c++) { pinTo(c); _a.set((c / (C - 1) * 2 - 1), 0, -0.12).transformDirection(cm.root.matrixWorld); for (let r = 0; r < R; r++) { const i = (r * C + c) * 3, s = r * 0.02; X[i] = O[i] = _v.x + _a.x * s; X[i + 1] = O[i + 1] = _v.y - r * len[c]; X[i + 2] = O[i + 2] = _v.z + _a.z * s; } } live = true; };
   const link = (i, j, L, k) => { i *= 3; j *= 3; const x = X[j] - X[i], y = X[j + 1] - X[i + 1], z = X[j + 2] - X[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, f = ((d - L) / d) * k, a = i < C * 3 ? 0 : j < C * 3 ? 1 : 0.5, b = i < C * 3 ? 1 : 1 - a; X[i] += x * f * a; X[i + 1] += y * f * a; X[i + 2] += z * f * a; X[j] -= x * f * b; X[j + 1] -= y * f * b; X[j + 2] -= z * f * b; };
+  // V59.1: binekte pelerin eyerin arkasına yumuşak bir kavisle serilir, sağrıdan aşağı düşer (önceden düz bir tahta gibi kırılıyordu). b: kalçadan geriye (m)
+  const sag = (b) => { if (b < 0.42) { const q = 0.42 - max(0, b); return 0.44 - Math.sqrt(max(0, 0.1764 - q * q)); } return 0.02 - (b - 0.42) * (b - 0.42) * 0.8; };
   const step = (k, sc, ride) => {
     T += STEP; const wind = 0.5 + 0.5 * sin(T * 0.7);
     for (let i = C; i < N; i++) { const j = i * 3, r = (i / C) | 0; for (let a = 0; a < 3; a++) { const v = (X[j + a] - O[j + a]) * 0.965; O[j + a] = X[j + a]; X[j + a] += max(-0.25, min(0.25, v)); } X[j + 1] -= 13 * STEP * STEP; const sx = X[j] - O[j], sz = X[j + 2] - O[j + 2], sp = min(0.12, Math.sqrt(sx * sx + sz * sz)), g = 0.00022 * r * wind, w = sp * 0.011 * r * sin(T * 13 - r * 0.95 + (i % C) * 0.45); X[j] += g * sin(T * 2.1 + i * 0.5); X[j + 1] += w; X[j + 2] += g * cos(T * 1.7 + r * 0.6); }
@@ -88,7 +90,7 @@ export function addCape(cm, tier, o) {
         for (let q = 0; q < S * 4; q += 4) { const x = X[j] - Q[q], y = X[j + 1] - Q[q + 1], z = X[j + 2] - Q[q + 2], d2 = x * x + y * y + z * z, w = Q[q + 3]; if (d2 < w * w) { const f = w / (Math.sqrt(d2) || 1e-6); X[j] = Q[q] + x * f; X[j + 1] = Q[q + 1] + y * f; X[j + 2] = Q[q + 2] + z * f; } }
         const dx = X[j] - hx, dz = X[j + 2] - hz, s = (dx * e[8] + dz * e[10]) * i2 + o.back; // öne geçme
         if (s > 0 && !cm.fall) { X[j] -= e[8] * s; X[j + 2] -= e[10] * s; }
-        const floor = ride ? hy + 0.02 - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor; if (X[j + 1] > topY) { X[j + 1] = topY; O[j + 1] = topY; }
+        const floor = ride ? hy + sc * sag(-(dx * e[8] + dz * e[10]) * i2) - max(0, abs((dx * e[0] + dz * e[2]) / sc) - 0.3) * 1.6 : e[13] + 0.04; if (X[j + 1] < floor) X[j + 1] = floor; if (X[j + 1] > topY) { X[j + 1] = topY; O[j + 1] = topY; }
       }
     }
   };

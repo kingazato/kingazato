@@ -65,11 +65,11 @@ const armorModel = (id, height, clips) => ({
   trim: [null, '#d7dfed', '#ffc754'],
 });
 /** Binek hayvanları: hepsi aynı adlı animasyonlara ve eyer ('Saddle') kemiğine sahip. */
-const beast = (id, height) => ({ url: `models/${id}.glb`, height, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run' } });
+const beast = (id, scale = 1) => ({ url: `models/${id}.glb`, scale, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run' } });
 export const MODELS = {
-  horse: beast('bozat', 2.1),
-  deer: beast('akgeyik', 2.59),
-  bear: beast('bozayi', 1.56),
+  horse: beast('bozat'),
+  deer: beast('akgeyik'),
+  bear: beast('bozayi'),
   // Adım 32: Barbar, Suikastçı ve Şaman'ın yeni gövdeleri (hareketler eski modellerinden aktarıldı)
   barbar: { ...armorModel('barbar', 2.05, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }), gear: heroGear('barbar', { Chest: [0, 1.36, 0.2], Head: [-0.008, 1.942, 0.103], pelerin: { y: 1.55, z: -0.325, w0: 0.27, w1: 0.5, len: 1.15, cut: 0.12, r: 0.25, back: 0.245, top: '#5a4632', bottom: '#2b2119', trim: ['#7a5a3a', '#cfd6e2', '#f0b850'] }, omuz: [[-0.36, 1.6, 0, 0.1], [0.36, 1.6, 0, 0.1]] }, 0xff5a3a, 0x4a3a2c) },
   suikast: { ...armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }), gear: heroGear('suikast', { Chest: [0, 1.42, 0.14], Head: [0.021, 1.772, 0.078], pelerin: { y: 1.43, z: -0.24, w0: 0.19, w1: 0.44, len: 1.1, cut: 0.2, r: 0.18, back: 0.18, top: '#17545c', bottom: '#0b2a33', trim: ['#7a5f3c', '#cfd6e2', '#f0b850'] }, omuz: [[-0.24, 1.46, 0, 0.075], [0.24, 1.46, 0, 0.075]] }, 0x4fe6d2, 0x1f4a52) },
@@ -102,7 +102,7 @@ export const MODELS = {
   demiraga: ownModel('demiraga', 2.36, { ...SAVURAN, cast: 'TepeDarbe' }), // V58.1: eriyen kapının zırhı
   tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
   // Suikastçının bineği: kurt ruhu
-  tengrik: { url: 'models/tengrik.glb', height: 1.7, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },
+  tengrik: { url: 'models/tengrik.glb', scale: 1.2066, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },
 };
 
 export const CLASSES = {

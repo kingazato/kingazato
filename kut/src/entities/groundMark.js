@@ -5,8 +5,9 @@ import { heightAt } from '../world/Terrain.js';
  * V56 · Yer işareti: vuruşun ineceği yeri gösteren halka. Eski düz boyalı halkanın yerine araziye oturan bir disk:
  * parlak ince kenar, içeri doğru sönen ışıma, dolarak yaklaşan cephe ve içe bakan çentikler. `pool` verilirse
  * kenarı kıvrılan, kabarcıklı bir birikinti olur (zehir, köz). Bütün işaretler tek gölgelendirici programını kullanır.
+ * V59.1: derinlikte kameraya `uOt` metre yakın sayılır; önündeki otlar halkayı parçalamaz, düşman ve kahraman yine önünde durur.
  */
-const N = 40, RINGS = [0, 0.3, 0.6, 0.82, 1.06], VS = `varying vec2 vP; attribute vec2 duz; void main(){ vP=duz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const N = 40, RINGS = [0, 0.3, 0.6, 0.82, 1.06], VS = `varying vec2 vP; attribute vec2 duz; uniform float uOt; void main(){ vP=duz; vec4 v=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; vec4 y=projectionMatrix*vec4(v.xyz*(1.-min(uOt/max(length(v.xyz),.1),.3)),1.); gl_Position.z=y.z/y.w*gl_Position.w; }`;
 const FS = `varying vec2 vP; uniform vec3 uCol; uniform float uK,uOp,uPool,uT,uR;
   float h2(vec2 p){ vec3 h=fract(p.xyx*.1031); h+=dot(h,h.yzx+33.33); return fract((h.x+h.y)*h.z); }
   float n2(vec2 p){ vec2 a=floor(p),s=fract(p); s=s*s*(3.-2.*s); return mix(mix(h2(a),h2(a+vec2(1.,0.)),s.x),mix(h2(a+vec2(0.,1.)),h2(a+1.),s.x),s.y); }
@@ -39,7 +40,7 @@ function disc() {
 
 export class GroundMark extends THREE.Mesh {
   constructor(color = '#ff3b1f') {
-    super(disc(), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uCol: { value: new THREE.Color(color) }, uK: { value: 0 }, uOp: { value: 0 }, uPool: { value: 0 }, uT: { value: 0 }, uR: { value: 1 } } }));
+    super(disc(), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uCol: { value: new THREE.Color(color) }, uK: { value: 0 }, uOp: { value: 0 }, uPool: { value: 0 }, uT: { value: 0 }, uR: { value: 1 }, uOt: { value: 0.55 } } }));
     this.name = 'yer işareti'; this.renderOrder = 2; this.frustumCulled = false; this.R = 0; this.color = this.material.uniforms.uCol.value;
   }
   /** Araziye yatır: köşe yükseklikleri yalnız yer ya da çap değişince hesaplanır. */

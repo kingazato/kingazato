@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CharacterModel } from '../entities/CharacterModel.js';
 import { MODELS } from '../data/classes.js';
-import { applyGodMount } from './godMounts.js';
+import { applyGodMount, yontu } from './godMounts.js';
+import { beastSkin, yontuBoya } from './beastSkin.js';
 
 // Binekler: her sınıfın kendi hayvanı. Kodla yapılmış dört ayaklı gövde + yürüyüş/dörtnala döngüsü.
 // Ölçüler metre; hayvan +Z yönüne bakar, ayakları y=0'da.
@@ -33,11 +34,11 @@ export const MOUNTS = {
   },
 };
 
-// V23 · Ayça'nın kanatlı atı ve Demir'in dikenli ayısı: aynı modeller, kendi renk paletleriyle (spirit)
+// V23 · Ayça'nın kanatlı atı ve Demir'in dikenli ayısı: aynı modeller, kendi renkleriyle (spirit: beastSkin.js'teki RUH)
 MOUNTS.ayca = { ...MOUNTS.yigit, name: 'Ay Tulparı', speed: 13.4, sprint: 18,
-  spirit: { bay: '#dfcacf', blood: '#80214e', dark: '#5d3253', hide: '#5b204e', black: '#412137' } };
+  spirit: 'tulpar' };
 MOUNTS.demir = { ...MOUNTS.barbar, name: 'Gök Diken', speed: 11.8, sprint: 15.6,
-  spirit: { umber: '#164246', cocoa: '#21464a', honey: '#62867c', coffee: '#192f39', sable: '#142632', blood: '#165f52', tan: '#5f9a94' } };
+  spirit: 'diken' };
 
 /** V23 · Obadaki at sürüsü: her sınıf eğitim menüsünden bunlardan birini binek seçebilir. */
 export const STEEDS = { bozkir: 'Bozkır', akyel: 'Ak Yel', karayele: 'Kara Yele' };
@@ -70,33 +71,27 @@ function wingGeometry() {
   return g;
 }
 
-/** Ruh bineklerinin süsü: atta çırpınan kanatlar, ayıda sırt dikenleri. Döndürdüğü işlev her karede çağrılır. */
-function spiritDecor(root, D, god = 0) {
-  const horse = D.kind === 'horse', g = new THREE.Group();
-  root.add(g);
-  if (horse) {
-    const geo = wingGeometry(), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0.19 });
-    if (god) m.color.set(god === 2 ? '#a99cf0' : '#d9d0f6'); // evrim: gümüşe döner
-    for (const s of [-1, 1]) { const w = new THREE.Mesh(geo, m); w.scale.set(s, 0.74, 0.9); w.position.set(0.27 * s, 1.31, -0.02); g.add(w); }
-  } else {
-    const im = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6), new THREE.MeshStandardMaterial({ metalness: 0.54, roughness: 0.39 }), 24);
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    let n = 0;
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) for (let a = 0; a < 2; a++) {
-      const t = i * 0.64;
-      o.position.set(s * (0.43 + 0.15 * Math.sin(t) + a * 0.085), 1.03 + 0.16 * Math.sin(t) + a * 0.14, 0.58 - i * 0.24 - a * 0.08);
-      o.rotation.set(-0.53, 0, -s * 0.55);
-      o.scale.setScalar(a ? 0.083 : 0.166); o.scale.y = a ? 0.52 : 0.31;
-      o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n++, c.set(a ? (god === 2 ? '#2ff0da' : '#98ffe4') : god === 2 ? '#26313a' : god ? '#5f7079' : '#a28a51'));
-    }
-    g.add(im);
+/** Ruh bineklerinin süsü: atta çırpan tüylü kanatlar, ayıda omuz ve sağrı boyunca gök dikenleri. Döndürdüğü işlev her karede çağrılır. */
+function spiritDecor(root, D, god, U, own) {
+  const horse = D.kind === 'horse', g = new THREE.Group(), pv = []; root.add(g);
+  if (horse) yontu('models/tulpar.glb').then((Y) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), k = Y.Kanat.kok; if (god) m.color.set(god === 2 ? '#a99cf0' : '#d9d0f6'); // evrim: gümüşe döner
+    yontuBoya(m, U, { id: 'tulparKanat' }, 0, 'KutKanat'); own.push(m);
+    for (const s of [1, -1]) { const yan = new THREE.Group(), q = new THREE.Group(), w = new THREE.Mesh(Y.Kanat.geo, m); yan.scale.x = s; q.rotation.order = 'YXZ'; q.position.set(...k); w.position.set(-k[0], -k[1], -k[2]); w.castShadow = true; q.add(w); yan.add(q); g.add(yan); pv.push(q); }
+  }).catch((e) => console.warn('kanat yüklenemedi', e));
+  else {
+    // İki sıra billur diken: omuz kamburunda ve sağrıda, eyere ve bacağa değmez
+    const L = [], c = new THREE.Color(), o = new THREE.Object3D(), geo = new THREE.CylinderGeometry(0.12, 1, 1, 5, 1).translate(0, 0.5, 0).toNonIndexed(), mt = new THREE.MeshStandardMaterial({ metalness: 0.25, roughness: 0.22, emissive: god === 2 ? '#1fbfae' : '#0d5a50', emissiveIntensity: 0.5 }); geo.computeVertexNormals();
+    for (const s of [-1, 1]) for (const [y, z, x, b] of [[1.50, 0.62, 0.10, 0.8], [1.51, 0.44, 0.17, 1], [1.36, 0.60, 0.26, 0.85], [1.33, 0.42, 0.33, 0.95], [1.34, -0.44, 0.10, 0.95], [1.30, -0.60, 0.12, 0.8], [1.22, -0.46, 0.25, 0.9], [1.14, -0.62, 0.26, 0.75]]) L.push([s, y, z, x, b]);
+    const im = new THREE.InstancedMesh(geo, mt, L.length * 2); let n = 0; own.push(mt, geo);
+    for (const [s, y, z, x, b] of L) for (const a of [0, 1]) { o.position.set(s * (x + a * 0.045), y - 0.03, z - a * 0.05); o.rotation.set(-0.62 - a * 0.25, 0, -s * (0.25 + x * 1.7 + a * 0.35)); const r = (a ? 0.026 : 0.044) * b; o.scale.set(r, (a ? 0.17 : 0.32) * b, r); o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n++, c.set(a ? (god === 2 ? '#2ff0da' : '#9dffe6') : god === 2 ? '#3f6f7a' : god ? '#6f98a0' : '#4fae9f')); }
+    im.castShadow = true; g.add(im);
   }
-  let ph = 0;
+  let ph = 0, h = 0;
   return (dt, speed, y) => {
-    g.position.y = y;
-    if (!horse) return;
-    ph += dt * (1.8 + speed * 0.31);
-    for (const w of g.children) w.rotation.z = w.scale.x * (0.14 + Math.sin(ph) * (0.07 + Math.min(0.27, speed * 0.022)));
+    g.position.y = y; if (!horse) return; h += (Math.min(1, speed / 14) - h) * Math.min(1, dt * 4);
+    ph += dt * (1.5 + 5 * h); const v = Math.sin(ph); // dururken geriye toplanır, koşarken açılıp çırpar
+    for (const q of pv) { q.rotation.z = 0.10 + 0.05 * h + v * (0.04 + 0.28 * h); q.rotation.y = 0.45 * (1 - h) + 0.10 + 0.12 * h * Math.cos(ph); }
   };
 }
 
@@ -115,15 +110,15 @@ export function lightWings(mount) {
   };
 }
 
-/** V23 · Sürüden seçilen at: hız sınıfın bineğinden, görünüş seçilen atın modelinden. */
+/** V23 · Sürüden seçilen at: hız sınıfın bineğinden, görünüş seçilen atın donundan (V59.1: üçü de Boz At gövdesinde, beastSkin.js) */
 export function buildSteed(cls, steed) {
   const own = MOUNTS[cls] || MOUNTS.yigit;
   const root = new THREE.Group(), body = new THREE.Group(), tmp = new THREE.Vector3();
   root.add(body);
   const def = { ...MOUNTS.yigit, speed: own.speed, sprint: own.sprint, name: STEEDS[steed] };
   const m = { root, body, def, horse: steed, saddleY: 1.6, update: () => {} };
-  m.ready = CharacterModel.create({ model: { ...MODELS.horse, url: `models/${steed}.glb` } }).then((cm) => {
-    m.cm = cm;
+  m.ready = CharacterModel.create({ model: MODELS.horse }).then((cm) => {
+    m.cm = cm; const U = beastSkin(cm, 'horse', steed);
     root.add(cm.root);
     const saddle = cm.model.getObjectByName('Saddle'), tail = cm.model.getObjectByName('Tail1'), ruff = cm.model.getObjectByName('Ruff');
     const qt = new THREE.Quaternion(), qr = new THREE.Quaternion();
@@ -132,7 +127,7 @@ export function buildSteed(cls, steed) {
       cm.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (def.speed + def.sprint) * 0.5 ? 'run' : 'sprint', 0.16);
       if (stored) { tail.quaternion.copy(qt); ruff.quaternion.copy(qr); }
       cm.update(dt);
-      t += dt;
+      t += dt; U.tnT.value = t % 600; U.tnH.value += (Math.min(1, speed / 16) - U.tnH.value) * Math.min(1, dt * 4);
       if (tail && ruff) { // kuyruk ve yele salınımı animasyonun üstüne eklenir
         qt.copy(tail.quaternion); qr.copy(ruff.quaternion); stored = true;
         tail.rotateY(0.13 * Math.sin(t * 3.1) + 0.19 * Math.sin(t * 1.15) ** 9);
@@ -317,13 +312,14 @@ export function buildMount(cls, steed = '', god = 0) {
   let phase = 0, gallop = 0;
   // Her binek kendi iskeletli modeli (Bozat, Boz Ayı, Tengrik, Ak Geyik) yüklenince kodla yapılmış
   // gövdenin yerine geçer; yüklenemezse kodla yapılmış gövde kalır.
-  let model = null, back = null, decor = null;
+  let model = null, back = null, decor = null, skinU = null;
   const tmp = new THREE.Vector3();
   /** Yürüyüş/dörtnala döngüsü. speed: m/sn */
   function update(dt, speed) {
     if (model) {
       model.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (D.speed + D.sprint) / 2 ? 'run' : 'sprint', 0.16);
       model.update(dt);
+      if (skinU) { skinU.tnT.value = (skinU.tnT.value + dt) % 600; skinU.tnH.value += (Math.min(1, speed / 16) - skinU.tnH.value) * Math.min(1, dt * 4); }
       decor?.(dt, speed, body.position.y); mount.god?.update(dt, speed);
       if (back) {
         // Binicinin yüksekliği eyer (yoksa sırt) kemiğini izler (koşarken inip kalkar)
@@ -360,11 +356,11 @@ export function buildMount(cls, steed = '', god = 0) {
   const mount = { root, def: D, saddleY, update, body };
   const beast = D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind];
   if (beast) {
-    mount.ready = CharacterModel.create({ model: D.spirit ? { ...beast, tint: D.spirit } : beast }).then(async (cm) => {
-      mount.cm = cm;
+    mount.ready = CharacterModel.create({ model: beast }).then(async (cm) => {
+      mount.cm = cm; skinU = beastSkin(cm, D.kind, D.spirit);
       if (god) await applyGodMount(mount, cls, god).catch((e) => console.warn('Evrim bineği yüklenemedi', e));
       model = cm;
-      if (D.spirit && god < 3) decor = spiritDecor(root, D, god);
+      if (D.spirit && god < 3) { const own = []; decor = spiritDecor(root, D, god, skinU, own); const sil = cm.dispose.bind(cm); cm.dispose = () => { sil(); for (const o of own) o.dispose(); }; }
       back = cm.model.getObjectByName('Saddle') || cm.model.getObjectByName('Back');
       mount.cm = cm;
       body.visible = false;
