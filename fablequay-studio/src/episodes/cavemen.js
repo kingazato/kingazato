@@ -66,7 +66,7 @@ export const SHOTS = {
   phone(c) {
     const { t, d, V } = c, k = ease(t / d), hx = -23.4, hz = 3.4, g = groundY(hx, hz), up = smooth(0, .5, t), no = c.cue('signal', 0) + .22, sh = clamp((t - no) / .8);
     c.env({ hour: 10, season: .85, wind: .5, shadow: 15, az: .75, centre: [hx, 0, hz - 2] }); c.w.setEra({}); c.stock(27, 30);
-    const an = lerp(.35, -.12, k), r = lerp(V ? 4.4 : 3.7, V ? 3.2 : 2.35, k); c.view({ pos: add([hx + sin(an) * r, g + lerp(1.35, 1.55, k), hz + cos(an) * r], hand(t, 4, .025)), look: [hx - (V ? 0 : .28) * 1, g + lerp(1.62, 1.6, k), hz], fov: V ? 42 : 38, ap: 1.5 });
+    const an = V ? lerp(.62, .16, k) : lerp(.35, -.12, k), r = lerp(V ? 4.4 : 3.7, V ? 3.2 : 2.35, k); c.view({ pos: add([hx + sin(an) * r, g + lerp(1.35, 1.55, k), hz + cos(an) * r], hand(t, 4, .025)), look: [hx - (V ? 0 : .28) * 1, g + lerp(1.62, 1.6, k), hz], fov: V ? 42 : 38, ap: 1.5 });
     c.crowd.put('modern', 0, hx, hz, .12, blend(A.phone(t, up), { ...A.surprise(sh), rax: 2.3, rel: .5, laz: .4, lax: 1.2, lel: 1.7 }, smooth(0, .2, sh)), { item: 'phone', blinkT: t + 1 });
     [[1, -1.9, -1.8], [2, 1.7, -2.2], [4, -.9, -3.8], [6, 3.2, -3.4], [8, -3.6, -4.2], [12, .8, -5.2]].forEach(([i, x, z], q) => c.crowd.put('modern', i, hx + x, hz + z, .2 + sin(t + i) * .4, A.phone(t * 1.2 + q, smooth(.15 + q * .12, .7 + q * .12, t)), { item: 'phone', blinkT: t }));
     c.fx({ motes: .8, focus: [hx, 0, hz], cover: .5 }); c.badge = t > no - .1 ? { icon: 'nosignal', k: smooth(0, .18, t - no + .1) } : null;
@@ -122,11 +122,11 @@ export const SHOTS = {
   },
   // Time-lapse from above: days, weather and seasons race past until Day 1,000.
   final(c) {
-    const { t, d, V } = c, e = clamp(t / (d * .5)), s = ease(e), day = lerp(475, 1000, s), se = ((day - 1) / 91) % 4, spin = e < 1 ? 1 : 0, hr = 12.2 - 5.4 * cos(s * PI * 8); c.dayNow = day;
+    const { t, d, V } = c, e = clamp(t / (d * .62)), s = lerp(e, smooth(0, 1, e), .6), day = lerp(475, 1000, s), se = ((day - 1) / 91) % 4, spin = e < 1 ? 1 : 0, hr = 13.5 - 2.6 * cos(s * PI * 2); c.dayNow = day;
     c.env({ hour: s < 1 ? hr : 16.8, season: min(se, 2.86), wind: .6, fog: .0036, shadow: 46, az: .8 + s * .4, centre: [0, 0, 0] }); c.w.setEra({ cabins: 4, tents: 2, pot: 1 }); c.stock(30, 22); c.w.setWheat(se < 2.1 ? smooth(.6, 1.9, se) : 0);
     const k = ease(t / d), an = lerp(-.75, .1, k) + (V ? 1.5 : 0), r = lerp(40, V ? 46 : 44, k); c.view({ pos: [sin(an) * r, lerp(34, V ? 44 : 25, k), cos(an) * r], look: [0, 0, V ? -4 : -3], fov: V ? 50 : 40, ap: .4 });
     c.cairns = [46, lerp(22, 25, s)]; camp(c, 'modern', lerp(59, 54, s), t * 1.6 + 5); camp(c, 'caveman', lerp(78, 75, s), t * 1.6 + 15);
-    c.fx({ fires: [FM, FC], smokes: [[FC[0], 2.6, 0, 1.1, .6], [-36.5, 4.4, 7.5, .9, .7]], snow: se > 2.8 && s >= 1 ? smooth(0, .8, t - d * .5) * .6 : se > 3 ? .8 : 0, leaves: se > 1.8 && se < 2.9 ? .5 : 0, cover: .6 }); c.big = t > d * .3 ? smooth(0, .3, t - d * .3) : 0;
+    c.fx({ fires: [FM, FC], smokes: [[FC[0], 2.6, 0, 1.1, .6], [-36.5, 4.4, 7.5, .9, .7]], snow: se > 2.8 && s >= 1 ? smooth(0, .8, t - d * .62) * .6 : se > 3 ? .8 : 0, leaves: se > 1.8 && se < 2.9 ? .5 : 0, cover: .6 }); c.big = t > d * .3 ? smooth(0, .3, t - d * .3) : 0;
   },
   // The third run: one bridge, one high five, one fire. Crane-up finale.
   together(c) {
