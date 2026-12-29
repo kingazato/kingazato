@@ -1,0 +1,33 @@
+{
+  "name": "illuyanka-kapak",
+  "title": "İlluyanka",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 84,
+    "duration": 1.0,
+    "frames": 24
+  },
+  "storyFormat": "legend short, loop",
+  "style": "kabartma",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "../illuyanka/src/words.js",
+    "../media/kabartma.js",
+    "../media/sahne.js",
+    "../illuyanka/src/scenes.js",
+    "src/cover.js",
+    "kit/score-head.js",
+    "kit/score-tail.js"
+  ]
+}
