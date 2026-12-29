@@ -408,3 +408,7 @@ body.touch #hud:has(#banner:not(.hidden)) #combo { transform: translateY(58px); 
 
 /* V57.1: hız ve ısı günlüğü */
 .sheet h4 { margin: 10px 0 2px; color: var(--gold); font-size: 15px; font-weight: 700; } .egri { display: flex; align-items: center; gap: 10px; font-size: 16px; font-variant-numeric: tabular-nums; } .egri svg { flex: 1; min-width: 0; height: 58px; } .egri b { min-width: 44px; } .egri b:last-child { text-align: right; } .sh-note { opacity: .8; font-size: 14px; }
+
+/* Tünelden gün ışığına geçiş (V58) */
+.isikgecis { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at 50% 45%, #fff8e6, #ffe2ac); opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+.isikgecis.on { opacity: 1; }

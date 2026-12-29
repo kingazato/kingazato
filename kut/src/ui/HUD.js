@@ -672,9 +672,9 @@ export class HUD {
         ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? `${q.raven === false ? 'Rüzgâr' : 'Kuzgun'} haberi götürüyor` : 'Obaya dön, Kam Bögü ile konuş'}</div>`
         : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || q.label || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${(q.steps ? g.story.now : g.sons?.now) || q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">${g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q45.status === 'done' ? 'BÖLÜM VI · DEMİR DAĞ' : g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">ÜÇ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">DÖRT DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     const lead = g.side?.lead;
     for (const sq of g.land?.busy ? [] : g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
@@ -771,7 +771,7 @@ export class HUD {
    * kenarda, ona dönük okla. Küçük ekranda uzaktaki halka seçilemiyordu.
    */
   updateGoal(camera) {
-    const g = this.game, W = g.state === 'play' && !this.dialogOpen ? g.gods?.pin : null; let el = this.goalEl;
+    const g = this.game, W = g.state === 'play' && !this.dialogOpen ? g.gods?.pin || g.story?.pin : null; let el = this.goalEl;
     if (!W) { if (el?._on) { el._on = false; el.style.display = 'none'; } return; }
     if (!el) { el = this.goalEl = document.createElement('div'); el.id = 'kuralnok'; el.innerHTML = '<i></i><b></b><small></small>'; this.el.floaters.appendChild(el); }
     if (!el._on) { el._on = true; el.style.display = 'flex'; }

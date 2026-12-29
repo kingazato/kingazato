@@ -173,7 +173,7 @@ export class Enemy {
   dispose() { if (this.def.hero) { this.cm?.dispose(); return; } if (this.def.tek && this.cm) { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.cm.mats.forEach((m) => m.dispose?.()); dropGltf(this.def.model.url); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
-    Object.assign(this, { champ: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
+    Object.assign(this, { tav: undefined, champ: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
     this.home.set(x, heightAt(x, z), z);
     this.game.scene.add(this.mesh); if (this.ring) { this.ring.visible = false; this.game.scene.add(this.ring); } if (this.aim) { this.aim.visible = false; this.game.scene.add(this.aim); }
     if (this.wardRing) this.wardRing.visible = false;
@@ -704,7 +704,7 @@ export class Enemy {
     const from = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);
     const to = (target || P.pos).clone();
     to.y = heightAt(to.x, to.z);
-    const pool = this.def.pool, mesh = new THREE.Mesh(ROCK_GEO, m.venom ? (pool ? tintMat(pool) : VENOM_MAT) : ROCK_MAT);
+    const pool = this.def.pool, W = g.world, real = !m.venom && !this.def.hero && W.cragMat, mesh = new THREE.Mesh(real ? W.cragFar[this.rocks.length % W.cragFar.length] : ROCK_GEO, real ? W.cragMat : m.venom ? (pool ? tintMat(pool) : VENOM_MAT) : ROCK_MAT); // V58: fırlatılan taş, arazinin kendi kayası
     mesh.scale.setScalar(m.venom ? 0.28 : 0.55);
     mesh.castShadow = true;
     if (this.def.hero) { mesh.material = tintMat(this.def.fx); mesh.scale.setScalar(0.18 * m.rock.radius); mesh.castShadow = false; mesh.visible = !m.rock.sky; }
@@ -760,6 +760,10 @@ export class Enemy {
     if (lore && !g.testMode) amount = Math.round(amount * (1 + lore / 100));
     if (this.def.boss && g.bossFight) amount = g.bossFight.onHit(this, amount);
     if (this.elite === 'demir') amount = Math.max(1, Math.round(amount * ELITE.demir.armor));
+    if (this.tav !== undefined && this.tav < 0.45) { // Demir Ağa: soğuk demir (V58)
+      amount = Math.max(1, Math.round(amount * 0.22));
+      if (g.time - (this.wardT || -9) > 1.4) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6 * this.scale), 'SOĞUK DEMİR', 'emove', '#b8c4d0'); }
+    }
     if (this.ward && this.warded) {
       amount = Math.max(1, Math.round(amount * (this.wardK || 0.5)));
       if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KORUNUYOR', 'emove', '#c79aff'); }

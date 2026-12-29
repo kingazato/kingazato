@@ -67,6 +67,7 @@ const makeRegions = () => [
   { ...PLACES.camp, r0: 24, r1: 46, gain: [1.045, 1.0, 0.935], shade: [0.99, 0.98, 1.03], sat: 1.04, con: 1, ex: 1 },
   { ...PLACES.lair, r0: 30, r1: 60, gain: [1.06, 0.985, 0.88], shade: [0.98, 0.95, 1.0], sat: 0.86, con: 1.05, ex: 0.95 },
   { ...PLACES.lake, r0: PLACES.lake.r, r1: PLACES.lake.r * 1.8, gain: [0.985, 1.01, 1.03], shade: [0.92, 1.02, 1.08], sat: 1.04, con: 1.01, ex: 1 },
+  { ...PLACES.ergene, r0: 24, r1: 44, gain: [1.05, 1.0, 0.92], shade: [0.97, 0.98, 1.05], sat: 1.02, con: 1.04, ex: 1.0 }, // V58: korunaklı vadi, ocak sıcağı
   { ...PLACES.citadel, r0: 30, r1: 55, gain: [1.04, 0.995, 0.95], shade: [0.97, 0.98, 1.05], sat: 0.98, con: 1.04, ex: 0.98 },
   { ...PLACES.shrine, r0: 22, r1: 45, gain: [0.98, 1.01, 1.045], shade: [0.9, 1.0, 1.13], sat: 1.0, con: 1.02, ex: 1.02 },
   { ...PLACES.gate, r0: 22, r1: 46, gain: [1.07, 0.975, 0.9], shade: [1.05, 0.94, 0.97], sat: 0.88, con: 1.08, ex: 0.94 },

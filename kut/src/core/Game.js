@@ -13,7 +13,7 @@ import { Trails } from './Trails.js';
 import { Particles } from './Particles.js';
 import { Renderer, QUALITY, LEVELS } from './Renderer.js';
 import { World } from '../world/World.js';
-import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
+import { heightAt, inErgene, PLACES, WORLD } from '../world/Terrain.js';
 import { Player } from '../entities/Player.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { GroundMark } from '../entities/groundMark.js';
@@ -26,6 +26,7 @@ import { Prologue } from '../systems/Prologue.js';
 import { Finale } from '../systems/Finale.js';
 import { Sons } from '../systems/Sons.js';
 import { Story } from '../systems/Story.js';
+import { Ergene } from '../systems/Ergene.js';
 import { registerMirrors } from '../entities/storyFoes.js';
 import { Land } from '../systems/Land.js';
 import { Gods } from '../systems/Gods.js';
@@ -188,6 +189,7 @@ export class Game {
     this.finale = new Finale(this); // Bölüm III, bitiş, Destan+
     this.sons = new Sons(this); // Bölüm IV: Erlik'in Oğulları
     this.story = new Story(this); // Bölüm V: Boş Taht ve ara görevler
+    this.ergene = new Ergene(this); // Bölüm VI: Demir Dağ
     this.land = new Land(this); // Toprağın Sahipleri: bölge iyeleri, koruyucular, kayıt taşları
     this.lore = new Lore(this); // Destan Defteri'nin söylenceleri
     this.gods = new Gods(this); // Gök Sofrası: konuşma, gönül, saçı, ant ve göğün katları
@@ -299,6 +301,7 @@ export class Game {
         const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
         if (!this.world.canWalk(x, z) || !this.world.isClear(x, z, 1.2)) continue;
         if (Math.hypot(x - PLACES.camp.x, z - PLACES.camp.z) < 45) continue;
+        if (inErgene(x, z, -4)) continue; // Demir Dağ'ın yamaçları ve vadisi
         if (this.enemies.some((e) => e.home.distanceTo(new THREE.Vector3(x, e.home.y, z)) < 4)) continue;
         this.enemies.push(new Enemy(this, type, x, z));
         placed++;
@@ -324,11 +327,11 @@ export class Game {
     group('boru', 128, -8, 9, 3);
     group('nobetci', -98, -88, 9, 2);
     group('karakam', -98, -88, 11, 1);
-    group('nobetci', 92, -128, 9, 2);
-    group('karakam', 92, -128, 11, 1);
+    group('nobetci', 72, -134, 9, 2); // V58: karakol, Demir Dağ'ın eteğinden batıya
+    group('karakam', 72, -134, 11, 1);
     group('karakam', PLACES.balbal.x + 12, PLACES.balbal.z + 10, 16, 1);
     group('okcu', -98, -88, 14, 1);
-    group('okcu', 92, -128, 14, 2);
+    group('okcu', 72, -134, 14, 2);
     group('okcu', PLACES.hills.x, PLACES.hills.z, 26, 1);
     group('karakus', PLACES.hills.x + 18, PLACES.hills.z - 14, 16, 3);
     group('karakus', 118, 62, 14, 3);
@@ -383,7 +386,7 @@ export class Game {
       this.evo.reset();
       part(() => this.player.load(s.player));
       for (const k of PARTS) part(() => this[k].load(s[k]));
-      part(() => { this.story.reset(); this.side.applyRewards(); });
+      part(() => { this.story.reset(); this.ergene.reset(); this.side.applyRewards(); });
       this.cam.yaw = this.player.facing;
     }
     this.threat.told = null;
@@ -693,7 +696,7 @@ export class Game {
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
       this.safe('oğullar', () => this.sons.update(rawDt));
-      this.safe('hikâye', () => this.story.update(rawDt));
+      this.safe('hikâye', () => { this.ergene.update(rawDt); this.story.update(rawDt); });
       this.safe('toprak', () => this.land.update(rawDt));
       this.safe('sofra', () => this.gods.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
@@ -874,7 +877,7 @@ export class Game {
   }
 
   /** Konuşulan kişinin bağlı olduğu sistem. */
-  ownerOf(id) { return [this.side, this.arena, this.smith, this.descent].find((o) => o.owns(id)) || this.quests; }
+  ownerOf(id) { return [this.side, this.arena, this.smith, this.descent, this.ergene].find((o) => o.owns(id)) || this.quests; }
 
   /** Kişinin başındaki işaret. */
   markOf(id) { return this.story.wants(id) ? '?' : this.ownerOf(id).markerFor(id); }

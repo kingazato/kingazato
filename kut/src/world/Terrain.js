@@ -20,6 +20,7 @@ export const PLACES = {
   balbal: { x: -85, z: 35, r: 24, name: 'Balbal Ovası' },
   falls: { x: 157, z: 80, r: 14, name: 'Ak Çağlayan' },
   lair: { x: -150, z: -140, r: 26, h: 14, name: 'Tepegöz İni' },
+  ergene: { x: 134, z: -134, r: 26, h: 8, name: 'Demir Dağ' }, // V58
 };
 
 /**
@@ -44,7 +45,35 @@ export function mouthZone(x, z, pad = 0) {
 export const HILL = { on: true };
 /** Balbal Ovası'nın kurganı (V56): oyma küre değil, gerçek toprak yükselti; üstünde ot biter, çıkılabilir. */
 export const KURGAN = { x: -99, z: 35, r: 10.5, h: 2.9 };
+/**
+ * Demir Dağ (V58): kuzeydoğuda, dört yanı kaya duvar bir vadi (Ergenekon). Obaya bakan yanından yalnız dar bir keçi yolu girer.
+ * (dx, dz): vadiden dışarı, keçi yolunun yönü. Yerel eksen: c yol boyunca (0 vadinin ortası), s yana kayma.
+ */
+export const ERGENE = { ...PLACES.ergene, R: 26, dx: -0.70711, dz: 0.70711, out: 54, w: 2.5, notch: true };
+export const ergeneLocal = (x, z) => { const px = x - ERGENE.x, pz = z - ERGENE.z; return [px * ERGENE.dx + pz * ERGENE.dz, px * ERGENE.dz - pz * ERGENE.dx]; };
+/** Yerel eksenden dünyaya. */
+export const ergeneWorld = (c, s) => [ERGENE.x + c * ERGENE.dx + s * ERGENE.dz, ERGENE.z + c * ERGENE.dz - s * ERGENE.dx];
+/** Keçi yolunun orta çizgisi (kıvrılır: içerisi ağızdan görünmez) ve vadinin kıyısı. */
+export const goatPath = (c) => 4.6 * Math.sin((c - 25) * 0.21) * smoothstep(24, 31, c);
+/** Yolun eğikliği: yan uzaklık bununla bölünür ki kıvrımda geçit daralmasın. */
+export const goatLean = (c) => Math.hypot(1, 0.966 * Math.cos((c - 25) * 0.21) * smoothstep(24, 31, c));
+export const ergeneRim = (a) => ERGENE.R * (1 + 0.075 * Math.sin(a * 3 + 0.6) + 0.045 * Math.sin(a * 5 + 2.2) + 0.02 * Math.sin(a * 9));
+/** Vadinin zemini: h doğal yükseklik. Dağın kütlesi, içindeki düz taban ve yarık. */
+function ergeneAt(x, z, h) {
+  const px = x - ERGENE.x, pz = z - ERGENE.z, q = px * px + pz * pz; if (q > 4096) return h;
+  const d = Math.sqrt(q), [c, s] = ergeneLocal(x, z), rim = ergeneRim(Math.atan2(s, c)), base = h;
+  const top = ERGENE.h + 16 + 11 * (fbm(x * 0.05 + 3, z * 0.05, 3, 29) - 0.5) + 9 * smoothstep(0, -30, c) * smoothstep(28, 6, Math.abs(s)); // arkada, demirin yattığı doruk
+  h = lerp(h, Math.max(h, top), smoothstep(60, 35, d + 5 * (fbm(x * 0.06, z * 0.06 + 8, 2, 31) - 0.5)));
+  const floor = ERGENE.h + 1.3 * (fbm(x * 0.07, z * 0.07, 2, 37) - 0.5) + 0.7 * smoothstep(12, 25, d);
+  h = lerp(h, floor, smoothstep(rim + 10, rim + 3.4, d));
+  if (ERGENE.notch && c < -20 && c > -41) h = lerp(h, floor, smoothstep(-40.5, -37.5, c) * smoothstep(8.2, 5.6, Math.abs(s))); // demir yüzün ardındaki tünel (üstünü duvarın sırtı örter)
+  if (c > 20 && c < 66) { const m = Math.abs(s - goatPath(c)) / goatLean(c), y = lerp(floor, base, smoothstep(30, 56, c)) + 0.35 * Math.sin(c * 0.55); h = lerp(h, y, smoothstep(ERGENE.w + 9, ERGENE.w + 2.8, m) * smoothstep(20, 24, c)); }
+  return h;
+}
+const ergeneNear = (x, z) => x > 70 && z < -70;
+export const inErgene = (x, z, pad = 0) => (x - ERGENE.x) ** 2 + (z - ERGENE.z) ** 2 < (58 + pad) ** 2;
 export function hillAt(x, z) {
+  if (ergeneNear(x, z)) { const on = HILL.on; HILL.on = false; const h = heightAt(x, z); HILL.on = on; return ergeneAt(x, z, h) - h; }
   { const dx = x - KURGAN.x, dz = z - KURGAN.z, q = dx * dx + dz * dz; if (q < 156) { const d = Math.sqrt(q) * (1 + 0.1 * Math.sin(Math.atan2(dz, dx) * 3 + 1)); return KURGAN.h * smoothstep(KURGAN.r, 2.2, d) * (0.9 + 0.2 * fbm(x * 0.3, z * 0.3, 2, 23)) - 0.28 * smoothstep(9.3, 10.4, d) * smoothstep(12.4, 11, d); } }
   if (x < -72 || x > 6 || z < 4 || z > 74) return 0;
   const m = MOUTHS[1], c = (x - m.x) * m.dx + (z - m.z) * m.dz;
@@ -105,6 +134,7 @@ export function heightAt(x, z) {
   if (z < -24 && z > -75) {
     h = lerp(h, 6 + 8 * smoothstep(24, 70, -z), smoothstep(12, 3, Math.abs(x)) * smoothstep(24, 42, -z) * smoothstep(75, 60, -z));
   }
+  if (HILL.on && ergeneNear(x, z)) return ergeneAt(x, z, h);
   return HILL.on ? h + hillAt(x, z) : h;
 }
 
@@ -138,6 +168,7 @@ const C = {
   mud: new THREE.Color('#5d5440'),
   dirt: new THREE.Color('#9c8458'),
   lair: new THREE.Color('#4e4339'),
+  iron: new THREE.Color('#4b4643'), rust: new THREE.Color('#7d4a30'),
 };
 
 /** Bir dünya noktasının zemin rengi (arazi, çim ve mini harita ortak kullanır). */
@@ -172,6 +203,12 @@ export function groundColor(x, z, h, slope, out = new THREE.Color()) {
   out.lerp(C.dirt, smoothstep(13, 5, dc) * 0.6);
   const dlr = Math.hypot(x - PLACES.lair.x, z - PLACES.lair.z);
   out.lerp(C.lair, smoothstep(34, 14, dlr) * 0.85);
+  // Demir Dağ (V58): pas ve demir karası kaya; içerisi yumuşak çayır, keçi yolu çiğnenmiş toprak
+  if (ergeneNear(x, z) && inErgene(x, z, 8)) {
+    const [c, s] = ergeneLocal(x, z), d = Math.hypot(c, s), k = smoothstep(66, 44, d), inn = smoothstep(ergeneRim(Math.atan2(s, c)) + 1, ergeneRim(Math.atan2(s, c)) - 3, d);
+    out.lerp(C.iron, k * (1 - inn) * smoothstep(0.35, 0.8, slope) * 0.8); out.lerp(C.rust, k * (1 - inn) * smoothstep(0.5, 0.72, fbm(x * 0.05 + 4, z * 0.05, 3, 47)) * 0.6);
+    out.lerp(C.lush, inn * 0.5); out.lerp(C.dirt, 0.7 * smoothstep(3.6, 1.2, Math.abs(s - goatPath(c)) + (c < 24 ? (24 - c) * 0.12 : 0)) * smoothstep(8, 20, c)); out.lerp(C.soil, 0.75 * smoothstep(-13, -19, c) * smoothstep(13, 7, Math.abs(s)) * inn);
+  }
   // Kaleye giden toprak yol
   if (z < -6 && z > -106) out.lerp(C.dirt, 0.88 * smoothstep(3.9, 1.7, Math.abs(x + 0.65 * Math.sin(z * 0.17))));
   if (dc < 23) {

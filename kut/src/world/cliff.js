@@ -14,12 +14,12 @@ export const FALL = { z: 80, lip: [165.2, 16.25], shelf: [160.3, 5.7], edge: [15
 /** Yüzün taban çizgisi: [z, x, tepe] (kuzeyden güneye; uçlar yamacın içine gömülür) */
 const LINE = [[55, 151.5, 12.6], [58.5, 151.6, 15.4], [62, 153.2, 17.2], [66, 156.2, 18.6], [70, 158.8, 18], [74, 160.3, 18.9], [77, 160.7, 17], [80, 160.8, 16], [83, 160.7, 17.2], [86.5, 160.1, 19.4], [90, 159, 18.2], [94, 157.9, 17.2], [98, 157.2, 16.2], [102, 157.4, 14.4], [105.5, 158.4, 10.4]];
 
-const hs = (a, b, s) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 982451653); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export const hs = (a, b, s) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 982451653); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** Sırası kaymış, sınırları düzensiz bir hücre: [hücre no, içindeki yer 0..1, hücre boyu] */
 function cell(x, row, seed) { let i = floor(x); const e = (k) => k + 0.72 * (hs(k, row, seed) - 0.5); if (x < e(i)) i--; else if (x >= e(i + 1)) i++; const a = e(i), l = e(i + 1) - a; return [i, (x - a) / l, l]; }
-const B = { d: 0, edge: 0, tint: 0 };
+export const B = { d: 0, edge: 0, tint: 0 };
 /** Tabaka + düşey çatlak kırığı: her blok kendi derinliğinde ve hafif eğik durur; blok kenarı aşınmıştır. */
-function blocks(u, v, seed, L, H, round) {
+export function blocks(u, v, seed, L, H, round) {
   const [k, fv, hv] = cell(v / H, 7, seed), w = L * (0.55 + 0.95 * hs(k, 1, seed)), [i, fu, wu] = cell(u / w + hs(k, 2, seed) * 9, k, seed + 3), r = hs(i, k, seed + 5);
   B.edge = min(min(fu, 1 - fu) * wu * w, min(fv, 1 - fv) * hv * H); B.tint = hs(k, 9, seed);
   B.d = r + 0.45 * ((fu - 0.5) * (hs(i, k, seed + 6) - 0.5) + (fv - 0.5) * (hs(i, k, seed + 7) - 0.7)) - 0.35 * (1 - smoothstep(0, round, B.edge)) ** 2;

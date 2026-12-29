@@ -4,7 +4,8 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
 import { EnvLight } from './envlight.js';
-import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN, SOFRA } from './Terrain.js';
+import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN, SOFRA, inErgene } from './Terrain.js';
+import { buildErgene } from './ergene.js';
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
 import { treeTypes, makeWishTree, bushGeo, rockGeos, reedGeo } from './flora.js';
@@ -84,7 +85,7 @@ function installAtmosphere(sunDir) {
 
 /** İye taşlarının çevresi ağaçsızdır: dövüş alanı ve kamera açık kalır. */
 const GLADES = LANDS.map((L) => [PLACES[L.place].x + L.at[1], PLACES[L.place].z + L.at[2], L.glade || 11]).concat([[SOFRA.x, SOFRA.z, 17]]);
-const glade = (x, z) => GLADES.some((g) => (x - g[0]) ** 2 + (z - g[1]) ** 2 < g[2] * g[2]);
+const glade = (x, z) => inErgene(x, z, -6) || GLADES.some((g) => (x - g[0]) ** 2 + (z - g[1]) ** 2 < g[2] * g[2]);
 
 export class World {
   constructor(scene, renderer) {
@@ -131,6 +132,9 @@ export class World {
     for (const c of this.colliders.slice(from, to)) if (mouthZone(c.x, c.z, c.r)) c.r = -9;
     this.kurganCol.r = 1.7;
     for (const c of this.felledCols) c.r = -9; // iye taşlarının çevresi açıklıktır
+    for (const c of this.colliders) if (inErgene(c.x, c.z, -7)) c.r = -9; // vadinin yerinde artık durmayan taş ve kütükler
+    this.building = true; this.ergene = buildErgene(this); // V58: Demir Dağ vadisi
+    this.building = false;
     buildOcclusion(this);
     this.relief.value = makeReliefTexture(this.terrain.userData.grid, this.treeSpots.filter((t) => !glade(t.x, t.z))); // uzak gölge ve göl yansıması
     this.buildRoadPebbles();
@@ -627,6 +631,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     const cells = new Map(); let felled = 0;
     list.forEach((m, i) => {
       if (this.felling && glade(m.elements[12], m.elements[14])) { felled++; return; }
+      if (!this.building && !material.userData.keep && inErgene(m.elements[12], m.elements[14], -7)) { felled++; return; } // Demir Dağ'ın kendi taşı ve ağacı var
       if (!material.userData.keep && (mouthZone(m.elements[12], m.elements[14], 0.6) || paved(m.elements[12], m.elements[14]))) return;
       const k = `${Math.floor(m.elements[12] / cell)},${Math.floor(m.elements[14] / cell)}`;
       if (!cells.has(k)) cells.set(k, []);
@@ -1073,7 +1078,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
   update(dt, t, focus, camPos) {
     const buried = this.cave?.deep && this.cave.camDepth > 20;
     if (!buried) this.updateHerd(dt, camPos);
-    this.livingWorld(t, camPos);
+    this.livingWorld(t, camPos); if (!buried) this.ergene.tick(dt, t, camPos);
     { const d = Math.hypot(camPos.x + 90, camPos.z - 35), b = this.balbals; b.visible = d < 150; b.children[0].castShadow = d < 62; } // uzaktan görünmeyen taşlar çizilmez
     if (!buried) this.wilds.tick(t, camPos, this.daylight ?? 1, this.storm);
     if (!buried) this.meadow(camPos, this.meadowDensity ?? 1);
@@ -1082,12 +1087,14 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     this.terrain.updateLod(camPos);
     // Sade ağlar tek parça olduğu için ekran kartı onları bölge bölge ayıklayamaz: tamamı kameranın arkasında kalan bölge kopyalanmaz
     const E = this.renderCam?.matrixWorld.elements, fl = E ? Math.hypot(E[8], E[10]) : 0, bx = fl > 0.35 ? E[8] / fl : 0, bz = fl > 0.35 ? E[10] / fl : 0;
+    // V58: Demir Dağ vadisinin içinden dışarısı görünmez (duvarlar 16-20 m); dışarıdaki ağaç ve taş bölgeleri orada hiç çizilmez
+    const V = PLACES.ergene, shut = Math.hypot(camPos.x - V.x, camPos.z - V.z) < 26 && camPos.y < V.h + 14, outside = (c) => (c.out ??= Math.hypot(c.x - V.x, c.z - V.z) - c.r > 38); this.shut = shut;
     for (const c of this.lodChunks) {
       const d = Math.hypot(c.x - camPos.x, c.z - camPos.z), back = (c.x - camPos.x) * bx + (c.z - camPos.z) * bz - c.r;
       const far = d - c.r * 0.5 > c.dist;
       if (far !== c.far) { c.far = far; c.hi.visible = !far; }
       // Basit (uzak) ağaçlar da kaliteye bağlı bitki menzilinin ötesinde çizilmez (sisin içinde)
-      const on = far && d - c.r < Math.min(this.vegetationRange ?? 260, c.near?.max ?? 1e9) && back < (c.loOn ? 14 : 8);
+      const on = far && d - c.r < Math.min(this.vegetationRange ?? 260, c.near?.max ?? 1e9) && back < (c.loOn ? 14 : 8) && !(shut && outside(c));
       if (c.G && on !== c.loOn) { c.loOn = on; c.G.dirty = true; }
     }
     // Uzak ağaç kümesi değiştiyse sade ağları yeniden doldur (yalnız eşik geçilince, her karede değil)
@@ -1111,7 +1118,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
     // Uzaktaki küçük ayrıntı bölgelerini gizle
     for (const ch of this.chunks) {
       const d = Math.hypot(ch.x - camPos.x, ch.z - camPos.z) - ch.r;
-      ch.im.visible = d < ch.max && !ch.lod?.far; // sade görünüşe geçen bölge iki kez çizilmesin
+      ch.im.visible = d < ch.max && !ch.lod?.far && !(shut && outside(ch)); // sade görünüşe geçen bölge iki kez çizilmesin
       if (ch.im.visible && (ch.im.geometry === this.nearBlade || ch.im.geometry === this.farBlade)) {
         const lim = this.meadowDensity < 0.5 ? 18 : this.meadowDensity < 1 ? 26 : 39; // gecikmeli geçiş
         ch.im.geometry = d > lim + (ch.im.geometry === this.nearBlade ? 3 : 0) ? this.farBlade : this.nearBlade;

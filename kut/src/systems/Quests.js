@@ -1,5 +1,6 @@
 import { SONS_QUESTS } from '../data/sonsQuests.js';
 import { THRONE_QUESTS } from '../data/throneQuests.js';
+import { IRON_QUESTS } from '../data/ironQuests.js';
 import { weave } from '../data/interludes.js';
 import { PLACES } from '../world/Terrain.js';
 
@@ -221,7 +222,7 @@ export const QUESTS = [
     ],
   },
 ];
-QUESTS.push(...SONS_QUESTS, ...THRONE_QUESTS); // Bölüm IV ve V
+QUESTS.push(...SONS_QUESTS, ...THRONE_QUESTS, ...IRON_QUESTS); // Bölüm IV, V ve VI
 weave(QUESTS); // ara görevler yerlerine
 const say = (lines, g) => (typeof lines === 'function' ? lines(g) : lines);
 
@@ -282,7 +283,7 @@ export class Quests {
           { label: `Final sahnesini yeniden izle` },
           { label: `Şimdi değil` },
         ], (i) => {
-          if (i === 1) return t.finale.play(3);
+          if (i === 1) return t.finale.play(4);
           if (i === 0) this.askPlus();
         });
       t.ui.openDialog([[KAM, `Tengri yar ve yardımcın olsun.`]]);
@@ -298,6 +299,12 @@ export class Quests {
     if (n.id === `q22` && r.status === `available`) // ikinci destan bitti
       return t.ui.choose(KAM, `Güneş doğdu Alp, ama ocağımın külü soğuk. Anlatacaklarım var. Uzun.`, [
         { label: `Anlat Kam Bögü`, note: `Üçüncü Destan · Bölüm V: Boş Taht` },
+        { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir` },
+        { label: `Sonra konuşalım` },
+      ], (i) => (i === 0 ? this.accept(n) : i === 1 && this.askPlus()));
+    if (n.id === `q46` && r.status === `available`) // üçüncü destan bitti
+      return t.ui.choose(KAM, `Taht sustu Alp. Ama kuzeydoğudaki dağ üç gecedir duman veriyor.`, [
+        { label: `Anlat Kam Bögü`, note: `Dördüncü Destan · Bölüm VI: Demir Dağ` },
         { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir` },
         { label: `Sonra konuşalım` },
       ], (i) => (i === 0 ? this.accept(n) : i === 1 && this.askPlus()));
@@ -350,6 +357,7 @@ export class Quests {
     if (n.id === `q12`) { t.feats?.on(`final`); t.finale.play(); }
     if (n.id === `q21`) { t.feats?.on(`final2`); t.finale.play(2); }
     if (n.id === `q45`) { t.feats?.on(`final3`); t.finale.play(3); }
+    if (n.id === `q53`) { t.feats?.on(`final4`); t.finale.play(4); }
   }
 
   // ------------------------------------------------------------------ kuzgunla teslim (V50)

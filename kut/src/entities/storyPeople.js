@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } from './person.js';
 import { ENEMY_TYPES } from './Enemy.js';
+import { makeKiyan, makeNukuz, makeBorte } from './valleyPeople.js';
 
 /**
  * Bölüm V'in sahadaki kişileri. Kerey (kuzgunun insan hâli), Alaca (Toyun'un oğlu) ve silahsız Temir Han burada
@@ -56,8 +57,10 @@ export function makeTemirKisi() {
   });
 }
 
-const MAKE = { toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
-const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3 };
+/** Gök Yeleli: bozkurt; kürkü göğe çalar. */
+const makeGokBoru = () => { const w = ENEMY_TYPES.boru.make(); w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.95, 1.35, 1.9)); } }); return w; };
+const MAKE = { gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
+const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
 
 /** Sahada duran ya da yürüyen kişi. */
 export function person(kind) {

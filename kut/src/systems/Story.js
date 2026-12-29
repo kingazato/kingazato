@@ -58,7 +58,7 @@ export class Story extends Field {
 
   // ------------------------------------------------------------------ akış
   reset() { this.wipe(); this.key = null; this.sync(true); }
-  wipe() { this.drop('s'); this.now = ''; this.live = null; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
+  wipe() { this.drop('s'); this.now = ''; this.live = null; this.pin = null; if (this.game.ergene) this.game.ergene.busy = false; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
 
   /** Kuzgun ve obadan ayrılan kişiler: hikâyenin o anına göre görünür ya da görünmez. */
   sync(force) {
@@ -67,7 +67,7 @@ export class Story extends Field {
     this.seen = k;
     if (g.raven) g.raven.away = q?.raven === false;
     const gone = q?.gone && ['active', 'ready'].includes(this.st(q.id).status) ? q.gone(g) : null;
-    for (const n of g.npcs) if (!!n.away !== (n.id === gone)) { n.away = n.id === gone; n.mesh.visible = !n.away; if (n.col) n.col.r = n.away ? -1 : 0.6; }
+    for (const n of g.npcs) if (!n.kept && !!n.away !== (n.id === gone)) { n.away = n.id === gone; n.mesh.visible = !n.away; if (n.col) n.col.r = n.away ? -1 : 0.6; }
   }
 
   update(dt) {

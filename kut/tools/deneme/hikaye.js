@@ -1,5 +1,5 @@
 /* Hikâye denemesi: tek dosyalık oyunun başına konur (tools/deneme/yap.cjs). Oyunun kendi koduna dokunmaz.
- * Kayıtları ayrı adla tutar; yeni kahramanı 18. seviyede başlatır ve Bölüm V'in hangi perdesinden oynanacağını sorar. */
+ * Kayıtları ayrı adla tutar; yeni kahramanı 18. seviyede başlatır ve Bölüm V'in hangi perdesinden ya da Bölüm VI'dan mı oynanacağını sorar. */
 (() => {
   for (const f of ['getItem', 'setItem', 'removeItem']) { const eski = Storage.prototype[f]; Storage.prototype[f] = function (k, ...a) { return eski.call(this, 'hikaye-' + k, ...a); }; }
   const bekle = setInterval(() => {
@@ -25,9 +25,9 @@
       P.inv = P.inv.slice(0, 6); P.recalc(); P.hp = P.maxHp; P.kut = P.maxKut; P.potions = P.maxPotions; P.loadModel(); kur('q22');
       const sor = setInterval(() => {
         if (g.state !== 'play' || g.ui.dialogOpen || g.bossFight.cine) return; clearInterval(sor);
-        g.ui.choose('Hikâye Denemesi', 'Bölüm V · Boş Taht. Hangi perdeden başlamak istersin?', [
-          { label: 'Perde I · Obadaki Hain', note: 'Baştan, 24 görev' }, { label: 'Perde II · Kuzgunun Sırrı', note: '18 görev kalır' }, { label: 'Perde III · Boş Taht', note: '10 görev kalır, üç son burada' },
-        ], (i) => { kur(['q22', 'q28', 'q36'][i]); g.ui.banner('Hikâye Denemesi', 'Kam Bögü ile konuş'); });
+        g.ui.choose('Hikâye Denemesi', 'Nereden başlamak istersin?', [
+          { label: 'Bölüm V, perde I · Obadaki Hain', note: 'Boş Taht\'ın başı, 24 görev' }, { label: 'Bölüm V, perde II · Kuzgunun Sırrı', note: '18 görev kalır' }, { label: 'Bölüm V, perde III · Boş Taht', note: '10 görev kalır, üç son burada' }, { label: 'Bölüm VI · Demir Dağ', note: 'Yeni: 8 görev, yeni vadi, Demir Ağa' },
+        ], (i) => { if (i === 3) { P.level = 22; P.recalc(); P.hp = P.maxHp; } kur(['q22', 'q28', 'q36', 'q46'][i]); g.ui.banner('Hikâye Denemesi', 'Kam Bögü ile konuş'); });
       }, 700);
     };
     const et = document.createElement('div'); et.textContent = 'HİKÂYE DENEMESİ'; et.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:60;font:600 11px sans-serif;letter-spacing:1px;color:#9fe8c8;opacity:.75;pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(et);
