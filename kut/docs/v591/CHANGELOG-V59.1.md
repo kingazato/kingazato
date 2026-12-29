@@ -13,6 +13,9 @@ Boz At, Ak Geyik, Tengrik (kurt) ve Boz Ayı en zayıf modellerdi: kutu gibi gö
 
 ## Dizgin geri geldi
 Dizgin birkaç sürümdür görünmüyordu: kod, eski kahraman modellerindeki bir parçayı arıyordu, o parça kalkınca sessizce durmuştu. Baştan yazıldı. İki kayış hayvanın ağzından sol ele gider, dörtnalda sallanır; sağ el silahı tutar. Altı sınıfta ve evrimin her kademesinde çalışır.
+- **Üzengi** de var artık: kayışı eyerden iner, tabanın altına oturur, ayakla birlikte döner.
+- Kurtta binici omuzlara oturuyordu; eyer ve binici 8 cm geriye alındı.
+- **Pelerin** binekte düz bir tahta gibi kırılıyordu; şimdi eyerin arkasına kavisle seriliyor, sağrıdan aşağı düşüyor.
 
 ## Tanrı binekleri
 - Diz altı kemikleri bulunamıyordu, bacaklar dizden kırılmadan koşuyordu. Artık diz ve bilek doğru bükülüyor.
@@ -26,7 +29,7 @@ Bölüm I–V'in kişileri artık konuşuyor: Kam Ata, Temür, Kapıcı Toyun, K
 ## Küçük düzeltmeler
 - **Yerdeki tehlike halkaları** uzun otun içinde kesik kesik görünüyordu; artık bütün.
 - **Gök dövüşünün zemini** fazla parlıyordu, tehlikeyi örtüyordu; kısıldı.
-- **Taht salonu** karanlıktı, boss seçilmiyordu; ışık açıldı, tahtın iki yanına meşale kondu.
+- **Taht salonu** karanlıktı, boss seçilmiyordu; ışık açıldı, tahtın iki yanına kıvrılan alevli meşale kondu. Işığı taşa ve basamaklara vuruyor.
 - **Tanrılar, Binek ve Evrim sayfalarında** ilgisiz "eğitim puanı" satırı kalktı, yazılar sıkışmıyor.
 
 ## Telefon
