@@ -9,7 +9,7 @@ import { trialType } from '../entities/godFoes.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
 import { GOD_IDS, PANTHEON, TIERS, GIFTS, VOW } from '../data/gods.js';
-import { COMMON, HEARD } from '../data/godLines.js';
+import { ASK, COMMON, HEARD, LATER, refuse } from '../data/godLines.js';
 import { Story } from './Story.js';
 import { FIGHTS } from './GodFights.js';
 import { dress } from './champs.js';
@@ -135,14 +135,14 @@ export class Gods extends Story {
   }
   /** Seçenekler sol yanda açılır: tanrı görünür kalır. */
   sel(who, text, opts, cb) { this.game.ui.choose(who, text, opts, cb, true); }
-  ask1(id, T) { return T.id === 'kanli' ? 'Söze gerek yok. Önce gönlümü al.' : T.id === 'dusman' ? 'Ne istiyorsun?' : T.id === 'kandas' ? 'Söyle kandaşım.' : T.id === 'dost' ? 'Söyle, dinliyorum.' : 'Ne istersin?'; }
+  ask1(id, T) { return ASK[T.id] ?? ASK.yabanci; }
   bye(id) { this.block = 'tanri' + id; }
 
   // ---- konuşma (T1)
   talkLeft(id) { const s = this.state[id]; return max(0, s.tk + TALK_KILLS - this.kills); }
   talkGod(id) {
     const g = this.game, s = this.state[id], D = PANTHEON[id], back = () => this.menu(id), left = this.talkLeft(id);
-    if (left) return this.speak([[this.name(id), `Şimdilik sözümü söyledim. Git, bir iş gör, gel. ${left} düşman yeter.`]], back);
+    if (left) return this.speak([[this.name(id), LATER]], back);
     const t = D.talks[s.talk % D.talks.length], again = s.talk >= D.talks.length, k = again ? 0.4 : 1;
     this.speak(t.lines.map((x) => [this.name(id), x]), () => {
       const O = t.opts.map((o, i) => ({ o, r: (i * 7 + s.talk * 5 + id.length) % 3 })).sort((a, b) => a.r - b.r || 0).map((x) => x.o); // sıra her konuşmada değişir
@@ -177,7 +177,7 @@ export class Gods extends Story {
   swear(id) {
     const g = this.game, D = PANTHEON[id], back = () => this.menu(id); if (this.oaths.length >= 2) return this.speak([[this.name(id), COMMON.two]], back);
     const K = ['savas', 'baris', 'armagan']; this.sel(this.name(id), COMMON.which, [...K.map((k) => { const o = D.oaths[k]; return { label: o.name, note: o.none || `${o.text}${k === 'savas' ? '. Ödül: gönül, eşya, akçe' : ''}` }; }), { label: 'Vazgeç' }], (i) => {
-      const k = K[i]; if (!k) return back(); const o = D.oaths[k]; if (o.none) return this.speak([[this.name(id), `${o.none}. Demirini yanından ayırma, yeter.`]], back);
+      const k = K[i]; if (!k) return back(); const o = D.oaths[k]; if (o.none) return this.speak([[this.name(id), refuse(o.none)]], back);
       this.speak([['@', VOW], [this.name(id), HEARD[id]]], () => {
         this.oaths.push({ g: id, k, n: 0 }); this.warn = {}; g.sfx.levelUp(); g.ui.banner(o.name, `${this.name(id)}: ${o.text}`); this.calm(id); this.apply(); g.save(); g.lore?.scan();
       });

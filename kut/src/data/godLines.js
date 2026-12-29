@@ -13,6 +13,10 @@ export const COMMON = {
   cup: 'Kadehi al. Kımızın içine benden bir damla, senden bir damla.', blood: 'Kanın kanıma. Bundan sonra senin düşmanın benim, benim yasım senin.', bring: 'Ne getirdin?', which: 'Kılıcını ortaya koy. Hangi ant?',
   wait: 'Saçın daha taşın dibinde duruyor. Kurt kuş yesin, sonra yine getirirsin.', two: 'İki söz taşıyan üçüncüyü düşürür. Önce birini bitir.', undo: 'Yüzüme söyledin, buna bir şey demem. Ama söz hafifledi.', full: 'Kanın iki kişiye yeter. Üçüncüye su kalır, su da ant tutmaz.',
 };
+/** Menüde sorduğu kısa söz, gönül durumuna göre; söyleyecek yeni sözü yoksa dediği. */
+export const ASK = { kanli: 'Söze gerek yok. Önce gönlümü al.', dusman: 'Ne istiyorsun?', yabanci: 'Ne istersin?', dost: 'Söyle, dinliyorum.', kandas: 'Söyle kandaşım.' };
+export const LATER = 'Şimdilik sözümü söyledim. Git, bir iş gör, sonra gel.';
+export const refuse = (none) => `${none}. Demirini yanından ayırma, yeter.`;
 const own = (t) => t[0] !== '@'; // @ ile başlayanı kahraman söyler
 
 /** [tanrı, öbek, söz] listesi: önce en çok duyulanlar. */
@@ -25,5 +29,6 @@ export function spoken() {
   add((D, a) => a('yanit', D.talks.map((t) => t.opts.map((o) => o[2]))));
   add((D, a) => a('ara', Object.values(D.aside)));
   add((D, a) => a('ortak', COMMON.bring, COMMON.which, COMMON.wait, COMMON.two, COMMON.undo, COMMON.full));
+  add((D, a) => a('kisa', Object.values(ASK), LATER, Object.values(D.oaths).filter((o) => o.none).map((o) => refuse(o.none))));
   const seen = new Set(); return L.filter(([id, , t]) => { const k = voiceKey(id, t); return !seen.has(k) && seen.add(k); });
 }

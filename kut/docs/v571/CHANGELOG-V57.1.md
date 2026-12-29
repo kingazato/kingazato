@@ -21,6 +21,7 @@ Göğün Katları'nın son düşmanları artık var olan düşmanların büyük 
 
 ## 3. Tanrıların sesi var
 Altı tanrı artık konuşuyor. Her birinin sesi ayrı: kimi kalın ve yankılı, kimi ince ve yumuşak, Demir Han'ınki metal tınlı.
+- 355 söz, yaklaşık 28 dakika. Selamlar, uzun sözler, cevaplar, antlar, dövüşte söyledikleri ve menüde sordukları.
 - Sesler bilgisayarda üretildi. Gerçek bir kişinin sesi taklit edilmedi.
 - Konuşma başlayınca müzik kısılır, sözü geçince ses kesilir.
 - Ayarlar'a **Tanrı sesi** sürgüsü geldi. Sıfıra çekersen yalnız yazı kalır.
