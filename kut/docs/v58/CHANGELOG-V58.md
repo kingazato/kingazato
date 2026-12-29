@@ -8,7 +8,8 @@ Fikir listesindeki D3 bu sürümde yapıldı: Ergenekon anlatısından esinlenen
 Haritanın kuzeydoğusunda, dağların arasında kapalı bir vadi.
 - İçeri yalnız dar bir **keçi yolundan** girilir. Ağzında Göktürk harfli iki taş durur.
 - Dört yanı kaya duvar. Dipteki duvar **demirdir**; önünde yedi ocak, yedi körük ve ulu örs var.
-- İçeride üç yurt, huşlar ve balballar var. Üç kişi yaşar: **Kıyan Ana**, **Nüküz Bey** ve küçük **Börte**.
+- Üç kişi yaşar: **Kıyan Ana**, **Nüküz Bey** ve küçük **Börte**.
+- Vadide yaşandığı belli olur: üç yurt, kazan kaynayan ortak ateş, ağılda ve çayırda koyunlar, deri askısı, çaput bağlı huş, iki boyun tuğları, cevher yüklü kağnı, demirci takımı. Çok yürünen yerlerde ot seyrelir, toprak yol görünür.
 - Hikâyede demir kapı ısındıkça çatlaklarından ışık sızar, sonra erir ve arkasındaki tünel açılır. Bölüm bitince açık kalır.
 
 ## Bölüm VI: sekiz görev
@@ -29,7 +30,7 @@ Haritanın kuzeydoğusunda, dağların arasında kapalı bir vadi.
 Eriyen kapının demirinden doğan zırh. Kuralı bir atasözü: **demir tavında dövülür**.
 - Soğukken vuruşun beşte biri işler.
 - Yanan bir ocağın yanına çekince kızarır, o zaman vuruşun tam işler. Uzaklaşınca yavaş yavaş soğur.
-- Ekrandaki işaret en yakın ocağı gösterir.
+- Ekrandaki "Yanan ocak" işareti en yakın ocağı gösterir.
 
 ## Seçimin sonucu
 Tünelden önce kimin çıkacağını sen seçersin; kalıcı küçük bir kazanç verir: Kıyan Ana (can %4), Nüküz Bey (vuruş %3), Börte (ikisi %2). Destanın son sözü de seçtiklerine göre değişir.
@@ -39,7 +40,14 @@ Tünelden önce kimin çıkacağını sen seçersin; kalıcı küçük bir kazan
 - Kaynakta yetmiş körük var; oyunda yedi. Demir Ağa, Kıyan Ana, Nüküz Bey ve Börte'nin hikâyesi oyunun kurgusudur.
 - Kaynakların kendisine değil, onlar üzerine yazılmış makalelerin özetlerine bakıldı.
 
+## Hemen denemek için
+`Kut-Hikaye-Deneme.html` dosyasında artık "Bölüm VI · Demir Dağ" seçeneği de var. Kaydı ayrıdır, asıl kaydına dokunmaz.
+
 ## Küçük düzeltmeler
+- Ateşler çok yaklaşınca kaybolabiliyordu; artık kaybolmaz.
+- "Halkada dur" görevlerindeki halka eğimli yerde yarı yarıya toprağa gömülüyordu; artık zemine serilir. Oyundaki bütün halkalar için geçerli.
+- Ekran ortasındaki duyuruların alt satırı parlak zeminde (kor, kar) okunmuyordu; arkasına koyu şerit geldi.
+- Demir Kale avlusundaki çadırların kapısı oymalı ahşap oldu.
 - Fırlatılan ve düşen taşlar artık düz yüzlü değil, arazinin kendi kayası gibi görünür.
 - Demir Dağ'ın eteğindeki düşman karakolu batıya alındı.
 

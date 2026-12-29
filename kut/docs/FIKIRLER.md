@@ -62,7 +62,7 @@ Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te
 - Söylence dövüşün içindedir: kuralı söylenceden gelir, iye dövüş sürerken kısa kısa anlatır.
 - 24 saat, böyle kısa parçaların toplamı olarak uzun vadeli hedeftir.
 
-**Durum:** D1, T9 ve T12 V55'te; T1, T2, T3 ve T7 V57'de yapıldı (ayrıntı: `docs/v57/CHANGELOG-V57.md`). Kalanlar henüz oyunda yok.
+**Durum:** D1, T9 ve T12 V55'te; T1, T2, T3 ve T7 V57'de, D3 V58'de yapıldı (ayrıntı: `docs/v57/CHANGELOG-V57.md`, `docs/v58/CHANGELOG-V58.md`). Kalanlar henüz oyunda yok.
 
 ### Bugünkü süre (hesap)
 - Bölüm V ve altı ara görev (30 görev): sınama programının yürüyüşü ve adımları 24 dakika (ölçüm), konuşmaların okunması yaklaşık 24 dakika (21.800 harf, saniyede 15 harf varsayımı). Dövüşler ölçülmedi, 30-35 dakika sayıldı (tahmin).
@@ -74,7 +74,7 @@ Bölüm V (Obadaki Hain, Kuzgunun Sırrı, Boş Taht) ve altı ara görev V54'te
 |---|---|---|---|
 | D1 | Toprağın Sahipleri: bölgelerin iyeleri, temizlenen yer kayıt noktası | 2,5 | Yer-su ve iye inancı |
 | D2 | Kahramanın Geçmişi: altı kahramana ayrı hikâye | 1,5 (kahraman başına) | Özgün |
-| D3 | Demir Dağ | 3 | Ergenekon |
+| D3 | Demir Dağ (V58'de yapıldı) | 3 | Ergenekon |
 | D4 | Kutlu Kaya | 2 | Uygur Göç Destanı |
 | D5 | Ay'ı Yutan | 2 | Yelbegen, Ay Ata, Gün Ana |
 | D6 | Yerin Altındaki Yer | 2,5 | Er Töştük |
@@ -94,4 +94,4 @@ Açılma: Uyanış'ta sesler duyulur, Yarı Tanrı'da ant içilir, Tanrı'da kan
 Dayanaklar arama sonuçlarındaki özetlerden alındı; makalelerin tam metni bu ortamda açılamadı. Her destan yazılmadan önce kaynağı ayrıca doğrulanacak.
 
 ### Önerilen sıra
-V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 ve altı kısa gök dövüşü (Gök Sofrası), bitti · V57.1: yeni önder modelleri, tanrı sesleri, yol işareti, hız ve ısı ölçümü, bitti · V58: D3 · V59: T4, T5, T6, T11 · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10
+V55: T12 + D1 (T9 ile), bitti · V56: sert dövüşler, yeni Şahmeran ve baştan yapılan doğa (oyuncu isteğiyle araya girdi), bitti · V57: T1, T2, T3, T7 ve altı kısa gök dövüşü (Gök Sofrası), bitti · V57.1: yeni önder modelleri, tanrı sesleri, yol işareti, hız ve ısı ölçümü, bitti · V58: D3 (Demir Dağ ve hikâyenin VI. bölümü), bitti · V59: T4, T5, T6, T11 · V60: D5 · V61: D6 · V62: D4 · V63: D7 · V64: D2, D8 · V65: T8, T10, D9 · V66: D10
