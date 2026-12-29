@@ -771,7 +771,7 @@ export class HUD {
    * kenarda, ona dönük okla. Küçük ekranda uzaktaki halka seçilemiyordu.
    */
   updateGoal(camera) {
-    const g = this.game, W = g.state === 'play' && !this.dialogOpen ? g.gods?.goal : null; let el = this.goalEl;
+    const g = this.game, W = g.state === 'play' && !this.dialogOpen ? g.gods?.pin : null; let el = this.goalEl;
     if (!W) { if (el?._on) { el._on = false; el.style.display = 'none'; } return; }
     if (!el) { el = this.goalEl = document.createElement('div'); el.id = 'kuralnok'; el.innerHTML = '<i></i><b></b><small></small>'; this.el.floaters.appendChild(el); }
     if (!el._on) { el._on = true; el.style.display = 'flex'; }

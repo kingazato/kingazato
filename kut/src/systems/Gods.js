@@ -282,13 +282,13 @@ export class Gods extends Story {
   }
   /** Descent.update'ten: gökteki her kare. */
   tick(dt, r) {
-    const g = this.game, B = this.below; this.goal = null; if (!B || r.state !== 'play') return ''; B.t += dt; this.held = null; this.live = null; this.bodyTick(dt);
+    const g = this.game, B = this.below; this.pin = null; if (!B || r.state !== 'play') return ''; B.t += dt; this.held = null; this.live = null; this.bodyTick(dt);
     for (const e of r.alive) if (!e.dead && e.def.run) e.stuckT = 0;
     B.look?.tick(B, (p, color, n, spread, sp) => this.burst(p, color, n, spread, sp, { up: 1 }));
     if (B.won !== undefined) { if ((B.won += dt) > 2.2) this.finish(B); this.show(null, 0); return 'Gök açıldı'; }
     if (g.ui.dialogOpen) return B.txt || ''; if (B.wait > 0) { B.wait -= dt; if (B.act === 1) return PANTHEON[B.id].sky.rule; }
     if (B.act === 2 && B.c?.dead) { this.win(B); return ''; }
-    B.txt = FIGHTS[B.id]['a' + B.act](this, B, dt) || B.txt; const a = this.live, d = a ? hypot(g.player.pos.x - a.x, g.player.pos.z - a.z) : 0; this.show(a, d); this.goal = a ? { x: a.x, y: a.y, z: a.z, h: a.h, t: a.t, d, c: PANTHEON[B.id].color } : null; return B.txt;
+    B.txt = FIGHTS[B.id]['a' + B.act](this, B, dt) || B.txt; const a = this.live, d = a ? hypot(g.player.pos.x - a.x, g.player.pos.z - a.z) : 0; this.show(a, d); this.pin = a ? { x: a.x, y: a.y, z: a.z, h: a.h, t: a.t, d, c: PANTHEON[B.id].color } : null; return B.txt;
   }
   /** İkinci perde: aynı kurallı önder. */
   act2() {
@@ -316,7 +316,7 @@ export class Gods extends Story {
   }
   /** Descent.leave'den (sahne kalkmadan hemen önce). */
   closed(why) {
-    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.goal = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
+    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.pin = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
     B.root.traverse((o) => { if (!o.isMesh && !o.isPoints) return; g.lod.origin(o.geometry).dispose(); if (o.userData.own) o.material.dispose(); }); B.root.removeFromParent(); // ortak biçimler sonraki çıkışta kendiliğinden yeniden yüklenir
     this.size(17, 0, true);
     if (why !== 'zafer') { g.player.potions = min(g.player.potions, B.pot); /* girip çıkmak kımız doldurmaz */ g.ui.toast(`Göğün kapısı kapandı. ${this.name(B.id)} taşının önünden ${this.state[B.id].act === 2 ? 'ikinci perdeden ' : ''}yeniden çıkabilirsin`, 'warn', 4.5); return; }
