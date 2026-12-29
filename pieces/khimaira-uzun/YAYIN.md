@@ -1,6 +1,6 @@
 # Khimaira: Antalya'nın Sönmeyen Ateşi (uzun video, 16:9) — yayın
 
-Yüklenecek dosya: `renders/khimaira-uzun.mp4` (3:04) · kapak: `renders/kapak.png` (16:9)
+Yüklenecek dosya: `renders/khimaira-uzun.mp4` (3:04, −13,2 LUFS) · kapak: `renders/kapak.png` (16:9)
 Tarz: antik vazo resmi (`../media/vazo.js`). Kuzgun satırları 4, 13, 22, 32 geçici yapay zekâ sesi (KAYIT.md); kapanış kanal sahibinin kendi sesi.
 
 ## 3 başlık
