@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khimaira: Antalya'nın Sönmeyen Ateşi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 9 / 16)); width: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// KHİMAİRA / YANARTAŞ (long, 16:9): a Greek myth set in Lycia, told on a Greek vase (media/vazo.js).
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 96, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 184;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 80, bottom: 60, right: 60 };
+const SH = { wide: 1, capY: 985, capS: 58, talk: [4, 13, 22, 32, 37], key: /^$/ };
+const OY_SHOTS = [[0, "dag"], [5.0, "canavar"], [8.833, "parca"], [13.625, "kuzgun1"], [17.917, "emir"], [24.125, "korint"], [31.542, "saray"], [33.958, "ask"], [38.417, "iftira"], [43.125, "kral"], [48.375, "mektup"], [53.042, "oldur"], [56.792, "kuzgun2"], [61.583, "gemi"], [67.583, "solen"], [72.0, "iobates"], [77.042, "emret"], [82.167, "yol"], [87.625, "ruya"], [92.958, "uyan"], [95.333, "pegasos"], [100.583, "kuzgun3"], [105.083, "safak"], [107.792, "kukre"], [110.708, "yuksel"], [114.042, "oklar"], [118.917, "yeralti"], [124.0, "dugun"], [129.583, "fazla"], [134.667, "ucus"], [138.708, "zeus"], [141.125, "dusus"], [145.167, "yalniz"], [149.375, "kuzgun4"], [152.458, "cirali"], [159.292, "gaz"], [163.917, "plinius"], [169.833, "soru"], [176.958, "vazo"]];
+const OY_FLIP = ['korint', 'saray', 'iftira', 'oldur', 'gemi', 'iobates', 'yol', 'uyan', 'safak', 'yeralti', 'dugun', 'ucus', 'cirali', 'plinius'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: {},
+};
+window.TIMELINE = TIMELINE;
+// =====================================================================
+//  kit/core.js — seeded RNG, math, easing, palette, geometry, the hand-drawn drawing kit
+//  (wobble on the boil, ink, paint, hatch, pencil, stipple, grain), cameras, mono text.
+//  Needs from the piece head: FPS, W, H. Render state: ctx, F (frame), B (boil = floor(F/2)).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  seeded RNG
+// ---------------------------------------------------------------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(...xs) {
+  let h = 2166136261 >>> 0;
+  for (const x of xs) {
+    const s = String(x);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= 124; h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function RNG(...xs) {
+  const f = mulberry32(hash(...xs));
+  return {
+    f,
+    r: (a, b) => a + (b - a) * f(),
+    n: (amt) => (f() * 2 - 1) * amt,
+    i: (a, b) => a + Math.floor(f() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(f() * arr.length)],
+  };
+}
+
+// ---------------------------------------------------------------------
+//  math
+// ---------------------------------------------------------------------
+const TAU = Math.PI * 2, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+// has absolute time t reached cut time c? (cuts snap to the nearest frame, like shot boundaries)
+const past = (t, c) => Math.round(t * FPS + 1e-6) >= Math.round(c * FPS);
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const EZ = {
+  o2: (t) => 1 - (1 - clamp(t)) ** 2,
+  o3: (t) => 1 - (1 - clamp(t)) ** 3,
+  i2: (t) => clamp(t) ** 2,
+  i3: (t) => clamp(t) ** 3,
+  io: (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; },
+  back: (t) => { t = clamp(t) - 1; return 1 + 2.70158 * t * t * t + 1.70158 * t * t; },
+};
+
+// ---------------------------------------------------------------------
+//  render state
+// ---------------------------------------------------------------------
+let ctx = null;   // current 2d context
+let F = 0;        // absolute frame index
+let B = 0;        // boil index — reseeds every 2 frames (Math.floor(t*12))
+
+const C = {
+  ink: '#3a2417', cream: '#efe5cf', paper: '#f4ecd9', paperLine: 'rgba(90,130,190,0.32)',
+  orange: '#e58a4e', orangeD: '#c3622e', orangeL: '#f4b27c', terra: '#d97757',
+  rose: '#d98b8b', roseD: '#b0616a', roseL: '#efb9b0',
+  wood: '#d6a466', woodD: '#a8773f', woodL: '#e9c48f',
+  sky: '#9cc4d6', skyD: '#6f9fb8', skyL: '#c9e1ea',
+  teal: '#3d9f96', tealL: '#86c9be',
+  yellow: '#f0c55a', yellowL: '#f7dd92',
+  green: '#5f9c5c', greenL: '#a3cf92',
+  red: '#d4382c', redL: '#ea7a6c',
+  skin: '#ebb68f', skinD: '#c7815d', skinL: '#f7d4b4',
+  lav: 'rgba(104,112,214,0.7)', lavS: 'rgba(104,112,214,0.42)',
+  navy: '#0c0d1c', navy2: '#15173a', peri: '#c8d0f0', periD: '#7c86c4', periS: 'rgba(150,164,230,0.20)',
+  cyan: '#52d6c4', mag: '#e0368f', glow: '#5de37a', white: '#f4f6ff',
+};
+const RAINBOW = ['#f0d042', '#e050b8', '#46cde0', '#7ad866', '#a47ef0'];
+const MONO = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", "Courier New", monospace';   // Windows first, then macOS / Linux
+
+// ---------------------------------------------------------------------
+//  geometry
+// ---------------------------------------------------------------------
+function ellipsePts(cx, cy, rx, ry, rot = 0, n = 64, a0 = 0, a1 = TAU) {
+  const P = [], c = Math.cos(rot), s = Math.sin(rot), full = Math.abs(a1 - a0 - TAU) < 1e-6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / (full ? n : n - 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+    P.push([cx + x * c - y * s, cy + x * s + y * c]);
+  }
+  return P;
+}
+function rrectPts(x, y, w, h, r, n = 6) {
+  r = Math.min(r, w / 2, h / 2);
+  const P = [], cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  return P;
+}
+function arcPts(cx, cy, r, a0, a1, n = 18, sy = 1) {
+  const P = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * sy]); }
+  return P;
+}
+function xform(P, tx, ty, rot = 0, sx = 1, sy = sx) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return P.map(([x, y]) => [tx + x * sx * c - y * sy * s, ty + x * sx * s + y * sy * c]);
+}
+function bbox(P, pad = 0) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+function resample(P, closed, step) {
+  const out = [], n = P.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) {
+    const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+  }
+  if (!closed) out.push(P[n - 1]);
+  return out;
+}
+function pathLen(P) { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; }
+function subPath(P, frac) {
+  let want = pathLen(P) * clamp(frac);
+  const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (want >= d) { out.push(P[i]); want -= d; }
+    else { const k = want / (d || 1); out.push([lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]); break; }
+  }
+  return out;
+}
+function pointAt(P, frac) { const S = subPath(P, frac); return S[S.length - 1]; }
+
+// ---------------------------------------------------------------------
+//  drawing kit — boil, sketchy lines, hatching, stipple, pencil, grain
+// ---------------------------------------------------------------------
+// smooth hand wobble along the normal; reseeded every boil step
+function wobble(P, closed, amt, key, step = 7) {
+  const Q = resample(P, closed, step), n = Q.length;
+  const R = RNG('wob', key, B);
+  const f1 = R.r(0.012, 0.03), f2 = R.r(0.05, 0.1), p1 = R.r(0, TAU), p2 = R.r(0, TAU);
+  const sx = R.n(amt * 0.5), sy = R.n(amt * 0.5);
+  const out = new Array(n); let s = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Q[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = Q[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+    const nx = a[1] - b[1], ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;
+    if (i) s += dist(Q[i - 1], Q[i]);
+    const o = amt * (0.75 * Math.sin(s * f1 + p1) + 0.35 * Math.sin(s * f2 + p2));
+    out[i] = [Q[i][0] + nx / l * o + sx, Q[i][1] + ny / l * o + sy];
+  }
+  return out;
+}
+function trace(P, closed) {
+  ctx.beginPath();
+  const n = P.length; if (n < 2) return;
+  if (closed) {
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 1; i < n - 1; i++) { const p = P[i], q = P[i + 1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    ctx.lineTo(P[n - 1][0], P[n - 1][1]);
+  }
+}
+// sketchy stroke. o: closed, color, w, amt, key, alpha, frac (write-on), double
+function ink(P, o = {}) {
+  const closed = !!o.closed, key = o.key ?? 'ink';
+  let Q = o.raw ? P : wobble(P, closed, o.amt ?? 1.8, key);
+  let cl = closed;
+  if (o.frac != null && o.frac < 1) { if (o.frac <= 0) return Q; Q = subPath(closed ? [...Q, Q[0]] : Q, o.frac); cl = false; }
+  ctx.strokeStyle = o.color || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = o.alpha ?? 1;
+  trace(Q, cl); ctx.stroke();
+  if (o.double) {
+    let Q2 = wobble(P, closed, (o.amt ?? 1.8) * 1.6 + 0.8, key + '~');
+    if (!cl && closed) Q2 = subPath([...Q2, Q2[0]], o.frac ?? 1);
+    ctx.lineWidth = (o.w ?? 3) * 0.4; ctx.globalAlpha = (o.alpha ?? 1) * 0.55; trace(Q2, cl); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return Q;
+}
+// filled shape + textures (clipped) + ink outline
+function paint(P, o = {}) {
+  const key = o.key || 'paint';
+  const Q = o.raw ? P : wobble(P, true, o.amt ?? 1.6, key);
+  ctx.save();
+  trace(Q, true);
+  if (o.fill) { ctx.globalAlpha = o.fillAl ?? 1; ctx.fillStyle = o.fill; ctx.fill(); ctx.globalAlpha = 1; }
+  if (o.tex) { ctx.clip(); const bb = bbox(Q, 6); o.tex.forEach((t, i) => texture(bb, { key: key + ':' + i, ...t })); }
+  ctx.restore();
+  if (o.line !== false) {
+    ctx.strokeStyle = o.line || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.globalAlpha = o.lineAl ?? 1; trace(Q, true); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  return Q;
+}
+function texture(bb, t) {
+  if (t.k === 'hatch') hatch(bb, t);
+  else if (t.k === 'cross') { hatch(bb, t); hatch(bb, { ...t, a: (t.a ?? 0.7) + (t.a2 ?? 1.25), key: t.key + 'x' }); }
+  else if (t.k === 'pencil') pencil(bb, t);
+  else if (t.k === 'stipple') stipple(bb, t);
+  else if (t.k === 'fn') t.fn(bb);
+}
+// parallel hatching inside current clip. t: a angle, gap, c, w, al, dash [min,max], skip, dens(x,y)
+function hatch(bb, t) {
+  const a = t.a ?? 0.7, gap = t.gap ?? 7, S = RNG('hs', t.key), R = RNG('hj', t.key, B);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2, rad = Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) / 2 + 4;
+  const ca = Math.cos(a), sa = Math.sin(a), dens = t.dens, jit = t.jit ?? 0.9, dash = t.dash;
+  ctx.beginPath();
+  for (let d = -rad; d <= rad; d += gap) {
+    const dd = d + S.n(gap * 0.3);
+    let u = -rad + (dash ? S.r(0, dash[1]) : 0);
+    while (u < rad) {
+      const len = dash ? S.r(dash[0], dash[1]) : rad * 2, u2 = Math.min(rad, u + len);
+      const mu = (u + u2) / 2, mx = cx + ca * mu - sa * dd, my = cy + sa * mu + ca * dd, p = S.f();
+      if (!dens || p < dens(mx, my)) {
+        const e1 = R.n(jit), e2 = R.n(jit);
+        ctx.moveTo(cx + ca * u - sa * (dd + e1), cy + sa * u + ca * (dd + e1));
+        ctx.lineTo(cx + ca * u2 - sa * (dd + e2), cy + sa * u2 + ca * (dd + e2));
+      }
+      u = u2 + (dash ? S.r(t.skip?.[0] ?? 3, t.skip?.[1] ?? 12) : 0);
+    }
+  }
+  ctx.strokeStyle = t.c || C.ink; ctx.lineWidth = t.w ?? 1.2; ctx.globalAlpha = t.al ?? 0.5; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// colored-pencil diagonal strokes
+function pencil(bb, t) {
+  const S = RNG('ps', t.key), R = RNG('pj', t.key, B);
+  const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+  const n = Math.min(t.max ?? 6000, t.n ?? Math.floor(area / (t.per ?? 700)));
+  const a = t.a ?? -0.95, L = t.len ?? 14, dens = t.dens;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), aa = a + S.n(0.22), l = L * (0.5 + S.f() * 0.7);
+    if (dens && p > dens(x, y)) continue;
+    const jx = R.n(1.1), jy = R.n(1.1), dx = Math.cos(aa) * l / 2, dy = Math.sin(aa) * l / 2;
+    ctx.moveTo(x - dx + jx, y - dy + jy); ctx.lineTo(x + dx + jx, y + dy + jy);
+  }
+  ctx.strokeStyle = t.c; ctx.lineWidth = t.w ?? 1.4; ctx.globalAlpha = t.al ?? 0.45; ctx.lineCap = 'round';
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+// square stipple dots
+function stipple(bb, t) {
+  const S = RNG('ss', t.key), R = RNG('sj', t.key, B);
+  const n = t.n ?? 400, sz = t.s ?? 2.2, dens = t.dens, jit = t.jit ?? 0.8;
+  ctx.fillStyle = t.c; ctx.globalAlpha = t.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = S.r(bb.x0, bb.x1), y = S.r(bb.y0, bb.y1), p = S.f(), s = sz * (0.6 + S.f() * 0.8);
+    if (dens && p > dens(x, y)) continue;
+    ctx.rect(x + R.n(jit), y + R.n(jit), s, s);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+// screen-space paper grain, reseeded with the boil
+function grain(o = {}) {
+  ctx.save(); screen();
+  const R = RNG('grain', B), n = o.n ?? 2600;
+  ctx.fillStyle = o.dark || 'rgba(70,45,25,0.13)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.7, 1.7);
+  ctx.fill();
+  ctx.fillStyle = o.light || 'rgba(255,250,236,0.20)'; ctx.beginPath();
+  for (let i = 0; i < n; i++) ctx.rect(R.r(0, W), R.r(0, H), 1.9, 1.9);
+  ctx.fill();
+  // a few paper fibres
+  ctx.strokeStyle = 'rgba(80,55,35,0.07)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU), l = R.r(6, 22); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  construction lines, rulers, sparks, bursts, rainbow contours
+// ---------------------------------------------------------------------
+function construct(cx, cy, r, o = {}) {
+  const R = RNG('con', o.key ?? 'c', B);
+  ctx.save();
+  ctx.strokeStyle = o.c || C.lav; ctx.lineWidth = o.w ?? 1.4; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const a0 = (o.a0 ?? R.r(0, TAU)), sw = o.sweep ?? 1.05;
+  ctx.beginPath(); ctx.ellipse(cx + R.n(1.2), cy + R.n(1.2), r, r * (o.sq ?? 1), o.rot ?? 0, a0, a0 + TAU * sw); ctx.stroke();
+  if (o.cross) { const k = o.cross; ctx.beginPath(); ctx.moveTo(cx - k, cy); ctx.lineTo(cx + k, cy); ctx.moveTo(cx, cy - k); ctx.lineTo(cx, cy + k); ctx.stroke(); }
+  if (o.ticks) {
+    ctx.beginPath();
+    for (let i = 0; i < o.ticks; i++) { const a = i / o.ticks * TAU + (o.rot ?? 0); ctx.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function cline(x1, y1, x2, y2, o = {}) {
+  const R = RNG('cl', o.key ?? 'l', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.lavS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1;
+  ctx.beginPath(); ctx.moveTo(x1 + R.n(1), y1 + R.n(1)); ctx.lineTo(x2 + R.n(1), y2 + R.n(1)); ctx.stroke(); ctx.restore();
+}
+function ruler(x1, y1, x2, y2, o = {}) {
+  const R = RNG('rul', o.key ?? 'r', B);
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+  const frac = clamp(o.frac ?? 1), step = o.step ?? 16, tk = o.tick ?? 7, side = o.side ?? 1;
+  ctx.save(); ctx.strokeStyle = o.c || C.periD; ctx.lineWidth = o.w ?? 1.5; ctx.globalAlpha = o.al ?? 1; ctx.lineCap = 'round';
+  const jx = R.n(0.8), jy = R.n(0.8);
+  ctx.beginPath(); ctx.moveTo(x1 + jx, y1 + jy); ctx.lineTo(x1 + ux * L * frac + jx, y1 + uy * L * frac + jy);
+  const n = Math.floor(L * frac / step);
+  for (let i = 0; i <= n; i++) {
+    const k = i % 5 === 0 ? tk * 1.9 : tk, px = x1 + ux * i * step + jx, py = y1 + uy * i * step + jy;
+    ctx.moveTo(px, py); ctx.lineTo(px + nx * k * side, py + ny * k * side);
+  }
+  ctx.moveTo(x1 - nx * tk * 1.6, y1 - ny * tk * 1.6); ctx.lineTo(x1 + nx * tk * 2.2, y1 + ny * tk * 2.2);
+  if (frac >= 1) { ctx.moveTo(x2 - nx * tk * 1.6, y2 - ny * tk * 1.6); ctx.lineTo(x2 + nx * tk * 2.2, y2 + ny * tk * 2.2); }
+  ctx.stroke(); ctx.restore();
+}
+// glowing radial spark (dark world)
+function sparkBurst(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  const R = RNG('spk', o.key ?? 's', B), n = o.n ?? 18, rays = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R.n(0.14); rays.push([a, r * R.r(0.28, 0.5), r * R.r(0.72, 1.15)]); }
+  const path = () => { ctx.beginPath(); for (const [a, r0, r1] of rays) { ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } };
+  ctx.save(); ctx.lineCap = 'round';
+  path(); ctx.strokeStyle = o.glow || 'rgba(82,214,196,0.22)'; ctx.lineWidth = (o.w ?? 2.4) * 3.4; ctx.stroke();
+  path(); ctx.strokeStyle = o.c || '#8ff5e6'; ctx.lineWidth = o.w ?? 2.4; ctx.stroke();
+  if (o.core !== false) {
+    const cr = Math.max(2.5, r * (o.coreR ?? 0.15));
+    ctx.beginPath(); ctx.arc(cx, cy, cr * 2.2, 0, TAU); ctx.fillStyle = 'rgba(190,215,255,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = C.white; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.periD; ctx.stroke();
+  }
+  if (o.specks) { ctx.fillStyle = o.c || '#8ff5e6'; for (let i = 0; i < o.specks; i++) { const a = R.r(0, TAU), d = r * R.r(0.2, 1.4); ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } }
+  ctx.restore();
+}
+// radial tick burst (warm world impact)
+function burst(cx, cy, r0, r1, o = {}) {
+  const R = RNG('bur', o.key ?? 'b', B), n = o.n ?? 12;
+  ctx.save(); ctx.strokeStyle = o.c || C.ink; ctx.lineWidth = o.w ?? 3; ctx.lineCap = 'round'; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + R.n(0.15) + (o.rot ?? 0), a1 = r0 * R.r(0.85, 1.1), b1 = r1 * R.r(0.75, 1.15);
+    ctx.moveTo(cx + Math.cos(a) * a1, cy + Math.sin(a) * a1); ctx.lineTo(cx + Math.cos(a) * b1, cy + Math.sin(a) * b1);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function star4(x, y, s, c) {
+  ctx.save(); ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill(); ctx.restore();
+}
+// rainbow contour strokes around a moving part
+function rainbow(P, o = {}) {
+  const bb = bbox(P), cx = o.cx ?? (bb.x0 + bb.x1) / 2, cy = o.cy ?? (bb.y0 + bb.y1) / 2, n = o.n ?? 3;
+  for (let i = 0; i < n; i++) {
+    const S = RNG('rb', o.key, i, B), sc = 1 + (o.spread ?? 0.07) * (i + 1) + S.n(0.02);
+    const Q = P.map(([x, y]) => [cx + (x - cx) * sc + S.n(o.drift ?? 3), cy + (y - cy) * sc + S.n(o.drift ?? 3)]);
+    ink(Q, { closed: o.closed ?? true, color: RAINBOW[(i + (o.off ?? 0)) % RAINBOW.length], w: o.w ?? 1.6, amt: o.amt ?? 3.5, key: o.key + 'rb' + i, alpha: o.al ?? 0.85 });
+  }
+}
+// hex cell grid inside current clip
+function hexGrid(bb, size, o = {}) {
+  const h = size * Math.sqrt(3), R = RNG('hex', o.key ?? 'h', B);
+  ctx.save(); ctx.strokeStyle = o.c || C.periS; ctx.lineWidth = o.w ?? 1.2; ctx.globalAlpha = o.al ?? 1; ctx.beginPath();
+  let row = 0;
+  for (let y = bb.y0 - h; y < bb.y1 + h; y += h * 0.5, row++) {
+    for (let x = bb.x0 - size * 3 + (row % 2) * size * 1.5; x < bb.x1 + size * 3; x += size * 3) {
+      const jx = R.n(0.6), jy = R.n(0.6);
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * TAU, b = (k + 1) / 6 * TAU;
+        if (k === 0) ctx.moveTo(x + Math.cos(a) * size + jx, y + Math.sin(a) * size + jy);
+        ctx.lineTo(x + Math.cos(b) * size + jx, y + Math.sin(b) * size + jy);
+      }
+    }
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  iris, camera, text
+// ---------------------------------------------------------------------
+// ragged hatched rim; dir=+1 strokes reach outward, -1 inward
+function irisRim(cx, cy, r, dir, o = {}) {
+  const R = RNG('irisR', o.key ?? 'i', B), n = Math.min(1600, Math.floor(r * TAU / 2.0));
+  ctx.strokeStyle = o.c || '#0b0c17'; ctx.lineWidth = o.w ?? 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = R.r(0, TAU), L = R.r(3, 11) + (R.f() < 0.28 ? R.r(10, 34) : 0), sl = R.n(0.4);
+    const r0 = r - dir * R.r(2, 6), r1 = r + dir * L, ax = Math.cos(a), ay = Math.sin(a);
+    ctx.moveTo(cx + ax * r0, cy + ay * r0); ctx.lineTo(cx + ax * r1 - ay * L * sl, cy + ay * r1 + ax * L * sl);
+  }
+  ctx.stroke();
+}
+// iris into a black hole (screen space)
+function irisHole(cx, cy, r, o = {}) {
+  if (r <= 0.5) return;
+  ctx.save(); screen();
+  const col = o.c || '#0b0c17';
+  const P = wobble(ellipsePts(cx, cy, r, r, 0, 140), true, Math.min(4, 0.6 + r * 0.02), 'ih' + (o.key ?? ''), 9);
+  trace(P, true); ctx.fillStyle = col; ctx.fill();
+  irisRim(cx, cy, r, +1, { c: col, key: o.key });
+  if (o.inner) { ctx.save(); trace(P, true); ctx.clip(); o.inner(r); ctx.restore(); }
+  ctx.restore();
+}
+// world point (cx,cy) lands at screen centre
+function camera(cx, cy, zoom = 1, rot = 0, sx = 0, sy = 0) {
+  const c = Math.cos(rot) * zoom, s = Math.sin(rot) * zoom;
+  ctx.setTransform(c, s, -s, c, W / 2 + sx - (c * cx - s * cy), H / 2 + sy - (s * cx + c * cy));
+}
+function screen() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function toScreen(x, y) { const p = ctx.getTransform().transformPoint(new DOMPoint(x, y)); return [p.x, p.y]; }
+function fillAll(color) { ctx.save(); screen(); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+
+// monospace text with per-glyph hand jitter
+function monoText(str, x, y, size, color, o = {}) {
+  ctx.save();
+  ctx.font = `${o.weight ?? 700} ${size}px ${MONO}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+  const cw = ctx.measureText('M').width, R = RNG('txt', o.key ?? str, B), jit = o.jit ?? 0.9;
+  const n = Math.min(o.count ?? str.length, str.length);
+  ctx.globalAlpha = o.al ?? 1;
+  for (let i = 0; i < n; i++) {
+    const ch = str[i]; if (ch === ' ') continue;
+    ctx.save(); ctx.translate(x + i * cw + R.n(jit), y + R.n(jit)); ctx.rotate(R.n(0.045)); ctx.fillText(ch, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+  return cw;
+}
+function monoW(size) { ctx.save(); ctx.font = `700 ${size}px ${MONO}`; const w = ctx.measureText('M').width; ctx.restore(); return w; }
+
+// single-stroke hand lettering (x-height 0.5, ascender 1.0, baseline 0)
+const GLYPHS = {
+  ' ': { w: 0.26, s: [] },
+  c: { w: 0.5, s: [arcPts(0.26, -0.25, 0.25, -35 * DEG, -322 * DEG, 22)] },
+  o: { w: 0.52, s: [arcPts(0.26, -0.25, 0.25, -95 * DEG, -460 * DEG, 30)] },
+  a: { w: 0.54, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -0.5], [0.49, -0.05], [0.55, 0.0]]] },
+  d: { w: 0.56, s: [[...arcPts(0.25, -0.25, 0.235, -28 * DEG, -335 * DEG, 24)], [[0.49, -1.0], [0.49, -0.05], [0.56, 0.0]]] },
+  l: { w: 0.24, s: [[[0.08, -1.0], [0.08, -0.1], [0.12, -0.01], [0.2, 0.0]]] },
+  u: { w: 0.54, s: [[[0.03, -0.5], [0.03, -0.22], ...arcPts(0.255, -0.22, 0.225, 180 * DEG, 0, 14), [0.48, -0.5]], [[0.48, -0.5], [0.48, -0.04], [0.54, 0.0]]] },
+  e: { w: 0.52, s: [[[0.03, -0.26], [0.5, -0.26], ...arcPts(0.265, -0.25, 0.245, -4 * DEG, -318 * DEG, 26)]] },
+};
+function handwrite(str, x, y, size, o = {}) {
+  const strokes = []; let pen = 0;
+  for (const ch of str) {
+    const g = GLYPHS[ch] || GLYPHS[' '];
+    for (const s of g.s) strokes.push(s.map(([u, v]) => [x + (pen + u) * size, y + v * size]));
+    pen += g.w + 0.1;
+  }
+  const lens = strokes.map(pathLen), total = lens.reduce((a, b) => a + b, 0);
+  let budget = clamp(o.frac ?? 1) * total;
+  for (let i = 0; i < strokes.length && budget > 0; i++) {
+    const f = Math.min(1, budget / lens[i]); budget -= lens[i];
+    if (o.glow) ink(strokes[i], { color: o.glow, w: (o.w ?? size * 0.06) * 3, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+    ink(strokes[i], { color: o.c, w: o.w ?? size * 0.06, amt: o.amt ?? 1.0, key: 'hw' + i + str, frac: f });
+  }
+  return pen * size;
+}
+
+// =====================================================================
+// ---- small props and helpers
+function drawPencil(tx, ty, ang, len, k = 1, key = 'pencil') {
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); ctx.scale(k, k);
+  paint([[46, -16], [len, -16], [len, 16], [46, 16]], {
+    fill: C.yellow, key: key + 'b', w: 3,
+    tex: [{ k: 'hatch', a: 0.05, gap: 5, c: '#a8741d', al: 0.55, w: 1.1, dash: [20, 90], dens: (x, y) => (y > 5 ? 1 : 0.08) }, { k: 'pencil', c: '#fff1b8', al: 0.5, a: 0.05, len: 30, per: 120, dens: (x, y) => (y < -4 ? 1 : 0.1) }],
+  });
+  ink([[50, -5], [len, -5]], { w: 1.6, key: key + 'f1', alpha: 0.7 });
+  ink([[50, 6], [len, 6]], { w: 1.6, key: key + 'f2', alpha: 0.7 });
+  paint([[1, 0], [46, -15], [46, 15]], { fill: '#efcf9f', key: key + 'c', w: 2.6, tex: [{ k: 'hatch', a: 1.2, gap: 4, al: 0.35, dens: (x, y) => (y > 2 ? 1 : 0.1) }] });
+  paint([[0, 0], [15, -5], [15, 5]], { fill: '#3b3438', key: key + 't', w: 2 });
+  paint([[len, -17], [len + 26, -17], [len + 26, 17], [len, 17]], { fill: '#bcb7ab', key: key + 'fe', w: 2.6, tex: [{ k: 'hatch', a: Math.PI / 2, gap: 5, al: 0.5 }] });
+  paint(rrectPts(len + 24, -16, 34, 32, 10), { fill: '#e58f8c', key: key + 'e', w: 2.6, tex: [{ k: 'pencil', c: C.roseD, al: 0.5, per: 60 }] });
+  ctx.restore();
+}
+// smoothstep of x between a and b (NOT manim's `smooth` rate function — the math style calls that smoothM)
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const mod = (a, n) => ((a % n) + n) % n;
+function asterisk(x, y, r0, r1, n, rot, color, w) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + rot; ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); }
+  ctx.stroke(); ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  time (set by the renderer): TT = absolute time on the motion step (on 2s unless STYLE.ones);
+//  E0 = the current era's start; DEFER = overlay queue (captions drawn after the camera); SPARK_AT = the hero's screen spot
+//  ev(t, d) = 0..1 progress of an event at t over d seconds; popS(t) = back-eased pop-in scale
+// ---------------------------------------------------------------------
+let TT = 0, E0 = 0, DEFER = null, SPARK_AT = null;
+const ev = (t, d = 0.25) => clamp((TT - t) / d);
+const popS = (t) => (TT < t ? 0 : EZ.back(clamp((TT - t) / 0.25)));
+
+// ---------------------------------------------------------------------
+//  springs: closed-form, so any frame can be drawn on its own (deterministic, no state)
+//  springEase(t, k, d)       0 -> 1 over time t >= 0 (stiffness k, damping d): accelerates, overshoots a hair, settles
+//  springMove(t0, a, b, p)   a value moving from a to b, starting at time t0 (p = a SPRING preset)
+//  springTrack(keys, p)      a value with many targets: keys = [[t, value], ...] sorted by t. One spring per change,
+//                            added up, so a target change mid-move stays continuous (cursors, widths, positions)
+// ---------------------------------------------------------------------
+const SPRING = {
+  snappy: { k: 320, d: 30 },    // UI: buttons, toggles, leading edges
+  smooth: { k: 170, d: 26 },    // cards, containers, the camera
+  heavy: { k: 90, d: 19 },      // big type, logos, large objects
+  playful: { k: 260, d: 14 },   // mascots, stickers: visible overshoot
+};
+function springEase(t, k = 170, d = 26) {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = d / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+const springMove = (t0, a, b, p = SPRING.smooth) => a + (b - a) * springEase(TT - t0, p.k, p.d);
+function springTrack(keys, p = SPRING.smooth) {
+  let v = keys[0][1];
+  for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * springEase(TT - keys[i][0], p.k, p.d);
+  return v;
+}
+
+// ---------------------------------------------------------------------
+//  layout for several formats (9:16, 1:1, 16:9, 4:5 from one piece): place things by fractions of the frame,
+//  size them by UNIT (1 at 1080 on the short side). LX(0.5), LY(0.62), 120 * UNIT. PORTRAIT / WIDE pick layouts.
+// ---------------------------------------------------------------------
+const LX = (f) => f * W, LY = (f) => f * H, UNIT = Math.min(W, H) / 1080, PORTRAIT = H > W * 1.2, WIDE = W > H * 1.2;
+
+// ---------------------------------------------------------------------
+//  the user's own assets (screenshots, logos): files in <piece>/assets/ that tools/build.mjs embeds in the page.
+//  asset('logo.png') -> the Image (or null); drawAsset(name, x, y, w, h, { fit: 'contain'|'cover', r, alpha })
+//  Real product UI only: never redraw a product screen from imagination when a screenshot exists.
+// ---------------------------------------------------------------------
+const asset = (name) => (typeof ASSETS !== 'undefined' && ASSETS[name] && ASSETS[name].complete ? ASSETS[name] : null);
+function drawAsset(name, x, y, w, h, o = {}) {
+  const img = asset(name); if (!img) return false;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const s = (o.fit === 'cover' ? Math.max : Math.min)(w / iw, h / ih), dw = iw * s, dh = ih * s;
+  ctx.save(); ctx.globalAlpha *= o.alpha ?? 1;
+  if (o.r || o.fit === 'cover') { ctx.beginPath(); ctx.roundRect(x, y, w, h, o.r || 0); ctx.clip(); }
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore(); return true;
+}
+const WORDS = [[0.145, 0.907, "Antalya'da", 1], [0.907, 1.077, "bir", 1], [1.077, 1.259, "dağ", 1], [1.259, 1.475, "var.", 1], [1.835, 2.483, "İçinden", 1], [2.483, 2.778, "çıkan", 1], [2.778, 3.13, "ateş,", 1], [3.267, 3.767, "binlerce", 1], [3.767, 4.062, "yıldır", 1], [4.062, 4.562, "sönmüyor!", 1], [5.137, 5.523, "Eski", 2], [5.546, 6.137, "insanlar", 2], [6.137, 6.239, "bu", 2], [6.239, 6.58, "ateşi", 2], [6.58, 6.728, "bir", 2], [6.728, 7.228, "canavarla", 2], [7.228, 7.739, "açıkladı:", 2], [7.898, 8.387, "Khimaira.", 2], [8.97, 9.186, "Önü", 3], [9.243, 9.72, "aslan,", 3], [9.811, 10.22, "ortası", 3], [10.22, 10.573, "keçi,", 3], [10.664, 11.073, "arkası", 3], [11.073, 11.425, "yılan.", 3], [11.785, 12.399, "Nefesi", 3], [12.399, 12.649, "ise", 3], [12.649, 13.149, "ateşti.", 3], [13.762, 13.876, "Üç", 4], [13.955, 14.262, "kafa,", 4], [14.33, 14.558, "tek", 4], [14.58, 14.933, "mide.", 4], [15.293, 15.679, "Akşam", 4], [15.679, 15.997, "yemeği", 4], [15.997, 16.474, "kavgası", 4], [16.474, 16.69, "hiç", 4], [16.713, 17.349, "bitmiyordur.", 4], [18.054, 18.304, "Onu", 5], [18.406, 18.963, "öldürmeye", 5], [18.963, 19.133, "bir", 5], [19.133, 19.372, "genç", 5], [19.383, 19.986, "gönderildi.", 5], [20.346, 20.618, "Ama", 5], [20.732, 20.993, "genç", 5], [21.027, 21.63, "bilmiyordu:", 5], [21.834, 21.982, "Bu", 5], [21.982, 22.357, "görev,", 5], [22.505, 22.766, "onun", 5], [22.766, 23.016, "ölüm", 5], [23.016, 23.414, "emriydi.", 5], [24.762, 25.364, "Gencin", 6], [25.364, 25.546, "adı", 6], [25.546, 26.319, "Bellerophon'du.", 6], [26.679, 27.247, "Korinthos", 6], [27.247, 27.656, "şehrinde", 6], [27.656, 28.156, "doğmuştu.", 6], [28.762, 29.319, "Kazayla", 7], [29.33, 29.478, "bir", 7], [29.478, 29.762, "adam", 7], [29.762, 30.183, "öldürdü", 7], [30.183, 30.296, "ve", 7], [30.296, 30.808, "şehrinden", 7], [30.808, 31.228, "sürüldü.", 7], [31.588, 32.02, "Kral", 7], [32.031, 32.531, "Proitos", 7], [32.531, 32.702, "ona", 7], [32.702, 33.111, "sarayını", 7], [33.111, 33.486, "açtı.", 7], [34.095, 34.357, "Ama", 8], [34.505, 34.857, "kralın", 8], [34.857, 35.209, "karısı", 8], [35.209, 35.414, "ona", 8], [35.414, 35.698, "âşık", 8], [35.698, 36.005, "oldu.", 8], [36.365, 37.285, "Bellerophon", 8], [37.285, 37.467, "onu", 8], [37.467, 37.978, "reddetti.", 8], [38.554, 39.122, "Kraliçe", 9], [39.122, 39.679, "öfkelendi", 9], [39.679, 39.781, "ve", 9], [39.781, 40.281, "kocasına", 9], [40.281, 40.576, "yalan", 9], [40.576, 41.088, "söyledi:", 9], [41.292, 41.861, "Misafirin", 9], [41.861, 42.099, "bana", 9], [42.099, 42.315, "göz", 9], [42.315, 42.667, "dikti!", 9], [43.262, 43.66, "Kral", 10], [43.66, 43.933, "deliye", 10], [43.933, 44.273, "döndü.", 10], [44.633, 44.849, "Ama", 10], [45.031, 45.213, "bir", 10], [45.213, 45.747, "misafiri", 10], [45.747, 46.281, "öldürmek,", 10], [46.44, 46.929, "tanrılara", 10], [46.929, 47.304, "karşı", 10], [47.304, 47.52, "büyük", 10], [47.52, 47.929, "suçtu.", 10], [48.512, 48.796, "Bu", 11], [48.91, 49.285, "yüzden", 11], [49.296, 49.671, "gencin", 11], [49.671, 49.921, "eline", 11], [49.921, 50.273, "mühürlü", 11], [50.273, 50.433, "bir", 11], [50.433, 50.762, "mektup", 11], [50.762, 51.148, "verdi:", 11], [51.33, 51.592, "Bunu", 11], [51.592, 51.83, "Likya", 11], [51.83, 52.205, "kralına", 11], [52.205, 52.569, "götür.", 11], [53.179, 53.849, "Mektupta", 12], [53.861, 54.077, "tek", 12], [54.088, 54.247, "bir", 12], [54.247, 54.554, "istek", 12], [54.565, 55.133, "yazıyordu:", 12], [55.338, 55.565, "Bunu", 12], [55.565, 55.986, "getireni", 12], [55.986, 56.338, "öldür.", 12], [56.929, 57.27, "Kendi", 13], [57.281, 57.542, "ölüm", 13], [57.542, 57.895, "emrini", 13], [57.906, 58.213, "kendi", 13], [58.213, 58.69, "elleriyle", 13], [58.69, 59.133, "taşıdı.", 13], [59.493, 60.141, "Postacılığın", 13], [60.164, 60.334, "en", 13], [60.334, 60.596, "kötü", 13], [60.596, 60.88, "günü.", 13], [62.22, 63.107, "Bellerophon", 14], [63.107, 63.425, "denizi", 14], [63.425, 63.743, "aştı", 14], [63.743, 63.857, "ve", 14], [63.857, 64.255, "Likya'ya", 14], [64.255, 64.63, "vardı.", 14], [64.99, 65.671, "Bugünkü", 14], [65.671, 66.171, "Antalya", 14], [66.171, 66.296, "ve", 14], [66.296, 66.58, "Muğla", 14], [66.58, 67.115, "kıyılarına.", 14], [67.72, 68.13, "Kral", 15], [68.13, 68.607, "İobates", 15], [68.618, 68.777, "onu", 15], [68.777, 69.095, "dokuz", 15], [69.095, 69.243, "gün", 15], [69.243, 69.72, "ağırladı.", 15], [70.08, 70.615, "Onuncu", 15], [70.615, 70.796, "gün", 15], [70.808, 71.183, "mektubu", 15], [71.183, 71.558, "açtı.", 15], [72.137, 72.228, "O", 16], [72.33, 72.444, "da", 16], [72.546, 73.171, "misafirini", 16], [73.171, 73.648, "öldürmek", 16], [73.648, 74.194, "istemedi.", 16], [74.554, 74.77, "Ama", 16], [74.906, 75.27, "aklına", 16], [75.27, 75.486, "daha", 16], [75.486, 75.827, "kolay", 16], [75.827, 75.986, "bir", 16], [75.986, 76.202, "yol", 16], [76.202, 76.577, "geldi.", 16], [77.179, 77.486, "Dağa", 17], [77.576, 77.815, "çık,", 17], [77.94, 78.213, "dedi.", 17], [78.573, 79.164, "Khimaira'yı", 17], [79.164, 79.527, "öldür.", 17], [79.887, 80.649, "Döneceğini", 17], [80.649, 80.819, "hiç", 17], [80.819, 81.478, "sanmıyordu.", 17], [82.804, 83.463, "Canavara", 18], [83.463, 83.951, "yaklaşan", 18], [83.951, 84.406, "herkes", 18], [84.406, 84.917, "yanıyordu.", 18], [85.277, 86.232, "Bellerophon'a", 18], [86.232, 86.55, "kanat", 18], [86.562, 87.175, "gerekiyordu.", 18], [87.762, 88.046, "Bir", 19], [88.171, 88.705, "tapınakta", 19], [88.705, 89.058, "uyudu.", 19], [89.418, 90.156, "Rüyasında", 19], [90.156, 90.599, "tanrıça", 19], [90.599, 90.952, "Athena", 19], [90.952, 91.19, "ona", 19], [91.19, 91.486, "altın", 19], [91.497, 91.668, "bir", 19], [91.668, 91.997, "dizgin", 19], [91.997, 92.486, "uzattı.", 19], [93.095, 93.891, "Uyandığında", 20], [93.891, 94.243, "dizgin", 20], [94.243, 94.868, "yanındaydı.", 20], [95.47, 95.959, "Kanatlı", 21], [95.959, 96.13, "at", 21], [96.175, 96.63, "Pegasos", 21], [96.63, 96.777, "su", 21], [96.777, 97.277, "içerken", 21], [97.289, 97.607, "dizgini", 21], [97.607, 98.005, "taktı.", 21], [98.365, 98.569, "Ve", 21], [98.626, 99.035, "vahşi", 21], [99.046, 99.239, "at,", 21], [99.399, 99.603, "ona", 21], [99.603, 99.876, "boyun", 21], [99.876, 100.126, "eğdi.", 21], [100.72, 101.118, "Kanatlı", 22], [101.118, 101.266, "bir", 22], [101.266, 101.436, "at", 22], [101.459, 101.641, "mı?", 22], [102.001, 102.217, "Ben", 22], [102.217, 102.649, "varken", 22], [102.649, 102.83, "mi?", 22], [103.19, 103.85, "Kıskanmadım.", 22], [104.21, 104.38, "Hiç.", 22], [105.72, 106.243, "Şafakta", 23], [106.243, 106.516, "dağın", 23], [106.527, 106.902, "üstünde", 23], [106.902, 107.482, "belirdiler.", 23], [107.842, 108.33, "Khimaira", 23], [108.33, 108.842, "kükredi,", 23], [108.978, 109.421, "alevler", 23], [109.421, 109.899, "gökyüzünü", 23], [109.899, 110.251, "yaktı!", 23], [110.845, 111.436, "Pegasos", 24], [111.436, 111.948, "yükseldi.", 24], [112.308, 112.808, "Ateş", 24], [112.808, 112.967, "ona", 24], [112.967, 113.592, "yetişemedi.", 24], [114.179, 115.088, "Bellerophon", 25], [115.088, 115.622, "yukarıdan", 25], [115.645, 115.792, "ok", 25], [115.792, 116.099, "üstüne", 25], [116.099, 116.292, "ok", 25], [116.292, 116.77, "yağdırdı.", 25], [117.13, 117.334, "Ve", 25], [117.402, 117.868, "canavar", 25], [117.868, 118.141, "yere", 25], [118.141, 118.471, "yığıldı.", 25], [119.054, 119.326, "Ama", 26], [119.372, 119.736, "ateşi", 26], [119.736, 120.179, "ölmedi.", 26], [120.539, 121.118, "Toprağın", 26], [121.118, 121.505, "altına", 26], [121.505, 121.789, "indi", 26], [121.789, 121.902, "ve", 26], [121.902, 122.266, "orada", 26], [122.266, 122.664, "yanmaya", 26], [122.664, 123.016, "devam", 26], [123.016, 123.3, "etti.", 26], [124.637, 125.058, "Kral", 27], [125.058, 125.251, "onu", 27], [125.251, 126.069, "öldüremeyeceğini", 27], [126.069, 126.501, "anladı.", 27], [126.861, 127.111, "Ona", 27], [127.281, 127.645, "kızını", 27], [127.645, 127.77, "ve", 27], [127.77, 128.315, "krallığının", 27], [128.315, 128.77, "yarısını", 27], [128.77, 129.134, "verdi.", 27], [129.72, 130.289, "Hikâye", 28], [130.289, 130.618, "burada", 28], [130.618, 130.925, "bitse", 28], [130.925, 131.198, "mutlu", 28], [131.198, 131.414, "son", 28], [131.414, 131.755, "olurdu.", 28], [132.115, 132.33, "Ama", 28], [132.49, 133.115, "Bellerophon", 28], [133.115, 133.308, "daha", 28], [133.308, 133.842, "fazlasını", 28], [133.842, 134.217, "istedi.", 28], [134.804, 135.486, "Pegasos'a", 29], [135.486, 135.77, "bindi", 29], [135.77, 135.872, "ve", 29], [135.872, 136.406, "tanrıların", 29], [136.406, 136.815, "dağına,", 29], [136.974, 137.463, "Olympos'a", 29], [137.463, 137.815, "uçmaya", 29], [137.815, 138.247, "kalktı.", 29], [138.845, 139.391, "Zeus", 30], [139.391, 139.607, "tek", 30], [139.618, 139.766, "bir", 30], [139.766, 139.925, "at", 30], [139.925, 140.243, "sineği", 30], [140.243, 140.811, "gönderdi.", 30], [141.171, 141.58, "Sinek", 30], [141.58, 141.774, "atı", 30], [141.774, 142.205, "soktu,", 30], [142.41, 142.546, "at", 30], [142.58, 142.83, "şaha", 30], [142.83, 143.228, "kalktı", 30], [143.24, 143.365, "ve", 30], [143.365, 143.967, "Bellerophon", 30], [143.967, 144.353, "gökten", 30], [144.353, 144.694, "düştü.", 30], [145.304, 145.883, "Ömrünün", 31], [145.883, 146.213, "sonuna", 31], [146.213, 146.531, "kadar", 31], [146.531, 147.167, "yapayalnız,", 31], [147.315, 148.031, "insanlardan", 31], [148.031, 148.429, "kaçarak", 31], [148.429, 148.906, "dolaştı.", 31], [149.512, 149.989, "Canavarı", 32], [149.989, 150.433, "yendi.", 32], [150.793, 151.213, "Kibrini", 32], [151.213, 151.736, "yenemedi.", 32], [153.095, 153.414, "Peki", 33], [153.425, 153.527, "ya", 33], [153.539, 153.675, "o", 33], [153.675, 154.061, "ateş?", 33], [154.421, 154.99, "Bugün", 33], [154.99, 155.444, "Antalya", 33], [155.444, 155.955, "Çıralı'da,", 33], [156.149, 156.33, "bir", 33], [156.33, 156.74, "yamaçta", 33], [156.74, 157.08, "hâlâ", 33], [157.092, 157.433, "yanıyor.", 33], [157.793, 158.065, "Adı,", 33], [158.202, 158.827, "Yanartaş.", 33], [159.429, 159.951, "Kayaların", 34], [159.963, 160.758, "çatlaklarından", 34], [160.758, 160.974, "gaz", 34], [160.974, 161.429, "sızıyor.", 34], [161.789, 162.459, "Alevler", 34], [162.459, 162.607, "bu", 34], [162.618, 162.982, "yüzden", 34], [162.982, 163.471, "sönmüyor.", 34], [164.054, 164.599, "Romalı", 35], [164.599, 164.94, "yazar", 35], [164.963, 165.44, "Plinius,", 35], [165.599, 166.088, "yaklaşık", 35], [166.099, 166.292, "iki", 35], [166.292, 166.429, "bin", 35], [166.429, 166.588, "yıl", 35], [166.588, 166.861, "önce", 35], [166.861, 167.247, "yazdı:", 35], [167.451, 167.565, "Bu", 35], [167.565, 167.895, "ateş", 35], [167.895, 167.997, "ne", 35], [167.997, 168.236, "gece", 35], [168.236, 168.611, "söner,", 35], [168.758, 168.917, "ne", 35], [168.917, 169.372, "gündüz.", 35], [169.97, 170.425, "Sence", 36], [170.436, 170.607, "bu", 36], [170.607, 171.095, "hikâyede", 36], [171.095, 171.425, "asıl", 36], [171.425, 171.868, "canavar", 36], [171.88, 172.255, "kimdi?", 36], [172.615, 173.137, "Khimaira", 36], [173.137, 173.33, "mı,", 36], [173.49, 173.83, "kral", 36], [173.83, 173.99, "mı,", 36], [174.126, 174.478, "yoksa", 36], [174.478, 174.774, "kibir", 36], [174.774, 174.921, "mi?", 36], [175.281, 175.952, "Yorumlara", 36], [175.952, 176.247, "yaz!", 36], [177.058, 177.798, "Sıradaki", 37], [177.798, 178.318, "efsane", 37], [178.318, 178.878, "hâlâ", 37], [178.878, 179.038, "bir", 37], [179.038, 179.278, "sır.", 37], [179.528, 179.878, "Tahmin", 37], [179.898, 180.198, "et", 37], [180.518, 180.658, "ve", 37], [180.668, 181.058, "abone", 37], [181.068, 181.278, "ol.", 37]];
+// media/vazo.js — "VAZO": Greek vase painting. ST.rf = false: black figures with incised lines on orange clay (day); ST.rf = true: clay figures on black glaze (night, inside).
+const VG = '#1c110f', VC = '#d9783a', VCL = '#eda763'; let VZ = null; const VGL = [];
+const ST = {
+  rf: false, wo: 0,
+  get ink() { return ST.wo ? VG : ST.rf ? VG : VCL; }, get skin() { return ST.wo ? '#f0e2c4' : ST.rf ? VC : VG; }, eye: '#f0e2c4', pupil: VG, mouth: '#a8321f',
+  pal: { get dark() { return ST.rf ? VC : VG; }, get bg() { return ST.rf ? VG : VC; }, get raven() { return ST.rf ? '#e8d8b8' : VG; }, get raven2() { return ST.rf ? '#a8321f' : '#5b2a4a'; }, red: '#8c2a1c', white: '#f0e2c4', gold: '#e2a13c', pur: '#5b2a4a', clay: VC, gl: VG, pink: '#c86a4a' },
+  fill(P, col, o = {}) { oPath(P); ctx.fillStyle = col; ctx.fill(); if (o.w === 0 || o.flat) return; const c = hx(col), L = c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1; ctx.lineWidth = o.dot ? o.w || 0.01 : o.w ?? 3.4; ctx.strokeStyle = o.ln ?? (L < 62 ? VCL : VG); if (ctx.lineWidth > 0.1) ctx.stroke(); },
+  line(P, w, col, closed) { oPath(P, closed); ctx.lineWidth = Math.max(2.4, w * 0.8); ctx.strokeStyle = col; ctx.stroke(); },
+  begin(m) { m.fillStyle = ST.rf ? VG : VC; m.fillRect(0, 0, W, H); return m; },
+  end(m) {
+    if (!VZ) VZ = { tex: mCv(W, H, () => { const R = RNG('vz'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H); for (let i = 0; i < 160; i++) { const x = R.r(0, W), y = R.r(0, H), r = R.r(80, 340), g = ctx.createRadialGradient(x, y, 0, x, y, r), q = i % 2; g.addColorStop(0, q ? 'rgba(255,220,170,0.16)' : 'rgba(60,20,10,0.18)'); g.addColorStop(1, 'rgba(128,128,128,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      for (let i = 0; i < 15000; i++) { const v = R.f() < 0.5; ctx.fillStyle = v ? 'rgba(255,235,205,0.2)' : 'rgba(30,10,5,0.25)'; const q = R.r(0.8, 2.6); ctx.fillRect(R.r(0, W), R.r(0, H), q, q); } ctx.lineWidth = 1.2; for (let i = 0; i < 330; i++) { let x = R.r(0, W), y = R.r(0, H), a = R.r(0, TAU); ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 7; k++) { a += R.r(-0.9, 0.9); x += Math.cos(a) * 26; y += Math.sin(a) * 26; ctx.lineTo(x, y); } ctx.strokeStyle = i % 3 ? 'rgba(25,8,4,0.3)' : 'rgba(255,225,185,0.24)'; ctx.stroke(); }
+      for (let i = 0; i < 46; i++) { const x = R.r(0, W), y = R.r(0, H), r = R.r(4, 20); ctx.fillStyle = 'rgba(214,150,100,0.5)'; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, q = r * R.r(0.5, 1); ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); } }), bd: mCv(W, H, () => bant(W, H)) };
+    m.setTransform(1, 0, 0, 1, 0, 0); if (!SH.noBand) m.drawImage(VZ.bd, 0, 0); m.globalCompositeOperation = 'soft-light'; m.drawImage(VZ.tex, 0, 0); m.globalCompositeOperation = 'source-over';
+    let g = m.createLinearGradient(0, 0, W, 0); for (const [q, c] of [[0, 'rgba(12,4,4,0.72)'], [0.16, 'rgba(12,4,4,0.16)'], [0.3, 'rgba(255,240,214,0.10)'], [0.36, 'rgba(255,240,214,0.02)'], [0.8, 'rgba(12,4,4,0.10)'], [1, 'rgba(12,4,4,0.75)']]) g.addColorStop(q, c); m.fillStyle = g; m.fillRect(0, 0, W, H);
+    if (VGL.length) { m.globalCompositeOperation = 'lighter'; for (const [x, y, r, c, a] of VGL) { const q = m.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); m.fillStyle = q; m.fillRect(x - r, y - r, 2 * r, 2 * r); } m.globalCompositeOperation = 'source-over'; VGL.length = 0; }
+  },
+  flip(u) { if (u >= 1) return; const x = Math.round(W * (1 - EZ.io(u))), P = VZ.pl ??= mCv(480, H, () => { ctx.fillStyle = VG; ctx.fillRect(0, 0, 480, H); for (let j = 0; j < 3; j++) palmet(240, 330 + j * 300, 1.1, VC); for (const q of [10, 30, 450, 470]) { ctx.fillStyle = VC; ctx.fillRect(q - 3, 0, 6, H); } }); ctx.drawImage(ctx.canvas, 0, 0, W - x, H, x, 0, W - x, H); for (let q = x - 480; q > -480; q -= 480) ctx.drawImage(P, q, 0); },
+};
+const vglow = (x, y, r, c, a) => { const M = ctx.getTransform(); VGL.push([M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f, r * Math.hypot(M.a, M.b), c, a]); };
+const palmet = (x, y, s, c) => at(x, y, 0, s, () => { for (let i = -4; i <= 4; i++) { const a = i * 0.36; at(0, 0, a, 1, () => fl(cu4([[0, 0], [15, -50], [0, -112 + Math.abs(i) * 9], [-15, -50]], true, 4), c, { w: 0 })); } dt(0, 6, 17, c); for (const f of [-1, 1]) ln(cu4([[0, 20], [f * 50, 50], [f * 92, 24], [f * 74, -6], [f * 54, 12]], false, 5), 9, c); });
+function bant(w, h) { const top = Math.round(h * 0.068), b0 = Math.round(h * 0.852); ctx.fillStyle = VG; ctx.fillRect(0, 0, w, top + 12); ctx.fillStyle = VC; ctx.fillRect(0, top, w, 5); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.strokeStyle = VC; ctx.lineWidth = 6.5; const u = top * 0.76, y = top * 0.1; for (let x = -10; x < w + u; x += u * 1.24) { ctx.beginPath(); for (const [i, [a, b]] of [[0, 1], [0, 0], [1, 0], [1, 0.76], [0.34, 0.76], [0.34, 0.36], [0.66, 0.36]].entries()) i ? ctx.lineTo(x + a * u, y + b * u) : ctx.moveTo(x + a * u, y + b * u); ctx.moveTo(x - u * 0.24, y + u); ctx.lineTo(x + 3, y + u); ctx.stroke(); }
+  ctx.fillStyle = VG; ctx.fillRect(0, b0, w, h - b0); ctx.fillStyle = VC; ctx.fillRect(0, b0 + 8, w, 5); ctx.fillRect(0, b0 + 19, w, 3); ctx.fillRect(0, h - 26, w, 4); for (let x = 0; x < w; x += 38) { ctx.beginPath(); ctx.moveTo(x + 5, h - 20); ctx.lineTo(x + 33, h - 20); ctx.lineTo(x + 19, h); ctx.fill(); } }
+// painted flame: tongues of red, gold and white
+const alev = (x, y, s, ph = 0, o = {}) => { at(x, y, o.r ?? 0, s, () => { for (const [k, c] of [[1, '#a8321f'], [0.68, '#e2a13c'], [0.36, '#f6ead0']]) { const P = [[-70 * k, 0]]; for (let i = 0; i < 5; i++) { const q = -56 + i * 28, h = (150 + 70 * Math.sin(i * 2.1 + ph) + 34 * Math.sin(TT * 11 + i * 1.9 + ph)) * k; P.push([(q - 12) * k, -h * 0.4], [(q + 10 * Math.sin(TT * 8 + i + ph)) * k, -h]); } P.push([70 * k, 0], [0, 16 * k]); fl(cu4(P, true, 4), c, { w: k === 1 ? 3 : 0, ln: VG }); } }); if (o.gl !== 0) vglow(x, y - 90 * s, 330 * s, '255,130,40', 0.3 + 0.05 * Math.sin(TT * 13 + ph)); };
+// breath of fire from (0,0) forward, length L
+const nefes = (x, y, r, L, s = 1) => { if (L < 6) return; at(x, y, r, s, () => { for (const [k, c] of [[1, '#a8321f'], [0.64, '#e2a13c'], [0.3, '#f6ead0']]) { const A = [], B2 = []; for (let i = 0; i <= 9; i++) { const u = i / 9, w = (14 + 96 * Math.sin(u * 2.5)) * k; A.push([u * L, -w - 16 * Math.sin(TT * 17 - i * 1.4)]); B2.unshift([u * L * (0.94 + 0.06 * Math.sin(TT * 21 + i)), w + 16 * Math.sin(TT * 15 - i * 1.7)]); } fl(cu4([...A, ...B2], true, 4), c, { w: k === 1 ? 3 : 0, ln: VG }); } vglow(L * 0.5, 0, L * 0.85, '255,130,40', 0.4); }); };
+// =====================================================================
+//  media/sahne.js — shared stage for the "source decides the style" pieces (2026-12-29): vitray.js, kabartma.js, dokuma.js, vazo.js.
+//  Shapes are described once (fl fill, ln line, dt dot) and painted by the style object ST: { ink, fill, line, begin, end, flip }.
+//  Also here: sprites, camera, people / raven / rat rig, captions, renderFrame. Needs kit/core.js and WORDS (tl.py).
+//  The piece defines SH (texts), OY_SHOTS, OY_SC, OY_CAM, OY_FLIP.
+// =====================================================================
+const STYLE = { ones: true };
+const oH = (x, y) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const oS = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+function oPath(P, closed = true) { ctx.beginPath(); for (let i = 0; i < P.length; i++) i ? ctx.lineTo(P[i][0], P[i][1]) : ctx.moveTo(P[i][0], P[i][1]); if (closed) ctx.closePath(); }
+function cu4(P, closed = true, n = 6) {
+  const O = [], L = P.length, g = (i) => (closed ? P[(i + L) % L] : P[clamp(i, 0, L - 1)]), end = closed ? L : L - 1;
+  for (let i = 0; i < end; i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; O.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } }
+  if (!closed) O.push(P[L - 1]); return O;
+}
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix2 = (a, b, u) => { const p = hx(a), q = hx(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * clamp(u)).toString(16).padStart(2, '0')).join(''); };
+const box = (P) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
+const mCv = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = Math.ceil(h); const keep = ctx; ctx = cv.getContext('2d'); ctx.lineJoin = ctx.lineCap = 'round'; f(w, h); ctx = keep; return cv; };
+const SPR = {}; const spr = (key, b, fn, R = 1.2) => { if (!SPR[key]) { const [x0, y0, x1, y1] = b; SPR[key] = { cv: mCv((x1 - x0) * R, (y1 - y0) * R, () => { ctx.scale(R, R); ctx.translate(-x0, -y0); fn(); }), x0, y0, w: x1 - x0, h: y1 - y0 }; } const s = SPR[key]; ctx.drawImage(s.cv, s.x0, s.y0, s.w, s.h); };
+const at = (x, y, r, s, fn, fx = 1, fy = 1) => { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (s !== 1 || fx !== 1 || fy !== 1) ctx.scale(s * fx, s * fy); fn(); ctx.restore(); };
+const al = (a, fn) => { if (a <= 0.004) return; ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); };
+const fl = (P, col, o = {}) => ST.fill(P, col, o), ln = (P, w = 5, col, closed = false) => ST.line(P, w, col ?? ST.ink, closed);
+const el = (x, y, a, b, r = 0, n = 26) => ellipsePts(x, y, a, b, r, n);
+const dt = (x, y, r, col, w = 0) => fl(el(x, y, r, r, 0, 16), col, { w, dot: 1 });
+const rc = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const limb = (a, b, w0, w1, col, o) => { const n = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, c = Math.cos(n), s = Math.sin(n); fl([[a[0] + c * w0, a[1] + s * w0], [b[0] + c * w1, b[1] + s * w1], [b[0] - c * w1, b[1] - s * w1], [a[0] - c * w0, a[1] - s * w0]], col, o); };
+const pol = (p, a, l) => [p[0] + Math.sin(a) * l, p[1] + Math.cos(a) * l]; // angle from straight down, + forward
+const pop = (t0) => EZ.back(seg(TT, t0, t0 + 0.22));
+const shake = (t0, a, d) => { const u = seg(TT, t0, t0 + d), k = u > 0 && u < 1 ? a * (1 - u) : 0; return [Math.sin(TT * 91) * k, Math.cos(TT * 77) * k]; };
+const OY_SC = {}, OY_CAM = {}, TALK = SH.talk ?? [8, 11];
+const wat = (n, i) => WORDS.filter((w) => w[3] === n)[i][0]; // start time of word i of line n
+const beak = () => { const w = WORDS.find(([a, b, , n]) => TALK.includes(n) && TT >= a - 0.02 && TT < b + 0.02); return w ? 0.25 + 0.75 * Math.abs(Math.sin((TT - w[0]) * 17)) : 0; };
+// ---------------- head in profile, facing right; origin = middle of the skull. o: { e calm|fear|angry|joy|trance|shut, hat, beard, hair, skin, nose }
+const HATS = {};
+function kafa(o) {
+  const sk = o.skin ?? ST.skin, n = o.nose ?? 1, e = o.e ?? 'calm', open = e === 'fear' || e === 'joy' || o.talk ? 1 : 0, m = o.talk ?? (e === 'fear' ? 1 : e === 'joy' ? 0.6 : 0);
+  if (HATS[o.hat]?.back) HATS[o.hat].back(o);
+  fl(cu4([[-14, -58], [20, -52], [38, -28], [38, -12], [44 + 16 * n, 8], [40, 16], [44, 24], [40, 32 + m * 8], [38, 48 + m * 6], [18, 60 + m * 6], [-8, 48], [-36, 34], [-50, -4], [-42, -40]], true, 5), sk);
+  if (open || m) fl(cu4([[40, 25], [22, 24], [20, 30 + 8 * m], [38, 32 + 10 * m]], true, 4), ST.mouth ?? '#4a1010', { w: 3 }); else ln([[42, 25], [22, e === 'angry' ? 30 : 26]], 4.5);
+  const E = e === 'fear' ? 1.25 : e === 'angry' ? 0.8 : 1; if (e === 'shut') ln(cu4([[8, -8], [18, -3], [30, -9]], false, 4), 5);
+  else { fl(cu4([[4, -10], [18, -10 - 11 * E], [33, -8], [18, -10 + 9 * E]], true, 5), ST.eye ?? '#fff', { w: 3.6 }); if (e === 'trance') { ln(el(19, -9, 5, 5, 0, 12), 3, ST.ink, true); } else dt(20 + (o.look ?? 0) * 4, -9, 5.8, ST.pupil ?? ST.ink); }
+  ln(e === 'angry' ? [[2, -30], [36, -18]] : e === 'fear' ? [[2, -26], [32, -36]] : cu4([[2, -26], [18, -32], [36, -25]], false, 4), 6.5, o.brow ?? ST.ink); if (o.old) { ln([[24, 8], [16, 22]], 3); ln([[0, 2], [-8, 14]], 3); }
+  if (o.beard) { const L = o.beardL ?? 60; fl(cu4([[-34, 14], [-14, 20], [10, 20], [38, 34], [44, 44], [36, 52 + L * 0.6], [16, 56 + L], [-14, 50 + L * 0.5], [-34, 38]], true, 5), o.beard); if (m) fl(el(33, 33, 9, 4 + 5 * m), ST.mouth ?? '#4a1010', { w: 0 }); ST.curls && ST.curls(-20, 30, L); }
+  if (HATS[o.hat]) (HATS[o.hat].front ?? HATS[o.hat])(o);
+}
+// ---------------- person: feet at 0,0, ~660 tall, faces right. a, b: [upper, lower] arm angles (near, far); l, k: leg angles; robe 0..1 = hem knee..ankle
+function kisi(o) {
+  const { x = 0, y = 0, s = 1, fx = 1, r = 0, a = [0.15, 0.1], b = [-0.1, 0.1], la = 0.06, lb = -0.06, ka = 0, kb = 0, lean = 0, robe = 0, c1 = ST.pal.red, c2 = ST.pal.gold, c3, hose = ST.pal.dark, shoe = ST.pal.dark, sk = ST.skin, w = 1 } = o;
+  at(x, y, r, s, () => {
+    const hip = [0, -300], nk = [Math.sin(lean) * 190, -300 - Math.cos(lean) * 190], sh = [nk[0] - 2, nk[1] + 26], hem = lerp(-150, -26, robe), hw = lerp(76, 100, robe) * w;
+    const leg = (t, k, off, c) => { const h = [off, -290], kn = pol(h, t, 142), an = pol(kn, t - k, 136); limb(h, kn, 34, 25, c); limb(kn, an, 25, 16, c); at(an[0], an[1], 0, 1, () => fl(cu4([[-20, -12], [14, -14], [44, 4], [70, o.curl ? -16 : 8], [66, 16], [-20, 17]], true, 4), shoe)); };
+    const arm = (q, off, c, item) => { const s0 = [sh[0] + off, sh[1]], el0 = pol(s0, q[0], 104), wr = pol(el0, q[0] + q[1], 92); const hand = pol(wr, q[0] + q[1], 16); fl(el(hand[0], hand[1], 19, 16), sk); limb(s0, el0, 27, 21, c); limb(el0, wr, 21, o.slv ?? 16, c); limb(pol(wr, q[0] + q[1], -16), wr, (o.slv ?? 16) + 3, (o.slv ?? 16) + 4, c2); if (item) at(wr[0], wr[1], -(q[0] + q[1]), 1, item); return wr; };
+    if (o.cape) fl(cu4([[sh[0] - 30, sh[1] - 16], [sh[0] + 20, sh[1] - 10], [-20, -260], [-70 + (o.cw ?? 0), hem + 60], [-170 + (o.cw ?? 0), hem + 40], [-86, -300]], true, 5), o.cape);
+    arm(b, 14, c3 ?? mix2(c1, '#000000', 0.18), o.itemB); if (robe < 0.9) { leg(lb, kb, 12, mix2(hose, '#000000', 0.15)); leg(la, ka, -8, hose); } else for (const q of [-34, 26]) fl(cu4([[q - 26, -30], [q + 20, -30], [q + 52, -8], [q + 46, 2], [q - 26, 2]], true, 4), shoe);
+    const body = [[sh[0] - 46 * w, sh[1] - 4], [nk[0] - 18, nk[1] + 4], [nk[0] + 18, nk[1] + 4], [sh[0] + 46 * w, sh[1] + 2], [44 * w, -300], [hw + (o.cw ?? 0) * 0.15, hem], [-hw + (o.cw ?? 0) * 0.3, hem], [-46 * w, -300]]; fl(body, c1);
+    if (c3) fl([[nk[0], nk[1] + 4], [nk[0] + 18, nk[1] + 4], [sh[0] + 46 * w, sh[1] + 2], [44 * w, -300], [hw + (o.cw ?? 0) * 0.15, hem], [4, hem], [2, -300]], c3);
+    fl([[-hw + (o.cw ?? 0) * 0.3, hem - 24], [hw + (o.cw ?? 0) * 0.15, hem - 24], [hw + (o.cw ?? 0) * 0.15, hem], [-hw + (o.cw ?? 0) * 0.3, hem]], c2); fl([[-47 * w, -316], [46 * w, -316], [46 * w, -288], [-47 * w, -288]], c2); for (const q of o.folds ?? [-0.5, 0, 0.5]) ln([[q * 60, -270], [q * hw * 1.5, hem - 34]], 4); if (o.deco) o.deco(sh, nk, hem, hw);
+    limb([nk[0], nk[1] + 14], [nk[0] + 2, nk[1] - 24], 18, 17, sk); at(nk[0] + 4, nk[1] - 68, (o.hd ?? 0) + lean * 0.4, o.hs ?? 1.12, () => kafa({ skin: sk, ...o.h }));
+    o.wr = arm(a, -10, c1, o.item);
+  }, fx);
+}
+// ---------------- the raven: feet at 0,0, ~230 tall, faces right
+function kuzgun(x, y, s, o = {}) {
+  const C0 = ST.pal.raven ?? '#2b3270', C1 = ST.pal.raven2 ?? '#4a57b8', G = ST.pal.gold, k = o.talk ?? 0, lk = o.look ?? 0; at(x, y, o.r ?? 0, s, () => {
+    const f = Math.sin((TT + (o.ph ?? 0)) * 11); const wing = (dy) => fl(cu4([[-40, -116], [0, -150], [-30, -200 + dy], [-120, -250 + dy * 1.6], [-190, -230 + dy * 2], [-160, -180 + dy], [-130, -130]], true, 5), C1);
+    if (o.fly) at(20, 0, 0, 1, () => wing(f * 90 + 60)); fl([[-86, -92], [-210, -44], [-196, -20], [-168, -26], [-60, -58]], C0); if (!o.fly) for (const q of [-10, 16]) { ln([[q, -44], [q + 4, 0]], 8, G); ln([[q - 14, 0], [q + 24, 0]], 7, G); }
+    fl(cu4([[-98, -92], [-60, -144], [0, -158], [52, -150], [62, -104], [30, -54], [-30, -40], [-80, -58]], true, 6), C0); at(44, -166, -0.1 + lk * 0.2, 1, () => { fl(cu4([[44, 2 + 6 * k], [80, 6 + 26 * k], [104, 14 + 40 * k], [70, 24 + 30 * k], [34, 26 + 8 * k]], true, 4), G); fl(cu4([[-58, 16], [-50, -32], [-4, -58], [40, -40], [52, -8], [36, 28], [-10, 44]], true, 6), C0); fl(cu4([[36, -30], [82, -24], [126, 14], [84, 8], [40, 12]], true, 4), G); dt(14, -16, 14, '#fff3cf', 3); dt(18 + lk * 3, -15, 7, '#120a12'); });
+    if (o.fly) wing(f * 100); else { fl(cu4([[-26, -146], [20, -128], [16, -88], [-40, -64], [-150, -40], [-120, -92]], true, 6), C1); ln(cu4([[0, -104], [-50, -80], [-112, -58]], false, 4), 4); ln(cu4([[-8, -124], [-60, -104], [-116, -74]], false, 4), 4); }
+  }, o.flip ? -1 : 1);
+}
+// ---------------- a rat running right; feet on 0
+function fare(x, y, s, ph = 0, o = {}) { at(x, y + (o.still ? 0 : -Math.abs(Math.sin(TT * 14 + ph)) * 10), o.r ?? 0, s, () => { const c = o.col ?? ST.pal.rat ?? '#6b6472', q = Math.sin(TT * 14 + ph) * 12; ln(cu4([[-70, -20], [-110, -34 + q], [-150, -14 - q], [-190, -34 + q]], false, 5), 8, o.tail ?? ST.pal.pink); for (const [p, d] of [[-40, q], [34, -q]]) ln([[p, -16], [p + d, 0]], 10, c); fl(cu4([[-78, -24], [-56, -66], [-6, -78], [44, -62], [92, -26], [84, -16], [30, -10], [-50, -8]], true, 5), c); fl(el(34, -64, 15, 17), ST.pal.pink); dt(58, -38, 6, o.eye ?? '#ffdf3a'); dt(92, -22, 6, ST.pal.pink); }, o.flip ? -1 : 1); }
+// ---------------- text
+const EG_FONT = (sz, wt = 900) => `${wt} ${sz}px "Inter Display", "Inter", "DejaVu Sans", sans-serif`;
+const oDefer = (f) => DEFER.push(f);
+let OVER = []; const over = (fn) => { const M = ctx.getTransform(); OVER.push(() => { ctx.save(); ctx.setTransform(M); fn(); ctx.restore(); }); };
+function egText(str, x, y, size, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot ?? 0); const sc = o.s ?? 1; ctx.scale(sc, sc); ctx.font = EG_FONT(size, o.wt ?? 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (o.maxW) { const w = ctx.measureText(str).width; if (w > o.maxW) ctx.scale(o.maxW / w, o.maxW / w); }
+  ctx.lineWidth = o.lw ?? size * 0.16; ctx.strokeStyle = o.stroke ?? '#0d0710'; ctx.strokeText(str, 0, 0); ctx.fillStyle = o.fill ?? '#fff'; ctx.fillText(str, 0, 0); ctx.restore();
+}
+const W0 = (n) => WORDS.find((w) => w[3] === n)[0], CUE = SH.wide ? {} : { hookText: W0(2) - 0.1, bF: W0(2) + 0.25, bT: W0(2) + 3.9, ask: W0(10) - 0.05, askTo: W0(11) - 0.05, sub: WORDS.find((w) => w[2].startsWith('abone'))[0] };
+const clean = (w) => w.replace(/[.,:;!?…"“”]+$/, '').replace(/^["“]/, '');
+const CAPS = [];
+function ui() {
+  const X = W / 2; if (!SH.wide) {
+    const two = (t0, L) => oDefer(() => L.forEach((l, i) => { if (TT >= t0[i]) egText(l, X, 330 + i * 130, i && L[1].length > 14 ? 108 : 124, { fill: i ? '#ffd23a' : '#fff', s: t0[i] <= 0 ? 1 + 0.1 * (1 - EZ.o2(seg(TT, 0, 0.25))) : pop(t0[i]), rot: Math.sin(TT * 8 + i) * 0.007, lw: 26, maxW: 900 }); }));
+    if (TT < CUE.hookText) return two([0, SH.hookT], SH.hook); if (TT >= CUE.ask && TT < CUE.askTo) return two([CUE.ask, CUE.ask + 0.45], SH.ask);
+    if (TT >= CUE.bF && TT < CUE.bT) oDefer(() => { const e = pop(CUE.bF); ctx.save(); ctx.translate(X, 330); ctx.scale(e, e); ctx.font = EG_FONT(56); const w = Math.min(900, ctx.measureText(SH.q).width + 70); ctx.fillStyle = '#c8201f'; ctx.beginPath(); ctx.roundRect(-w / 2, -58, w, 116, 18); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText(SH.q, X, 333, 56, { s: e, lw: 0.01, maxW: 850 }); });
+    if (TT >= CUE.sub) oDefer(() => { const e = pop(CUE.sub), sx = SH.subX ?? 540; ctx.save(); ctx.translate(sx, 380); ctx.scale(e, e); ctx.fillStyle = '#d8282a'; ctx.beginPath(); ctx.roundRect(-270, -72, 540, 146, 20); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText('ABONE OL', sx, 385, 84, { s: e, lw: 0.01 }); egText('@KuzgundDefteri', sx, 512, 52, { s: e, fill: '#ffd23a', wt: 800, lw: 14 }); });
+  }
+  if (SH.wide) { // phrase captions for the long videos
+    if (!CAPS.length) { let c = null; for (const [q, r, w, n] of WORDS) { if (!c || c.n !== n || c.t.length + w.length > 40 || (/[.!?:]$/.test(c.t) && c.t.length > 14)) CAPS.push((c = { a: q, b: r, t: w, n })); else { c.t += ' ' + w; c.b = r; } } }
+    const i = CAPS.findIndex((c, k) => TT >= c.a - 0.06 && TT < Math.min(c.b + 0.6, (CAPS[k + 1]?.a ?? 1e9) - 0.06)); if (i >= 0) oDefer(() => egText(CAPS[i].t, X, SH.capY ?? 1000, SH.capS ?? 58, { fill: TALK.includes(CAPS[i].n) ? '#9fe0ff' : '#fff', wt: 800, lw: 11, maxW: W - 260, s: 0.94 + 0.06 * EZ.o2(seg(TT, CAPS[i].a - 0.06, CAPS[i].a + 0.1)) })); return;
+  }
+  let w = null; for (let i = 0; i < WORDS.length; i++) if (TT >= WORDS[i][0] - 0.03 && TT < Math.min(WORDS[i][1] + 0.5, WORDS[i + 1]?.[0] - 0.03 || 1e9)) w = WORDS[i];
+  if (w && !(CUE.sub && TT >= CUE.sub)) oDefer(() => { const c = clean(w[2]), k = SH.key.test(c.toLocaleLowerCase('tr')); egText(c, X, SH.capY ?? 1475, k ? 118 : 104, { fill: TALK.includes(w[3]) ? '#9fe0ff' : k ? '#ffd23a' : '#fff', s: 0.86 + 0.14 * EZ.back(seg(TT, w[0] - 0.03, w[0] + 0.1)), lw: 24, maxW: 900 }); });
+}
+let CAMM = null; const cam0 = () => { const [cx, cy, z, r] = CAMM; ctx.translate(W / 2, H / 2); ctx.rotate(r ?? 0); ctx.scale(z, z); ctx.translate(-cx, -cy); };
+function renderFrame(t, canvas, sub) {
+  const cv = canvas || document.getElementById('c'); const main = (ctx = cv.getContext('2d')); F = sub ? t * FPS : mod(Math.round(t * FPS), NFRAMES); TT = F / FPS; B = Math.floor(F / 2); DEFER = []; OVER = [];
+  let i = 0; for (let k = 0; k < OY_SHOTS.length; k++) if (OY_SHOTS[k][0] <= TT + 1e-6) i = k;
+  const [t0, name] = OY_SHOTS[i], t1 = OY_SHOTS[i + 1]?.[0] ?? DURATION, u = clamp((TT - t0) / (t1 - t0)); E0 = t0;
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.filter = 'none'; main.globalCompositeOperation = 'source-over'; main.lineJoin = main.lineCap = 'round';
+  CAMM = OY_CAM[name] ? OY_CAM[name](u, TT - t0) : [W / 2, H / 2, 1]; ctx = ST.begin(main); ctx.save(); cam0(); OY_SC[name](u, TT - t0); ctx.restore(); ST.end(main, ctx); ctx = main; main.setTransform(1, 0, 0, 1, 0, 0); for (const f of OVER) f();
+  if (OY_FLIP.includes(name)) ST.flip((TT - t0) / 0.42); if (!SH.noUI) ui(); for (const f of DEFER) f(); DEFER = null; main.restore();
+}
+window.renderFrame = renderFrame;
+// Khimaira / Yanartaş. Homer (Iliad 6), Pindar (Ol. 13), Apollodoros, Pliny (NH 2, 5). Everything is on one vase; the last shot shows it.
+const p = ST.pal, GY = 902, RF = (b) => { ST.rf = !!b; ctx.fillStyle = p.bg; ctx.fillRect(-900, -600, W + 1800, H + 1200); };
+const yer = (c) => { fl(rc(-900, GY, W + 1800, 600), c ?? p.dark, { w: 0 }); };
+const wom = (f) => { ST.wo = 1; f(); ST.wo = 0; };
+const say = (n) => { const w = WORDS.find(([a, b, , m]) => m === n && TT >= a && TT < b); return w ? 0.35 + 0.55 * Math.abs(Math.sin((TT - w[0]) * 16)) : 0; };
+// ---- hats
+HATS.petas = { back: () => 0, front: () => { fl(cu4([[-50, -34], [-36, -74], [4, -84], [40, -62], [46, -38]], true, 5), p.white); fl(cu4([[-84, -26], [-30, -46], [40, -46], [86, -34], [40, -30], [-30, -28]], true, 5), p.white); } };
+const TAC = (c) => () => { fl([[-48, -34], [-56, -92], [-30, -64], [-12, -104], [8, -66], [32, -98], [40, -40]], c); };
+HATS.tac = { back: () => fl(cu4([[-40, -40], [-74, 0], [-70, 60], [-36, 50], [-30, 0]], true, 5), p.dark), front: TAC(p.gold) };
+HATS.saclik = { back: () => dt(-60, -20, 32, VG, 3), front: () => { fl(cu4([[-46, 34], [-60, -14], [-36, -62], [20, -68], [44, -40], [6, -36], [-16, -8], [-24, 34]], true, 5), VG); fl([[-54, -44], [38, -62], [42, -50], [-52, -28]], p.gold); } };
+HATS.migfer = { back: () => fl(cu4([[-30, -70], [-70, -40], [-100, 60], [-136, 120], [-146, 40], [-126, -60], [-76, -124], [10, -152], [76, -122], [80, -100], [20, -108]], true, 5), p.red), front: () => { fl(cu4([[-52, 44], [-62, -20], [-34, -74], [20, -82], [54, -56], [58, -36], [30, -40], [0, -34], [-6, -14], [8, 26], [-4, 48], [-22, 20], [-28, 46]], true, 5), p.gold); ln([[-50, -40], [48, -54]], 4, VG); } };
+HATS.defne = { back: () => fl(cu4([[-40, -40], [-74, 0], [-70, 56], [-36, 50], [-30, 0]], true, 5), p.dark), front: () => { fl(cu4([[-48, 20], [-58, -20], [-34, -66], [20, -68], [42, -44], [-10, -30], [-26, 20]], true, 5), p.dark); for (let i = 0; i < 6; i++) at(-46 + i * 17, -44 - i * 3, -0.5, 1, () => fl(el(0, 0, 14, 6), p.gold)); } };
+const bell = (o) => kisi({ robe: 0.1, c1: p.white, c2: p.red, cape: p.red, hose: p.dark, shoe: p.gold, ...o, h: { hat: 'petas', ...(o.h ?? {}) } });
+const kral = (o) => kisi({ robe: 1, w: 1.15, c1: p.pur, c2: p.gold, shoe: p.gold, slv: 20, item: () => { const q = o.a ?? [0.15, 0.1]; at(0, 60, q[0] + q[1], 1, asa); }, deco: (sh, nk, hem) => { for (let i = 0; i < 5; i++) dt(-40 + i * 20, sh[1] + 50 + (i % 2) * 14, 6, p.gold); }, ...o, h: { hat: 'tac', beard: p.white, beardL: 70, e: 'angry', ...(o.h ?? {}) } });
+const asa = () => { ln([[0, -220], [0, 300]], 13, p.gold); dt(0, -236, 20, p.gold, 3); };
+const kralice = (o) => wom(() => kisi({ robe: 1, c1: p.red, c2: p.gold, shoe: p.gold, slv: 18, folds: [-0.6, -0.2, 0.2, 0.6], ...o, h: { hat: 'saclik', nose: 0.7, brow: VG, ...(o.h ?? {}) } }));
+// ---- architecture and land
+const sutun = (x, y, h, c = p.white) => { fl(rc(x - 26, y - h, 52, h), c); for (const q of [-12, 2, 15]) ln([[x + q, y - h + 30], [x + q, y - 8]], 3, VG); fl(rc(x - 42, y - h - 6, 84, 26), c); fl(rc(x - 38, y - 18, 76, 18), c); for (const f of [-1, 1]) dt(x + f * 36, y - h + 16, 15, p.gold, 3); };
+const saray = (n = 4, o = {}) => { fl(rc(80, 150, W - 160, 44), p.gold); fl(rc(60, 120, W - 120, 32), p.dark); for (let i = 0; i < 22; i++) palmet(120 + i * 80, 118, 0.26, p.red); for (let i = 0; i < n; i++) sutun(170 + i * (W - 340) / (n - 1), GY, 690, o.c); };
+const dag = (x, y, w, h, c = p.dark, sc = 1) => { fl(cu4([[x - w, y], [x - w * 0.6, y - h * 0.36], [x - w * 0.36, y - h * 0.5], [x - w * 0.12, y - h * 0.96], [x + w * 0.06, y - h], [x + w * 0.3, y - h * 0.62], [x + w * 0.62, y - h * 0.3], [x + w, y]], true, 6), c); if (sc) for (let j = 1; j < 7; j++) for (let i = -j; i <= j; i++) { const px = x + i * w * 0.105, py = y - h * 0.9 + j * h * 0.13; if (Math.abs(px - x) < w * (0.02 + j * 0.105)) ln(cu4([[px - 36, py + 14], [px, py - 12], [px + 36, py + 14]], false, 4), 4, VCL); } };
+const agac = (x, y, s) => at(x, y, 0, s, () => { ln(cu4([[0, 0], [-10, -90], [16, -170], [0, -260]], false, 5), 20, p.dark); for (let i = 0; i < 9; i++) { const f = i % 2 ? 1 : -1, yy = -90 - i * 22; const e = [f * (90 - i * 4), yy - 40]; ln([[0, yy], e], 7, p.dark); for (let k = 1; k < 4; k++) at(e[0] * k / 3.2, yy - 40 * k / 3.2 - 10, f * 0.9 + k, 1, () => fl(el(0, 0, 20, 7), k % 2 ? p.dark : p.red, { w: 2 })); } });
+const dalga = (y, c, ph, h = 26) => { const P = [[-300, y + 500]]; for (let i = 0; i <= 46; i++) { const x = -300 + i * 56 + mod(TT * 60 * ph, 112); P.push([x, y + (i % 2 ? -h : h * 0.5)]); } P.push([W + 300, y + 500]); fl(cu4(P, false, 4), c); for (let i = 0; i < 22; i++) { const x = -260 + i * 112 + mod(TT * 60 * ph, 112); ln(cu4([[x - 30, y + 8], [x + 6, y - h + 6], [x + 34, y - h + 16], [x + 24, y], [x + 8, y - 6]], false, 4), 6, c === p.dark ? VCL : VG); } };
+// ---- the winged horse: feet on 0, faces right. g gallop, w wing beat, rear, rein, rider(fn at the seat)
+const pegas = (x, y, s, o = {}) => at(x, y, o.r ?? 0, s, () => { const c = o.c ?? (ST.rf ? p.white : p.white), g = o.g ?? 0, f = Math.sin(TT * 10), nd = o.nd ?? 0; ST.wo = 1;
+  const leg = (hx0, hy, a, b, col) => { const kn = pol([hx0, hy], a, 128), an = pol(kn, b, 128); limb([hx0, hy], kn, 36, 19, col); limb(kn, an, 17, 11, col); fl([[an[0] - 14, an[1] - 6], [an[0] + 15, an[1] - 6], [an[0] + 22, an[1] + 18], [an[0] - 16, an[1] + 18]], VG); };
+  const G = g ? [0.9 + 0.5 * f, -0.2 + 0.7 * f, 0.5 - 0.5 * f, -0.7 - 0.5 * f, -0.7 + 0.5 * f, -0.9 + 0.5 * f, -0.2 - 0.5 * f, -0.9 - 0.3 * f] : [0.05, 0, -0.06, 0.02, 0.1, -0.16, -0.05, -0.2]; if (o.rear) { G[0] = 1.5 + 0.2 * f; G[1] = -0.2 + 0.4 * f; G[2] = 1.2 - 0.2 * f; G[3] = -0.5; }
+  const c2 = mix2(c, '#000000', 0.16); leg(150, -276, G[2], G[3], c2); leg(-130, -276, G[6], G[7], c2);
+  const wing = (k, sh) => at(60, -390, -0.15 - 0.55 * k, 1, () => { for (const [n, L, col] of [[9, 400, p.red], [8, 290, p.gold], [6, 180, c]]) for (let i = 0; i < n; i++) { const a = -2.0 - i * 0.105 * (1 + 0.3 * k), q = L * (1 - i * 0.045); fl(cu4([[0, 0], [Math.cos(a - 0.07) * q * 0.7, Math.sin(a - 0.07) * q * 0.7], [Math.cos(a) * q, Math.sin(a) * q], [Math.cos(a + 0.07) * q * 0.7, Math.sin(a + 0.07) * q * 0.7]], true, 4), sh ? mix2(col, '#000000', 0.25) : col); } }); const wk = o.w ? Math.sin(TT * o.w) : 0; wing(wk + 0.35, 1);
+  fl(cu4([[-196, -350], [-250, -330], [-300, -230 + 20 * f], [-330, -110], [-280, -90], [-250, -190], [-210, -260]], true, 6), p.red);
+  fl(cu4([[196, -330], [150, -398], [40, -388], [-100, -404], [-190, -370], [-206, -286], [-130, -246], [40, -232], [150, -246]], true, 6), c);
+  at(150, -360, nd, 1, () => { fl(cu4([[-50, 20], [-10, -60], [34, -150], [66, -196], [80, -232], [92, -198], [140, -160], [196, -92], [190, -62], [160, -58], [128, -92], [92, -98], [70, -40], [54, 40], [0, 70]], true, 5), c); for (let i = 0; i < 9; i++) { const u = i / 8, bx = lerp(-30, 72, u), by = lerp(0, -200, u); fl(cu4([[bx, by], [bx - 40, by - 14], [bx - 66 - 8 * f, by + 26], [bx - 30, by + 24]], true, 4), p.red); } fl(el(112, -150, 13, 9), '#fff'); dt(115, -149, 6, VG); ln([[176, -70], [150, -76]], 4, VG); dt(182, -88, 4, VG); if (o.rein) { ln([[136, -170], [150, -84]], 8, p.gold); ln([[158, -120], [118, -118]], 7, p.gold); ln(cu4([[150, -80], [90, 0], [-60, -30]], false, 5), 7, p.gold); } });
+  wing(wk, 0); if (o.rider) { ST.wo = 0; o.rider(); ST.wo = 1; } leg(-150, -290, G[4], G[5], c); leg(130, -290, G[0], G[1], c); ST.wo = 0; }, o.fx ?? 1);
+const suvari = (o) => at(10, -190, 0, 0.74, () => bell({ la: 1.0, ka: 1.0, lb: 0.8, kb: 0.9, cw: -60 + 20 * Math.sin(TT * 9), lean: 0.12, ...o }));
+// ---- Khimaira: feet on 0, faces right, ~800 long. m mouth 0..1, d dead 0..1, L fire length
+const khim = (x, y, s, o = {}) => at(x, y, o.r ?? 0, s, () => { const m = o.m ?? 0.2, d = o.d ?? 0, c = p.dark, q = Math.sin(TT * (o.v ?? 3)), w = o.walk ? Math.sin(TT * 6) * 0.35 : 0, dy = 120 * d; const E = (ex, ey, r, a = 0) => at(ex, ey, a, 1, () => { if (d > 0.6) { ln([[-r, -r * 0.6], [r, r * 0.6]], 6, p.gold); ln([[-r, r * 0.6], [r, -r * 0.6]], 6, p.gold); } else { fl(el(0, 0, r * 1.5, r), p.gold); dt(3, 0, r * 0.5, VG); ln([[-r * 1.7, -r * 1.3], [r * 1.5, -r * 0.8]], 7, p.red); } });
+  const leg = (hx0, a, b) => { const k = pol([hx0, -190 + dy], lerp(a, 1.3, d), 100), n = pol(k, lerp(b, 1.5, d), 96); limb([hx0, -190 + dy], k, 46, 28, c); limb(k, n, 28, 20, c); fl(cu4([[n[0] - 24, n[1] - 12], [n[0] + 30, n[1] - 14], [n[0] + 58, n[1] + 8], [n[0] - 24, n[1] + 10]], true, 4), c); for (const z of [30, 42]) ln([[n[0] + z, n[1] - 4], [n[0] + z + 14, n[1] + 10]], 5, p.white); }; leg(190, 0.2 - w, -0.1 - w); leg(-200, 0.3 + w, -0.35 + w);
+  // tail = serpent
+  const TX = lerp(-470 + 30 * q, -560, d), TY = lerp(-560 + 20 * q, -40, d), T0 = cu4([[-250, -270 + dy], [-370, -230 + dy], [-450, lerp(-330, -60, d)], [-390, lerp(-450, -30, d)], [TX, TY]], false, 8); ln(T0, 62, VCL); ln(T0, 52, c); for (let i = 2; i < T0.length; i += 3) dt(T0[i][0], T0[i][1], 9, i % 2 ? p.red : p.gold); at(TX, TY, lerp(-0.1 + 0.2 * q, 0.2, d), 1, () => { ln([[60, 8], [112, 14], [130, 4]], 6, p.red); ln([[112, 14], [130, 26]], 6, p.red); fl(cu4([[-40, 0], [-10, -34], [40, -26], [84, 0], [70, 12], [30, 14 + 12 * m], [-14, 28]], true, 5), c); E(20, -12, 9); });
+  // body
+  fl(cu4([[250, -330 + dy], [140, -348 + dy], [-40, -312 + dy], [-210, -330 + dy], [-286, -280 + dy], [-276, -190 + dy], [-170, -168 + dy], [-30, -146 + dy], [130, -140 + dy], [240, -180 + dy]], true, 6), c); for (let i = 0; i < 5; i++) ln(cu4([[-190 + i * 56, -290 + dy], [-176 + i * 56, -240 + dy], [-196 + i * 56, -196 + dy]], false, 4), 5, VCL);
+  // goat
+  at(-40, -300 + dy, lerp(0.06 * q, -1.35, d), 1, () => { fl(cu4([[-50, 30], [-34, -60], [-10, -130], [44, -128], [40, -50], [56, 30]], true, 5), c); for (let i = 0; i < 4; i++) ln([[-30 + i * 6, -20 - i * 26], [16 + i * 6, -14 - i * 26]], 4, VCL); for (const z of [0, 20]) { const HH = cu4([[8 + z, -190], [-10 + z, -270], [-70 + z, -310], [-120 + z, -270]], false, 6); ln(HH, 24, VG); ln(HH, 15, p.gold); } fl(cu4([[-20, -130], [-14, -190], [30, -206], [84, -160], [116, -130], [104, -110], [60, -112], [20, -100]], true, 5), c); fl(cu4([[54, -112], [84, -110], [76, -60], [62, -40]], true, 4), p.white); fl(cu4([[-14, -180], [-66, -170], [-40, -150]], true, 4), c); E(40, -160, 10); if (m > 0.6 && !d) nefes(112, -122, -0.35, 120 * m, 0.5); });
+  // lion
+  at(260, -300 + dy, lerp(-0.12 * m, 0.7, d), 1, () => { const M = []; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = i % 2 ? 104 : 164 + 8 * Math.sin(TT * 7 + i); M.push([Math.cos(a) * r - 6, Math.sin(a) * r]); } fl(M, p.red); for (let i = 0; i < 13; i++) { const a = i / 13 * TAU; ln([[Math.cos(a) * 92 - 6, Math.sin(a) * 92], [Math.cos(a) * 128 - 6, Math.sin(a) * 128]], 5, p.gold); }
+    if (m > 0.3) fl([[60, 20], [176, 0 - 10 * m], [150, 60 + 40 * m], [50, 60]], '#a8321f', { w: 0 }); at(40, 40, 0.5 * m, 1, () => { fl(cu4([[-50, -10], [20, 14], [92, 6], [112, 20], [80, 50], [10, 58], [-50, 40]], true, 5), c); for (let i = 0; i < 4; i++) fl([[34 + i * 18, 12], [50 + i * 18, 10], [44 + i * 18, -14]], p.white, { w: 2 }); });
+    fl(cu4([[-70, -20], [-40, -80], [24, -92], [70, -62], [140, -44], [172, -20], [166, 12], [120, 24], [50, 26], [-40, 40]], true, 5), c); fl(cu4([[-50, -66], [-66, -112], [-20, -108], [-10, -80]], true, 4), c); fl(cu4([[146, -46], [176, -34], [172, -10], [150, -20]], true, 4), p.red); for (let i = 0; i < 5; i++) fl([[70 + i * 20, 22], [86 + i * 20, 19], [80 + i * 20, 46]], p.white, { w: 2 }); for (const z of [0, 14, 28]) ln([[84, -12 + z * 0.6], [124, -8 + z * 0.4]], 3, VCL); E(46, -42, 15, 0.1); if (o.L) nefes(176, 26, o.fr ?? 0.05, o.L, 1); });
+  leg(150, -0.1 + w, 0.1 + w); leg(-240, 0.1 - w, -0.4 - w); }, o.fx ?? 1);
+const mektup = (s = 1, k = 0) => at(0, 0, 0, s, () => { fl(rc(-46, -34, 92, 68), p.white); if (k) { for (let i = 0; i < 4; i++) ln([[-34, -20 + i * 13], [30 - (i % 2) * 14, -20 + i * 13]], 4, VG); } else { ln([[-46, 0], [46, 0]], 4, VG); dt(0, 0, 15, '#a8321f', 3); } });
+const tunek = (x, y, w = 150) => fl(rc(x - w / 2, y, w, 18), p.gold);
+const asili = (x, y, o) => { for (const f of [-1, 1]) ln([[x + f * 70, 60], [x + f * 70, y + 6]], 5, p.gold); tunek(x, y, 180); kuzgun(x, y, 0.68, o); };
+// ================= scenes
+OY_SC.dag = (u, t) => { RF(1); for (let i = 0; i < 24; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 420, 4 + 3 * oH(i, 3), p.white); dag(960, GY + 40, 900, 640, p.dark, 1); for (const [x, y, s, h] of [[960, 430, 1.35, 0], [820, 590, 0.8, 1], [1110, 610, 0.9, 2], [700, 730, 0.7, 3], [950, 700, 1.0, 4], [1240, 760, 0.75, 5]]) alev(x, y, s * (0.85 + 0.15 * EZ.o2(seg(TT, 0, 0.5))), h); yer(); kuzgun(330, GY, 0.85, { look: 0.6 }); }; OY_CAM.dag = (u) => [960, 540, 1.0 + 0.07 * u];
+OY_SC.canavar = (u, t) => { RF(1); for (let i = 0; i < 24; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 420, 4 + 3 * oH(i, 3), p.white); dag(1500, GY + 30, 700, 420, p.red, 0); yer(); const k = EZ.back(seg(TT, 7.7, 8.1)); khim(860, GY, 0.82 + 0.3 * k, { m: 0.15 + 0.85 * seg(TT, 7.75, 8), L: 640 * seg(TT, 7.85, 8.15) }); alev(1650, GY, 0.9, 2); kuzgun(170, GY, 0.7, { look: 0.5 }); }; OY_CAM.canavar = () => { const s = shake(7.85, 16, 0.8); return [960 + s[0], 540 + s[1], 1]; };
+OY_SC.parca = (u, t) => { RF(0); yer(); khim(900, GY, 1.32, { m: TT > 11.7 ? 1 : 0.35, L: 520 * seg(TT, 12.0, 12.3) }); kuzgun(1700, 330 + 8 * Math.sin(t * 5), 0.7, { fly: 1, flip: 1 }); };
+OY_CAM.parca = () => { const A = TT < 9.75 ? [1230, 470, 1.55] : TT < 10.62 ? [860, 360, 1.7] : TT < 11.7 ? [400, 400, 1.6] : [960, 540, 1]; const q = shake(12.0, 14, 0.6); return [A[0] + q[0], A[1] + q[1], A[2] + 0.02 * Math.sin(TT)]; };
+OY_SC.kuzgun1 = (u, t) => { RF(0); yer(); khim(620, GY, 1.1, { m: 0.4 + 0.4 * Math.abs(Math.sin(t * 5)), v: 9 }); at(1270, GY, 0, 1, () => { fl(cu4([[-110, -60], [110, -60], [70, -6], [-70, -6]], true, 4), p.white); fl(cu4([[-70, -66], [-30, -120], [40, -116], [72, -66]], true, 5), p.red); }); fl(rc(1500, 640, 260, 300), p.white); ln([[1500, 680], [1760, 680]], 5, VG); kuzgun(1610, 640, 1.55, { flip: 1, talk: beak(), look: 0.3 * Math.sin(t * 2) }); }; OY_CAM.kuzgun1 = () => [960, 540, 1.02];
+OY_SC.emir = (u, t) => { RF(1); dag(1400, GY + 30, 640, 520, p.red, 0); alev(1430, 420, 1.1); alev(1250, 640, 0.7, 2); alev(1600, 660, 0.7, 3); yer(); const w = Math.sin(TT * 5) * 0.3 * (1 - seg(TT, 22.6, 22.8)); bell({ x: lerp(160, 640, EZ.o2(seg(TT, 17.9, 22.6))), y: GY, s: 0.98, la: w, lb: -w, a: [0.3, 0.9], b: [-0.3, 0.3], h: { look: 0.6, e: TT > 22.6 ? 'fear' : 'calm' }, item: () => mektup(0.8) }); kuzgun(1010, GY, 0.75, { flip: 1, look: 0.4 }); }; OY_CAM.emir = (u) => { const z = EZ.io(seg(TT, 21.0, 22.0)); return [lerp(960, 820, z), lerp(540, 600, z), lerp(1, 1.35, z)]; };
+OY_SC.korint = (u, t) => { RF(0); const k = TT > 29.6; if (!k) { dag(1500, GY + 30, 520, 480, p.red, 0); for (let i = 0; i < 4; i++) sutun(1330 + i * 110, 520, 160); fl([[1270, 350], [1495, 260], [1720, 350]], p.white); agac(300, GY, 1.3); yer(); bell({ x: 800, y: GY, s: 1.06, a: [0.9, 0.6 + 0.2 * Math.sin(t * 4)], b: [-0.2, 0.1], h: { e: 'joy', look: 0.5 } }); kuzgun(1110, GY, 0.8, { flip: 1, look: 0.5 }); } else { agac(1650, GY, 1.3); yer(); at(1210, GY - 20, -1.5, 0.9, () => kisi({ c1: p.red, c2: p.gold, robe: 0.1, a: [2.6, 0.3], b: [0.3, 0.3], h: { hat: 'defne', e: 'shut', beard: p.dark, beardL: 20 } })); const w = 0.5 * Math.sin(TT * 9), q = seg(TT, 30.7, 31.5); bell({ x: 860 - 900 * q, y: GY, s: 1.02, fx: q > 0 ? -1 : 1, la: q ? w : 0.1, lb: q ? -w : -0.1, a: q ? [0.6, 1.2] : [2.2, 0.8], b: q ? [-0.6, 1.0] : [1.9, 1.0], h: { e: 'fear', talk: q ? 0 : 0.8 } }); kuzgun(1560, 420, 0.7, { flip: 1, look: 0.5 }); } }; OY_CAM.korint = () => [960, 540, 1.03];
+OY_SC.saray = (u, t) => { RF(0); saray(5); yer(); kral({ x: 1230, y: GY, s: 1.02, fx: -1, a: [0.5, 1.5], b: [1.2 + 0.1 * Math.sin(t * 5), 0.4], h: { e: 'joy' } }); bell({ x: 640, y: GY, s: 0.98, a: [0.8, 0.5], b: [-0.1, 0.2], lean: 0.1 }); asili(960, 330, { look: 0.4 }); }; OY_CAM.saray = () => [960, 545, 1.05];
+OY_SC.ask = (u, t) => { RF(1); saray(5, { c: p.dark }); yer(); const n = TT > 36.3; kralice({ x: 760 + 60 * seg(TT, 34, 35.5), y: GY, s: 1.0, a: n ? [0.3, 0.6] : [1.3, 0.3], b: n ? [0.2, 0.2] : [1.1, 0.5], hd: n ? 0.2 : 0, h: { e: n ? 'fear' : 'calm', look: 1 } }); if (!n) for (let i = 0; i < 3; i++) { const q = mod(t * 0.6 + i / 3, 1); al(1 - q, () => at(980 + 30 * Math.sin(q * 7 + i), 420 - 200 * q, 0, 0.6 + 0.3 * q, () => fl(cu4([[0, 30], [-40, -10], [-22, -38], [0, -18], [22, -38], [40, -10]], true, 5), '#a8321f'))); } bell({ x: 1220 + 60 * seg(TT, 36.3, 37.4), y: GY, s: 1.02, fx: n ? 1 : -1, a: n ? [-0.7, -0.5] : [0.2, 0.2], b: [0.1, 0.2], h: { look: 0, e: 'calm' } }); asili(420, 360, { look: n ? 1 : 0, flip: n }); }; OY_CAM.ask = (u) => [990, 560, 1.12 + 0.05 * u];
+OY_SC.iftira = (u, t) => { RF(0); saray(5); yer(); fl(rc(1290, 560, 300, 40), p.gold); fl(rc(1300, 600, 40, 300), p.gold); fl(rc(1540, 330, 44, 570), p.gold); at(1430, GY - 40, 0, 1.0, () => kral({ fx: -1, la: 1.2, ka: 1.2, lb: 1.1, kb: 1.1, a: [0.5, 1.6], b: [0.6, 0.6], h: { e: TT > 41.2 ? 'angry' : 'calm' } })); kralice({ x: 880, y: GY, s: 1.04, a: TT > 41.2 ? [-0.9, -0.7] : [0.9, 1.2], b: [1.2, 0.5 + 0.2 * Math.sin(TT * 9)], h: { e: 'angry', talk: TT > 41.2 ? 0.9 * Math.abs(Math.sin(TT * 14)) : 0.3 } }); al(0.55, () => bell({ x: 340, y: GY, s: 0.8, fx: -1, h: { e: 'calm' } })); kuzgun(1562, 330, 0.62, { flip: 1, look: 0.5 }); }; OY_CAM.iftira = () => [1010, 555, 1.12];
+OY_SC.kral = (u, t) => { RF(1); saray(5, { c: p.dark }); yer(); const g = TT > 46.35; kral({ x: 760, y: GY, s: 1.16, a: g ? [0.4, 1.9] : [2.4 + 0.1 * Math.sin(TT * 26), 0.4], b: g ? [0.3, 0.3] : [0.5, 0.5], hd: g ? 0.15 : 0.05 * Math.sin(TT * 25), h: { e: g ? 'fear' : 'angry', talk: g ? 0 : 0.8 } }); if (!g) for (let i = 0; i < 6; i++) { const a = -2.4 + i * 0.35; ln([[770 + Math.cos(a) * 170, 260 + Math.sin(a) * 170], [770 + Math.cos(a) * 230, 260 + Math.sin(a) * 230]], 13, '#a8321f'); } else { const k = pop(46.4); at(1380, 330, 0, k, () => { fl(cu4([[-240, 40], [-250, -60], [-120, -130], [40, -150], [200, -100], [250, 0], [180, 90], [-100, 100]], true, 5), p.white); at(0, 20, 0, 1, () => { fl([[-20, -100], [60, -100], [10, -20], [64, -20], [-40, 110], [-6, 10], [-56, 10]], p.gold); }); }); } kuzgun(1180, GY, 0.8, { flip: 1, look: 0.7 }); }; OY_CAM.kral = () => { const s = shake(43.7, 12, 0.6); return [990 + s[0], 550 + s[1], 1.06]; };
+OY_SC.mektup = (u, t) => { RF(0); saray(5); yer(); kral({ x: 720, y: GY, s: 1.04, item: undefined, a: [1.35, 0.2], b: [0.2, 1.4], h: { e: 'calm', talk: TT > 51.3 ? say(11) : 0 } }); bell({ x: 1260, y: GY, s: 1.0, fx: -1, a: [1.2, 0.25], b: [0.1, 0.2], h: { look: 0.5 } }); at(985 + 6 * Math.sin(t * 3), 452, 0.1 * Math.sin(t * 3), 1.15 * pop(50.0) + 0.001, () => mektup()); asili(960, 330, { look: 0.2 }); }; OY_CAM.mektup = () => { const z = EZ.io(seg(TT, 49.8, 50.6)); return [lerp(990, 985, z), lerp(550, 500, z), lerp(1.05, 1.5, z)]; };
+OY_SC.oldur = (u, t) => { RF(1); const k = EZ.o2(seg(TT, 53.1, 54.0)); at(960, 480, -0.03, 1, () => { fl([[-520, -300 + 200 * (1 - k)], [520, -300 + 200 * (1 - k)], [520, 320], [-520, 320]], p.white); for (let i = 0; i < 4; i++) for (let j = 0; j < 13; j++) { const x = -440 + j * 70, y = -210 + i * 84, h = Math.floor(oH(i * 20 + j, 9) * 5); if (oH(i, j + 40) < 0.12) continue; const G = [[[0, 0], [20, -44], [40, 0]], [[0, 0], [0, -44], [34, -44], [34, 0]], [[0, -44], [34, 0], [0, 0], [34, -44]], [[0, 0], [0, -44], [34, -22], [0, 0]], [[34, -44], [0, -44], [16, -22], [0, 0], [34, 0]]][h]; al(k, () => ln(G.map(([a, b]) => [x + a, y + b]), 8, VG)); } }); if (TT > 55.85) at(960, 640, -0.08, 1.25 * pop(55.9), () => { fl(rc(-330, -84, 660, 168), '#a8321f'); over(() => egText('ÖLDÜR!', 0, 6, 150, { lw: 0.01, fill: '#f6ead0' })); }); kuzgun(1660, 860, 0.95, { flip: 1, look: 0.6 }); tunek(1660, 860, 260); }; OY_CAM.oldur = () => { const s = shake(55.9, 24, 0.4); return [960 + s[0], 530 + s[1], 1.02]; };
+OY_SC.kuzgun2 = (u, t) => { RF(0); yer(); const w = Math.sin(TT * 5) * 0.35; for (let i = 0; i < 3; i++) agac(mod(400 + i * 760 - t * 160, 2300) - 200, GY, 1.1); at(620, GY, 0, 1, () => bell({ s: 1.05, la: w, lb: -w, a: [0.5, 1.2], b: [-0.3, 0.3], h: { e: 'joy' }, item: () => mektup(0.8) })); fl(rc(1240, 610, 90, 300), p.white); fl(rc(1210, 590, 150, 26), p.white); kuzgun(1290, 590, 1.7, { flip: 1, talk: beak(), look: 0.3 * Math.sin(t * 2) }); }; OY_CAM.kuzgun2 = () => [960, 540, 1.02];
+OY_SC.gemi = (u, t) => { RF(0); const l = EZ.io(seg(TT, 65.3, 67)); dag(1900 - 200 * l, GY - 60, 520, 460, p.red, 0); alev(1912 - 200 * l, 390, 0.8, 1); dalga(700, p.pur, 0.6); at(lerp(300, 900, seg(TT, 61.6, 67.6)), 742 + 14 * Math.sin(TT * 2), 0.03 * Math.sin(TT * 2 + 1), 1, () => { ln([[0, -40], [0, -520]], 18, p.dark); ln([[-230, -480], [230, -480]], 14, p.dark); fl(cu4([[-220, -474], [0, -480], [220, -474], [260, -280], [200, -130], [0, -110], [-190, -130], [-170, -300]], true, 5), p.white); for (let i = -1; i < 2; i++) ln([[i * 110, -470], [i * 110 + 20, -130]], 4, VG); at(20, -300, 0, 0.7, () => palmet(0, 0, 1, '#a8321f')); fl(cu4([[-420, -190], [-400, -60], [-300, 40], [260, 40], [400, -20], [520, -20], [420, -80], [330, -100], [-300, -90], [-360, -150]], true, 5), p.dark); fl(el(360, -46, 34, 17), p.white); dt(364, -46, 10, VG); ln([[-330, -50], [320, -60]], 5, p.red); for (let i = 0; i < 8; i++) { const a = Math.sin(TT * 4) * 0.3; ln([[-240 + i * 62, -20], [-270 + i * 62 + Math.sin(a) * 120, 110]], 9, p.dark); } bell({ x: 210, y: -90, s: 0.42, a: [1.5, 0.1], h: { look: 1 } }); kuzgun(0, -520, 0.6, { look: 0.5 }); }); dalga(800, p.dark, 1.1, 32); for (let i = 0; i < 2; i++) { const q = mod(t * 0.5 + i * 0.5, 1); at(300 + i * 1100 + q * 260, 860 - Math.sin(q * 3.14) * 190, -0.9 + 1.8 * q, 0.8, () => { fl(cu4([[-110, 10], [-60, -34], [30, -40], [96, -4], [126, 6], [90, 18], [20, 26], [-60, 20]], true, 5), p.dark); fl([[-10, -38], [-30, -76], [20, -42]], p.dark); fl([[-104, 8], [-150, -20], [-140, 34]], p.dark); dt(78, -4, 6, p.white); }); } dalga(870, p.dark, 1.6, 26); }; OY_CAM.gemi = () => [960, 540, 1.02];
+const divan = (x, fn) => { at(x, 0, 0, 1, () => { fn(); fl(rc(-250, 650, 560, 50), p.red); for (let i = 0; i < 7; i++) dt(-215 + i * 80, 675, 12, p.gold, 2); fl(rc(-240, 700, 34, 202), p.gold); fl(rc(270, 700, 34, 202), p.gold); fl(cu4([[180, 650], [200, 560], [300, 560], [310, 650]], true, 5), p.white); }); };
+OY_SC.solen = (u, t) => { const o = TT > 69.95; RF(0); saray(5); yer(); divan(520, () => bell({ x: 130, y: 830, s: 0.86, fx: -1, r: 0, la: 1.45, ka: 0.1, lb: 1.3, kb: 0.1, a: [1.6 + 0.2 * Math.sin(TT * 4), 0.7], cape: undefined, b: [0.4, 1.2], h: { hat: 'defne', e: o ? 'calm' : 'joy' }, item: o ? undefined : () => fl(cu4([[-40, -20], [40, -20], [16, 14], [-16, 14]], true, 4), p.gold) })); divan(1320, () => kral({ x: 130, y: 830, s: 0.9, fx: -1, robe: 0.2, la: 1.45, ka: 0.1, lb: 1.3, kb: 0.1, item: () => (o ? mektup(1.1, 1) : fl(cu4([[-40, -20], [40, -20], [16, 14], [-16, 14]], true, 4), p.gold)), a: [1.5, 0.9], b: [0.4, 1.2], h: { e: TT > 71 ? 'fear' : 'joy' } })); if (!o) { const n = Math.min(9, 1 + Math.floor((TT - 68.2) * 6)); for (let i = 0; i < n; i++) dt(640 + i * 80, 262, 26, p.gold, 3); } fl(rc(860, 700, 230, 24), p.white); fl(rc(950, 720, 40, 182), p.white); for (let i = 0; i < 4; i++) dt(900 + i * 48, 684, 22, i % 2 ? '#a8321f' : p.pur, 3); asili(960, 520, { look: 0.8 }); }; OY_CAM.solen = () => { const z = EZ.io(seg(TT, 69.9, 70.8)); return [lerp(960, 1330, z), lerp(545, 520, z), lerp(1.04, 1.5, z)]; };
+OY_SC.iobates = (u, t) => { RF(1); saray(5, { c: p.dark }); yer(); const i = TT > 74.6, w = i ? 0 : 0.25 * Math.sin(TT * 4); kral({ x: i ? 860 : lerp(620, 860, seg(TT, 72, 74.4)), y: GY, s: 1.14, robe: 1, c1: p.red, a: i ? [0.6, 2.1] : [0.2, 0.5], b: [-0.2, 0.2], h: { e: i ? (TT > 76 ? 'joy' : 'calm') : 'fear', beard: p.white }, item: undefined, hd: i ? 0 : 0.15 }); if (i) at(1330, 380, 0, pop(75.4) + 0.001, () => { fl(cu4([[-260, 40], [-260, -90], [-120, -170], [60, -180], [230, -120], [270, 10], [180, 120], [-100, 120]], true, 5), p.white); ST.rf = false; at(0, 96, 0, 1, () => { dag(20, 0, 200, 190, VG, 0); alev(24, -170, 0.5, 0, { gl: 0 }); }); ST.rf = true; dt(-250, 170, 22, p.white, 3); dt(-300, 220, 14, p.white, 3); }); kuzgun(1560, GY, 0.85, { flip: 1, look: 0.5 }); }; OY_CAM.iobates = () => [1010, 550, 1.05];
+OY_SC.emret = (u, t) => { RF(0); saray(5); yer(); kral({ x: 640, y: GY, s: 1.1, c1: p.red, a: [1.75, 0.05], b: [0.3, 1.4], item: undefined, h: { talk: TT < 79.7 ? say(17) : 0, e: TT > 79.8 ? 'joy' : 'angry', beard: p.white } }); const g = seg(TT, 80, 82.1), w = Math.sin(TT * 7) * 0.35 * (g > 0 ? 1 : 0); bell({ x: 1200 + 420 * g, y: GY, s: 1.0, fx: g > 0 ? 1 : -1, la: w, lb: -w, a: [0.3, 0.5], b: [-0.2, 0.4], h: { look: 0.5 }, itemB: () => { ln([[0, -300], [0, 200]], 11, p.gold); fl([[0, -370], [22, -300], [-22, -300]], p.white); } }); asili(960, 330, { flip: 1, look: 0.4 }); }; OY_CAM.emret = () => [980, 550, 1.05];
+OY_SC.yol = (u, t) => { RF(1); dag(1350, GY + 30, 800, 640, p.red, 0); khim(1360, 520, 0.5, { fx: -1, m: 0.9, L: 420 + 160 * Math.sin(TT * 5), fr: 0.42 }); alev(1600, 620, 0.8, 1); alev(1130, 760, 0.7, 2); yer(); for (let i = 0; i < 3; i++) at(700 + i * 130, GY, 0, 1, () => { fl(cu4([[-40, -10], [-34, -60], [0, -84], [34, -60], [40, -10]], true, 5), p.gold); ln([[-26, -40], [26, -40]], 5, VG); alev(0, -60, 0.34, i, { gl: 0 }); }); bell({ x: 330, y: GY, s: 1.0, a: [2.2, 0.8], b: [0.4, 0.9], lean: -0.12, h: { e: 'fear', look: 1 } }); if (TT > 86.1) at(330, 170, 0, pop(86.15), () => { for (const f of [-1, 1]) for (let i = 0; i < 5; i++) fl(cu4([[0, 0], [f * (60 + i * 6), -50 + i * 22], [f * (150 - i * 14), -40 + i * 26], [f * 60, -20 + i * 22]], true, 4), i % 2 ? p.white : p.gold); }); kuzgun(140, GY, 0.7, { look: 0.6 }); }; OY_CAM.yol = () => [960, 545, 1.03];
+OY_SC.ruya = (u, t) => { RF(1); for (let i = 0; i < 30; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 500, 4 + 3 * oH(i, 3) + 2 * Math.sin(TT * 3 + i), p.white); for (const x of [180, 1740]) sutun(x, GY, 660, p.dark); yer(); fl(rc(440, 830, 620, 72), p.gold); at(1010, 826, -1.52, 0.9, () => bell({ a: [0.3, 0.8], b: [0.1, 0.2], cape: undefined, h: { e: 'shut', hat: 'defne' } })); const k = EZ.o2(seg(TT, 89.9, 90.6)), y = GY - 120 + 14 * Math.sin(t * 2); if (k > 0) al(k, () => { for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + TT * 0.3; ln([[1290 + Math.cos(a) * 330, 420 + Math.sin(a) * 330], [1290 + Math.cos(a) * 430, 420 + Math.sin(a) * 430]], 9, p.gold); } wom(() => kisi({ x: 1330, y, s: 1.02, fx: -1, robe: 1, c1: p.white, c2: p.red, shoe: p.gold, a: [1.3 + 0.05 * Math.sin(t * 3), 0.2], b: [0.2, 0.3], slv: 18, deco: (sh) => { fl(cu4([[-50, sh[1]], [50, sh[1]], [42, sh[1] + 96], [0, sh[1] + 120], [-42, sh[1] + 96]], true, 4), p.gold); dt(0, sh[1] + 60, 22, '#a8321f', 3); }, h: { hat: 'migfer' } })); at(1110, y - 440, 0, pop(91.2) + 0.001, () => dizgin()); }); kuzgun(180, 236, 0.66, { look: 0.7 }); }; OY_CAM.ruya = () => [960, 545, 1.03];
+const dizgin = () => { ln(cu4([[-70, -10], [-40, 40], [40, 40], [70, -10], [30, -50], [-30, -50]], true, 6), 13, p.gold, true); ln([[-62, 10], [62, 10]], 10, p.gold); ln(cu4([[70, 0], [120, 50], [80, 120], [130, 170]], false, 6), 10, p.gold); for (const f of [-1, 1]) dt(f * 66, 4, 14, '#a8321f', 3); vglow(0, 10, 210, '255,200,90', 0.45); };
+OY_SC.uyan = (u, t) => { RF(0); dt(1500, 330, 130, p.red, 0); for (const x of [180, 1740]) sutun(x, GY, 660); yer(); fl(rc(440, 830, 620, 72), p.gold); kisi({ x: 690, y: 960, s: 0.96, robe: 0.1, la: 1.4, ka: 0.1, lb: 1.25, kb: 0.1, c1: p.white, c2: p.red, a: [1.2, 0.5], b: [0.4, 1.2], h: { hat: 'defne', e: TT > 94 ? 'joy' : 'fear', look: 1 } }); at(1250, 760, 0, 1.2, dizgin); kuzgun(180, 236, 0.66, { look: 0.8 }); }; OY_CAM.uyan = () => { const z = EZ.io(seg(TT, 93.7, 94.6)); return [lerp(960, 1060, z), lerp(545, 600, z), lerp(1.03, 1.35, z)]; };
+OY_SC.pegasos = (u, t) => { RF(0); agac(1700, GY, 1.4); const f = TT > 97.55, b = seg(TT, 98.3, 98.9) * (1 - seg(TT, 99.3, 99.7)); yer(); fl(el(1180, GY + 6, 300, 34), p.white); for (let i = 0; i < 3; i++) ln(el(1180, GY + 6, 110 + 60 * i + 20 * Math.sin(TT * 4), 10 + 6 * i), 4, VG, true); pegas(830, GY - 10 - 60 * b, 1.08, { nd: f ? -0.1 * b + 0.25 * seg(TT, 99.6, 100) : 0.95 - 0.95 * seg(TT, 97.0, 97.4), w: f ? 5 : 1.6, rein: f, rear: b > 0.2, r: -0.32 * b }); bell({ x: f ? 1330 : 330, y: GY, s: 0.96, fx: f ? -1 : 1, a: [1.5, 0.3 + 0.2 * b], b: [1.2, 0.4], h: { look: 1, e: f ? 'calm' : 'fear' }, item: f ? undefined : () => at(0, 40, 0, 0.7, dizgin) }); kuzgun(1590, 520, 0.7, { flip: 1, look: 0.6 }); }; OY_CAM.pegasos = () => { const s = shake(98.4, 10, 0.8); return [960 + s[0], 545 + s[1], 1.0]; };
+OY_SC.kuzgun3 = (u, t) => { RF(0); yer(); agac(1730, GY, 1.3); pegas(560, GY - 10, 1.15, { w: 2, rein: 1, nd: 0.1 * Math.sin(t * 2) }); fl(rc(1230, 640, 260, 280), p.white); ln([[1230, 680], [1490, 680]], 5, VG); const h = TT > 104.1; kuzgun(1350, 640, 1.65, { flip: !h, talk: beak(), look: h ? 0.8 : 0.3 * Math.sin(t * 3) }); }; OY_CAM.kuzgun3 = () => [960, 540, 1.02];
+const gun = (r) => { for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + TT * 0.1; ln([[1300 + Math.cos(a) * (r + 24), 480 + Math.sin(a) * (r + 24)], [1300 + Math.cos(a) * (r + 80), 480 + Math.sin(a) * (r + 80)]], 11, '#a8321f'); } dt(1300, 480, r, '#a8321f', 3); };
+OY_SC.safak = (u, t) => { RF(0); gun(190); dag(300, GY + 30, 640, 420, p.dark, 1); dag(1650, GY + 30, 620, 330, p.dark, 1); yer(); pegas(lerp(500, 1150, EZ.o2(u)), 860 - 90 * u, 0.74, { g: 1, w: 9, r: -0.12, rein: 1, rider: () => suvari({ a: [1.4, 0.3], b: [1.3, 0.3], h: { e: 'angry' } }) }); kuzgun(lerp(200, 520, u), 330, 0.7, { fly: 1 }); }; OY_CAM.safak = () => [960, 540, 1.02];
+OY_SC.kukre = (u, t) => { RF(1); dag(960, GY + 200, 1300, 460, p.red, 0); yer(); const m = seg(TT, 108.2, 108.5); khim(620, GY, 1.3, { m: 0.2 + 0.8 * m, L: 1000 * seg(TT, 108.9, 109.4), fr: -0.36, v: 8 }); for (let i = 0; i < 5; i++) alev(1150 + i * 180, GY + 10, 0.7 + 0.3 * oH(i, 4), i); if (TT > 108.9) for (let i = 0; i < 18; i++) { const q = mod(TT * 0.8 + oH(i, 7), 1); dt(900 + 1000 * oH(i, 8), 800 - 700 * q, 7 * (1 - q) + 2, p.gold); } kuzgun(150, 330 + 10 * Math.sin(t * 6), 0.65, { fly: 1 }); }; OY_CAM.kukre = () => { const s = shake(108.33, 26, 1.6); return [960 + s[0], 540 + s[1], 1.0]; };
+OY_SC.yuksel = (u, t) => { RF(1); for (let i = 0; i < 24; i++) dt(oH(i, 1) * W, mod(90 + oH(i, 2) * 700 + t * 260, 900), 5, p.white); yer(); khim(420, GY + 40, 0.86, { m: 1, L: 760 * (0.8 + 0.2 * Math.sin(TT * 9)) * (1 - 0.45 * seg(TT, 112.6, 113.4)), fr: -0.72, v: 8 }); const k = EZ.io(seg(TT, 110.9, 112.4)); pegas(lerp(1050, 1330, k), lerp(960, 760, k), 0.72, { g: 1, w: 12, r: -0.5 + 0.3 * k, rein: 1, rider: () => suvari({ a: [1.4, 0.3], b: [1.3, 0.3], h: { e: 'fear', look: -0.6 } }) }); kuzgun(1740, 300, 0.65, { fly: 1, flip: 1 }); }; OY_CAM.yuksel = () => { const s = shake(110.9, 14, 1.4); return [960 + s[0], 540 + s[1], 1.0]; };
+OY_SC.oklar = (u, t) => { RF(0); dag(1500, GY + 120, 800, 380, p.red, 0); yer(); const d = EZ.io(seg(TT, 117.9, 118.4)), hit = TT > 115.8; khim(1260, GY, 0.9, { fx: -1, m: d ? 0.4 : 0.9, d, v: hit ? 16 : 6, L: d ? 0 : 260 * (1 - seg(TT, 116, 117)) , fr: -0.5 }); if (!d) for (let i = 0; i < 7; i++) { const t0 = 115.5 + i * 0.22, q = seg(TT, t0, t0 + 0.26); if (q > 0) { const X = lerp(560, 1040 + i * 62, q), Y = lerp(360, 670 + 30 * oH(i, 3), q), a = Math.atan2(320, 400 + i * 60); at(X, Y, a, 1, () => { ln([[-90, 0], [0, 0]], 8, VG); fl([[26, 0], [-4, 12], [-4, -12]], p.white); for (const z of [-12, 0, 12]) ln([[-90 + z * 0.6, 0], [-108 + z * 0.6, -14]], 5, '#a8321f'); }); } } else for (let i = 0; i < 6; i++) at(1090 + i * 60, 710 + 20 * oH(i, 3), 0.8, 1, () => ln([[-90, 0], [0, 0]], 8, VG)); pegas(400, 745 + 14 * Math.sin(t * 4), 0.72, { g: 1, w: 9, r: 0.12, rein: 1, rider: () => suvari({ a: [1.25, 0.1], b: [1.0, 1.2], lean: 0.2, h: { e: 'angry' }, item: () => at(0, 10, 0.3, 1, () => { ln(cu4([[-20, -110], [34, -50], [40, 0], [34, 50], [-20, 110]], false, 6), 13, p.gold); ln([[-20, -110], [-60, 0], [-20, 110]], 4, VG); }) }) }); if (d > 0.5) for (let i = 0; i < 12; i++) { const q = seg(TT, 118.1, 118.9); al(1 - q, () => dt(900 + i * 60, GY - 10 - 90 * q * oH(i, 6), 26 + 30 * q, p.white)); } kuzgun(1730, 300, 0.7, { fly: 1, flip: 1 }); }; OY_CAM.oklar = () => { const s = shake(118.15, 26, 0.5); return [960 + s[0], 540 + s[1], 1.0]; };
+OY_SC.yeralti = (u, t) => { RF(1); const k = EZ.io(seg(TT, 120.4, 121.6)); fl(rc(-300, 430, W + 600, 900), p.red); for (let i = 0; i < 22; i++) ln(cu4([[i * 100 - 100, 540 + 60 * oH(i, 2)], [i * 100 - 50, 520 + 60 * oH(i, 2)], [i * 100, 540 + 60 * oH(i, 2)]], false, 4), 5, VG); fl(rc(-300, 416, W + 600, 20), p.dark); khim(960, 420, 0.62, { d: 1, m: 0.2 }); fl(cu4([[520, 900], [560, 680], [760, 610], [960, 600], [1180, 620], [1380, 690], [1420, 900]], true, 6), VG); for (let i = 0; i < 7; i++) alev(640 + i * 106, 915, (0.5 + 0.6 * oH(i, 5)) * k + 0.01, i); if (k < 1) { const y = lerp(380, 780, k); alev(960, y, 0.8, 2); } for (const [x, q] of [[700, 0], [960, 1], [1220, 2]]) if (k >= 1) { ln(cu4([[x, 640], [x + 20, 560], [x - 14, 500], [x, 420]], false, 5), 14, p.gold); alev(x, 420, 0.34 + 0.04 * Math.sin(TT * 9 + q), q); } kuzgun(360, 416, 0.8, { look: 0.6 }); }; OY_CAM.yeralti = () => [960, lerp(470, 560, EZ.io(seg(TT, 120.2, 121.6))), 1.08];
+OY_SC.dugun = (u, t) => { RF(0); saray(5); yer(); kral({ x: 470, y: GY, s: 1.04, c1: p.red, a: [1.2, 0.6], b: [0.3, 1.2], h: { beard: p.white, e: TT < 126.7 ? 'fear' : 'joy' }, item: undefined }); bell({ x: 1000, y: GY, s: 1.02, a: [1.1, 0.4], b: [0.2, 0.3], h: { hat: TT > 128.2 ? 'tac' : 'petas', e: 'joy' } }); if (TT > 127.2) at(0, 0, 0, 1, () => { const k = EZ.o2(seg(TT, 127.2, 127.8)); kralice({ x: lerp(1900, 1330, k), y: GY, s: 0.98, fx: -1, c1: p.white, a: [1.1, 0.4], b: [0.2, 0.3], h: { e: 'calm' } }); }); for (let i = 0; i < 20; i++) { const q = mod(TT * 0.35 + oH(i, 1), 1); if (TT > 127.8) fl(el(300 + 1320 * oH(i, 2) + 30 * Math.sin(q * 9), 180 + 700 * q, 12, 7, q * 6), i % 2 ? '#a8321f' : p.white, { w: 2 }); } asili(735, 330, { look: 0.3 }); }; OY_CAM.dugun = () => [960, 545, 1.04];
+OY_SC.fazla = (u, t) => { RF(1); saray(5, { c: p.dark }); yer(); const l = TT > 132; bell({ x: 760, y: GY, s: 1.12, a: l ? [2.3, 0.2] : [0.3, 1.6], b: [-0.2, 0.3], hd: l ? -0.35 : 0, h: { hat: 'tac', e: l ? 'angry' : 'calm', look: l ? 0.6 : 0 } }); if (l) at(1350, 400, 0, pop(132.4) + 0.001, () => { fl(cu4([[-240, 60], [-200, 0], [-90, 10], [0, -30], [110, 10], [210, 0], [240, 70], [0, 100]], true, 5), p.white); for (let i = 0; i < 4; i++) sutun(-105 + i * 70, 0, 130, p.white); fl([[-160, -128], [0, -220], [160, -128]], p.gold); vglow(0, -60, 340, '255,200,90', 0.3); }); kuzgun(1130, GY, 0.85, { flip: 1, look: 0.7 }); }; OY_CAM.fazla = () => [1000, 545, 1.06];
+const olymp = (x, y, s) => at(x, y, 0, s, () => { dag(0, 330, 560, 330, p.red, 0); for (let i = 0; i < 6; i++) sutun(-200 + i * 80, 30, 150, p.white); fl([[-260, -118], [0, -230], [260, -118]], p.gold); fl(cu4([[-420, 90], [-360, 20], [-240, 40], [-140, 6], [0, 40], [140, 6], [250, 40], [360, 16], [430, 90], [200, 130], [-200, 130]], true, 5), p.white); });
+OY_SC.ucus = (u, t) => { RF(0); olymp(1480, 340, 0.85); for (let i = 0; i < 5; i++) { const x = mod(400 + i * 470 - t * 190, 2500) - 300; at(x, 420 + (i % 3) * 190, 0, 0.7, () => fl(cu4([[-180, 30], [-120, -20], [-30, -6], [40, -40], [130, -10], [190, 30], [0, 54]], true, 5), p.white)); } pegas(lerp(420, 860, u), lerp(960, 850, u), 0.84, { g: 1, w: 8, r: -0.3, rein: 1, rider: () => suvari({ a: [2.2, 0.2], b: [1.3, 0.3], h: { hat: 'tac', e: 'joy' } }) }); kuzgun(260, 380 + 12 * Math.sin(t * 5), 0.7, { fly: 1 }); }; OY_CAM.ucus = () => [960, 540, 1.02];
+const zeus = (o) => kisi({ robe: 1, w: 1.2, c1: p.white, c2: p.gold, shoe: p.gold, slv: 22, ...o, h: { hat: 'defne', beard: p.dark, beardL: 80, e: 'angry', ...(o.h ?? {}) } });
+const sinek = (x, y, s) => at(x, y, 0.2 * Math.sin(TT * 30), s, () => { for (const f of [-1, 1]) at(-6, -16, f * 0.5 + 0.3 * Math.sin(TT * 60), 1, () => fl(el(-26, -26, 40, 15, 0.7), p.white)); fl(el(-14, 0, 40, 18), p.gold); for (let i = 0; i < 3; i++) ln([[-34 + i * 16, -15], [-34 + i * 16, 15]], 6, VG); dt(32, -2, 18, '#a8321f', 3); ln([[46, 4], [74, 14]], 7, p.white); });
+OY_SC.zeus = (u, t) => { RF(1); fl(cu4([[-200, 960], [-100, 800], [200, 830], [460, 770], [800, 820], [1100, 780], [1500, 830], [1800, 780], [2100, 960]], true, 5), p.white); for (const x of [180, 1500, 1740]) sutun(x, 830, 540, p.dark); zeus({ x: 660, y: 850, s: 1.15, a: [1.5 + 0.1 * Math.sin(t * 4), 0.1], b: [2.5, 0.5], itemB: () => at(0, 10, 0, 1, () => fl([[-18, -140], [14, -50], [-6, -50], [20, 40], [-20, -10], [0, -16], [-22, -60]], p.gold)) }); const q = seg(TT, 139.9, 141.1); sinek(lerp(960, 1560, q), 420 + 50 * Math.sin(TT * 9), 1.1); kuzgun(1500, 284, 0.75, { flip: 1, look: 0.8 }); }; OY_CAM.zeus = () => [990, 545, 1.05];
+OY_SC.dusus = (u, t) => { RF(0); const s1 = TT > 141.8, r = seg(TT, 142.4, 142.8), fall = seg(TT, 143.3, 145.2), fe = fall * fall; for (let i = 0; i < 5; i++) at(mod(300 + i * 430, 1900), mod(300 + i * 260 - (fall > 0 ? (TT - 143.3) * 700 : 0), 1000), 0, 0.7, () => fl(cu4([[-180, 30], [-120, -20], [-30, -6], [40, -40], [130, -10], [190, 30], [0, 54]], true, 5), p.white)); pegas(1050 + 200 * fe, 850 - 500 * fe, 0.82, { g: r < 1 ? 1 : 0, rear: r > 0.5, w: 12, r: -0.15 - 0.55 * r, rein: 1, rider: fall > 0 ? undefined : () => suvari({ a: r ? [2.4, 0.5] : [1.4, 0.3], b: r ? [2.0, 0.5] : [1.3, 0.3], lean: -0.2 * r, h: { hat: 'tac', e: 'fear' } }) }); if (!s1) sinek(lerp(300, 830, seg(TT, 141.1, 141.8)), lerp(300, 590, seg(TT, 141.1, 141.8)), 0.9); else if (fall === 0) for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; ln([[850 + Math.cos(a) * 40, 600 + Math.sin(a) * 40], [850 + Math.cos(a) * 90, 600 + Math.sin(a) * 90]], 10, '#a8321f'); } if (fall > 0) at(800 - 120 * fall, 400 + 360 * fe, -fall * 5, 0.9 - 0.25 * fall, () => bell({ y: 330, a: [2.6 + 0.3 * Math.sin(TT * 20), 0.3], b: [-2.2, -0.4], la: 0.7, lb: -0.6, h: { hat: 'yok', e: 'fear', talk: 1 } })); if (fall > 0) at(960 + 100 * fall, 330 + 500 * fe, fall * 9, 0.7, TAC(p.gold)); kuzgun(1650, 330, 0.7, { fly: 1, flip: 1 }); }; OY_CAM.dusus = () => { const s = shake(141.8, 14, 0.4), q = shake(143.3, 12, 1.6); return [960 + s[0] + q[0], 540 + s[1] + q[1], 1.02]; };
+OY_SC.yalniz = (u, t) => { RF(1); dt(1450, 280, 90, p.white); for (let i = 0; i < 18; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 400, 4, p.white); yer(); const w = Math.sin(TT * 3) * 0.16; at(1500, GY, 0, 1, () => { ln(cu4([[0, 0], [-20, -140], [30, -260], [-10, -380]], false, 5), 26, p.dark); ln(cu4([[10, -220], [90, -300], [150, -300]], false, 5), 14, p.dark); ln(cu4([[0, -280], [-80, -350], [-120, -340]], false, 5), 12, p.dark); }); bell({ x: lerp(560, 860, u), y: GY, s: 0.94, lean: 0.42, la: w, lb: -w, a: [0.9, 0.5], b: [0.4, 0.4], cape: p.pur, c1: p.gold, hd: 0.2, item: () => at(0, 0, 1.2, 1, () => ln([[0, -160], [0, 250]], 12, p.gold)), h: { hat: 'defne', beard: p.white, beardL: 60, old: 1, e: 'shut' } }); kuzgun(1640, 598, 0.8, { flip: 1, look: 0.5 }); }; OY_CAM.yalniz = (u) => [960, 545, 1.1 - 0.08 * u];
+OY_SC.kuzgun4 = (u, t) => { RF(1); dt(1300, 380, 260, p.white); yer(); at(760, GY - 44, 0.3, 2.0, TAC(p.gold)); fl(cu4([[1010, GY + 10], [1040, 780], [1160, 720], [1380, 730], [1500, 800], [1540, GY + 10]], true, 5), p.dark); kuzgun(1270, 735, 2.0, { flip: 1, talk: beak(), look: 0.2 * Math.sin(t * 2) }); }; OY_CAM.kuzgun4 = (u) => [980, 540, 1.04 + 0.05 * u];
+const yamac = () => { fl(cu4([[-300, 960], [-200, 700], [200, 640], [560, 560], [900, 470], [1250, 400], [1600, 300], [2100, 260], [2300, 960]], true, 6), p.dark); for (let i = 0; i < 26; i++) { const x = 60 + (i * 211) % 1800, y = 640 - x * 0.17 + 70 + (i * 67) % 210; ln(cu4([[x - 50, y + 16], [x - 20, y - 10], [x + 30, y - 6], [x + 56, y + 18]], false, 4), 5, VG); } };
+const ATES = [[380, 700, 0.62], [640, 640, 0.8], [900, 720, 0.7], [1040, 560, 0.95], [1300, 640, 0.75], [1500, 500, 0.85], [1680, 660, 0.6], [760, 820, 0.55], [1180, 800, 0.6]];
+OY_SC.cirali = (u, t) => { RF(1); for (let i = 0; i < 26; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 330, 4 + 2 * Math.sin(TT * 3 + i), p.white); dt(330, 250, 70, p.white); yamac(); ATES.forEach(([x, y, s], i) => alev(x, y, s, i)); agac(1840, 420, 0.7); if (TT > 154.3) at(210, 790, 0, 0.5, () => { kisi({ x: 0, y: 0, c1: '#a8321f', c2: p.white, robe: 0, hose: p.white, shoe: p.gold, a: [1.4, 0.2], b: [0.1, 0.2], h: { look: 1, hat: 'defne' } }); fl(rc(-92, -470, 60, 130), p.gold); }); kuzgun(1290, 420, 0.75, { flip: 1, look: 0.6 }); if (TT > 157.7) { const k = pop(157.75); over(() => egText('YANARTAŞ', 800, 190, 140, { fill: '#ffd23a', lw: 24, s: k })); } }; OY_CAM.cirali = (u) => [960, 540, 1.0 + 0.05 * u];
+OY_SC.gaz = (u, t) => { RF(1); fl(rc(-300, 330, W + 600, 900), p.red); fl(rc(-300, 316, W + 600, 20), p.dark); for (let j = 0; j < 4; j++) ln(cu4([[-100, 480 + j * 130], [500, 450 + j * 130], [1100, 500 + j * 130], [2000, 460 + j * 130]], false, 8), 7, VG); fl(cu4([[500, 900], [560, 770], [900, 730], [1300, 760], [1420, 900]], true, 6), VG); [620, 960, 1300].forEach((x, i) => { const C = cu4([[x + (960 - x) * 0.3, 800], [x + 26, 640], [x - 24, 500], [x, 320]], false, 8); ln(C, 40, VG); for (let k = 0; k < 6; k++) { const q = mod(TT * 0.5 + k / 6 + i * 0.2, 1), z = C[Math.min(C.length - 1, Math.floor(q * C.length))]; dt(z[0] + 6 * Math.sin(TT * 5 + k), z[1], 11, p.white, 2); } alev(x, 322, 0.85 + 0.2 * (i % 2), i); }); for (let k = 0; k < 14; k++) dt(600 + 700 * oH(k, 3), 860 - 60 * oH(k, 4) + 8 * Math.sin(TT * 3 + k), 12, p.white, 2); kuzgun(1660, 316, 0.8, { flip: 1, look: 0.7 }); }; OY_CAM.gaz = () => [960, 530, 1.03];
+OY_SC.plinius = (u, t) => { RF(0); const n = TT > 167.8 && TT < 168.7; if (n) RF(1); dag(1430, GY + 30, 520, 430, p.dark, 0); alev(1440, 500, 1.0, 1); alev(1300, 680, 0.6, 2); alev(1580, 690, 0.6, 3); dt(1090, 260, 72, n ? p.white : '#a8321f', 3); yer(); fl(rc(520, 640, 330, 30), p.gold); fl(rc(540, 670, 30, 232), p.gold); fl(rc(800, 670, 30, 232), p.gold); kisi({ x: 380, y: GY, s: 1.0, robe: 1, c1: p.white, c2: p.red, shoe: p.red, a: [1.1 + 0.05 * Math.sin(TT * 12), 0.6], b: [0.6, 0.9], lean: 0.12, h: { hat: 'defne', e: 'calm', look: 0.5 }, item: () => ln([[0, -10], [26, -90]], 8, p.gold) }); fl([[600, 636], [760, 620], [780, 636]], p.white); kuzgun(790, 640, 0.6, { flip: 1, look: 0.7 }); }; OY_CAM.plinius = () => [930, 545, 1.05];
+OY_SC.soru = (u, t) => { RF(0); ctx.fillStyle = VG; ctx.fillRect(660, -200, 620, 1500); yer(); const a = TT > 172.5, b = TT > 173.4, c = TT > 174.4, z = (k, on) => 1 + 0.08 * pop(k) * (on ? 1 : 0); at(300, GY, 0, 0.58 * z(172.6, a), () => khim(40, 0, 1, { m: a ? 0.9 : 0.2 })); ST.rf = true; at(960, GY, 0, z(173.45, b), () => kral({ s: 0.88, h: { e: 'angry' } })); ST.rf = false; at(1600, GY, 0, z(174.45, c), () => bell({ s: 0.88, fx: -1, a: [0.4, 1.8], b: [0.4, 1.6], hd: -0.12, h: { hat: 'tac', e: 'joy' } })); for (const x of [660, 1280]) ln([[x, -100], [x, GY]], 12, p.gold); tunek(330, 400, 200); kuzgun(330, 400, 0.75, { look: 0.6 }); oDefer(() => { if (TT > 170.9) egText('ASIL CANAVAR KİM?', 960, 150, 96, { fill: '#ffd23a', s: pop(171.0), lw: 20 }); }); }; OY_CAM.soru = () => [960, 540, 1.0];
+// the whole story was painted on one vase
+OY_SC.vazo = (u, t) => { RF(1); const g = ctx.createRadialGradient(960, 480, 60, 960, 480, 1000); g.addColorStop(0, '#5a2c22'); g.addColorStop(1, '#170b0b'); ctx.fillStyle = g; ctx.fillRect(-400, -300, W + 800, H + 600); fl(rc(-400, 850, W + 800, 500), '#3a1d17', { w: 0 }); at(960, 850, 0, 0.72, () => { ST.rf = false; const B = cu4([[-110, 0], [-90, -40], [-190, -150], [-330, -330], [-300, -500], [-150, -590], [-86, -640], [-92, -720], [-120, -760], [120, -760], [92, -720], [86, -640], [150, -590], [300, -500], [330, -330], [190, -150], [90, -40], [110, 0]], true, 6); for (const f of [-1, 1]) { const HH = cu4([[f * 90, -710], [f * 240, -730], [f * 310, -620], [f * 270, -500]], false, 7); ln(HH, 54, VCL); ln(HH, 44, VG); } fl(B, VG); ctx.save(); oPath(B); ctx.clip(); fl(rc(-400, -520, 800, 300), VC, { w: 0 }); for (const y of [-534, -212]) ln([[-400, y], [400, y]], 7, VC); const sp = -mod(t * 46, 900); for (const q of [0, 900]) at(sp + q, -226, 0, 0.36, () => { khim(100, 0, 1.0, { m: 0.9, L: 260 }); pegas(1240, -160, 0.95, { fx: -1, w: 5, g: 1, rein: 1, rider: () => suvari({ a: [1.3, 0.2] }) }); }); for (let i = 0; i < 9; i++) palmet(-240 + i * 60, -570, 0.36, VC); for (let i = 0; i < 12; i++) fl([[-150 + i * 27, -20], [-137 + i * 27, -170], [-124 + i * 27, -20]], VC, { w: 0 }); const h = ctx.createLinearGradient(-330, 0, 330, 0); for (const [z, c] of [[0, 'rgba(0,0,0,0.75)'], [0.22, 'rgba(0,0,0,0)'], [0.3, 'rgba(255,255,255,0.28)'], [0.36, 'rgba(255,255,255,0.02)'], [0.75, 'rgba(0,0,0,0.12)'], [1, 'rgba(0,0,0,0.8)']]) h.addColorStop(z, c); ctx.fillStyle = h; ctx.fillRect(-400, -800, 800, 820); ctx.restore(); kuzgun(0, -760, 0.95, { talk: beak(), look: 0.4 * Math.sin(t * 2), flip: 0 }); }); alev(380, 850, 0.8, 1); alev(1540, 850, 0.8, 3); const s = wat(37, 8); if (TT > s) oDefer(() => { const e = pop(s); ctx.save(); ctx.translate(1530, 330); ctx.scale(e, e); ctx.fillStyle = '#d8282a'; ctx.beginPath(); ctx.roundRect(-230, -62, 460, 124, 18); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText('ABONE OL', 1530, 334, 72, { s: e, lw: 0.01 }); egText('@KuzgundDefteri', 1530, 436, 44, { s: e, fill: '#ffd23a', wt: 800, lw: 11 }); }); }; OY_CAM.vazo = (u, t) => [960, lerp(585, 490, EZ.io(seg(t, 0, 1.6))), lerp(2.4, 1.12, EZ.io(seg(t, 0, 1.6)))];
+// =====================================================================
+//  kit/score-head.js — live preview (click to hear), noise/impulse/WAV helpers, and the synth.
+//  buildScore() opens here; the piece's score body follows (src/score.js), then kit/score-tail.js closes it.
+//  Helpers inside buildScore: pluck, noiseHit, sub, sweep, riser, chime, bass, blip, pad, drone, out, osc, env.
+//  Set `to = 'm'` (music bus) or `to = 's'` (sfx bus) before calling them. Notes: nz('D4').
+// =====================================================================
+// live preview: rAF on the 24fps grid; click to hear the score (?t=1.5 freezes a frame)
+const QS = new URLSearchParams(location.search);
+const LIVE = { audio: null, t0: 0, start: performance.now() };
+if (!QS.has('export')) {
+  const cv = document.getElementById('c');
+  if (QS.has('t')) renderFrame(parseFloat(QS.get('t')));
+  else {
+    const tick = () => {
+      const sec = LIVE.audio ? LIVE.audio.currentTime - LIVE.t0 : (performance.now() - LIVE.start) / 1000;
+      const t = ((sec % LOOP_T) + LOOP_T) % LOOP_T;
+      renderFrame(Math.floor(t * FPS) / FPS);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  cv.addEventListener('click', async () => {
+    if (LIVE.audio || typeof buildScore !== 'function') return;
+    const ac = new AudioContext(), score = await buildScore(ac.sampleRate);
+    const buf = ac.createBuffer(2, score.left.length, score.sampleRate);
+    buf.copyToChannel(score.left, 0); buf.copyToChannel(score.right, 1);
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(ac.destination);
+    LIVE.t0 = ac.currentTime + 0.05; src.start(LIVE.t0); LIVE.audio = ac;
+  });
+}
+
+const HZ = {
+  A1: 55.0, D2: 73.42, F2: 87.31, A2: 110.0, D3: 146.83, F3: 174.61, A3: 220.0, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+  Fs4: 369.99, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, D6: 1174.66, A6: 1760.0,
+};
+function makeNoise(ac, sec) {
+  const b = ac.createBuffer(1, Math.floor(sec * ac.sampleRate), ac.sampleRate), d = b.getChannelData(0), R = RNG('noise');
+  for (let i = 0; i < d.length; i++) d[i] = R.f() * 2 - 1;
+  return b;
+}
+function makeImpulse(ac, sec, decay) {
+  const n = Math.floor(sec * ac.sampleRate), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), R = RNG('ir', c); for (let i = 0; i < n; i++) d[i] = (R.f() * 2 - 1) * Math.pow(1 - i / n, decay); }
+  return b;
+}
+function encodeWav(left, right, sr) {
+  const n = left.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  ws(36, 'da' + 'ta'); v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let i = 0; i < n; i++) { v.setInt16(o, Math.round(clamp(left[i], -1, 1) * 32767), true); v.setInt16(o + 2, Math.round(clamp(right[i], -1, 1) * 32767), true); o += 4; }
+  return new Uint8Array(buf);
+}
+
+
+const MIDI = (m) => 440 * 2 ** ((m - 69) / 12);
+const NOTE = { D2: 38, A2: 45, D3: 50, E3: 52, Fs3: 54, A3: 57, D4: 62, E4: 64, Fs4: 66, G4: 67, A4: 69, B4: 71, Cs5: 73, D5: 74, E5: 76, Fs5: 78, A5: 81, B5: 83, D6: 86, E6: 88, Fs6: 90, A6: 93 };
+// any note name: 'D4', 'Fs4' / 'F#4' (sharp), 'Bb3' (flat); the table above is the fast path
+function noteNum(n) {
+  if (NOTE[n] != null) return NOTE[n];
+  const m = /^([A-G])(s|#|b)?(-?\d)$/.exec(n); if (!m) throw new Error(`unknown note "${n}"`);
+  return 12 * (Number(m[3]) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0);
+}
+const nz = (n) => MIDI(noteNum(n));
+async function buildScore(sampleRate = 48000, part = 'mix', normIn = null) {
+  const TAIL = 3.0, len = Math.ceil((LOOP_T + TAIL) * sampleRate);
+  const ac = new OfflineAudioContext(2, len, sampleRate);
+  const master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.2;
+  master.connect(comp); comp.connect(ac.destination);
+  const musicBus = ac.createGain(), sfxBus = ac.createGain();
+  musicBus.gain.value = part === 'sfx' ? 0 : 1; sfxBus.gain.value = part === 'music' ? 0 : 1;
+  musicBus.connect(master); sfxBus.connect(master);
+  // ducking + presence dip, driven by the narration (lines closer than 0.29s are merged)
+  const duck = ac.createGain(), dip = ac.createBiquadFilter();
+  dip.type = 'peaking'; dip.frequency.value = 2500; dip.Q.value = 1;
+  duck.connect(dip); dip.connect(musicBus);
+  const lines = [];
+  for (const n of TIMELINE.narration) { const L = lines[lines.length - 1]; if (L && n.t0 - L.t1 < 0.29) L.t1 = n.t1; else lines.push({ t0: n.t0, t1: n.t1 }); }
+  const DUCK = 10 ** (-3 / 20);
+  duck.gain.setValueAtTime(1, 0); dip.gain.setValueAtTime(0, 0);
+  for (const L of lines) {
+    duck.gain.setValueAtTime(1, Math.max(0, L.t0 - 0.1)); duck.gain.linearRampToValueAtTime(DUCK, L.t0);
+    duck.gain.setValueAtTime(DUCK, L.t1 + 0.03); duck.gain.linearRampToValueAtTime(1, L.t1 + 0.18);
+    dip.gain.setValueAtTime(0, Math.max(0, L.t0 - 0.1)); dip.gain.linearRampToValueAtTime(-6, L.t0);
+    dip.gain.setValueAtTime(-6, L.t1 + 0.03); dip.gain.linearRampToValueAtTime(0, L.t1 + 0.18);
+  }
+  const mkVerb = (dest, sec = 1.6, decay = 2.8, level = 0.3) => { const v = ac.createConvolver(); v.buffer = makeImpulse(ac, sec, decay); const g = ac.createGain(); g.gain.value = level; v.connect(g); g.connect(dest); return v; };
+  const verbs = { m: mkVerb(duck), s: mkVerb(sfxBus) }, shortVerb = verbs.m, longVerb = mkVerb(duck, 3.6, 1.6, 0.55);
+  const noise = makeNoise(ac, 3.0);
+  let to = 'm';   // which bus the helpers below write to
+
+  // the gain is silent until the envelope starts (a GainNode defaults to 1: a note whose oscillator starts first would click)
+  const env = (g, t, a, peak, d) => { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const out = (node, pan = 0, send = 0) => {
+    const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); node.connect(p); p.connect(to === 'm' ? duck : sfxBus);
+    if (send) { const s = ac.createGain(); s.gain.value = send; node.connect(s); s.connect(verbs[to]); }
+  };
+  const osc = (type, f, t, stop) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; };
+  function pluck(t, f, vel, pan = 0, dur = 0.32, bright = 3200, send = 0.25) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+    lp.frequency.setValueAtTime(bright, t); lp.frequency.exponentialRampToValueAtTime(380, t + dur);
+    const g = ac.createGain(); env(g, t, 0.003, vel, dur);
+    const g2 = ac.createGain(); g2.gain.value = 0.3;
+    osc('triangle', f, t, t + dur + 0.05).connect(lp);
+    osc('sine', f * 2.004, t, t + dur + 0.05).connect(g2); g2.connect(lp);
+    lp.connect(g); out(g, pan, send);
+  }
+  function noiseHit(t, dur, type, freq, q, vel, pan = 0, send = 0, sweepTo = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.004, dur * 0.3), vel, dur);
+    src.connect(f); f.connect(g); out(g, pan, send);
+    src.start(t, (t * 7.31) % 2.0); src.stop(t + dur + 0.05);
+  }
+  function sub(t, vel) {
+    const o = osc('sine', 120, t, t + 0.8); o.frequency.exponentialRampToValueAtTime(36, t + 0.3);
+    const g = ac.createGain(); env(g, t, 0.004, vel, 0.6); o.connect(g); out(g);
+    noiseHit(t, 0.07, 'lowpass', 1100, 0.7, vel * 0.45);
+  }
+  function sweep(t0, t1, vel, f0, f1, pan = 0) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.03); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.005);
+    src.connect(f); f.connect(g); out(g, pan, 0.2); src.start(t0, (t0 * 3.1) % 1.0); src.stop(t1 + 0.05);
+  }
+  function riser(t0, t1, vel) {
+    const o = osc('sawtooth', 110, t0, t1 + 0.02); o.frequency.exponentialRampToValueAtTime(1320, t1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(5000, t1);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vel, t1 - 0.01); g.gain.linearRampToValueAtTime(0.0001, t1 + 0.01);
+    o.connect(lp); lp.connect(g); out(g, 0, 0.3);
+    sweep(t0, t1, vel * 0.9, 400, 7000);
+  }
+  function chime(t, freqs, vel, pan = 0) {
+    freqs.forEach((f, i) => { const g = ac.createGain(), ti = t + i * 0.012; env(g, ti, 0.002, vel / (1 + i * 0.4), 1.3); osc('sine', f, ti, ti + 1.5).connect(g); out(g, pan + (i - 1) * 0.25, 0.6); });
+  }
+  function bass(t, f, vel) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; const g = ac.createGain(); env(g, t, 0.006, vel, 0.28); osc('triangle', f, t, t + 0.35).connect(lp); lp.connect(g); out(g); }
+  function blip(t, f0, f1, dur, vel, pan = 0) { const o = osc('sine', f0, t, t + dur + 0.05); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); env(g, t, 0.002, vel, dur); o.connect(g); out(g, pan, 0.2); }
+
+  // ---- v2 instruments built from the helpers above
+  function pad(t0, t1, notes, peak, o = {}) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.cut ?? 1200; lp.Q.value = 0.7;
+    const g = ac.createGain(), hold = o.swellTo ?? peak;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.4));
+    if (o.swellTo) g.gain.linearRampToValueAtTime(o.swellTo, o.swellAt);
+    g.gain.setValueAtTime(hold, t1 - (o.rel ?? 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    notes.forEach((n, i) => { for (const det of [-7, 7]) { const oo = osc(o.type ?? 'sawtooth', nz(n), t0, t1 + 0.05); oo.detune.value = det + i; oo.connect(lp); } });
+    lp.connect(g); out(g, o.pan ?? 0, o.send ?? 0.4);
+  }
+  function drone(t0, t1, f, peak, o = {}) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + (o.att ?? 0.5));
+    g.gain.setValueAtTime(peak, t1 - (o.rel ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    osc('sine', f, t0, t1 + 0.05).connect(g); out(g, 0, 0);
+  }
+  const claudeMotif = (t, notes, vel) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, -0.15 + i * 0.1, 0.6, 1300, 0.35));
+  const childMotif = (t, notes, vel, bright = 5200, send = 0.3) => notes.forEach(([n, dt], i) => pluck(t + dt, nz(n), vel, 0.2 - i * 0.1, 0.32, bright, send));
+  // media/ses-ortak.js: shared instruments and effects for the scores (inside buildScore)
+  const cues = TIMELINE.cues;
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const S = (fn) => { to = 's'; fn(); to = 'm'; };
+  // sustained noise (sea, wind, rain): a looped source with a slow swell
+  const bedN = (t0, t1, type, f, q, vel, o = {}) => S(() => { const src = ac.createBufferSource(); src.buffer = noise; src.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(), a = o.att ?? 0.15, r = o.rel ?? 0.2; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vel, t0 + a);
+    const p = o.per ?? 1.9; for (let k = 1; t0 + a + k * p / 2 < t1 - r - 0.05; k++) { g.gain.linearRampToValueAtTime(vel * (k % 2 ? 0.45 : 1), t0 + a + k * p / 2); fl.frequency.linearRampToValueAtTime(f * (k % 2 ? 0.75 : 1.2), t0 + a + k * p / 2); } g.gain.linearRampToValueAtTime(0.0001, t1); src.connect(fl); fl.connect(g); out(g, o.pan ?? 0, o.send ?? 0.1); src.start(t0, (t0 * 1.7) % 2); src.stop(t1 + 0.05); });
+  const storm = (t0, t1, v) => { bedN(t0, t1, 'lowpass', 420, 0.6, v, { pan: -0.2 }); bedN(t0, t1, 'bandpass', 620, 1.4, v * 0.5, { per: 2.7, pan: 0.3, send: 0.3 }); bedN(t0, t1, 'highpass', 4200, 0.5, v * 0.12, { per: 3.1 }); };
+  const drum = (t, v) => { sub(t, v); noiseHit(t, 0.28, 'lowpass', 170, 1, v * 0.8, 0, 0.2); };
+  const braam = (t, d, notes, v, cut = 900) => pad(t, t + d, notes, v, { cut, att: 0.03, rel: Math.min(1, d * 0.6), send: 0.35 });
+  const strs = (t0, t1, notes, v, o = {}) => pad(t0, t1, notes, v, { cut: 1500, att: 0.35, rel: 0.4, send: 0.45, ...o });
+  const stac = (t, n, v, pan = 0) => pad(t, t + 0.16, [n], v, { cut: 2300, att: 0.01, rel: 0.1, send: 0.2, pan });
+  const low = (t, n, v) => { pluck(t, nz(n), v, 0, 2.4, 1500, 0.6); drone(t, t + 2.4, nz(n) / 2, v * 0.5, { att: 0.02, rel: 1.6 }); };
+  const lone = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.02, [n], v, { type: 'triangle', cut: 1900, att: 0.09, rel: Math.min(0.3, d * 0.5), send: 0.7 }); t += d; } };
+  const horn = (t, d, v, a = 'D2', b = 'A2') => { pad(t, t + d, [a, b], v, { type: 'sawtooth', cut: 520, att: 0.12, rel: 0.35, send: 0.9 }); drone(t, t + d, nz(a), v * 1.6, { att: 0.1, rel: 0.3 }); };
+  const thud = (t, v) => S(() => { noiseHit(t, 0.3, 'lowpass', 220, 1, v, 0, 0.25); noiseHit(t, 0.05, 'bandpass', 1300, 1.5, v * 0.5, 0, 0.1); });
+  const step = (t, v, p = 0) => S(() => { noiseHit(t, 0.1, 'lowpass', 520, 1.2, v, p, 0.1); noiseHit(t + 0.01, 0.05, 'bandpass', 2400, 1, v * 0.25, p, 0.1); });
+  const tick = (t, v, k) => S(() => { noiseHit(t, 0.035, 'bandpass', k % 2 ? 2100 : 2900, 7, v, 0, 0.25); noiseHit(t, 0.06, 'bandpass', 700, 5, v * 0.8, 0, 0.2); });
+  const heart = (t, v) => S(() => { noiseHit(t, 0.14, 'lowpass', 90, 1, v, 0, 0.1); noiseHit(t + 0.22, 0.13, 'lowpass', 78, 1, v * 0.7, 0, 0.1); });
+  const thunder = (t, v) => S(() => { noiseHit(t, 0.08, 'highpass', 1800, 0.7, v * 0.5, 0.2, 0.3); noiseHit(t + 0.04, 1.8, 'lowpass', 180, 0.9, v, -0.1, 0.5); noiseHit(t + 0.4, 1.4, 'lowpass', 110, 1, v * 0.8, 0.2, 0.5); });
+  const crash = (t, v) => S(() => { noiseHit(t, 1.7, 'lowpass', 900, 0.6, v, 0, 0.4, 220); noiseHit(t, 1.0, 'highpass', 2200, 0.5, v * 0.45, 0.15, 0.4); });
+  const creak = (t, v, f = 420) => S(() => { noiseHit(t, 0.4, 'bandpass', f, 14, v, 0.1, 0.3, f * 1.7); noiseHit(t + 0.2, 0.35, 'bandpass', f * 1.5, 16, v * 0.7, 0.1, 0.3, f * 1.1); });
+  const metal = (t, v) => S(() => { for (const [f, d] of [[310, 1.1], [487, 0.9], [733, 0.8], [1190, 0.5]]) noiseHit(t, d, 'bandpass', f, 24, v, 0.1, 0.5, f * 0.72); noiseHit(t, 0.06, 'highpass', 3000, 0.8, v * 0.6, 0, 0.2); });
+  const flap = (t, v) => S(() => noiseHit(t, 0.12, 'bandpass', 700, 1.5, v, 0.3, 0.1, 1600));
+  const caw = (t, v) => S(() => [0, 0.24].forEach((d) => { noiseHit(t + d, 0.17, 'bandpass', 1150, 9, v, 0.2, 0.4, 800); noiseHit(t + d, 0.17, 'bandpass', 2300, 9, v * 0.6, 0.2, 0.4, 1600); }));
+  const rattle = (t, v) => S(() => [0, 0.05, 0.11].forEach((d) => { noiseHit(t + d, 0.05, 'bandpass', 900, 3, v, 0, 0.2); noiseHit(t + d, 0.09, 'lowpass', 260, 1, v * 0.8, 0, 0.2); }));
+  const whoosh = (t, v, d = 0.6) => S(() => noiseHit(t, d, 'bandpass', 420, 1.2, v, 0.2, 0.3, 1500));
+  // hicaz: D Ds Fs G A As C
+  const ud = (t, n, v, p = 0) => { pluck(t, nz(n), v, p, 0.9, 2600, 0.25); pluck(t + 0.012, nz(n) * 1.004, v * 0.5, p, 0.7, 1800, 0.2); };
+  const def = (t, v, k) => { if (k) { noiseHit(t, 0.06, 'bandpass', 2600, 2, v * 0.5, 0.2, 0.15); noiseHit(t, 0.12, 'highpass', 6500, 1, v * 0.22, 0.2, 0.2); } else { sub(t, v * 0.55); noiseHit(t, 0.2, 'bandpass', 190, 2, v, -0.1, 0.2); } };
+  const reed = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.04, [n], v, { type: 'triangle', cut: 2200, att: 0.07, rel: Math.min(0.25, d * 0.5), send: 0.7 }); S(() => noiseHit(t, d, 'bandpass', nz(n) * 2, 9, v * 0.5, 0, 0.5)); to = 'm'; t += d; } };
+  const DUM = [[0, 0], [0.5, 1], [1, 1], [1.5, 0], [2, 0], [2.5, 1], [3, 1], [3.5, 1]], RIFF = ['D3', 'Ds3', 'Fs3', 'G3', 'A3', 'G3', 'Fs3', 'Ds3', 'D3', 'Fs3', 'A3', 'As3', 'A3', 'G3', 'Fs3', 'Ds3'];
+  const dance = (t0, t1, v, u = 0.05) => { for (let b = 0; t0 + b * BEAT * 4 < t1; b++) for (const [q, k] of DUM) { const t = t0 + (b * 4 + q) * BEAT; if (t < t1 - 0.03) def(t, v * (q === 0 ? 1.15 : 0.85), k); } each(t0, t1, BEAT / 2, (t, k) => ud(t, RIFF[k % 16], u, k % 2 ? 0.25 : -0.2)); };
+  const ha = (t0, t1, v, n = 5) => S(() => { for (let i = 0; i < n; i++) { const r = 5 + (i * 7 % 5) * 0.35, f = [620, 760, 900, 1080, 1300][i % 5], p = -0.5 + i * 0.25; for (let k = 0; t0 + i * 0.09 + k / r < t1; k++) if ((k + i) % 7 !== 6) { const t = t0 + i * 0.09 + k / r; noiseHit(t, 0.1, 'bandpass', f * (1 - (k % 7) * 0.03), 7, v, p, 0.3, f * 0.8); noiseHit(t, 0.09, 'bandpass', f * 2.3, 8, v * 0.4, p, 0.3); } } });
+  const tap = (t, v, p = 0) => S(() => { noiseHit(t, 0.035, 'bandpass', 1500, 5, v, p, 0.15); noiseHit(t, 0.06, 'bandpass', 520, 4, v * 0.8, p, 0.15); });
+  const clank = (t, v, p = 0.2) => S(() => { for (const [f, d] of [[1240, 0.4], [2130, 0.35], [3380, 0.25]]) noiseHit(t, d, 'bandpass', f, 40, v, p, 0.35); noiseHit(t, 0.03, 'highpass', 4000, 1, v * 0.7, p, 0.1); });
+  const axe = (t, v) => { S(() => { noiseHit(t - 0.34, 0.34, 'bandpass', 380, 1.4, v * 0.5, 0.1, 0.2, 2600); }); metal(t, v * 0.5); thud(t, v); drum(t, 0.55); sub(t, 0.6); };
+  const flame = (t0, t1, v) => { bedN(t0, t1, 'bandpass', 420, 0.8, v, { per: 0.7 }); S(() => { for (let t = t0; t < t1; t += 0.19 + 0.23 * Math.abs(Math.sin(t * 7.3))) noiseHit(t, 0.02, 'highpass', 3500, 1, v * 0.7, Math.sin(t * 9) * 0.3, 0.1); }); };
+  const gust = (t, d, v, a = 300, b = 1400) => S(() => { noiseHit(t, d, 'bandpass', a, 1.1, v, -0.2, 0.4, b); noiseHit(t + d * 0.45, d * 0.7, 'bandpass', b, 1.2, v * 0.8, 0.3, 0.4, a); });
+  const wing = (t, v) => S(() => { noiseHit(t, 0.24, 'bandpass', 520, 0.9, v, -0.1, 0.25, 190); noiseHit(t + 0.02, 0.16, 'lowpass', 220, 0.8, v * 1.2, 0, 0.1); });
+  const page = (t, v) => S(() => { noiseHit(t, 0.3, 'bandpass', 2400, 0.8, v, 0.4, 0.2, 5200); noiseHit(t + 0.2, 0.16, 'highpass', 3000, 0.8, v * 0.7, -0.4, 0.2); }); const gull = (t, v, p = 0) => { for (let i = 0; i < 3; i++) blip(t + i * 0.19, 1500 - i * 60, 980, 0.15, v, p); };
+  // --- KHİMAİRA: kithara and aulos over war drums, D minor with a flat second at the monster; 96 bpm. One colour per chapter.
+  const E = BEAT / 2, kit = (t, n, v, q = 0) => { pluck(t, nz(n), v, q, 1.5, 3000, 0.45); pluck(t + 0.01, nz(n) * 2, v * 0.2, q, 0.8, 4600, 0.3); };
+  const A1 = [['D3', 'A3', 'D4', 'F4', 'D4', 'A3'], ['As2', 'F3', 'As3', 'D4', 'As3', 'F3'], ['G2', 'D3', 'G3', 'As3', 'G3', 'D3'], ['A2', 'E3', 'A3', 'Cs4', 'A3', 'E3']], arp = (t0, t1, v, st = E, Q = A1) => each(t0, t1, st, (t, k) => kit(t, Q[Math.floor(k / 6) % Q.length][k % 6], v * (k % 6 ? 1 : 1.3), k % 2 ? 0.3 : -0.3));
+  const CH = [['D2', 'A2', 'F3'], ['As1', 'F2', 'D3'], ['G1', 'D2', 'As2'], ['A1', 'E2', 'Cs3']], bedS = (t0, t1, v, cut = 1000, len = E * 6, C = CH) => each(t0, t1, len, (t, k) => strs(t, Math.min(t1, t + len + 0.2), C[k % C.length], v, { cut }));
+  const war = (t0, t1, v, d = 1) => each(t0, t1, BEAT / 4, (t, k) => { const q = k % 16; if ([0, 3, 6, 8, 11, 14].includes(q)) { drum(t, v * (q % 8 ? 0.75 : 1.1)); if (d > 1 && q % 8 === 0) thud(t, v * 0.6); } else if (d > 1) def(t, v * 0.28, 1); }), brass = (t0, t1, v, N = ['D2', 'D2', 'F2', 'E2', 'D2', 'As1', 'C2', 'Ds2']) => each(t0, t1, BEAT, (t, k) => braam(t, BEAT * 0.9, [N[k % N.length], N[k % N.length].replace(/\d/, (d) => +d + 1)], v, 1300));
+  const boom = (t, v) => { drum(t, v); thud(t, v * 0.8); crash(t, v * 0.35); }, roar = (t, d, v) => S(() => { for (const [f, q] of [[120, 4], [190, 5], [330, 6], [520, 7]]) noiseHit(t, d, 'bandpass', f, q, v, 0, 0.4, f * 0.55); }), hiss = (t, d, v) => S(() => noiseHit(t, d, 'highpass', 4200, 0.7, v, 0.2, 0.3, 7000)), aul = (t, N, v = 0.05) => reed(t, N.map(([n, d]) => [n, d * E]), v);
+  const caws = (t) => { caw(t, 0.018); drone(t, t + 3, nz('D1'), 0.04); }, steps = (t0, t1, st, v) => each(t0, t1, st, (t, k) => step(t, v, k % 2 ? 0.15 : -0.15)), hoof = (t0, t1, v) => each(t0, t1, 0.42, (t) => [0, 0.09, 0.2].forEach((d) => tap(t + d, v, 0.1))), wings = (t0, t1, st, v) => each(t0, t1, st, (t) => wing(t, v));
+  // 0 hook: the mountain, the monster
+  braam(0, 2.4, ['D1', 'D2', 'A2'], 0.09, 1200); boom(0, 0.6); flame(0, 8.8, 0.07); bedS(0.6, 5, 0.018, 1100, 2.2, [['D2', 'A2', 'F3'], ['D2', 'As2', 'G3']]); war(1.25, 4.9, 0.28); aul(2.3, [['A4', 3], ['As4', 1], ['A4', 2], ['F4', 2]], 0.05);
+  roar(5.1, 0.8, 0.12); strs(5.0, 7.8, ['D2', 'Ds3', 'A3'], 0.016, { cut: 1300 }); riser(6.4, 7.85, 0.06); boom(7.85, 0.75); roar(7.85, 1.3, 0.35); braam(7.85, 1.4, ['D1', 'D2', 'Ds3'], 0.09, 1500); war(8.75, 13.5, 0.34, 2); brass(8.75, 13.5, 0.045); roar(9.1, 0.5, 0.2); blip(10.2, 520, 480, 0.4, 0.05, 0.1); hiss(10.9, 0.6, 0.09); roar(12, 1.2, 0.3); boom(12.0, 0.5);
+  caws(13.7); each(14, 17.6, BEAT, (t, k) => kit(t, ['D3', 'F3', 'E3', 'Cs3'][k % 4], 0.07)); steps(17.95, 22.6, 0.31, 0.14); arp(17.95, 22.6, 0.05); bedS(17.95, 23.9, 0.013); boom(23.0, 0.5); strs(22.8, 24.1, ['D2', 'Gs2', 'Ds3'], 0.022, { cut: 1200 });
+  // 1 Corinth, the palace, the letter
+  page(24.1, 0.1); arp(24.3, 29.5, 0.075); bedS(24.3, 29.5, 0.011, 900); aul(24.8, [['D5', 2], ['E5', 1], ['F5', 3], ['E5', 2], ['D5', 2], ['A4', 4]], 0.05); boom(29.62, 0.55); thud(30.0, 0.4); strs(29.6, 31.5, ['D2', 'Gs2', 'F3'], 0.02); steps(30.7, 31.5, 0.18, 0.2);
+  arp(31.6, 33.9, 0.06); horn(31.8, 1.6, 0.05); arp(34, 36.3, 0.06, E, [A1[1], A1[0]]); chime(34.6, [nz('F5'), nz('A5'), nz('D6')], 0.03, 0.2); aul(34.4, [['F5', 2], ['E5', 1], ['D5', 3]], 0.04); drum(36.35, 0.4); strs(36.3, 38.4, ['G1', 'D2', 'As2'], 0.018); each(38.5, 43, E, (t, k) => stac(t, ['D3', 'D3', 'Ds3', 'D3', 'F3', 'D3', 'Ds3', 'Cs3'][k % 8], 0.035)); drum(41.25, 0.55); braam(41.25, 1.2, ['D2', 'Gs2', 'D3'], 0.05);
+  boom(43.2, 0.6); war(43.2, 46.3, 0.3); brass(43.2, 46.3, 0.04); thunder(46.4, 0.6); strs(46.4, 48.3, ['D1', 'A1', 'Ds2'], 0.03, { cut: 700 }); low(48.4, 'D1', 0.16); arp(48.45, 53, 0.045, E, [A1[2], A1[3]]); bedS(48.45, 53, 0.014, 800); [49.95, 50.05].forEach((t) => tap(t, 0.18)); heart(51.4, 0.3); heart(52.2, 0.3);
+  page(53.1, 0.14); S(() => each(53.3, 54.8, 0.13, (t) => noiseHit(t, 0.06, 'bandpass', 3600, 5, 0.06, 0.1, 0.1))); drone(53, 56, nz('D1'), 0.08); riser(54.4, 55.9, 0.05); boom(55.92, 0.85); braam(55.92, 1.2, ['D1', 'D2', 'Gs2', 'Ds3'], 0.1, 1500); caws(56.85); steps(57, 61.4, 0.31, 0.1); each(57, 61.2, BEAT, (t, k) => kit(t, ['D3', 'A3', 'F3', 'A3'][k % 4], 0.055));
+  // 2 the sea, Lycia
+  bedN(61.5, 67.7, 'lowpass', 700, 0.6, 0.13, { per: 2.2 }); arp(61.7, 67.5, 0.075, E, [A1[0], A1[1], ['C3', 'G3', 'C4', 'E4', 'C4', 'G3'], A1[3]]); bedS(61.7, 67.5, 0.017, 1300); aul(62.1, [['A4', 2], ['D5', 3], ['E5', 1], ['F5', 3], ['G5', 1], ['F5', 1], ['E5', 3]], 0.055); drum(61.7, 0.4); drum(64.8, 0.35); gull(63.5, 0.03, 0.3); gull(66, 0.03, -0.3); creak(62.6, 0.08); creak(65.4, 0.08);
+  each(67.6, 69.95, BEAT / 2, (t, k) => def(t, 0.24, k % 2)); arp(67.6, 69.95, 0.07, E / 2); [68.2, 68.37, 68.53, 68.7, 68.87, 69.03, 69.2, 69.37].forEach((t, i) => chime(t, [nz('D5') * (1 + i * 0.06)], 0.02, 0)); page(70.1, 0.14); strs(69.95, 72, ['D2', 'Gs2', 'F3'], 0.022); drum(71.1, 0.5); steps(72.1, 74.4, 0.42, 0.12); bedS(72, 77, 0.014, 800); each(72, 77, BEAT, (t) => low(t, 'D1', 0.07)); chime(75.45, [nz('Ds5'), nz('A5')], 0.035, 0.2); flame(75.5, 77, 0.05); horn(77.1, 2.4, 0.07, 'D2', 'A2'); drum(77.1, 0.5); drum(79.2, 0.6); war(77.1, 82, 0.2); steps(80, 82, 0.22, 0.15); strs(79.8, 82.1, ['D2', 'Ds3'], 0.016);
+  // 3 the bridle, the horse
+  flame(82.2, 87.5, 0.08); roar(82.5, 1, 0.16); roar(84.6, 1.1, 0.18); bedS(82.2, 87.5, 0.017, 900); each(82.2, 86, BEAT, (t) => low(t, 'D1', 0.1)); wing(86.2, 0.2); wing(86.6, 0.2); chime(86.2, [nz('A5'), nz('D6'), nz('E6')], 0.035, 0.3);
+  strs(87.7, 92.9, ['D3', 'A3', 'E4'], 0.012, { cut: 1600 }); each(87.8, 92.8, BEAT, (t, k) => kit(t, ['D4', 'A4', 'E5', 'Fs5', 'A4', 'E4'][k % 6], 0.05, k % 2 ? 0.4 : -0.4)); riser(89.4, 90.5, 0.03); chime(90.5, [nz('D5'), nz('Fs5'), nz('A5'), nz('D6')], 0.05, 0); chime(91.25, [nz('E6'), nz('A6')], 0.035, 0.3); lone(90.6, [['A4', 0.6], ['B4', 0.3], ['D5', 1.2]], 0.026); chime(94.1, [nz('D6'), nz('A6')], 0.04, 0.3); strs(93, 95.3, ['D3', 'Fs3', 'A3'], 0.012);
+  arp(95.4, 100.5, 0.06, E, [['D3', 'A3', 'D4', 'Fs4', 'D4', 'A3'], ['G2', 'D3', 'G3', 'B3', 'G3', 'D3']]); S(() => each(95.6, 97.2, 0.22, (t, k) => blip(t, 700 + 200 * (k % 3), 1200, 0.05, 0.03, 0.2))); clank(97.62, 0.12); S(() => { noiseHit(98.4, 0.5, 'bandpass', 1500, 6, 0.12, 0, 0.4, 800); noiseHit(98.5, 0.5, 'bandpass', 2300, 7, 0.08, 0, 0.4, 1200); }); drum(98.4, 0.5); wings(98.4, 99.5, 0.3, 0.25); thud(99.6, 0.4); horn(99.6, 0.9, 0.06, 'D2', 'Fs2'); caws(100.7); each(101, 104, BEAT, (t, k) => kit(t, ['D3', 'Fs3', 'A3', 'Fs3'][k % 4], 0.05)); tap(104.2, 0.2);
+  // 4 the battle
+  strs(105.1, 107.8, ['D2', 'A2', 'D3', 'F3'], 0.025, { cut: 1500 }); horn(105.2, 1.4, 0.09, 'D2', 'A2'); horn(106.6, 1.1, 0.09, 'F2', 'C3'); war(105.1, 107.8, 0.4); wings(105.2, 114, 0.5, 0.16); boom(107.85, 0.7); roar(108.3, 2.0, 0.42); war(107.8, 118.0, 0.52, 2); brass(107.8, 118.0, 0.065); each(107.8, 118, E / 2, (t, k) => stac(t, ['D3', 'D3', 'F3', 'D3', 'Ds3', 'D3', 'A3', 'Gs3'][k % 8], 0.028)); flame(108.9, 117, 0.16); whoosh(108.9, 0.35, 1.2); whoosh(110.9, 0.35, 1.0); boom(110.75, 0.5); aul(110.9, [['D5', 2], ['F5', 1], ['A5', 4]], 0.06); roar(112.4, 0.8, 0.25); hoof(110.8, 114, 0.08);
+  boom(114.05, 0.5); aul(114.2, [['A5', 2], ['Gs5', 1], ['F5', 2], ['E5', 1], ['D5', 3]], 0.055); for (let i = 0; i < 7; i++) { whoosh(115.5 + i * 0.22, 0.25, 0.2); thud(115.76 + i * 0.22, 0.35); } roar(116.2, 1.5, 0.35); boom(118.15, 0.95); S(() => { for (let i = 0; i < 9; i++) noiseHit(118.2 + i * 0.07, 0.2, 'lowpass', 480 - i * 30, 1, 0.24, 0, 0.2); });
+  drone(118.9, 124, nz('D1'), 0.08); lone(119.1, [['A4', 0.6], ['F4', 0.3], ['D4', 1.2]], 0.03); flame(120.3, 124, 0.12); strs(120.4, 124, ['D2', 'A2', 'Ds3'], 0.018, { cut: 900 }); each(121.6, 124, 0.9, (t) => heart(t, 0.35));
+  // 5 the crown, the fall
+  arp(124.2, 129.5, 0.08, E, [['D3', 'A3', 'D4', 'Fs4', 'D4', 'A3'], ['G2', 'D3', 'G3', 'B3', 'G3', 'D3']]); each(124.2, 129.5, BEAT / 2, (t, k) => def(t, 0.24, k % 2)); aul(124.6, [['Fs5', 2], ['A5', 1], ['G5', 1], ['Fs5', 2], ['E5', 2], ['D5', 4]], 0.05); chime(127.3, [nz('D5'), nz('Fs5'), nz('A5')], 0.04, 0.2); strs(129.6, 132, ['D3', 'Fs3', 'A3'], 0.013); strs(132, 134.6, ['D2', 'Gs2', 'D3', 'F3'], 0.022, { cut: 1100 }); drum(132.1, 0.5); braam(132.4, 1.5, ['D2', 'Gs2'], 0.05);
+  war(134.7, 138.7, 0.38); bedS(134.7, 138.7, 0.024, 1600, 1.9, [['D2', 'A2', 'F3', 'D4'], ['As1', 'F2', 'D3', 'As3']]); aul(134.9, [['D5', 1], ['E5', 1], ['F5', 1], ['G5', 1], ['A5', 2], ['As5', 1], ['A5', 4]], 0.06); wings(134.7, 138.7, 0.55, 0.2); hoof(134.8, 138.6, 0.07); thunder(138.8, 0.6); horn(138.8, 1.3, 0.08, 'D2', 'A2'); each(139.9, 141.8, 0.03, (t) => blip(t, 210 + 30 * Math.sin(t * 40), 230, 0.03, 0.05, Math.sin(t * 5) * 0.6)); tap(141.8, 0.4); drum(141.8, 0.6); S(() => { noiseHit(142.0, 0.7, 'bandpass', 1500, 6, 0.16, 0, 0.4, 700); }); riser(142.2, 143.3, 0.06); drum(143.3, 0.7); S(() => sweep(143.3, 145.1, 0.1, 1400, 120)); whoosh(143.4, 0.4, 1.6); boom(145.12, 0.95);
+  bedN(145.3, 149.4, 'bandpass', 420, 1, 0.09, { per: 3 }); lone(145.9, [['D5', 0.7], ['C5', 0.35], ['A4', 1.0], ['F4', 0.6]], 0.034); strs(145.3, 149.4, ['D2', 'A2', 'F3'], 0.013, { cut: 700 }); steps(145.8, 149.2, 0.75, 0.12); caws(149.45); low(151.2, 'D1', 0.2); clank(151.3, 0.06);
+  // 6 Yanartaş
+  flame(152.5, 169.8, 0.13); bedS(152.5, 163.9, 0.017, 1200, E * 6, [['D2', 'A2', 'E3', 'F3'], ['As1', 'F2', 'D3', 'A3'], ['C2', 'G2', 'E3', 'G3'], ['D2', 'A2', 'D3', 'Fs3']]); arp(152.6, 163.9, 0.05); aul(154.4, [['A4', 2], ['D5', 3], ['C5', 1], ['A4', 4]], 0.045); boom(157.8, 0.5); chime(157.8, [nz('D5'), nz('A5'), nz('D6')], 0.04, 0.2); S(() => each(159.6, 163.8, 0.17, (t, k) => blip(t, 260 + 90 * (k % 4), 420, 0.06, 0.035, 0.2))); hiss(160.8, 1.6, 0.03);
+  arp(164, 169.8, 0.055, E, [A1[2], A1[3]]); strs(164, 169.8, ['D2', 'A2', 'F3'], 0.013); drum(167.85, 0.35); drum(168.75, 0.35); boom(169.9, 0.5); war(169.95, 176.8, 0.27); brass(172.5, 176.8, 0.035); bedS(169.9, 176.8, 0.02, 1100); roar(172.65, 0.7, 0.22); metal(173.5, 0.12); drum(174.5, 0.5); chime(171, [nz('D5'), nz('Gs5')], 0.04, 0);
+  strs(176.95, 183.6, ['D2', 'A2', 'D3', 'F3'], 0.016, { cut: 1100 }); arp(177, 183.2, 0.05); flame(177, 183.6, 0.05); low(177, 'D1', 0.16); drum(wat(37, 8), 0.4); chime(wat(37, 8), [nz('D6'), nz('A6')], 0.035, 0.4); low(181.8, 'D1', 0.2);
+  // =====================================================================
+  //  kit/score-tail.js — render, fold the tail over the loop point, loudness stage
+  //  (RMS-normalise to -17 dBFS, look-ahead limiter at -1 dBFS; stems share the mix gain curve)
+  // =====================================================================
+  const buf = await ac.startRendering();
+  // fold the tail over the loop point so the loop is seamless
+  const N = Math.round(LOOP_T * sampleRate), L = new Float32Array(N), Rr = new Float32Array(N);
+  const c0 = buf.getChannelData(0), c1 = buf.getChannelData(1);
+  for (let i = 0; i < N; i++) { L[i] = c0[i] + (i + N < len ? c0[i + N] : 0); Rr[i] = c1[i] + (i + N < len ? c1[i + N] : 0); }
+  // loudness for a phone (subagents-short): RMS-normalise to -17 dBFS, then a look-ahead limiter at -1 dBFS.
+  // Stems reuse the mix's gain and gain curve, so they sum back to the mix.
+  let k = normIn?.k, g = normIn?.g;
+  if (!g) {
+    let sum = 0; for (let i = 0; i < N; i++) sum += (L[i] * L[i] + Rr[i] * Rr[i]) / 2;
+    k = 10 ** (-17 / 20) / Math.sqrt(sum / N || 1e-12);
+    const ceil = 0.89; g = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(Rr[i])) * k; g[i] = p > ceil ? ceil / p : 1; }
+    const att = Math.exp(-1 / (0.0015 * sampleRate)), rel = Math.exp(-1 / (0.09 * sampleRate));
+    for (let i = N - 2; i >= 0; i--) g[i] = Math.min(g[i], 1 - (1 - g[i + 1]) * att);
+    let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], 1 - (1 - r) * rel); g[i] = r; }
+  }
+  for (let i = 0; i < N; i++) { L[i] *= k * g[i]; Rr[i] *= k * g[i]; }
+  return { left: L, right: Rr, sampleRate, norm: { k, g } };
+}
+function wavB64(s) {
+  const bytes = encodeWav(s.left, s.right, s.sampleRate);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function renderAudioWav() { return wavB64(await buildScore(48000, 'mix')); }
+async function renderAudioStems() {
+  const mix = await buildScore(48000, 'mix');
+  const music = await buildScore(48000, 'music', mix.norm), sfx = await buildScore(48000, 'sfx', mix.norm);
+  return { music: wavB64(music), sfx: wavB64(sfx) };
+}
+window.renderAudioWav = renderAudioWav;
+window.renderAudioStems = renderAudioStems;
+</script>
+</body>
+</html>

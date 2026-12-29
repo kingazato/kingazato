@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khimaira: Antalya'nın Sönmeyen Ateşi kapak</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 9 / 16)); width: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// KHİMAİRA / YANARTAŞ (long, 16:9): a Greek myth set in Lycia, told on a Greek vase (media/vazo.js).
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 96, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 80, bottom: 60, right: 60 };
+const SH = { noUI: 1, wide: 1, capY: 985, capS: 58, talk: [4, 13, 22, 32, 37], key: /^$/ };
+const OY_SHOTS = [[0, 'kapak']];
+const OY_FLIP = ['korint', 'saray', 'iftira', 'oldur', 'gemi', 'iobates', 'yol', 'uyan', 'safak', 'yeralti', 'dugun', 'ucus', 'cirali', 'plinius'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: {},
+};
+window.TIMELINE = TIMELINE;

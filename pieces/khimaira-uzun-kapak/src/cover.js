@@ -1,0 +1,2 @@
+// Cover 16:9: the monster and the rider, one line of text.
+OY_SC.kapak = () => { TT = 0.62; RF(1); for (let i = 0; i < 20; i++) dt(oH(i, 1) * W, 90 + oH(i, 2) * 380, 5, p.white); dag(960, GY + 60, 1300, 300, p.red, 0); yer(); khim(560, GY + 14, 1.12, { m: 1, L: 900, fr: 0.0 }); for (const [x, s] of [[1420, 0.9], [1610, 1.2], [1800, 0.85]]) alev(x, GY + 10, s, x); kuzgun(1240, GY, 0.95, { flip: 1, look: 0.7 }); oDefer(() => { egText('BU ATEŞ', 1400, 190, 180, { lw: 34, maxW: 980 }); egText('SÖNMÜYOR!', 1400, 372, 180, { fill: '#ffd23a', lw: 34, maxW: 1000 }); }); };

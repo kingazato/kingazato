@@ -1,0 +1,33 @@
+{
+  "name": "khimaira-uzun-kapak",
+  "title": "Khimaira: Antalya'nın Sönmeyen Ateşi",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "bpm": 96,
+    "duration": 1.0,
+    "frames": 24
+  },
+  "storyFormat": "legend short, loop",
+  "style": "vazo",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "../khimaira-uzun/src/words.js",
+    "../media/vazo.js",
+    "../media/sahne.js",
+    "../khimaira-uzun/src/scenes.js",
+    "src/cover.js",
+    "kit/score-head.js",
+    "kit/score-tail.js"
+  ]
+}
