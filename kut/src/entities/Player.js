@@ -519,6 +519,7 @@ export class Player {
       // F / Blok düğmesi: savaşta basılı tutunca blok, savaş dışında binek
       if (inp.pressed('KeyF')) { if (this.canGuard) { this.guardKey = true; this.guardPress = g.time; } else this.toggleMount(); }
       if (inp.pressed('KeyC')) g.surge.use();
+      if (inp.pressed('KeyY')) g.gods?.riv.call();
       // Yetenek ve kımız indirir; vuruş, şaha kalkma ve sıçrama binek üstünde yapılır (riding.js)
       if (this.riding && (wantSkill >= 0 || wantDrink)) this.dismount();
       if (this.riding) this.ride.input(wantAtk, wantHeavy, wantDodge);

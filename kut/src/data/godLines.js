@@ -1,4 +1,5 @@
 import { GOD_IDS, PANTHEON } from './gods.js';
+import { CHOOSE, FEUDS, FEUD_OF, RIVAL } from './rivals.js';
 
 /**
  * Tanrıların sesli sözleri (V57.1). Ses dosyasındaki yer, sözün kendisinden çıkan anahtarla bulunur: yazı değişirse eski ses
@@ -30,5 +31,9 @@ export function spoken() {
   add((D, a) => a('ara', Object.values(D.aside)));
   add((D, a) => a('ortak', COMMON.bring, COMMON.which, COMMON.wait, COMMON.two, COMMON.undo, COMMON.full));
   add((D, a) => a('kisa', Object.values(ASK), LATER, Object.values(D.oaths).filter((o) => o.none).map((o) => refuse(o.none))));
+  // V59: akın, düello, çağrı, dava ve barışma sözleri (data/rivals.js)
+  add((D, a, id) => { const R = RIVAL[id]; a('cagri', R.call); a('duello', R.duel, R.mid, R.yield, R.proud); a('akin', R.come, R.routed, R.jeer); });
+  add((D, a, id) => { const F = FEUDS[FEUD_OF[id]]; a('dava', F.say[id], F.cut[id], F.q, F.win[id], F.lose[id], F.make[id]); });
+  add((D, a, id) => { const R = RIVAL[id], S = R.sorry; a('baris', R.tempt, R.hurt, CHOOSE, S.ask, S.q, S.opts.map((o) => o[2]), S.done); });
   const seen = new Set(); return L.filter(([id, , t]) => { const k = voiceKey(id, t); return !seen.has(k) && seen.add(k); });
 }

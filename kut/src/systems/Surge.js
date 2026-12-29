@@ -126,7 +126,7 @@ export class Surge {
   /** Kısa ömürlü ışıktan biçim (godSurge.js): fn(ağ, geçen süre). Malzemeler yeniden kullanılır. */
   light(geo, color, dur, fn, o = {}) {
     const m = (o.dark && this.night) || this.mats.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, forceSinglePass: true });
-    m.blending = o.dark || o.solid ? THREE.NormalBlending : THREE.AdditiveBlending; m.depthWrite = !!o.solid; m.color.set(color).multiplyScalar(o.dark ? 1 : o.mul ?? 2); m.opacity = 1;
+    m.blending = o.dark || o.solid || o.soft ? THREE.NormalBlending : THREE.AdditiveBlending; m.depthWrite = !!o.solid; m.color.set(color).multiplyScalar(o.dark ? 1 : o.mul ?? 2); m.opacity = 1;
     const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = o.dark ? -1 : 0; this.g.scene.add(mesh); fn(mesh, 0); // gece, öteki ışıklardan önce çizilir: onlar karanlıkta parlar
     this.lights.push({ mesh, t: 0, dur, fn });
     return mesh;

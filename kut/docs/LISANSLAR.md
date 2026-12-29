@@ -44,6 +44,7 @@
 | V58: Demir Dağ (vadi, demir kapı, yurt eşyaları, koyunlar, vadi halkının giysileri) | Bu proje için kodla yapıldı (`src/world/{ergene,valley}.js`, `src/entities/valleyPeople.js`); var olan kaya dokusu ve insan modelleri kullanıldı | Yeni dış dosya yok | Ticari kullanım açısından yeni bir koşul gelmedi |
 | V58.1: Demir Ağa'nın modeli (`src/assets/models/demiraga.glb`) | Bu proje için kodla yapıldı (`tools/onder/demiraga.py`, Blender bpy) | Dış model ya da doku yok | Ticari kullanım serbest |
 | V58.1: Bölüm VI kişilerinin sesi (`kam, temur, kiyan, nukuz, borte, demiraga.kses`) | Bu proje için üretildi (`tools/ses/`): VoxCPM2, yazılı ses tarifinden; gerçek kişi örneği yok | Model ve ağırlıkları Apache 2.0 ([model sayfası](https://huggingface.co/openbmb/VoxCPM2)) | Ticari kullanım serbest. Seslerin yapay olduğu mağaza sayfasında belirtilmeli |
+| V59: gök yarığı, ışık sütunları, Demir Han'ın gök taşı (`src/systems/Rivals.js`, `src/world/beam.js`, `src/systems/godSurge.js`) ve 156 yeni tanrı sözünün sesi | Bu proje için kodla çizildi; sesler V57.1'deki yolla ve aynı kurulmuş seslerle üretildi | Yeni dış dosya, model ya da ses örneği yok | Ticari kullanım açısından yeni bir koşul gelmedi |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bulunmadı**.

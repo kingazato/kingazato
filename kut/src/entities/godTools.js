@@ -107,11 +107,11 @@ export function tuy(f, renk, p0, p1, b, w, n, uc = 1, kor = 0xffffff, sap = 0) {
 export const DUZ = 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
 /** Sırttaki hâle: govde gölgelendirici parçasıdır; r, a (0-1 açı), w, HAL ve yazı dokusu hazır gelir, o'ya önçarpımlı renk ekler. */
 export function haleYap(U, ad, yer, boy, govde, arka = 0.42) { // arka: arkadan bakınca (oyun kamerası) kahramanı örtmesin diye soluklaşır
-  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uD: { value: yaziSerit(ad) } }, ...ISIK, vertexShader: DUZ, fragmentShader: `uniform sampler2D uD,tnD; uniform float tnT; varying vec2 vP;
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uD: { value: yaziSerit(ad) }, uAr: { value: arka } }, ...ISIK, vertexShader: DUZ, fragmentShader: `uniform sampler2D uD,tnD; uniform float tnT,uAr; varying vec2 vP;
 #define HAL(R,G) (1.-smoothstep((G),(G)+w+.003,abs(r-(R))))
 void main(){ float r=length(vP), a=atan(vP.x,vP.y)/6.28318, w=fwidth(r); vec4 o=vec4(0.); ${govde} o*=1.-smoothstep(.9,.995,r);
- if(o.a<.01) discard; o.a=min(o.a,1.); gl_FragColor=o*(gl_FrontFacing?1.:${arka.toFixed(2)}); }` });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.scale.setScalar(boy); o.position.set(...yer); o.renderOrder = 2; o.name = 'TanriHale'; return o;
+ if(o.a<.01) discard; o.a=min(o.a,1.); gl_FragColor=o*(gl_FrontFacing?1.:uAr); }` });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.scale.setScalar(boy); o.position.set(...yer); o.renderOrder = 2; o.name = 'TanriHale'; o.userData.arka = arka; return o;
 }
 /** Ayak altındaki güç halkası. o: { renk: [çizgi, iç], kol: yıldız köşe çifti, guc, ort } */
 export function halka(U, K, ad, o) {

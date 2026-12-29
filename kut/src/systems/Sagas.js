@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBeam } from '../world/beam.js';
 import { heightAt } from '../world/Terrain.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
@@ -66,8 +67,8 @@ export class Sagas {
     this.side = side; this.game = side.game;
     this.run = null; // etkin koşu
     this.foes = [];
-    const beam = new THREE.CylinderGeometry(0.4, 0.75, 46, 10, 1, true).translate(0, 23, 0);
-    this.beam = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }));
+    const beam = new THREE.CylinderGeometry(0.4, 0.75, 46, 14, 1, true).translate(0, 23, 0);
+    this.beam = new THREE.Mesh(beam, softBeam(new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true })));
     this.beam.visible = false; this.beam.frustumCulled = false;
     this.game.scene.add(this.beam);
     this.target = null;

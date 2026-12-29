@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * Tek hedefe toplam hasar 14-16 kat (eski hamleler 9-11). Işıklar tek malzemeyi paylaşır: kılıç iziyle aynı
  * gölgelendirici olduğu için hamle anında yeni program derlenmez, ışık kaynağı da eklenmez.
  */
-const TAU = Math.PI * 2, { sin, cos, min, max, atan2 } = Math;
+const TAU = Math.PI * 2, { sin, cos, min, max, atan2, hypot } = Math;
 const cache = new Map();
 /** Köşe rengi: beyaz (ya da verilen parlaklık) + saydamlık. [x, y, z, a, parlaklık?] listesi ve üçgen dizini. */
 export const geo = (key, build) => {
@@ -13,7 +13,7 @@ export const geo = (key, build) => {
   const V = [], I = []; build(V, I);
   g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(V.flatMap((v) => v.slice(0, 3)), 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(V.flatMap((v) => { const k = v[4] ?? 1; return [k, k, k, v[3]]; }), 4));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(V.flatMap((v) => { const k = v[4] ?? 1; return [k, v[5] ?? k, v[6] ?? k, v[3]]; }), 4));
   g.setIndex(I); cache.set(key, g); return g;
 };
 const quad = (I, n) => I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
@@ -35,12 +35,43 @@ export const huzme = () => geo('huzme', (V, I) => { const N = 12, R = [[0, 0], [
 /** Yere vuran yumuşak ışık. */
 export const isik = () => geo('isik', (V, I) => { const N = 28, R = [[0, 1], [0.25, 0.6], [0.55, 0.2], [1, 0]]; for (let i = 0; i <= N; i++) { const a = (i / N) * TAU; for (const [r, k] of R) V.push([cos(a) * r, 0, sin(a) * r, k]); if (i < N) for (let j = 0; j < R.length - 1; j++) { const n = i * R.length + j; I.push(n, n + 1, n + R.length, n + 1, n + R.length + 1, n + R.length); } } });
 /** Yerden fırlayan demir diken: yüzleri ışığa göre boyanmış, tepesi kızgın. */
-const diken = () => geo('diken', (V, I) => { const N = 6; for (let i = 0; i < N; i++) { const a = (i / N) * TAU, b = ((i + 1) / N) * TAU, m = (a + b) / 2, n = V.length, k = 0.2 + 0.55 * max(0, cos(m - 0.7)) + 0.12 * abs01(i * 0.37), q = (h, r, x) => [[cos(a) * r + x, h, sin(a) * r], [cos(b) * r + x, h, sin(b) * r]]; const [p0, p1] = q(0, 1, 0), [p2, p3] = q(0.45, 0.62 + 0.1 * abs01(i * 0.61), 0.05); V.push([...p0, 1, k * 0.6], [...p1, 1, k * 0.6], [...p2, 1, k], [...p3, 1, k], [0.14, 1, 0.05, 1, k * 2.2]); I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3, n + 2, n + 4, n + 3); } });
+const diken = () => geo('diken', (V, I) => {
+  const kiymik = (x0, z0, yon, egim, r, h, t) => { // bir demir kıymığı: beş yüzlü, dibi kor, sırtları ince parlak
+    const N = 5, R = [[0, 1.12], [0.13, 1.02], [0.62, 0.7]], ex = cos(yon) * egim, ez = sin(yon) * egim, P = (k, i) => { const a = (i / N) * TAU + t, [y, w] = R[k], e = r * w * (0.8 + 0.4 * abs01(i * 0.37 + t)); return [x0 + ex * y * h + cos(a) * e, y * h, z0 + ez * y * h + sin(a) * e]; };
+    const U = [x0 + ex * h + cos(t) * r * 0.35, h, z0 + ez * h + sin(t) * r * 0.35];
+    for (let i = 0; i < N; i++) {
+      const m = ((i + 0.5) / N) * TAU + t, k = 0.03 + 0.2 * max(0, cos(m - 0.7)) ** 2 + 0.03 * abs01(i * 0.61 + t), n = V.length;
+      V.push([...P(0, i), 1, 1.5], [...P(0, i + 1), 1, 1.5], [...P(1, i), 1, k * 1.6], [...P(1, i + 1), 1, k * 1.6], [...P(2, i), 1, k], [...P(2, i + 1), 1, k], [...U, 1, k * 2.4]);
+      I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3, n + 2, n + 4, n + 3, n + 3, n + 4, n + 5, n + 4, n + 6, n + 5);
+      const a = (i / N) * TAU + t, c = -sin(a) * r * 0.05, d = cos(a) * r * 0.05, L = [P(1, i), P(2, i), U].map(([x, y, z]) => [x + cos(a) * r * 0.03, y, z + sin(a) * r * 0.03]), q = V.length; // sırt çizgisi
+      L.forEach(([x, y, z], e) => { const w = e === 2 ? 0.3 : 1; V.push([x - c * w, y, z - d * w, 1, 0.5], [x + c * w, y, z + d * w, 1, 0.5]); if (e < 2) quad(I, q + e * 2); });
+    }
+  };
+  kiymik(0, 0, 0.6, 0.1, 0.5, 1, 0.3); kiymik(0.5, 0.18, 0.3, 0.42, 0.3, 0.62, 1.1); kiymik(-0.34, 0.36, 2.3, 0.5, 0.26, 0.46, 2.2); kiymik(-0.1, -0.5, 4.6, 0.34, 0.22, 0.36, 0.7);
+});
 const abs01 = (x) => x - Math.floor(x);
 /** Yatay ışık halkası / gök kapısı: iç kenarı parlak. */
-const kapi = () => geo('kapi', (V, I) => { const N = 40; for (let i = 0; i <= N; i++) { const a = (i / N) * TAU; for (const [r, k] of [[0, 0.35], [0.7, 0.25], [0.86, 1], [1, 0]]) V.push([cos(a) * r, 0, sin(a) * r, k]); if (i < N) for (const j of [0, 1, 2]) { const n = i * 4 + j; I.push(n, n + 1, n + 4, n + 1, n + 5, n + 4); } } });
-/** Küre: ay, göktaşı, gece kubbesi. */
-const kure = (key, a) => geo('kure' + key, (V, I) => { const g = new THREE.IcosahedronGeometry(1, key === 'tas' ? 1 : 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { V.push([p.getX(i), p.getY(i), p.getZ(i), a, key === 'tas' ? 0.5 + 0.9 * abs01(Math.floor(i / 3) * 0.61) : 1]); I.push(i); } });
+const kapi = () => geo('kapi', (V, I) => { const N = 96, dal = (a, k) => 0.5 + 0.28 * sin(a * 3 + k) + 0.22 * sin(a * 7 - k * 2.3) * sin(a * 2 + 1.1); for (let i = 0; i <= N; i++) { const a = (i / N) * TAU, d = dal(a, 0.6), e = dal(a, 2.9); for (const [r, k] of [[0.1, 0], [0.55 + 0.1 * e, 0.12 + 0.2 * d], [0.8 + 0.05 * d, 0.35 + 0.65 * d], [0.88 + 0.04 * d, 0.7 * e], [0.98 + 0.16 * e, 0]]) V.push([cos(a) * r, 0.05 * (d - 0.5), sin(a) * r, k]); if (i < N) for (const j of [0, 1, 2, 3]) { const n = i * 5 + j; I.push(n, n + 1, n + 5, n + 1, n + 6, n + 5); } } });
+/** Kameraya dönük ay: yüzünde koyu düzlükler, kıyısında gölge, çevresinde sıfıra inen ışık. */
+const ayYuzu = () => geo('ayYuzu', (V, I) => {
+  const N = 48, R = [0, 0.18, 0.36, 0.54, 0.72, 0.86, 0.95, 1, 1.04, 1.2, 1.5, 2, 2.7], leke = (x, y) => max(0, 1 - hypot(x + 0.28, y - 0.3) / 0.42) + max(0, 1 - hypot(x - 0.2, y - 0.38) / 0.3) + max(0, 1 - hypot(x - 0.12, y + 0.12) / 0.34) * 0.8 + max(0, 1 - hypot(x + 0.42, y + 0.22) / 0.26) * 0.7;
+  for (const r of R) for (let i = 0; i < N; i++) { const a = (i / N) * TAU, x = cos(a) * r, y = sin(a) * r; if (r <= 1) V.push([x, y, 0, 1, (1.02 - 0.5 * min(1, leke(x, y) * 1.4) + 0.05 * sin(x * 17 + y * 9) * sin(y * 13)) * (1 - 0.28 * r ** 4)]); else V.push([x, y, 0, 0.5 * ((2.7 - r) / 1.7) ** 2.6, 0.95]); }
+  for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < N; i++) { const a = k * N + i, b = k * N + (i + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+});
+/** Küre: gece kubbesi. */
+const kure = (key, a) => geo('kure' + key, (V, I) => { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { V.push([p.getX(i), p.getY(i), p.getZ(i), a, 1]); I.push(i); } });
+/** Gökten düşen demir: kara, pürüzlü kütle; havayı yaran alt yüzü akkor, çukurlarında kor kalmış. */
+const gokTasi = () => geo('gokTasi', (V, I) => {
+  const g = new THREE.IcosahedronGeometry(1, 9), p = g.attributes.position, [A, B, C, N] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  const boz = (q, i) => { q.fromBufferAttribute(p, i); const c = 0.1 * sin(q.x * 2.6 + q.y * 1.7 + 1) + 0.08 * sin(q.y * 5.3 - q.z * 4.7) + 0.06 * sin(q.z * 8.1 + q.x * 7.7) * sin(q.y * 8.3), y = q.y; q.multiplyScalar(0.86 + c); return min(1, max(0, 0.16 - y * 0.8 - c * 3.2)); };
+  for (let i = 0; i < p.count; i += 3) {
+    const kor = [boz(A, i), boz(B, i + 1), boz(C, i + 2)]; N.crossVectors(B.clone().sub(A), C.clone().sub(A)).normalize(); const s = 0.008 + 0.075 * max(0, N.y * 0.75 + N.x * 0.5 + 0.15) ** 1.5 + 0.008 * abs01(i * 0.37);
+    [A, B, C].forEach((q, j) => { const k = kor[j]; V.push([q.x, q.y, q.z, 1, s + 3.4 * k ** 1.6, s * 1.05 + 2.1 * k ** 2.8, s * 1.25 + 1.3 * k ** 5]); I.push(I.length); });
+  }
+});
+/** Göktaşının ardında kalan ışık: ortası parlak, kıyısı ve ucu sönük üç yüz. */
+const kuyruk = () => geo('kuyruk', (V, I) => { for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI, cx = cos(a), cz = sin(a); for (let j = 0; j <= 10; j++) { const y = j / 10, w = ((1 - y) ** 0.7 + 0.04) * (0.35 + 0.65 * min(1, j / 2)), f = (1 - y) ** 1.6 * min(1, j / 2), n = V.length; V.push([-cx * w, y, -cz * w, 0], [0, y, 0, f], [cx * w, y, cz * w, 0]); if (j < 10) for (const q of [0, 1]) I.push(n + q, n + q + 1, n + q + 3, n + q + 1, n + q + 4, n + q + 3); } } });
+const DUS = new THREE.Vector3(6, 22, 4).normalize(), YUKARI = new THREE.Vector3(0, 1, 0);
 
 const target = (S, P, i, n, r) => { const L = S.near(P.pos, r), e = L[i % max(1, min(L.length, n))]; return e ? e.pos.clone() : S.point(P.pos, P.facing + (i - 4) * 0.45, 4 + (i % 3) * 2.2); };
 
@@ -95,7 +126,7 @@ export const GOD_SURGES = {
   ayca: { name: 'Ay Ana', color: '#ffb3d6', anim: 'attack', desc: 'Ay alçalır, dört gümüş halkası çevreni biçip zehirler. Canının altıda biri geri gelir.',
     run(S, P) {
       const o = P.pos.clone(), f = S.ahead(o, 14);
-      for (const [r, a, k] of [[3, 0.95, 1.2], [3.7, 0.22, 1], [4.8, 0.1, 1]]) S.light(kure('ay' + r, a), '#ffeef7', 2.3, (m, t) => { m.position.set(f.x, o.y + 6.7 + 9 * max(0, 1 - t / 0.35) ** 2, f.z); m.scale.setScalar(r * (1 + 0.04 * sin(t * 9))); m.material.opacity = min(1, t / 0.2) * min(1, (2.3 - t) / 0.4); }, { mul: k });
+      S.light(ayYuzu(), '#fff1f6', 2.3, (m, t) => { m.position.set(f.x, o.y + 6.7 + 9 * max(0, 1 - t / 0.35) ** 2, f.z); m.quaternion.copy(S.g.camera.quaternion); m.scale.setScalar(3 * (1 + 0.015 * sin(t * 5))); m.material.opacity = min(1, t / 0.2) * min(1, (2.3 - t) / 0.4); }, { soft: true, mul: 0.72 });
       [5, 9, 13, 17].forEach((r, i) => S.later(0.2 + i * 0.32, () => {
         S.g.particles.slash(o.clone().setY(o.y + 1), P.facing + i, { a0: 0, a1: TAU, r: r * 0.9, w: 0.8, color: i % 2 ? '#fff0c8' : this.color, glow: 2.4, dur: 0.5, reveal: 0.28 });
         S.g.particles.shockwave(o, r, this.color); S.g.sfx.swing(0.6); S.g.sfx.chime?.();
@@ -107,12 +138,14 @@ export const GOD_SURGES = {
     run(S, P) {
       P.addBuff('cosku', { t: 8, armor: 0.5 });
       const c = target(S, P, 0, 1, 15);
-      S.light(kure('tas', 1), '#7fe8cf', 0.42, (m, t) => { const k = min(1, t / 0.4); m.position.set(c.x + 6 * (1 - k), c.y + 22 * (1 - k), c.z + 4 * (1 - k)); m.scale.setScalar(2.3); m.rotation.set(t * 5, t * 3, 0); }, { solid: true, mul: 1.1 });
+      const in_ = (m, t) => { const k = min(1, t / 0.4); m.position.set(c.x + 6 * (1 - k), c.y + 22 * (1 - k), c.z + 4 * (1 - k)); };
+      S.light(gokTasi(), '#ffffff', 0.42, (m, t) => { in_(m, t); m.scale.set(1.75, 2.2, 1.9); m.quaternion.setFromUnitVectors(YUKARI, DUS); m.rotateY(t * 6); }, { solid: true, mul: 1 });
+      for (const [w, h, q] of [[2.1, 15, '#4fcfb0'], [1.1, 9, '#ffb066'], [0.55, 6, '#fff4dc']]) S.light(kuyruk(), q, 0.62, (m, t) => { in_(m, t); m.position.addScaledVector(DUS, 0.9); m.quaternion.setFromUnitVectors(YUKARI, DUS); m.scale.set(w, h, w); m.material.opacity = 0.7 * min(1, max(0, (0.62 - t) / 0.24)); });
       S.later(0.4, () => { S.g.ui.flash(); S.quake(c, 7, 6, 12); });
       [3.5, 7, 11].forEach((r, i) => S.later(0.55 + i * 0.28, () => {
         const n = 6 + i * 4;
-        for (let j = 0; j < n; j++) { const p = S.ground(c, (j / n) * TAU + i, r - 0.8), h = 2.2 + 1.8 * abs01(j * 0.43), a = j * 2.1;
-          S.light(diken(), j % 3 ? '#7f9896' : '#8fd8c8', 1.15, (m, t) => { const k = min(1, t / 0.12), f = max(0, 1 - max(0, t - 0.7) / 0.45); m.position.set(p.x, p.y - 0.2 - (1 - f) * 0.8, p.z); m.rotation.set(0.25 * sin(a), a, 0.25 * cos(a)); m.scale.set(0.75, h * k, 0.75); m.material.opacity = min(1, f * 1.6); }, { solid: true, mul: 0.8 }); }
+        for (let j = 0; j < n; j++) { const y = (j / n) * TAU + i + 0.3 * sin(j * 5.1), p = S.ground(c, y, r - 0.8 + 0.7 * sin(j * 3.7)), k0 = abs01(j * 0.43 + i * 0.29), h = 1.5 + 2.3 * k0, en = 0.55 + 0.4 * abs01(j * 0.71), a = j * 2.1, C = S.g.camera.position; if (p.distanceTo(P.pos) < 2.3 || hypot(p.x - C.x, p.z - C.z) < 3.6) continue;
+          S.light(diken(), j % 3 ? '#9fc4bd' : '#8fe6d2', 1.15, (m, t) => { const k = min(1, t / 0.12), f = max(0, 1 - max(0, t - 0.7) / 0.45); m.position.set(p.x, p.y - 0.2 - (1 - f) * 0.8, p.z); m.rotation.set(0, 0, 0); m.rotateY(y); m.rotateX(0.16 + 0.24 * abs01(j * 0.57)); m.rotateY(a); m.scale.set(en, h * k, en); m.material.opacity = min(1, f * 1.6); }, { solid: true, mul: 0.8 }); }
         S.quake(c, r, 2.2, 6);
       }));
       for (let i = 1; i <= 5; i++) S.later(1.2 + i, () => S.quake(P.pos, 6.5, 0.6, 4, true));

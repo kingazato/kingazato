@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { softBeam } from '../world/beam.js';
 import { Enemy } from '../entities/Enemy.js';
 import { heightAt, WORLD } from '../world/Terrain.js';
 
@@ -24,7 +25,7 @@ export class WorldEvents {
     document.getElementById('hud')?.appendChild(this.hud) || document.body.appendChild(this.hud);
     // Uzaktan görünen ışık sütunu (tek ağ, yeniden kullanılır)
     const beamGeo = new THREE.CylinderGeometry(0.5, 0.9, 60, 12, 1, true).translate(0, 30, 0);
-    this.beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }));
+    this.beam = new THREE.Mesh(beamGeo, softBeam(new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }), 60));
     this.beam.visible = false;
     this.beam.frustumCulled = false;
     game.scene.add(this.beam);
@@ -38,7 +39,7 @@ export class WorldEvents {
 
   busy() {
     const g = this.game;
-    return g.state !== 'play' || g.player.dead || g.bossFight.active || g.bossFight.cine || g.arena.run || g.evo.run || g.ui.dialogOpen || g.chapter?.cine;
+    return g.state !== 'play' || g.player.dead || g.bossFight.active || g.bossFight.cine || g.arena.run || g.evo.run || g.gods?.riv.raid || g.ui.dialogOpen || g.chapter?.cine;
   }
 
   /** Oyuncudan minR–maxR uzaklıkta, yürünebilir ve açık bir nokta. */

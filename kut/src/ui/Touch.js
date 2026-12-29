@@ -28,6 +28,7 @@ const BUTTONS = [
   { id: 'skill2', label: '', key: 'KeyZ', cls: 'sk2' },
   { id: 'skill3', label: '', key: 'KeyX', cls: 'sk2' },
   { id: 'cosku', label: 'Coşku', key: 'KeyC', cls: 'hidden', ic: 'cosku' },
+  { id: 'cagir', label: 'Çağır', key: 'KeyY', cls: 'talk hidden', ic: 'cagir' },
 ];
 
 /**
@@ -225,6 +226,7 @@ export class TouchControls {
     }
     if (this.potN !== P.potions) { this.potN = P.potions; this.pot.textContent = P.potions; this.btn.pot.classList.toggle('dim', P.potions <= 0); } // her kare yazmak sayfa düzenini yeniden hesaplatır
     this.btn.cosku.classList.toggle('hidden', !g.surge.ready);
+    const rv = g.gods.riv, pal = !who && rv.can() ? rv.pal : null; if (this.pal !== pal) { this.pal = pal; this.btn.cagir.classList.toggle('hidden', !pal); if (pal) { this.btn.cagir.style.setProperty('--gc', rv.color(pal)); this.btn.cagir.querySelector('span').innerHTML = `Çağır<small>${rv.nm(pal)}</small>`; } } // boss dövüşünde, dost tanrı hazırken
     this.btn.lock.classList.toggle('on', !!g.lockTarget);
     this.btn.mount.classList.toggle('hidden', P.level < 2);
     for (let i = 1; i < 3; i++) {

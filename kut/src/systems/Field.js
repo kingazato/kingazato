@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { heightAt } from '../world/Terrain.js';
+import { softBeam } from '../world/beam.js';
 
 /**
  * Saha görevlerinin ortak işleri (yan görevler: Trials.js, Bölüm IV: Sons.js): görev yerinin yapıları, düşmanları,
@@ -12,7 +13,7 @@ export class Field {
     this.game = game;
     this.site = {}; // görev → { root, t, ... }
     this.foes = {}; // görev → düşmanlar
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.75, 46, 10, 1, true).translate(0, 23, 0), M({ color, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
+    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.75, 46, 14, 1, true).translate(0, 23, 0), softBeam(M({ color, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true })));
     // Bekleme halkası: dış çember sabit, iç yuvarlak doldukça büyür
     this.ring = new THREE.Group();
     this.ring.add(new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 40).rotateX(-Math.PI / 2), M({ color: 0xffe2a0, opacity: 0.75 })), new THREE.Mesh(new THREE.CircleGeometry(0.94, 32).rotateX(-Math.PI / 2), M({ color: 0xffd36a, opacity: 0.28 })));

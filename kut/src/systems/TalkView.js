@@ -60,7 +60,8 @@ export class TalkView {
     const run = Math.max(2, cam.position.distanceTo(L)); cam.getWorldDirection(F).multiplyScalar(run).add(cam.position); // eski bakış noktası
     cam.position.lerp(V, e); F.lerp(L, e); cam.lookAt(F);
     const f = cam.fov + ((tall ? 44 : 60) - cam.fov) * e; if (Math.abs(f - cam.fov) > 0.01) { this.was = cam.fov; cam.fov = f; cam.updateProjectionMatrix(); }
-    if (e > 0.4 && Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) < 1.05) P.mesh.visible = false; // omuz kameranın içine girmesin
+    if (e < 0.4) return; if (Math.hypot(cam.position.x - P.pos.x, cam.position.z - P.pos.z) < 1.05) P.mesh.visible = false; // omuz kameranın içine girmesin
+    else { cam.updateMatrixWorld(); F.set(P.pos.x, P.pos.y + 1.1, P.pos.z).applyMatrix4(cam.matrixWorldInverse); if (F.z > -0.4 || Math.abs(F.x) > -F.z * Math.tan(cam.fov * 0.00873) * cam.aspect * 0.94) P.mesh.visible = false; } // gövdesi kadrajın dışında: köşede yalnız kılıcı kalmasın
   }
 
   // ---------------------------------------------------------------- ağız ve çene

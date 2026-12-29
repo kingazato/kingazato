@@ -70,6 +70,7 @@ export class HUD {
           <div class="slot sk2" id="s-skill2"><kbd>Z</kbd><q class="s-ic2"></q><span class="sname2"></span><div class="cd"></div><b class="lk"></b></div>
           <div class="slot sk2" id="s-skill3"><kbd>X</kbd><q class="s-ic3"></q><span class="sname3"></span><div class="cd"></div><b class="lk"></b></div>
           <div class="slot hidden" id="s-cosku"><kbd>C</kbd>${icon('cosku')}<span>Coşku</span></div>
+          <div class="slot hidden" id="s-cagir"><kbd>Y</kbd>${icon('cagir')}<span>Çağır</span></div>
           <div class="slot" id="s-pot"><kbd>R</kbd>${icon('kimiz')}<span>Kımız <em>3</em></span></div>
         </div>
         <div id="prompt" class="hidden"></div>
@@ -366,7 +367,13 @@ export class HUD {
     }));
     this.el.dialog.classList.toggle('choosing', !!opts); this.el.dialog.classList.toggle('yan', !!this.dialog.side);
     this.el.who.textContent = who;
-    this.el.text.textContent = text;
+    this.el.text.textContent = text; box.scrollTop = 0; this.moreHint();
+  }
+  /** Seçenekler küçük ekrana sığmayınca altta kalanı gösteren ok; dokununca aşağı kayar. */
+  moreHint() {
+    const d = this.choiceBox; if (!this.more) { this.more = this.el.dialog.appendChild(Object.assign(document.createElement('div'), { className: 'daha', textContent: '▾ Aşağıda seçenek var' })); d.addEventListener('scroll', () => this.moreHint(), { passive: true }); this.more.onclick = (e) => { e.stopPropagation(); d.scrollTop = d.scrollHeight; }; }
+    const on = !!this.dialog?.options; this.el.dialog.classList.remove('uzun'); const over = on && this.el.dialog.classList.contains('yan') && d.scrollHeight - d.clientHeight > 4; this.el.dialog.classList.toggle('uzun', over);
+    const left = over && d.scrollHeight - d.clientHeight - d.scrollTop > 14; this.more.classList.toggle('on', left); d.classList.toggle('dip', !left);
   }
   advanceDialog() {
     if (!this.dialog || this.dialog.options) return; // seçimde düğmeye basılmalı
@@ -460,6 +467,11 @@ export class HUD {
     w.style.setProperty('--k', color); w.innerHTML = '<b></b><span></span>'; w.firstChild.textContent = who; w.lastChild.textContent = text;
     w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); const off = (ms) => { clearTimeout(this.whispT); this.whispT = setTimeout(() => w.classList.remove('on'), ms); }; off(3600 + text.length * 45);
     this.game.speech?.say(who, text, (s) => off(Math.max(3600, s * 1000 + 900)));
+  }
+  /** Fısıltı ekrandaysa altına küçük bir satır ekler (üst üste binmesin), değilse bildirim olur. */
+  whisperNote(who, note) {
+    const w = this.whisp; if (!w?.classList.contains('on') || w.firstChild?.textContent !== who) return this.toast(`${who}: ${note}`, 'quest', 3);
+    w.querySelector('i')?.remove(); w.appendChild(Object.assign(document.createElement('i'), { textContent: note })); clearTimeout(this.whispT); this.whispT = setTimeout(() => w.classList.remove('on'), 3400);
   }
   prompt(text) {
     if (this.promptOn !== !!text) { this.promptOn = !!text; this.el.prompt.classList.toggle('hidden', !text); }
@@ -639,6 +651,7 @@ export class HUD {
     if (badge._ck !== ck) { badge._ck = ck; badge.style.setProperty('--ck', ck * 3.6 + 'deg'); }
     tog(badge, 'full', g.surge.ready);
     tog(this.el.cosku ||= this.$('#s-cosku'), 'hidden', !g.surge.ready);
+    tog(this.el.cagir ||= this.$('#s-cagir'), 'hidden', g.touch || !g.gods.riv.can());
     bar(el.hp, P.hp / P.maxHp);
     txt(el.hpT, `${Math.ceil(P.hp)} / ${P.maxHp}`);
     bar(el.sta, P.sta / P.maxSta);
@@ -707,7 +720,7 @@ export class HUD {
       if (gw !== this.ghostW) { this.ghostW = gw; (el.bossGhost ||= el.boss.querySelector('.ghost')).style.width = gw / 10 + '%'; }
       bar(el.poise, boss.poiseMax ? boss.poise / boss.poiseMax : 0);
       tog(el.boss, 'stunned', boss.champ ? CH.phase.startsWith('AÇIK') : boss.state === 'stun'); tog(el.boss, 'iye', !!boss.champ);
-      const ph = boss.champ ? CH.phase : boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : 'I';
+      const ph = boss.champ ? CH.phase : boss.state === 'stun' ? 'SERSEM · +%35 HASAR' : boss.guardT > 0 ? 'KABUĞUNA ÇEKİLDİ' : boss.phase >= 3 ? 'III · SON DİRENİŞ' : boss.phase >= 2 ? 'II · ÖFKE' : '';
       if (this.lastPhase !== ph) { el.bphase.textContent = ph; this.lastPhase = ph; }
     }
 
@@ -733,6 +746,7 @@ export class HUD {
       y = Math.max(s[1] - f.t * 22, lim || 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
     } else if (f.call) y = Math.max(y, lim);
     else if (lim && Math.abs(x - g.vw / 2) < 230) y = Math.max(y, lim + 30 - f.t * 24); // hasar sayısı da çubuğun altında kalır
+    if (f.call) for (const q of this.barPut || []) if (Math.abs(q[0] - x) < q[2] / 2 + 62 && y > q[1] - 44 && y < q[1] + 22) y = q[1] - 44 > (lim || 74) ? q[1] - 44 : q[1] + 24; // hamle adı düşmanın adının üstüne yazılmaz
     f.x = x; f.y = y + f.off;
   }
 
@@ -816,9 +830,9 @@ export class HUD {
       if (b._sign !== sign) { b._sign = sign; b.classList.toggle('isaret', !!sign); }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
       // Yan yana duran düşmanların adları birbirine binmesin: üstüne gelen bir satır yukarı (yer yoksa aşağı) kayar
-      const up = s[1] > (this.bossOn ? 210 : 136) ? -1 : 1; let y = s[1];
-      for (let k = 0, hit = true; hit && k < 6; k++) { hit = false; for (const q of put) if (Math.abs(q[0] - s[0]) < 74 && Math.abs(q[1] - y) < 21) { y = q[1] + up * 22; hit = true; } }
-      put.push([s[0], y]); b._y = b._y === undefined || !b._shown || Math.abs(b._y - y) > 90 ? y : b._y + (y - b._y) * 0.3;
+      const up = s[1] > (this.bossOn ? 210 : 136) ? -1 : 1; const wide = Math.max(76, title.length * 6.6 + (e.elite ? 26 : 8)); let y = s[1];
+      for (let k = 0, hit = true; hit && k < 6; k++) { hit = false; for (const q of put) if (Math.abs(q[0] - s[0]) < (q[2] + wide) / 2 && Math.abs(q[1] - y) < 21) { y = q[1] + up * 22; hit = true; } }
+      put.push([s[0], y, wide]); b._y = b._y === undefined || !b._shown || Math.abs(b._y - y) > 90 ? y : b._y + (y - b._y) * 0.3;
       b.style.transform = `translate(${s[0].toFixed(1)}px, ${(this.banOn && Math.abs(s[0] - g.vw / 2) < 240 ? Math.max(b._y, this.banB + 26) : b._y).toFixed(1)}px) translate(-50%,-100%)`;
       const w = Math.round((e.hp / e.maxHp) * 1000) / 10;
       if (b._w !== w) { b._w = w; (b._i || (b._i = b.querySelector('i'))).style.width = w + '%'; }

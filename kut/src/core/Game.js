@@ -262,7 +262,7 @@ export class Game {
   groundShades() {
     this.peekHole();
     const C = this.contact ||= new Contact(this.scene), w = this.world, P = this.player; C.begin(this.camera.position, w.daylight ?? 1);
-    const sky = !!this.gods?.below, M = this.gods?.body; if (M?.root.visible && M.cm && !(sky && M.pos.y > this.gods.C.y + 1)) C.put(M.pos, 0.55 * M.root.scale.x, 0, 1, 1, sky ? 1.25 : 0.9);
+    const sky = !!this.gods?.below, M = this.gods?.body; if (M?.root.visible && M.cm && !(sky && M.pos.y > this.gods.C.y + 1)) C.put(M.pos, 0.55 * M.root.scale.x, 0, 1, 1, sky ? 1.25 : 0.9); for (const a of this.gods?.riv.aids || []) if (a.M?.root.visible) C.put(a.M.pos, 0.8, 0, 1, 1, 1);
     if (sky || (!w.free && !w.under)) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
     C.end();
   }
@@ -605,7 +605,7 @@ export class Game {
       if (inp.pressed('KeyT')) this.toggleLock();
       if (inp.pressed('KeyP') && !this.bossFight.cine) this.photo.enter();
       if (inp.pressed('KeyV') && !this.ui.dialogOpen) this.gestures.toggle();
-      if (this.ui.dialog?.options) for (let i = 0; i < 6; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
+      if (this.ui.dialog?.options) for (let i = 0; i < 9; i++) if (inp.pressed('Digit' + (i + 1))) this.ui.pick(i);
       if (this.ui.dialogOpen && (inp.pressed('KeyE') || inp.pressed('Space') || inp.click(0))) this.ui.advanceDialog();
       else if (!this.ui.dialogOpen && inp.pressed('KeyE')) {
         const n = this.nearestNpc();
@@ -1032,9 +1032,11 @@ export class Game {
     const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * (boss.type === 'karasatli' ? 3.2 : 2.35) - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
     c.tall = damp(c.tall || 0, tall, 2.5, dt); if (!tall && c.tall < 0.004) c.tall = 0;
     // V58.1: iri boss dibindeyken kahraman onun bacaklarını örtmesin: kamera yana açılır, boss ortada, kahraman solunda kalır
-    const bd = tall ? Math.max(1, boss.pos.distanceTo(P.pos)) : 1, side = tall * clamp((11 - bd) / 4, 0, 1) * (tall ? clamp((1.1 - Math.abs(angleDiff(Math.atan2(boss.pos.x - P.pos.x, boss.pos.z - P.pos.z), c.yaw))) / 0.5, 0, 1) : 0) * (P.riding ? 0.4 : 1);
+    const teke = boss?.trial && this.vw > this.vh ? 1 : 0; // V59: tanrıyla teke tekte sırttaki hâle onu örtmesin
+    if (teke || P.haleT) { P.haleT = damp(P.haleT || 0, teke, 3, dt); if (P.haleT < 0.01) P.haleT = 0; const H = P.cm?.root.getObjectByName('TanriHale'); if (H) H.material.uniforms.uAr.value = H.userData.arka * (1 - 0.68 * P.haleT); }
+    const bd = tall || teke ? Math.max(1, boss.pos.distanceTo(P.pos)) : 1, side = (tall * clamp((11 - bd) / 4, 0, 1) + teke * clamp((19 - bd) / 5, 0, 1)) * (tall || teke ? clamp((1.1 - Math.abs(angleDiff(Math.atan2(boss.pos.x - P.pos.x, boss.pos.z - P.pos.z), c.yaw))) / 0.5, 0, 1) : 0) * (P.riding ? 0.4 : 1);
     c.side = damp(c.side || 0, side, 2.2, dt); if (!side && c.side < 0.004) c.side = 0;
-    c.bd = damp(c.bd || 5, clamp(bd, 3.6, 11), 4, dt); c.wide = damp(c.wide || 1.9, 1.1 + 0.5 * (tall ? boss.radius : 1.6), 3, dt); const open = c.side * c.wide, turn = Math.asin(Math.min(0.5, open / c.bd)); // open: yana kayma (m), turn: bakış dönüşü
+    c.bd = damp(c.bd || 5, clamp(bd, 3.6, 11), 4, dt); c.wide = damp(c.wide || 1.9, teke ? 1.75 : 1.1 + 0.5 * (tall ? boss.radius : 1.6), 3, dt); const open = c.side * c.wide, turn = Math.asin(Math.min(0.5, open / c.bd)); // open: yana kayma (m), turn: bakış dönüşü
     const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
     c.curDist = damp(c.curDist || dist, dist + tall * 0.8 + (HC ? 1.7 : 0), 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
@@ -1046,7 +1048,7 @@ export class Game {
     // Kilitliyken kadraj, oyuncu ile hedefin arasına hafifçe kayar
     const LK = this.state === 'play' ? this.lockTarget : null, lx = LK ? LK.pos.x - P.pos.x : 0, lz = LK ? LK.pos.z - P.pos.z : 0, lk = LK ? Math.min(0.22, 1.3 / (Math.hypot(lx, lz) || 1)) : 0;
     c.ox = damp(c.ox || 0, lx * lk, 4, dt); c.oz = damp(c.oz || 0, lz * lk, 4, dt);
-    const tx = P.pos.x + c.ox - Math.cos(c.vyaw ?? c.yaw) * open, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on ? 1 : 0), tz = P.pos.z + c.oz + Math.sin(c.vyaw ?? c.yaw) * open;
+    const tx = P.pos.x + c.ox - Math.cos(c.vyaw ?? c.yaw) * open, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on || this.gods.below?.duel ? 1 : 0), tz = P.pos.z + c.oz + Math.sin(c.vyaw ?? c.yaw) * open;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır

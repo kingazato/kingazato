@@ -1,5 +1,6 @@
 import { guardTaps } from '../ui/tapGuard.js';
 import * as THREE from 'three';
+import { softBeam } from '../world/beam.js';
 import { Enemy } from '../entities/Enemy.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { CLASSES } from '../data/classes.js';
@@ -18,7 +19,7 @@ export class Finale {
   constructor(game) {
     this.game = game; this.ngp = 0; this.time = 0; this.foes = []; this.sites = null;
     const geo = new THREE.CylinderGeometry(1.5, 2.1, 46, 18, 1, true).translate(0, 23, 0);
-    this.beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true }));
+    this.beam = new THREE.Mesh(geo, softBeam(new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, forceSinglePass: true })));
     this.beam.visible = false; this.beam.frustumCulled = false;
     game.scene.add(this.beam);
   }

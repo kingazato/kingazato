@@ -13,11 +13,13 @@ import { ASK, COMMON, HEARD, LATER, refuse } from '../data/godLines.js';
 import { Story } from './Story.js';
 import { FIGHTS } from './GodFights.js';
 import { dress } from './champs.js';
+import { Rivals } from './Rivals.js';
 
 /**
  * Gök Sofrası (V57). Uyanış'tan sonra altı tanrının taşı konuşur: konuşma (T1), gönül (T2), ant (T3), saçı (T7) ve
  * göğün katlarında altı kısa dövüş (GodFights.js). Hiçbiri kendiliğinden başlamaz; hepsi taşın halkasında seçilir.
  *  - Gök dövüşü yeraltıyla aynı düzende sürer (Descent.run.story); sahne o sürece SkyRealm'dir.
+ *  - Tanrılar arası davalar, akın, düello, çağrı ve barışma: Rivals.js (V59).
  *  - state[cls]: m gönül (-100…100), talk konuşma sırası, tk son konuşmadaki kıyım, sky yengi, act kalınan perde, gift son saçı, blood kandaş.
  */
 const V = new THREE.Vector3(), { sin, cos, hypot, atan2, max, min, abs } = Math, TAU = Math.PI * 2;
@@ -30,7 +32,7 @@ const NO_TXT = { drink: 'Kımız içersen andın bozulur', mount: 'Bineğe biner
 /** Kural noktalarının ekrandaki adı (HUD.updateGoal). */
 const GOAL = { yigit: 'Tuğu dik', barbar: 'Ocak', suikast: 'Ay ışığı', saman: 'Toprak', ayca: 'Hırsız', demir: 'Çekiç' };
 export class Gods extends Story {
-  constructor(game) { super(game); this.ready = true; this.reset(); }
+  constructor(game) { super(game); this.ready = true; this.riv = new Rivals(this); this.reset(); }
 
   // ------------------------------------------------------------------ durum
   get q() { return null; }
@@ -44,21 +46,21 @@ export class Gods extends Story {
   st(id) { return this.state?.[id]; }
   reset() {
     this.ready && this.wipe(); this.hideGod?.();
-    this.state = Object.fromEntries(GOD_IDS.map((id) => [id, { m: 0, talk: 0, tk: -99, sky: 0, act: 1, gift: -1e9, blood: false }]));
-    this.oaths = []; this.kills = 0; this.play = 0; this.lead = false; this.told = false; this.asideT = 120; this.warn = {}; this.block = null; this.cam = null;
+    this.state = Object.fromEntries(GOD_IDS.map((id) => [id, { m: 0, talk: 0, tk: -99, sky: 0, act: 1, gift: -1e9, blood: false, scar: 0, mark: false, raid: 0, duel: 0 }]));
+    this.oaths = []; this.kills = 0; this.play = 0; this.lead = false; this.told = false; this.asideT = 120; this.warn = {}; this.block = null; this.cam = null; this.riv?.reset();
   }
-  serialize() { return { state: this.state, oaths: this.oaths, kills: this.kills, play: Math.round(this.play), lead: this.lead, told: this.told }; }
+  serialize() { return { state: this.state, oaths: this.oaths, kills: this.kills, play: Math.round(this.play), lead: this.lead, told: this.told, riv: this.riv.serialize() }; }
   load(d) {
     this.reset(); if (!d) return; const num = (v, k, a = -1e9, b = 1e9) => (Number.isFinite(v) ? min(b, max(a, v)) : k);
-    for (const id of GOD_IDS) { const s = d.state?.[id], o = this.state[id]; if (!s) continue; Object.assign(o, { m: num(s.m, 0, -100, 100), talk: num(s.talk, 0, 0, 99), tk: num(s.tk, -99), sky: num(s.sky, 0, 0, 9999), act: s.act === 2 ? 2 : 1, gift: num(s.gift, -1e9), blood: !!s.blood }); }
+    for (const id of GOD_IDS) { const s = d.state?.[id], o = this.state[id]; if (!s) continue; Object.assign(o, { m: num(s.m, 0, -100, 100), talk: num(s.talk, 0, 0, 99), tk: num(s.tk, -99), sky: num(s.sky, 0, 0, 9999), act: s.act === 2 ? 2 : 1, gift: num(s.gift, -1e9), blood: !!s.blood, scar: Math.floor(num(s.scar, 0, 0, 3)), mark: !!s.mark, raid: num(s.raid, 0, 0, 9999), duel: num(s.duel, 0, 0, 9999) }); }
     this.oaths = (Array.isArray(d.oaths) ? d.oaths : []).filter((o) => PANTHEON[o?.g]?.oaths[o.k] && !PANTHEON[o.g].oaths[o.k].none).slice(0, 2).map((o) => ({ g: o.g, k: o.k, n: num(o.n, 0, 0, 999) }));
-    this.kills = num(d.kills, 0, 0); this.play = num(d.play, 0, 0); this.lead = !!d.lead; this.told = !!d.told;
+    this.kills = num(d.kills, 0, 0); this.play = num(d.play, 0, 0); this.lead = !!d.lead; this.told = !!d.told; this.riv.load(d.riv);
   }
 
   /** Gönül değişimi; yakın olduğu tanrı azıcık sevinir, sevmediği azıcık gücenir. */
   heart(id, n, why = '') {
     const g = this.game, s = this.state[id], a = this.tierOf(id); s.m = min(100, max(-100, s.m + n)); const b = this.tierOf(id), D = PANTHEON[id];
-    if (n >= 8) for (const [o, k] of [[D.near, 2], [D.far, -2]]) if (!this.own(o)) this.state[o].m = min(100, max(-100, this.state[o].m + k));
+    if (n >= 8) for (const [o, k] of [[D.near, 2], [D.far, this.riv.calm(id) ? 2 : -2]]) if (!this.own(o)) this.state[o].m = min(100, max(-100, this.state[o].m + k));
     if (why !== null) g.ui.toast(`${this.name(id)}: gönül ${n > 0 ? '+' : ''}${n}${why ? ` · ${why}` : ''}`, n > 0 ? 'quest' : 'warn', 2.8);
     if (a !== b && !s.blood) { g.ui.banner(`${this.name(id)}: ${b.name}`, b.note); if (b.min > a.min) g.sfx.levelUp(); else g.sfx.gong(); }
     g.saveSoon();
@@ -71,8 +73,8 @@ export class Gods extends Story {
   // ------------------------------------------------------------------ akış
   get open() { return this.step >= 1; }
   update(dt) {
-    const g = this.game, P = g.player; if (this.below) { if (g.descent.run?.state !== 'play') this.bodyTick(dt); return; } this.held = null; this.play += dt;
-    if (g.descent.run || g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { this.hideGod(); return this.show(null, 0); }
+    const g = this.game, P = g.player; this.riv.always(dt); if (this.below) { if (g.descent.run?.state !== 'play') this.bodyTick(dt); return; } this.held = null; this.play += dt;
+    if (g.descent.run || g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { this.hideGod(); this.riv.away(); return this.show(null, 0); }
     const D = hypot(P.pos.x - SOFRA.x, P.pos.z - SOFRA.z); this.D = D;
     if (!this.site3 && D < 150 && g.state === 'play') this.site3 = buildSofra(g.world);
     if (this.site3) this.look(dt, D);
@@ -80,6 +82,7 @@ export class Gods extends Story {
     if (this.cam) { const c = this.cam; c.t += dt; const k = min(1, dt * 5); g.cam.yaw += atan2(sin(c.yaw - g.cam.yaw), cos(c.yaw - g.cam.yaw)) * k; g.cam.pitch += (0.02 - g.cam.pitch) * k; g.cam.vyaw = undefined; if (c.t > 1.7) this.cam = null; }
     this.scan(dt); let aim = null;
     if (this.open && this.lead && D > 13) aim = { x: SOFRA.x, y: 0, z: SOFRA.z }; else if (D < 11 && this.lead) { this.lead = false; g.saveSoon(); }
+    this.riv.update(dt);
     if (D < 16 && this.site3 && !P.dead && !g.ui.dialogOpen && !g.bossFight.cine) this.rings(dt, D);
     this.show(aim, aim ? D : 0);
   }
@@ -105,7 +108,7 @@ export class Gods extends Story {
     if (g.enemies.some((e) => !e.dead && e.engaged && hypot(e.pos.x - SOFRA.x, e.pos.z - SOFRA.z) < 18)) return 'Önce çevrendeki düşmanları dağıt'; return null;
   }
   /** Haritadaki işaret. */
-  marks(all) { return this.open && (all || this.lead) ? [{ x: SOFRA.x, z: SOFRA.z, r: 9, color: '#ffe9a8', done: true }] : []; }
+  marks(all) { return [...(this.open && (all || this.lead) ? [{ x: SOFRA.x, z: SOFRA.z, r: 9, color: '#ffe9a8', done: true }] : []), ...this.riv.marks()]; }
   follow() { this.lead = !this.lead; this.game.saveSoon(); }
 
   // ------------------------------------------------------------------ taşın önünde
@@ -127,9 +130,10 @@ export class Gods extends Story {
       add(s.sky ? 'Göğüne yeniden çık' : 'Göğüne çık', s.act === 2 ? `${F.name} · ikinci perdeden, ${D.sky.cap.name}` : `${F.name} · kısa bir dövüş, 3-4 dakika`, () => this.ascend(id));
     }
     add('Saçı sun', this.giftWait(id) ? `Son sunduğun duruyor. ${this.giftWait(id)} dakika sonra yine sun` : 'Bir armağan bırak, gönlünü al', () => this.gifts(id));
+    L.push(...this.riv.menu(id));
     if (O) add('Andımı çöz', `${D.oaths[O.k].name}: ${D.oaths[O.k].text}`, () => this.unbind(id));
     else if (this.step >= 2 && s.m > -15) add('Ant iç', this.oaths.length >= 2 ? 'Üstünde iki ant var, önce birini bitir' : 'Savaş, barış ya da armağan andı', () => this.swear(id));
-    if (!s.blood && this.step >= 3 && s.m >= 70) add('Kandaş ol', this.bloods >= 2 ? 'En çok iki tanrıyla kandaş olunur' : `Kalıcı: ${D.blood.note}, bir destansı eşya`, () => this.bleed(id));
+    if (!s.blood && this.step >= 3 && s.m >= this.riv.kinMin(id)) add('Kandaş ol', this.bloods >= 2 ? 'En çok iki tanrıyla kandaş olunur' : `Kalıcı: ${D.blood.note}, bir destansı eşya`, () => this.bleed(id));
     add('Ayrıl', s.blood ? 'Kandaşın' : `${T.name} · gönül ${s.m}`, () => this.bye(id));
     this.sel(this.name(id), this.ask1(id, T), L.map(({ label, note }) => ({ label, note })), (i) => L[i].go());
   }
@@ -170,7 +174,7 @@ export class Gods extends Story {
     const g = this.game, P = g.player, D = PANTHEON[id], s = this.state[id], st = this.site3?.seats[GOD_IDS.indexOf(id)];
     if (k === 'kimiz') P.potions -= 2; else if (k === 'kor') P.ore.kor--; else if (k === 'akce') P.gold -= 60; else if (k === 'demir') P.ore.demir -= 8; else { const it = this.plain(); P.inv.splice(P.inv.indexOf(it), 1); }
     s.gift = this.play; if (st) { this.voice(id, st); g.particles.burst(V.set(st.dais.x, st.dais.y + 0.8, st.dais.z).clone(), { count: 20, color: '#fff6dc', speed: 2, up: 3, gravity: -5, size: 0.08, life: 1, spread: 0.6 }); } g.sfx.chime();
-    const best = D.gift === k, bad = PANTHEON[D.far].gift === k && !best && k !== 'kimiz'; this.heart(id, best ? 8 : bad ? -3 : 4, best ? 'en sevdiği saçı' : bad ? 'bunu pek sevmez' : 'saçı');
+    const best = D.gift === k, bad = PANTHEON[D.far].gift === k && !best && k !== 'kimiz' && !this.riv.calm(id); this.heart(id, best ? 8 : bad ? -3 : 4, best ? 'en sevdiği saçı' : bad ? 'bunu pek sevmez' : 'saçı'); this.riv.gave(id, best);
   }
 
   // ---- ant (T3)
@@ -249,11 +253,12 @@ export class Gods extends Story {
   }
 
   // ------------------------------------------------------------------ bedenle belirme
-  /** Tanrının bedeni: kahraman modelinin son kademesi. */
-  async make(id, scale) {
-    const g = this.game, def = ENEMY_TYPES[trialType(id)], root = new THREE.Group(), M = (this.body = { id, root, cm: null, scale, t: 0, k: 0, face: 0, want: 0, pos: root.position }); root.scale.setScalar(scale); root.visible = false; g.scene.add(root);
-    try { const cm = await CharacterModel.create(def, def.look, 3, 3); await CharacterModel.warm(cm, g); if (this.body !== M) { cm.dispose(); return null; } M.cm = cm; root.add(cm.root); cm.play('idle', 0); return M; } catch (err) { console.warn('Tanrı modeli yüklenemedi:', err); return null; }
+  /** Tanrının bedeni: kahraman modelinin son kademesi. keep(M) yanlışsa beklerken vazgeçilmiştir. */
+  async form(id, scale, keep = () => true, M = { id, root: new THREE.Group() }) {
+    const g = this.game, def = ENEMY_TYPES[trialType(id)], root = M.root; Object.assign(M, { cm: null, scale, t: 0, k: 0, face: 0, want: 0, pos: root.position }); root.scale.setScalar(scale); root.visible = false; g.scene.add(root);
+    try { const cm = await CharacterModel.create(def, def.look, 3, 3); await CharacterModel.warm(cm, g); if (!keep(M)) { cm.dispose(); root.removeFromParent(); return null; } M.cm = cm; root.add(cm.root); cm.play('idle', 0); return M; } catch (err) { console.warn('Tanrı modeli yüklenemedi:', err); return null; }
   }
+  make(id, scale) { const M = (this.body = { id, root: new THREE.Group() }); return this.form(id, scale, (m) => this.body === m, M); }
   appear(id, st) {
     if (this.bodyFor === id) return; this.hideGod(); this.bodyFor = id; const p = st.dais, c = PANTHEON[id].color, g = this.game;
     this.make(id, 1.42).then((M) => { if (!M) return; M.pos.set(p.x, p.y + 0.23, p.z); M.face = M.want = atan2(st.ring.x - p.x, st.ring.z - p.z); M.root.rotation.y = M.face; M.root.visible = true; M.cm.gesture = { id: 'selam', t: 0, k: 0 }; g.particles.shockwave(V.set(p.x, p.y + 0.3, p.z).clone(), 6, c); g.particles.burst(V.set(p.x, p.y + 2, p.z).clone(), { count: 60, color: c, speed: 3.4, up: 3, gravity: -0.5, size: 0.14, life: 1.3, spread: 0.8 }); g.sfx.chime(); });
@@ -266,16 +271,16 @@ export class Gods extends Story {
 
   // ------------------------------------------------------------------ göğe çıkış
   get realm() { return this.sky; }
-  ascend(id) {
+  ascend(id, duel) {
     const g = this.game, D = g.descent, P = g.player; if (D.run) return; const why = this.busy(); if (why) return g.ui.toast(why, 'warn', 3);
     this.hideGod(); this.show(null, 0); g.story.wipe(); g.story.key = null; this.block = 'tanri' + id;
-    g.speech?.load(id); loadGltf(ENEMY_TYPES[PANTHEON[id].sky.cap.type].model.url).catch(() => {}); // önder birinci perde sürerken hazırlanır
+    g.speech?.load(id); if (!duel) loadGltf(ENEMY_TYPES[PANTHEON[id].sky.cap.type].model.url).catch(() => {}); // önder birinci perde sürerken hazırlanır
     this.sky ??= new SkyRealm(g, { x: D.realm.x, z: D.realm.z }); D.ground = D.realm; D.realm = this.sky;
     const back = this.site3 ? this.site3.seats[GOD_IDS.indexOf(id)].ring : P.pos; P.pos.set(back.x, back.y ?? P.pos.y, back.z);
     D.enter({ seed: 57, daily: false, heat: 0 }); const r = D.run; Object.assign(r, { story: this, floor: 7, goals: ['boss'], goal: 'boss', state: 'play', t: 0, hazT: 6, spawnT: 1.6 });
     const F = SKY[id], s = this.state[id], act = s.act, pot = P.potions; P.recalc(); P.hp = P.maxHp; P.kut = P.maxKut; P.sta = P.maxSta; P.potions = P.maxPotions; D.arrive(F);
     const root = new THREE.Group(); g.scene.add(root); this.B = this.below = { id, F, root, act: 1, pot, t: 0, wait: 1.2, press: 0.4, fi: 0, fisT: 0, warded: new Set(), t0: g.time };
-    this.C = { x: this.sky.x, y: this.sky.y, z: this.sky.z }; this.tok = { dead: false }; FIGHTS[id].start(this, this.B);
+    this.C = { x: this.sky.x, y: this.sky.y, z: this.sky.z }; this.tok = { dead: false }; if (duel) { this.B.duel = true; this.B.act = 2; return this.riv.duel(this.B); } FIGHTS[id].start(this, this.B);
     root.traverse((o) => { if (o.isMesh && !o.userData.own) o.receiveShadow = true; });
     this.make(id, 2.15).then((M) => { if (!M || !this.below) return; M.pos.set(this.sky.x, this.sky.y + 2.32, this.sky.z - 24.6); M.face = 0; M.root.visible = true; });
     g.ui.banner(F.name, `${F.sub} · ${PANTHEON[id].sky.rule}`); if (act === 2) this.act2(); else { this.whisper(0); this.B.fi = 1; }
@@ -286,7 +291,7 @@ export class Gods extends Story {
     for (const e of r.alive) if (!e.dead && e.def.run) e.stuckT = 0;
     B.look?.tick(B, (p, color, n, spread, sp) => this.burst(p, color, n, spread, sp, { up: 1 }));
     if (B.won !== undefined) { if ((B.won += dt) > 2.2) this.finish(B); this.show(null, 0); return 'Gök açıldı'; }
-    if (g.ui.dialogOpen) return B.txt || ''; if (B.wait > 0) { B.wait -= dt; if (B.act === 1) return PANTHEON[B.id].sky.rule; }
+    if (g.ui.dialogOpen) return B.txt || ''; if (B.duel) { this.show(null, 0); return this.riv.duelTick(B, dt, r); } if (B.wait > 0) { B.wait -= dt; if (B.act === 1) return PANTHEON[B.id].sky.rule; }
     if (B.act === 2 && B.c?.dead) { this.win(B); return ''; }
     B.txt = FIGHTS[B.id]['a' + B.act](this, B, dt) || B.txt; const a = this.live, d = a ? hypot(g.player.pos.x - a.x, g.player.pos.z - a.z) : 0; this.show(a, d); this.pin = a ? { x: a.x, y: a.y, z: a.z, h: a.h, t: a.t, d, c: PANTHEON[B.id].color } : null; return B.txt;
   }
@@ -306,9 +311,9 @@ export class Gods extends Story {
   finish(B) {
     const g = this.game, r = g.descent.run, P = g.player, s = this.state[B.id], first = !s.sky, D = PANTHEON[B.id], N = this.name(B.id), M = this.body; r.state = 'won'; P.action = null;
     let q = null, best = -9; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, x = P.pos.x + sin(a) * 4.4, z = P.pos.z + cos(a) * 4.4, d = hypot(x - this.C.x, z - this.C.z), v = -cos(a) - (d > this.sky.R - 1.5 ? 6 : 0) - (d < 3.4 ? 4 : 0); if (v > best) { best = v; q = { x, z }; } } // meydanda, ortadaki yapıdan uzakta, tahttan yana
-    if (M?.cm) { const { x, z } = q; g.particles.burst(M.pos.clone().setY(M.pos.y + 2), { count: 40, color: D.color, speed: 3, up: 3, size: 0.16, life: 1, spread: 1 }); M.pos.set(x, this.C.y, z); M.root.scale.setScalar(1.5); M.face = M.want = M.root.rotation.y = atan2(P.pos.x - x, P.pos.z - z); g.particles.shockwave(M.pos.clone(), 7, D.color); this.gesture('selam'); g.cam.yaw = M.face + Math.PI + 0.5; g.cam.pitch = 0.04; g.cam.vyaw = undefined; P.facing = M.face + Math.PI; }
-    g.ui.bannerOff(); g.ui.flash(); g.sfx.chime();
-    this.speak((first ? D.sky.end : D.sky.again).map((t) => (t[0] === '@' ? ['@', t.slice(1)] : [N, t])), () => { this.reward(B, first); g.descent.leave('zafer'); });
+    if (M?.cm) { const { x, z } = q; g.particles.burst(M.pos.clone().setY(M.pos.y + 2), { count: 40, color: D.color, speed: 3, up: 3, size: 0.16, life: 1, spread: 1 }); M.pos.set(x, this.C.y, z); M.root.scale.setScalar(1.5); M.root.visible = true; M.face = M.want = M.root.rotation.y = atan2(P.pos.x - x, P.pos.z - z); g.particles.shockwave(M.pos.clone(), 7, D.color); this.gesture('selam'); g.cam.yaw = M.face + Math.PI + 0.5; g.cam.pitch = 0.04; g.cam.vyaw = undefined; P.facing = M.face + Math.PI; }
+    g.ui.bannerOff(); g.ui.flash(); g.sfx.chime(); if (B.duel && B.c) B.c.mesh.visible = false;
+    this.speak((B.duel ? this.riv.duelEnd(B) : first ? D.sky.end : D.sky.again).map((t) => (t[0] === '@' ? ['@', t.slice(1)] : [N, t])), () => { if (B.duel) this.riv.duelWon(B); else this.reward(B, first); g.descent.leave('zafer'); });
   }
   reward(B, first) {
     const g = this.game, P = g.player, s = this.state[B.id], L = P.level, gold = Math.round((first ? 200 : 90) + (first ? 14 : 7) * L), d = first ? 14 : 5; s.sky++; s.act = 1; s.tk = -99; this.heart(B.id, first ? 20 : 4, null); this.took = g.time - B.t0;
@@ -316,11 +321,11 @@ export class Gods extends Story {
   }
   /** Descent.leave'den (sahne kalkmadan hemen önce). */
   closed(why) {
-    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.pin = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
+    const g = this.game, B = this.below, D = g.descent; if (!B) return; if (B.duel) { if (!B.on) { B.c.dead = true; g.pool.give(B.c, false); } } else if (B.won === undefined) FIGHTS[B.id].stop(this, B); B.look?.off(); this.below = this.B = null; this.pin = null; this.champ = null; this.hk = null; this.held = null; this.show(null, 0); this.hideGod();
     B.root.traverse((o) => { if (!o.isMesh && !o.isPoints) return; g.lod.origin(o.geometry).dispose(); if (o.userData.own) o.material.dispose(); }); B.root.removeFromParent(); // ortak biçimler sonraki çıkışta kendiliğinden yeniden yüklenir
     this.size(17, 0, true);
-    if (why !== 'zafer') { g.player.potions = min(g.player.potions, B.pot); /* girip çıkmak kımız doldurmaz */ g.ui.toast(`Göğün kapısı kapandı. ${this.name(B.id)} taşının önünden ${this.state[B.id].act === 2 ? 'ikinci perdeden ' : ''}yeniden çıkabilirsin`, 'warn', 4.5); return; }
-    const A = this.after; this.after = null; if (A) setTimeout(() => { if (g.state !== 'play' && g.state !== 'paused') return; g.ui.toast(`${this.name(A.id)}: gönül +${A.first ? 20 : 4} · +${A.gold} akçe, +${A.d} demir`, 'quest', 4); if (A.first) g.ui.banner(`${this.name(A.id)} yüzünü gösterdi`, 'Taşının önünde seni bedeniyle karşılayacak'); g.lore?.scan(); g.save(); }, 700);
+    if (why !== 'zafer') { g.player.potions = min(g.player.potions, B.pot); /* girip çıkmak kımız doldurmaz */ if (B.duel) { this.riv.duelLost(B); g.ui.toast(`Düelloyu yitirdin. ${this.name(B.id)} taşının önünden yeniden çağırabilirsin`, 'warn', 4.5); return; } g.ui.toast(`Göğün kapısı kapandı. ${this.name(B.id)} taşının önünden ${this.state[B.id].act === 2 ? 'ikinci perdeden ' : ''}yeniden çıkabilirsin`, 'warn', 4.5); return; }
+    const A = this.after; this.after = null; if (A) setTimeout(() => { if (g.state !== 'play' && g.state !== 'paused') return; if (A.duel) { g.ui.toast(`Düelloyu kazandın · +${A.gold} akçe, +${A.d} demir`, 'quest', 4); g.lore?.scan(); return g.save(); } g.ui.toast(`${this.name(A.id)}: gönül +${A.first ? 20 : 4} · +${A.gold} akçe, +${A.d} demir`, 'quest', 4); if (A.first) g.ui.banner(`${this.name(A.id)} yüzünü gösterdi`, 'Taşının önünde seni bedeniyle karşılayacak'); g.lore?.scan(); g.save(); }, 700);
   }
   /** Descent.leave'in sonunda: yeraltının kendi sahnesi yerine döner. */
   restore() { const D = this.game.descent; if (D.ground) { D.realm = D.ground; D.ground = null; } }
@@ -372,7 +377,7 @@ export class Gods extends Story {
       if (own) return `<section class="tn own" style="--k:${D.color}"><header>${this.crest(id)}<div><b>${this.name(id)}</b><small>Senin tanrın</small></div></header><p>Bu taşta senin adın yazılı.</p></section>`;
       const w = 50 + s.m / 2; return `<section class="tn" style="--k:${D.color}"><header>${this.crest(id)}<div><b>${this.name(id)}</b><small style="color:${T.color}">${T.name}</small></div><em>${s.m > 0 ? '+' : ''}${s.m}</em></header>
         <i class="gb"><u style="left:${min(50, w)}%;width:${abs(w - 50)}%;background:${T.color}"></u></i><p>${T.note}</p>
-        <p class="s">${s.sky ? `${F.name}: ${s.sky} kez aşıldı` : `${F.name} seni bekliyor`}${s.talk > 1 || s.sky ? ` · sevdiği saçı: ${GIFTS[D.gift].name.toLocaleLowerCase('tr-TR')}` : ''}</p>${O ? `<p class="o">${OATH_ICON[O.k]} ${D.oaths[O.k].name}${O.k === 'savas' ? ` ${O.n}/${D.oaths[O.k].n}` : ''}: ${D.oaths[O.k].text}</p>` : ''}${s.blood ? `<p class="o">Kandaşlık payı: ${D.blood.note}</p>` : ''}</section>`;
+        <p class="s">${s.sky ? `${F.name}: ${s.sky} kez aşıldı` : `${F.name} seni bekliyor`}${s.talk > 1 || s.sky ? ` · sevdiği saçı: ${GIFTS[D.gift].name.toLocaleLowerCase('tr-TR')}` : ''}</p>${O ? `<p class="o">${OATH_ICON[O.k]} ${D.oaths[O.k].name}${O.k === 'savas' ? ` ${O.n}/${D.oaths[O.k].n}` : ''}: ${D.oaths[O.k].text}</p>` : ''}${s.blood ? `<p class="o">Kandaşlık payı: ${D.blood.note}</p>` : ''}${this.riv.card(id)}</section>`;
     }).join('');
     return `<p class="tr-note">${this.step < 2 ? 'Konuş, saçı sun, göğüne çık. Ant içmek Yarı Tanrı olunca açılır.' : this.step < 3 ? 'En çok iki ant taşıyabilirsin. Kandaşlık Tanrı olunca açılır.' : 'En çok iki ant taşınır, en çok iki tanrıyla kandaş olunur.'} <button data-sofra="1">${this.lead ? 'Işığı söndür' : 'Sofranın yerini göster'}</button></p><div class="tnl">${cards}</div>`;
   }
@@ -381,5 +386,5 @@ export class Gods extends Story {
     const c = ((this.crests ??= {})[id] ??= (() => { const ad = [...GODS[id].ad], h = 72, w = 24 + ad.length * 46, el = document.createElement('canvas'); el.width = w; el.height = h; const g = el.getContext('2d'); g.fillStyle = g.strokeStyle = PANTHEON[id].color; g.lineWidth = 3; ad.forEach((ch, i) => harfCiz(g, ch, w - 35 - i * 46, h / 2, 0.066)); return `<img src="${el.toDataURL()}" width="${w / 2}" height="36" alt="">`; })());
     return c;
   }
-  bind(b, refresh) { const x = b.querySelector('[data-sofra]'); if (x) x.onclick = () => { this.follow(); refresh(); }; }
+  bind(b, refresh) { const x = b.querySelector('[data-sofra]'); if (x) x.onclick = () => { this.follow(); refresh(); }; this.riv.bind(b, refresh); }
 }
