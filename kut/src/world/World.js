@@ -4,7 +4,7 @@ import { makeHitchingPost } from './forge.js';
 import * as THREE from 'three';
 import { SH, GRADE_GLSL } from './look.js';
 import { EnvLight } from './envlight.js';
-import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN, SOFRA, inErgene } from './Terrain.js';
+import { buildTerrain, heightAt, surfaceAt, slopeAt, groundColor, WORLD, PLACES, MOUTHS, mouthZone, paved, HILL, hillAt, KURGAN, SOFRA, inErgene, ergeneWorn } from './Terrain.js';
 import { buildErgene } from './ergene.js';
 import { FORMATION } from './cave.js';
 import { rockGeo, rockMaterial, mat4, flameSpots } from './rock.js';
@@ -942,7 +942,8 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       [order[i * 2 + 1], order[j * 2 + 1]] = [order[j * 2 + 1], order[i * 2 + 1]];
     }
     const gList = [], gCols = [];
-    for (let i = 0; i < n; i++) { gList.push(order[i * 2]); gCols.push(order[i * 2 + 1]); }
+    for (let i = 0; i < n; i++) { const e = order[i * 2].elements; if (ergeneWorn(e[12], e[14]) > 0.3) continue; gList.push(order[i * 2]); gCols.push(order[i * 2 + 1]); }
+    for (let i = fList.length - 1; i >= 0; i--) if (ergeneWorn(fList[i].elements[12], fList[i].elements[14]) > 0.2) { fList.splice(i, 1); fCols.splice(i, 1); }
     // Bölgelere ayrılmış çimen: uzaktaki ve görüş dışındaki bölgeler çizilmez
     this.grass = this.instanced(blade, gm, gList, (i, cc) => cc.copy(gCols[i]), false, 32, 80);
     this.instanced(flower, new THREE.MeshStandardMaterial({ roughness: 0.7 }), fList, (i, cc) => cc.copy(fCols[i]), false, 32, 75);

@@ -112,7 +112,7 @@ export class Mason {
       const m = new THREE.Mesh(mergeGeometries(l), mats[k]); m.castShadow = k === 'stone'; m.receiveShadow = k !== 'glow' && k !== 'sign'; m.geometry.computeBoundingSphere(); G.add(m); G[k] = m;
     }
     if (this.fires.length) { for (const f of this.fires) if (f[3] > 0.6) flameSpots.add([f[0] + this.o[0], f[1] + this.o[1], f[2] + this.o[2], f[4]]); // gece ışığı en yakın ateşe taşınır
-      G.flames = flameField(this.fires); G.flames.frustumCulled = true; G.flames.geometry.computeBoundingSphere(); G.flames.geometry.boundingSphere.radius += 2; G.add(G.flames); }
+      G.flames = flameField(this.fires); G.flames.frustumCulled = true; G.flames.geometry.boundingSphere = new THREE.Sphere().setFromPoints(this.fires.map((f) => new THREE.Vector3(f[0], f[1], f[2]))); G.flames.geometry.boundingSphere.radius += 2; /* V58: alevin kendi yeri (başlangıç noktası değil) */ G.add(G.flames); }
     return G;
   }
 }

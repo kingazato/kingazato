@@ -125,7 +125,7 @@ Object.assign(Story.prototype, {
       const hot = e.tav > 0.45; if (hot !== T.hot) { T.hot = hot; if (hot) { g.ui.toast('Demir kızardı: şimdi vur!', 'quest', 2.2); g.sfx.gong?.(); g.particles.shockwave(e.pos.clone(), 6, '#ff8a3a'); } else if (T.t > 1) g.ui.toast('Demir soğudu. Ocağa çek', 'warn', 2.2); }
       const k = e.tav; this.heatUp(T, k);
       if (hot && (T.pT = (T.pT || 0) - dt) <= 0) { T.pT = 0.12; g.particles.burst(V.set(e.pos.x, e.pos.y + 1 + random() * 3.4, e.pos.z).clone(), { count: 2, color: '#ff9a4a', speed: 1.2, up: 2.5, gravity: -0.6, size: 0.12, life: 0.9, spread: 1.1 }); }
-      this.pin = hot ? null : { t: 'Demir Ağa\'yı buraya çek', c: '#ffb46a', x: near.x, y: near.y, z: near.z, h: 1.6, d: hypot(P.pos.x - near.x, P.pos.z - near.z) };
+      this.pin = hot ? null : { t: 'Yanan ocak', c: '#ffb46a', x: near.x, y: near.y, z: near.z, h: 1.6, d: hypot(P.pos.x - near.x, P.pos.z - near.z) };
       this.now = hot ? `Demir kızgın %${Math.round(k * 100)} · vur!` : `Demir soğuk · yanan ocağa çek (%${Math.round(k * 100)})`;
     } else { this.pin = null; this.heatUp(T, 0); if ((T.wait = (T.wait || 0) + dt) > 2.4) { E.busy = false; this.end(S); } }
   },

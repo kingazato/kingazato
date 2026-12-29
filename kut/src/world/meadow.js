@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LEAF_MATS } from './foliage.js';
-import { groundColor, heightAt, surfaceAt, WORLD, mouthZone, paved, under } from './Terrain.js';
+import { groundColor, heightAt, surfaceAt, WORLD, mouthZone, paved, under, ergeneWorn } from './Terrain.js';
 import { fbm, mulberry32 } from '../util/noise.js';
 import { addWind } from './wind.js';
 
@@ -147,7 +147,7 @@ function ring(scene, { geo, mat: base }, R, order) {
     for (let j = 0; j <= CELL; j++) for (let i = 0; i <= CELL; i++) H.push(heightAt(x0 + i, z0 + j));
     const GN = CELL / 3;
     for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) { const a = H[min(CELL, j * 3) * (CELL + 1) + min(CELL, i * 3)], b = H[min(CELL, j * 3 + 1) * (CELL + 1) + min(CELL, i * 3)], e = H[min(CELL, j * 3) * (CELL + 1) + min(CELL, i * 3 + 1)]; G.push(groundColor(x0 + i * 3, z0 + j * 3, a, Math.hypot(a - b, a - e), new THREE.Color())); }
-    let n = 0;
+    let n = 0; const vale = (x0 - 134) ** 2 + (z0 + 134) ** 2 < 2500; // Demir Dağ vadisinin çiğnenmiş yeri
     for (let k = 0; k < Math.round(PER * dens); k++) {
       const lx = rng() * CELL, lz = rng() * CELL, x = x0 + lx, z = z0 + lz;
       const road = z < 0 && z > -92 ? Math.abs(x + 0.65 * Math.sin(z * 0.17)) : 99;
@@ -155,6 +155,7 @@ function ring(scene, { geo, mat: base }, R, order) {
       const patch = 0.5 + 0.25 * Math.sin(x * 0.83 + z * 0.57) + 0.25 * Math.cos(z * 1.47 - x * 0.62);
       // Ateş çevresi, yol, Kam'ın yeri ve ateş halkası boş; öbek öbek seyrelir
       if (mouthZone(x, z) || paved(x, z)) continue;
+      if (vale) { const w = ergeneWorn(x, z); if (w > 0.16 + rng() * 0.5) continue; }
       if (dc < 4.2 || road < 1.62 + rng() * 0.7 || dk < 0.43 || Math.abs(dc - 11) < 0.38 + rng() * 0.33 || rng() > 0.54 + 0.65 * patch) continue;
       const ix = lx | 0, iz = lz | 0, b = iz * (CELL + 1) + ix;
       const y = surfaceAt(x, z);

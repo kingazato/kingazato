@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ERGENE as E, ergeneWorld as W, ergeneLocal, ergeneRim, goatPath, goatLean, heightAt } from './Terrain.js';
+import { ERGENE as E, ergeneWorld as W, ergeneLocal, ergeneRim, goatPath, goatLean, heightAt, YURTS } from './Terrain.js';
+import { valleyLife } from './valley.js';
 import { rockMaterial } from './rock.js';
 import { blocks, B, hs } from './cliff.js';
 import { Mason } from './mason.js';
@@ -121,22 +122,23 @@ export function buildErgene(world) {
   // çit ve odun yığını
   const logs = []; for (let i = 0; i < 26; i++) { const r = i % 7, q = (i / 7) | 0; logs.push([(-4.5 + r * 0.34 + q * 0.17), 0.16 + q * 0.28]); } for (const [o, yy] of logs) at(-14 + o * 0.55 + 2.2, 15.2, yy, turn + PI / 2 + (rnd() - 0.5) * 0.06).add('metal', new THREE.CylinderGeometry(0.15, 0.17, 2.3, 7).rotateX(PI / 2), WOOD, { tone: 0.3 }); world.addCollider(...W(-14, 15), 1.5);
   for (let i = 0; i < 40; i++) { const a = rnd() * T, r = Math.sqrt(rnd()) * 1.7; at(-15.5 + cos(a) * r, -14.5 + sin(a) * r, max(0.05, 0.75 - r * 0.42), rnd() * 6, rnd(), rnd()).block(0.42, 0.3, 0.36, '#1d1816', { b: 0.06 }); } world.addCollider(...W(-15.5, -14.5), 1.5);
-  const G = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 1.9, moss: 0.25, carved: true, peek: true }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.2 }), glow: M.glow('#ffb060', 1.6) }); world.scene.add(G);
+  const life = valleyLife(world, K, at, rnd); world.scene.add(...life);
+  const G = K.build({ stone: rockMaterial({ kind: 'kaya', scale: 1.9, moss: 0.25, carved: true, peek: true }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.2 }), glow: M.glow('#ffb060', 1.6) }); G.metal.castShadow = true; world.scene.add(G);
   // Körük tulumları: tek örneklenmiş ağ, her biri kendi soluğuyla
   const bag = new THREE.LatheGeometry([[0.1, 0], [0.34, 0.12], [0.44, 0.34], [0.36, 0.5], [0.46, 0.66], [0.36, 0.84], [0.42, 1], [0.24, 1.2], [0.09, 1.3], [0, 1.31]].map(([a, b]) => new THREE.Vector2(a, b)), 16).rotateX(-PI / 2).translate(0, 0.42, 0.72), bags = new THREE.InstancedMesh(bag, new THREE.MeshStandardMaterial({ color: HIDE, roughness: 0.85 }), 7); bags.castShadow = bags.receiveShadow = true; world.scene.add(bags);
   // Yurtlar ve huşlar
-  const yurts = [[7, 17.5], [-4, 18.6], [5, -18.2]].map(([c, s]) => { const [x, z] = W(c, s), Y = M.makeYurt(); Y.scale.setScalar(0.92); Y.position.set(x, heightAt(x, z) - 0.05, z); Y.rotation.y = atan2(E.x - x, E.z - z); Y.updateMatrixWorld(true); const by = new Map(); Y.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); const G2 = g.index ? g.toNonIndexed() : g; if (!G2.attributes.color) G2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(G2.attributes.position.count * 3).fill(1), 3)); const c = G2.attributes.color, q = o.material.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * q.r, c.getY(i) * q.g, c.getZ(i) * q.b); by.set(o, G2); } }); world.addCollider(x, z, 3.1); world.addCamCyl(x, z, 3.0, Y.position.y - 1, Y.position.y + 2.9); return mergeGeometries([...by.values()]); });
+  const yurts = YURTS.map(([c, s]) => { const [x, z] = W(c, s), Y = M.makeYurt(true); Y.scale.setScalar(0.92); Y.position.set(x, heightAt(x, z) - 0.05, z); Y.rotation.y = atan2(E.x - x, E.z - z); Y.updateMatrixWorld(true); const by = new Map(); Y.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); const G2 = g.index ? g.toNonIndexed() : g; if (!G2.attributes.color) G2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(G2.attributes.position.count * 3).fill(1), 3)); const c = G2.attributes.color, q = o.material.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * q.r, c.getY(i) * q.g, c.getZ(i) * q.b); by.set(o, G2); } }); world.addCollider(x, z, 3.1); world.addCamCyl(x, z, 3.0, Y.position.y - 1, Y.position.y + 2.9); return mergeGeometries([...by.values()]); });
   const felt = new THREE.Mesh(mergeGeometries(yurts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); felt.castShadow = felt.receiveShadow = true; world.scene.add(felt);
   const TT = treeTypes(), put = { birch: [], pine: [] }, d = new THREE.Object3D(); for (const [t, c, s, k] of [['birch', 13, 15, 0.8], ['birch', 16.5, 13.4, 0.62], ['birch', 1.5, 21.5, 0.75], ['birch', 14, -14, 0.85], ['birch', 11, -17.5, 0.66], ['birch', -3, -20.5, 0.78], ['birch', -7, -19, 0.58], ['pine', 18, -9, 0.6], ['pine', -11, 19.6, 0.62], ['birch', 19, 6, 0.5]]) { const [x, z] = W(c, s); d.position.set(x, heightAt(x, z) - 0.15, z); d.rotation.set(0, rnd() * 6, 0); d.scale.setScalar(k); d.updateMatrix(); put[t].push(d.matrix.clone()); world.addCollider(x, z, 0.4 * k); }
   for (const k in put) { const t = TT[k]; world.instanced(t.trunk, nearFade(new THREE.MeshStandardMaterial({ ...bark(t.bark), color: t.trunkColor, roughness: 0.95 })), put[k], null, true, 64, 0, t.lo.trunk); world.instanced(t.canopy, foliageMaterial(), put[k], (i, c) => c.set(t.colors[i % t.colors.length]), true, 64, 0, t.lo.canopy); }
-  const site = [iron.mesh, iron.tunnel, iron.day, G, bags, felt], q = new THREE.Object3D(); let shown = true;
+  const site = [iron.mesh, iron.tunnel, iron.day, G, bags, felt, ...life], q = new THREE.Object3D(); let shown = true;
   const R = {
     ...iron, hearths, anvil: K.anvil, site, open: false,
     /** k: 0 soğuk … 1 kapı açık. Kayıttan gelince doğrudan son hâli. */
     set(heat, melt) { iron.u.uHeat.value = heat; iron.u.uMelt.value = melt; const o = melt > 0.55; if (o !== R.open) { R.open = o; for (const c of iron.cols) if (c.kapi) c.r = o ? -9 : 1.75; } iron.tunnel.visible = iron.day.visible = shown && melt > 0.02; },
     tick(dt, t, cam) {
       const dx = cam.x - E.x, dz = cam.z - E.z, far = hypot(dx, dz), on = far < 150; for (const p of parts) { const e = hypot(cam.x - p.x, cam.z - p.z); p.mesh.visible = far < 260; p.mesh.geometry = e > 30 + (p.mesh.geometry === p.g ? 4 : 0) ? p.far : p.g; }
-      if (on !== shown) { shown = on; for (const o of site) o.visible = on; R.set(iron.u.uHeat.value, iron.u.uMelt.value); } if (!on) return; iron.u.uT.value = t; if (far > 60) return;
+      if (on !== shown) { shown = on; for (const o of site) o.visible = on; R.set(iron.u.uHeat.value, iron.u.uMelt.value); } if (!on) return; iron.u.uT.value = t; G.flames.tick(t); if (far > 60) return;
       for (const h of hearths) { h.pump = max(0, h.pump - dt * 1.6); const b = 0.93 + 0.07 * sin(t * 1.3 + h.i) - 0.34 * sin(min(1, h.pump) * PI); q.position.set(h.bx, h.by, h.bz); q.rotation.set(0, h.f, 0); q.scale.set(1.08, 1.05 * b, 1); q.updateMatrix(); bags.setMatrixAt(h.i, q.matrix); } bags.instanceMatrix.needsUpdate = true;
     },
   };

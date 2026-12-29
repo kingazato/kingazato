@@ -530,7 +530,7 @@ export function buildLivingWorld(world) {
         world.addCollider(x + alongX * (i - len / 2), z + alongZ * (i - len / 2), 1.39).camBox = true;
       }
     }
-    spot(10 * sx, -83).add(M.makeYurt()); // avluda çadırlar
+    spot(10 * sx, -83).add(M.makeYurt(true)); // avluda çadırlar
     world.addCollider(10 * sx, -83, 3.32);
   }
   // Kale kapısı

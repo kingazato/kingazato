@@ -275,7 +275,8 @@ function feltShell(color, seg, prof, fn) {
   return m;
 }
 
-export function makeYurt() {
+/** rich: oymalı kapı ve bezekli kuşak (Demir Dağ ve kale avlusu). Obadaki çadırların kapısını ve bezeğini living.js giydirir. */
+export function makeYurt(rich = false) {
   const g = new THREE.Group(), { sin, cos, abs, exp, max } = Math;
   const blot = (a, y) => 0.5 + 0.25 * sin(a * 5 + y * 2.1) + 0.25 * sin(a * 11 - y * 3.7 + 1.3);
   g.add(feltShell('#ab9a77', 48, [[3.215, -0.05], [3.215, 0.22], [3.205, 0.5], [3.2, 0.85], [3.2, 1.3], [3.2, 1.72], [3.19, 2.02]], (a, t, y) => {
@@ -287,11 +288,20 @@ export function makeYurt() {
     return [0, -sag, 1 - 0.2 * (1 - k) ** 6 - 0.2 * blot(a, y * 3) - 0.4 * exp(-(3.7 - y) * 2.6) - (t === 0 ? 0.3 : 0), 0.985];
   }));
   g.add(at(cyl(3.24, 3.24, 0.25, mat('#8e2a20'), 48), 0, 1.85, 0));
-  for (const y of [0.62, 1.12]) { const rope = new THREE.Mesh(new THREE.TorusGeometry(3.225, 0.021, 3, 32), mat('#5a3e28')); g.add(at(rope, 0, y, 0, Math.PI / 2)); } // kıl urgan kuşak
+  for (const y of [0.62, 1.12]) { const rope = new THREE.Mesh(new THREE.TorusGeometry(3.24, 0.03, 4, 48), mat('#5a3e28')); g.add(at(rope, 0, y, 0, Math.PI / 2)); } // kıl urgan kuşak
   g.add(at(cyl(0.55, 0.55, 0.25, mat('#5a3b22'), 10), 0, 3.72, 0));
-  g.add(at(box(1.1, 1.6, 0.14, mat('#9b2a1f')), 0, 0.8, 3.17));
-  g.add(at(box(1.3, 0.16, 0.18, mat('#c9a03a')), 0, 1.66, 3.19));
-  g.add(at(box(0.5, 0.06, 0.16, mat('#c9a03a')), 0, 1.0, 3.25));
+  if (!rich) {
+    g.add(at(box(1.1, 1.6, 0.14, mat('#9b2a1f')), 0, 0.8, 3.17));
+    g.add(at(box(1.3, 0.16, 0.18, mat('#c9a03a')), 0, 1.66, 3.19));
+    g.add(at(box(0.5, 0.06, 0.16, mat('#c9a03a')), 0, 1.0, 3.25));
+    return g;
+  }
+  // Kapı (V58): oymalı ahşap çerçeve, iki kanat, göbekte eşkenar bezek; kuşakta üçgen üçgen keçe işi
+  const kap = mat('#8a3324'), ince = mat('#c39a45'), ahsap = mat('#5b3c26');
+  for (const k of [-1, 1]) { g.add(at(box(0.13, 1.74, 0.2, ahsap), k * 0.6, 0.84, 3.2)); g.add(at(box(0.5, 1.52, 0.09, kap), k * 0.262, 0.8, 3.21)); for (const y of [0.42, 1.18]) { g.add(at(box(0.36, 0.52, 0.03, ahsap), k * 0.262, y, 3.255)); g.add(at(box(0.17, 0.17, 0.03, ince), k * 0.262, y, 3.272, 0, 0, Math.PI / 4)); } }
+  g.add(at(box(1.5, 0.15, 0.26, ahsap), 0, 1.68, 3.22)); g.add(at(box(1.16, 0.05, 0.03, ince), 0, 1.68, 3.352)); g.add(at(box(1.34, 0.1, 0.34, ahsap), 0, 0.02, 3.26)); g.add(at(box(0.05, 0.16, 0.05, ince), 0.05, 0.8, 3.27));
+  { const p = [], idx = [], n = 44; for (let i = 0; i < n; i++) { const a0 = (i / n) * Math.PI * 2, da = Math.PI / n, r = 3.262; for (const [a, y] of [[a0 - da * 0.86, 1.77], [a0 + da * 0.86, 1.77], [a0, 1.92]]) p.push(sin(a) * r, y, cos(a) * r); idx.push(i * 3, i * 3 + 1, i * 3 + 2); }
+    const z = new THREE.BufferGeometry(); z.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); z.setIndex(idx); z.computeVertexNormals(); g.add(new THREE.Mesh(z, mat('#d8c79c'))); }
   return g;
 }
 

@@ -58,6 +58,16 @@ export const goatPath = (c) => 4.6 * Math.sin((c - 25) * 0.21) * smoothstep(24, 
 /** Yolun eğikliği: yan uzaklık bununla bölünür ki kıvrımda geçit daralmasın. */
 export const goatLean = (c) => Math.hypot(1, 0.966 * Math.cos((c - 25) * 0.21) * smoothstep(24, 31, c));
 export const ergeneRim = (a) => ERGENE.R * (1 + 0.075 * Math.sin(a * 3 + 0.6) + 0.045 * Math.sin(a * 5 + 2.2) + 0.02 * Math.sin(a * 9));
+/** Vadinin çiğnenmiş yeri, 0-1: ağızdan örse giden yol, yurtlara ayrılan kollar, ocakların önündeki meydan, ateşin ve ağılın çevresi. Ot buna göre seyrelir. */
+export const YURTS = [[7, 17.5], [-4, 18.6], [5, -18.2]], VALLEY_FIRE = [5.2, 11.2], PEN = [-5.4, -18.6, 3.7];
+const TRACKS = [[25, 0, 14, 1.3, 1.5], [14, 1.3, 3, -0.6, 1.4], [3, -0.6, -9, 0, 1.7], [14, 1.3, 7, 14.2, 0.9], [2, -0.4, -2.6, 15.2, 0.9], [8, 0.4, 4.4, -14.8, 0.9], [-7, 0, -5, -14.6, 0.7]];
+export function ergeneWorn(x, z) {
+  const [c, s] = ergeneLocal(x, z); if (c > 27 || c * c + s * s > 900) return 0;
+  const n = fbm(x * 0.32, z * 0.32, 2, 53) - 0.5; let k = smoothstep(11.5, 6.5, Math.hypot((c + 18.5) * 1.15, s) + n * 5);
+  for (const [a, b, e, f, w] of TRACKS) { const u = e - a, v = f - b, t = Math.min(1, Math.max(0, ((c - a) * u + (s - b) * v) / (u * u + v * v))); k = Math.max(k, 0.92 * smoothstep(w + 0.9, w * 0.4, Math.hypot(c - a - u * t, s - b - v * t) + n * 1.5)); }
+  for (const [a, b] of YURTS) k = Math.max(k, 0.8 * smoothstep(5, 3.3, Math.hypot(c - a, s - b) + n));
+  k = Math.max(k, smoothstep(4.1, 2.7, Math.hypot(c - VALLEY_FIRE[0], s - VALLEY_FIRE[1]) + n)); return Math.max(k, 0.7 * smoothstep(PEN[2] + 0.6, PEN[2] - 1, Math.hypot(c - PEN[0], s - PEN[1]) + n));
+}
 /** Vadinin zemini: h doğal yükseklik. Dağın kütlesi, içindeki düz taban ve yarık. */
 function ergeneAt(x, z, h) {
   const px = x - ERGENE.x, pz = z - ERGENE.z, q = px * px + pz * pz; if (q > 4096) return h;
@@ -207,7 +217,8 @@ export function groundColor(x, z, h, slope, out = new THREE.Color()) {
   if (ergeneNear(x, z) && inErgene(x, z, 8)) {
     const [c, s] = ergeneLocal(x, z), d = Math.hypot(c, s), k = smoothstep(66, 44, d), inn = smoothstep(ergeneRim(Math.atan2(s, c)) + 1, ergeneRim(Math.atan2(s, c)) - 3, d);
     out.lerp(C.iron, k * (1 - inn) * smoothstep(0.35, 0.8, slope) * 0.8); out.lerp(C.rust, k * (1 - inn) * smoothstep(0.5, 0.72, fbm(x * 0.05 + 4, z * 0.05, 3, 47)) * 0.6);
-    out.lerp(C.lush, inn * 0.5); out.lerp(C.dirt, 0.7 * smoothstep(3.6, 1.2, Math.abs(s - goatPath(c)) + (c < 24 ? (24 - c) * 0.12 : 0)) * smoothstep(8, 20, c)); out.lerp(C.soil, 0.75 * smoothstep(-13, -19, c) * smoothstep(13, 7, Math.abs(s)) * inn);
+    const worn = ergeneWorn(x, z);
+    out.lerp(C.lush, inn * 0.5); out.lerp(C.dirt, worn * 0.86); out.lerp(C.lair, 0.62 * smoothstep(8.5, 3, Math.hypot((c + 17.5) * 1.3, Math.abs(s) * 0.8))); out.lerp(C.dirt, 0.7 * smoothstep(3.6, 1.2, Math.abs(s - goatPath(c)) + (c < 24 ? (24 - c) * 0.12 : 0)) * smoothstep(8, 20, c)); out.lerp(C.soil, 0.75 * smoothstep(-13, -19, c) * smoothstep(13, 7, Math.abs(s)) * inn);
   }
   // Kaleye giden toprak yol
   if (z < -6 && z > -106) out.lerp(C.dirt, 0.88 * smoothstep(3.9, 1.7, Math.abs(x + 0.65 * Math.sin(z * 0.17))));
