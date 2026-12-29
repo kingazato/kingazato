@@ -9,6 +9,7 @@ import { trialType } from '../entities/godFoes.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
 import { GOD_IDS, PANTHEON, TIERS, GIFTS, VOW } from '../data/gods.js';
+import { COMMON, HEARD } from '../data/godLines.js';
 import { Story } from './Story.js';
 import { FIGHTS } from './GodFights.js';
 import { dress } from './champs.js';
@@ -117,7 +118,7 @@ export class Gods extends Story {
     const T = this.tierOf(id); this.speak([[this.name(id), D.hail[T.id]]], () => this.menu(id));
   }
   /** Henüz yüzünü göstermeyen tanrı: taştan kopan ışık. */
-  voice(id, st) { const g = this.game, c = PANTHEON[id].color; g.particles.burst(V.set(st.dais.x, st.dais.y + 1.6, st.dais.z).clone(), { count: 46, color: c, speed: 1.6, up: 2.4, gravity: 0.5, size: 0.13, life: 2.2, spread: 0.9 }); g.particles.shockwave(V.set(st.dais.x, st.dais.y + 0.3, st.dais.z).clone(), 4, c); }
+  voice(id, st) { this.game.speech?.load(id); const g = this.game, c = PANTHEON[id].color; g.particles.burst(V.set(st.dais.x, st.dais.y + 1.6, st.dais.z).clone(), { count: 46, color: c, speed: 1.6, up: 2.4, gravity: 0.5, size: 0.13, life: 2.2, spread: 0.9 }); g.particles.shockwave(V.set(st.dais.x, st.dais.y + 0.3, st.dais.z).clone(), 4, c); }
 
   menu(id) {
     const g = this.game, s = this.state[id], D = PANTHEON[id], T = this.tierOf(id), O = this.oaths.find((o) => o.g === id), F = SKY[id], L = [], add = (label, note, go) => L.push({ label, note, go }), left = this.talkLeft(id);
@@ -159,8 +160,8 @@ export class Gods extends Story {
   plain() { const R = ['common', 'good', 'rare', 'epic', 'legend'], P = this.game.player; return [...P.inv].filter((it) => it && !it.lock && !it.fav).sort((a, b) => R.indexOf(a.r ?? a.rarity) - R.indexOf(b.r ?? b.rarity) || (a.value || 0) - (b.value || 0))[0] ?? null; }
   gifts(id) {
     const g = this.game, D = PANTHEON[id], K = Object.keys(GIFTS), w = this.giftWait(id), back = () => this.menu(id);
-    if (w) return this.speak([[this.name(id), 'Saçın daha taşın dibinde duruyor. Kurt kuş yesin, sonra yine getirirsin.']], back);
-    this.sel(this.name(id), 'Ne getirdin?', [...K.map((k) => ({ label: GIFTS[k].name, note: this.have(k) ? GIFTS[k].cost : `${GIFTS[k].cost} · yok` })), { label: 'Vazgeç' }], (i) => {
+    if (w) return this.speak([[this.name(id), COMMON.wait]], back);
+    this.sel(this.name(id), COMMON.bring, [...K.map((k) => ({ label: GIFTS[k].name, note: this.have(k) ? GIFTS[k].cost : `${GIFTS[k].cost} · yok` })), { label: 'Vazgeç' }], (i) => {
       const k = K[i]; if (!k) return back(); if (!this.have(k)) { g.ui.toast(`Buna gücün yetmiyor: ${GIFTS[k].cost}`, 'warn', 2.5); return this.gifts(id); }
       if (k === 'esya' && this.forbid('sell')) return back(); this.offer(id, k); back();
     });
@@ -174,15 +175,15 @@ export class Gods extends Story {
 
   // ---- ant (T3)
   swear(id) {
-    const g = this.game, D = PANTHEON[id], back = () => this.menu(id); if (this.oaths.length >= 2) return this.speak([[this.name(id), 'İki söz taşıyan üçüncüyü düşürür. Önce birini bitir.']], back);
-    const K = ['savas', 'baris', 'armagan']; this.sel(this.name(id), 'Kılıcını ortaya koy. Hangi ant?', [...K.map((k) => { const o = D.oaths[k]; return { label: o.name, note: o.none || `${o.text}${k === 'savas' ? '. Ödül: gönül, eşya, akçe' : ''}` }; }), { label: 'Vazgeç' }], (i) => {
+    const g = this.game, D = PANTHEON[id], back = () => this.menu(id); if (this.oaths.length >= 2) return this.speak([[this.name(id), COMMON.two]], back);
+    const K = ['savas', 'baris', 'armagan']; this.sel(this.name(id), COMMON.which, [...K.map((k) => { const o = D.oaths[k]; return { label: o.name, note: o.none || `${o.text}${k === 'savas' ? '. Ödül: gönül, eşya, akçe' : ''}` }; }), { label: 'Vazgeç' }], (i) => {
       const k = K[i]; if (!k) return back(); const o = D.oaths[k]; if (o.none) return this.speak([[this.name(id), `${o.none}. Demirini yanından ayırma, yeter.`]], back);
-      this.speak([['@', VOW], [this.name(id), { yigit: 'Kılıç işitti. Tuğlar tanık.', barbar: 'Ateş işitti. Tütün göğe gitti.', suikast: 'Gölgen işitti. O unutmaz.', saman: 'Gök işitti. Sözün artık yıldızların arasında.', ayca: 'Kuğular işitti. Sesin yumuşaktı.', demir: 'Demir işitti.' }[id]]], () => {
+      this.speak([['@', VOW], [this.name(id), HEARD[id]]], () => {
         this.oaths.push({ g: id, k, n: 0 }); this.warn = {}; g.sfx.levelUp(); g.ui.banner(o.name, `${this.name(id)}: ${o.text}`); this.calm(id); this.apply(); g.save(); g.lore?.scan();
       });
     });
   }
-  unbind(id) { const g = this.game, i = this.oaths.findIndex((o) => o.g === id); if (i < 0) return; this.oaths.splice(i, 1); this.apply(); this.speak([[this.name(id), 'Yüzüme söyledin, buna bir şey demem. Ama söz hafifledi.']], () => { this.heart(id, -5, 'andını çözdün'); this.menu(id); }); }
+  unbind(id) { const g = this.game, i = this.oaths.findIndex((o) => o.g === id); if (i < 0) return; this.oaths.splice(i, 1); this.apply(); this.speak([[this.name(id), COMMON.undo]], () => { this.heart(id, -5, 'andını çözdün'); this.menu(id); }); }
   /** Barış andı içilince yakındaki o tür düşmanlar yatışır. */
   calm(id) { const o = this.oaths.find((x) => x.g === id && x.k === 'baris'); if (o) for (const e of this.game.enemies) if (!e.dead && this.peace(e) && e.engaged) e.setState('return'); }
   /** Bu düşmanla barış var mı? (Enemy.js: kendiliğinden saldırmaz) */
@@ -219,8 +220,8 @@ export class Gods extends Story {
   // ---- kandaşlık
   get bloods() { return GOD_IDS.filter((id) => this.state[id].blood).length; }
   bleed(id) {
-    const g = this.game, s = this.state[id], D = PANTHEON[id], N = this.name(id); if (this.bloods >= 2) return this.speak([[N, 'Kanın iki kişiye yeter. Üçüncüye su kalır, su da ant tutmaz.']], () => this.menu(id));
-    this.speak([[N, 'Kadehi al. Kımızın içine benden bir damla, senden bir damla.'], ['@', 'Kanım kanına karışsın.'], [N, 'Kanın kanıma. Bundan sonra senin düşmanın benim, benim yasım senin.'], ['@', VOW]], () => {
+    const g = this.game, s = this.state[id], D = PANTHEON[id], N = this.name(id); if (this.bloods >= 2) return this.speak([[N, COMMON.full]], () => this.menu(id));
+    this.speak([[N, COMMON.cup], ['@', 'Kanım kanına karışsın.'], [N, COMMON.blood], ['@', VOW]], () => {
       s.blood = true; s.m = 100; g.ui.flash(); g.sfx.thunder(); g.sfx.levelUp(); g.cam.shake = 0.5; g.particles.shockwave(g.player.pos.clone(), 12, D.color); g.ui.banner(`${N} ile kandaş oldun`, `Kalıcı: ${D.blood.note}`); g.loot.grant('legend'); this.apply(); this.gesture('zafer'); g.save(); g.lore?.scan();
     });
   }
@@ -268,7 +269,7 @@ export class Gods extends Story {
   ascend(id) {
     const g = this.game, D = g.descent, P = g.player; if (D.run) return; const why = this.busy(); if (why) return g.ui.toast(why, 'warn', 3);
     this.hideGod(); this.show(null, 0); g.story.wipe(); g.story.key = null; this.block = 'tanri' + id;
-    loadGltf(ENEMY_TYPES[PANTHEON[id].sky.cap.type].model.url).catch(() => {}); // önder birinci perde sürerken hazırlanır
+    g.speech?.load(id); loadGltf(ENEMY_TYPES[PANTHEON[id].sky.cap.type].model.url).catch(() => {}); // önder birinci perde sürerken hazırlanır
     this.sky ??= new SkyRealm(g, { x: D.realm.x, z: D.realm.z }); D.ground = D.realm; D.realm = this.sky;
     const back = this.site3 ? this.site3.seats[GOD_IDS.indexOf(id)].ring : P.pos; P.pos.set(back.x, back.y ?? P.pos.y, back.z);
     D.enter({ seed: 57, daily: false, heat: 0 }); const r = D.run; Object.assign(r, { story: this, floor: 7, goals: ['boss'], goal: 'boss', state: 'play', t: 0, hazT: 6, spawnT: 1.6 });

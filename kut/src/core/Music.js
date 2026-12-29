@@ -29,7 +29,7 @@ export class Music {
     const c = this.sfx.ctx;
     if (!c || this.bus) return !!this.bus;
     this.bus = c.createGain();
-    this.bus.gain.value = this.on ? 0.55 * (this.vol / 100) : 0;
+    this.bus.gain.value = this.level;
     // Hafif oda yankısı: kısa gecikme + geri besleme
     const delay = c.createDelay(1);
     delay.delayTime.value = 0.27;
@@ -56,14 +56,17 @@ export class Music {
   setVol(v) {
     this.vol = v; this.on = v > 0;
     try { localStorage.setItem('kut-musicvol', v); localStorage.setItem('kut-music', this.on ? 'on' : 'off'); } catch { /* özel kip */ }
-    this.bus?.gain.setTargetAtTime(0.55 * (v / 100), this.sfx.ctx.currentTime, 0.1);
+    this.bus?.gain.setTargetAtTime(this.level, this.sfx.ctx.currentTime, 0.1);
   }
+  /** O anki ses: tanrı konuşurken (duck) müzik geri çekilir. */
+  get level() { return this.on ? 0.55 * (this.vol / 100) * (this.low ? 0.4 : 1) : 0; }
+  duck(on) { if (!!this.low === on) return; this.low = on; this.bus?.gain.setTargetAtTime(this.level, this.sfx.ctx.currentTime, on ? 0.12 : 0.5); }
 
   toggle() {
     if (!this.vol) this.vol = 60;
     this.on = !this.on;
     try { localStorage.setItem('kut-music', this.on ? 'on' : 'off'); } catch { /* özel kip */ }
-    if (this.bus) this.bus.gain.setTargetAtTime(this.on ? 0.55 * (this.vol / 100) : 0, this.sfx.ctx.currentTime, 0.3);
+    if (this.bus) this.bus.gain.setTargetAtTime(this.level, this.sfx.ctx.currentTime, 0.3);
     return this.on;
   }
 

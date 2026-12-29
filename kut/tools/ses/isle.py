@@ -1,0 +1,49 @@
+"""
+isle.py: ham sözleri (ham/<tanrı>-<anahtar>.wav, 48 kHz) tanrı sesine çevirir ve src/assets/ses/<tanrı>.kses paketini yazar.
+Her tanrının mekânı ayrıdır: beden (perde), ikinci fısıltı, demir çınlaması, gök yankısı. Kullanım: isle.py <çalışma klasörü> <çıktı klasörü> [kbit]
+"""
+import sys, os, json, struct, subprocess, tempfile
+from concurrent.futures import ThreadPoolExecutor
+if os.environ.get('SES_PK'): sys.path.append(os.environ['SES_PK'])
+import numpy as np, soundfile as sf
+from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
+SR = 48000
+# beden: çalma hızı (küçükse kalın ve iri) · yanki: süre sn, pay, tiz sınırı · ikiz: gecikme ms, pay, alt sınır Hz · demir: tarak ms, pay
+A = {'yigit': dict(beden=.92, yanki=(1.1, .12, 4200), sicak=.35), 'barbar': dict(beden=.97, yanki=(.8, .08, 5200), sicak=.25), 'suikast': dict(beden=.98, yanki=(1.5, .16, 3400), ikiz=(31, .30, 1400)),
+     'saman': dict(beden=.97, yanki=(2.4, .20, 4800)), 'ayca': dict(beden=1.0, yanki=(1.9, .17, 9000)), 'demir': dict(beden=.94, yanki=(1.4, .13, 3600), demir=((7.1, 11.3), .20), sicak=.45)}
+rng = np.random.default_rng(57); f = lambda n, kind, fr: butter(n, np.array(fr) / (SR / 2), kind, output='sos')
+def ir(sn, tiz):
+    n = int(sn * SR); t = np.arange(n) / SR; w = rng.standard_normal(n) * np.exp(-6.2 * t / sn); w = sosfilt(f(2, 'low', tiz), sosfilt(f(2, 'high', 180), w)); w[:int(.012 * SR)] = 0; return w / np.sqrt(np.sum(w ** 2))
+IR = {k: ir(v['yanki'][0], v['yanki'][2]) for k, v in A.items()}
+def kirp(a):  # baş ve sondaki sessizlik
+    h = 480; e = np.array([np.sqrt(np.mean(a[i:i + h] ** 2)) for i in range(0, len(a) - h, h)]); k = np.where(e > max(e.max() * .02, 1e-4))[0]
+    return a if not len(k) else a[max(0, k[0] * h - 960):min(len(a), (k[-1] + 1) * h + 2400)]
+def isle(p, g):
+    a, r = sf.read(p, dtype='float32'); a = a.mean(1) if a.ndim > 1 else a; K = A[g]
+    if r != SR: q = np.gcd(r, SR); a = resample_poly(a, SR // q, r // q)
+    a = kirp(a); n = len(a); fd = int(.008 * SR); a[:fd] *= np.linspace(0, 1, fd); a[-fd * 3:] *= np.linspace(1, 0, fd * 3)
+    if K['beden'] != 1: a = resample_poly(a, 100, round(100 * K['beden']))
+    a = sosfilt(f(2, 'high', 65), a); a = a / (np.sqrt(np.mean(a ** 2)) + 1e-9) * .1
+    if K.get('sicak'): lo = sosfilt(f(2, 'low', 260), a); a = a + lo * K['sicak']; a = np.tanh(a * 2.2) / 2.2
+    s = int(.75 * SR); x = np.concatenate([a, np.zeros(s)]); o = x.copy()
+    if K.get('ikiz'): d, m, lo = K['ikiz']; z = sosfilt(f(2, 'high', lo), x); k = int(d * SR / 1000); o[k:] += z[:-k] * m; k = int(d * 2.3 * SR / 1000); o[k:] += z[:-k] * m * .5
+    if K.get('demir'):
+        for d in K['demir'][0]: k = int(d * SR / 1000); o[k:] += x[:-k] * K['demir'][1]; o[2 * k:] += x[:-2 * k] * K['demir'][1] * .5
+    o = o + fftconvolve(x, IR[g])[:len(x)] * K['yanki'][1]; e = int(.5 * SR); o[-e:] *= np.linspace(1, 0, e) ** 1.5
+    # konuşma düzeyi: sesli bölümün ortalaması eşitlenir, tepe yumuşak sınırlanır
+    fr = np.array([np.mean(o[i:i + 2400] ** 2) for i in range(0, len(o) - 2400, 2400)]); o *= .125 / np.sqrt(np.mean(fr[fr > fr.max() * .05])); o = np.where(np.abs(o) > .6, np.sign(o) * (.6 + .3 * np.tanh((np.abs(o) - .6) / .3)), o)
+    return o.astype('float32')
+def opus(a, kb):
+    with tempfile.TemporaryDirectory() as d:
+        sf.write(d + '/a.wav', a, SR, subtype='PCM_16'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/a.wav', '-ac', '1', '-c:a', 'libopus', '-b:a', f'{kb}k', '-vbr', 'on', '-application', 'voip', '-frame_duration', '40', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', d + '/a.ogg'], check=True); return open(d + '/a.ogg', 'rb').read()
+if __name__ == '__main__':
+    W, out = sys.argv[1:3]; kb = sys.argv[3] if len(sys.argv) > 3 else '20'; L = json.load(open(W + '/satirlar.json')); os.makedirs(out, exist_ok=True); os.makedirs(W + '/son', exist_ok=True); T = 0
+    for g in A:
+        J = [x for x in L if x['g'] == g and os.path.exists(f"{W}/ham/{g}-{x['k']}.wav")]
+        if not J: continue
+        def yap(x): a = isle(f"{W}/ham/{g}-{x['k']}.wav", g); sf.write(f"{W}/son/{g}-{x['k']}.wav", a, SR); return x['k'], opus(a, kb), len(a) / SR
+        with ThreadPoolExecutor(3) as ex: R = list(ex.map(yap, J))
+        D, b = {}, b''
+        for k, o, s in R: D[k] = [len(b), len(o), round(s, 2)]; b += o
+        h = json.dumps(D, separators=(',', ':')).encode(); open(f'{out}/{g}.kses', 'wb').write(struct.pack('<I', len(h)) + h + b); T += len(b) + len(h); print(g, len(R), 'söz', round(sum(r[2] for r in R)), 'sn', round((len(b) + len(h)) / 1024), 'KB', flush=True)
+    print('toplam', round(T / 1024), 'KB')

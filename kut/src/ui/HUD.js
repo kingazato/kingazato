@@ -129,7 +129,7 @@ export class HUD {
         <div class="set-top"><h2>Ayarlar</h2><p>Oyun duraklatıldı</p><button id="btn-resume" class="pri">${icon('oyna')}Oyuna Dön</button></div>
         <div class="set-grid">
           <section><h4>Görüntü</h4><button id="btn-q" class="set"></button><button id="btn-fps" class="set"></button><button id="btn-full" class="set"></button><button id="btn-meter" class="set desk-only"></button><button id="btn-ctrl" class="set touch-only">${icon('kumanda')}<span>Kontroller</span><b>Düzenle</b></button><button id="btn-bench" class="set">${icon('hiz')}<span class="olc-ad">Telefonu Ölç</span><b>40 sn</b></button><button id="btn-heat" class="set"></button></section>
-          <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
+          <section><h4>Ses</h4><div class="vol-row"><label>${icon('ses')}<span>Efekt sesi</span><input id="vol-sfx" type="range" min="0" max="100" step="5" aria-label="Efekt sesi"></label><label>${icon('muzik')}<span>Müzik sesi</span><input id="vol-music" type="range" min="0" max="100" step="5" aria-label="Müzik sesi"></label><label>${icon('konus')}<span>Tanrı sesi</span><input id="vol-god" type="range" min="0" max="100" step="5" aria-label="Tanrı sesi"></label></div><button id="btn-music" class="set"></button><button id="btn-buzz" class="set touch-only"></button></section>
           <section><h4>Oyun</h4><div class="diff-row"></div><button id="btn-up" class="set hidden">${icon('geri')}<span>Yeraltından Çık</span></button><button id="btn-photo" class="set">${icon('foto')}<span>Fotoğraf Modu</span></button><button id="btn-share" class="set">${icon('paylas')}<span>Destanını Paylaş</span></button><button id="btn-code" class="set">${icon('tasi')}<span>Kaydı Taşı</span></button></section>
         </div>
         <div class="pause-stats"></div><div class="pause-feats"></div></div></div>
@@ -294,7 +294,7 @@ export class HUD {
       // Ses düzeyleri: sürgüler (oyunu sürdürmeden ayarlanır)
       const vr = this.$('.vol-row');
       vr.onclick = (ev) => ev.stopPropagation();
-      for (const [id, o] of [['#vol-sfx', g.sfx], ['#vol-music', g.music]]) {
+      for (const [id, o] of [['#vol-sfx', g.sfx], ['#vol-music', g.music], ['#vol-god', g.speech]]) {
         const r = this.$(id); r.value = o === g.music && !g.music.on ? 0 : o.vol;
         r.oninput = () => { o.setVol(+r.value); setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı'); };
         r.onchange = () => { if (o === g.sfx) g.sfx.coin(); };
@@ -348,13 +348,13 @@ export class HUD {
   pick(i) {
     const D = this.dialog;
     if (!D?.options?.[i]) return;
-    this.dialog = null; this.dialogOpen = false;
+    this.dialog = null; this.dialogOpen = false; this.game.speech?.stop();
     this.el.dialog.classList.add('hidden');
     D.cb?.(i);
   }
   showLine() {
     const [who, text] = this.dialog.lines[this.dialog.i], opts = this.dialog.options;
-    this.game.sfx.mumble?.(who);
+    if (!this.game.speech?.say(who, text)) this.game.sfx.mumble?.(who);
     const box = (this.choiceBox ??= this.el.dialog.appendChild(Object.assign(document.createElement('div'), { className: 'choices' })));
     box.replaceChildren(...(opts || []).map((o, i) => {
       const b = document.createElement('button');
@@ -374,7 +374,7 @@ export class HUD {
     if (this.dialog.i >= this.dialog.lines.length) {
       const done = this.dialog.onDone;
       this.dialog = null;
-      this.dialogOpen = false;
+      this.dialogOpen = false; this.game.speech?.stop();
       this.el.dialog.classList.add('hidden');
       done?.();
     } else this.showLine();
@@ -458,7 +458,8 @@ export class HUD {
   whisper(who, text, color = '#ffe39a') {
     const w = (this.whisp ??= this.el.hud.appendChild(Object.assign(document.createElement('div'), { id: 'fisilti' })));
     w.style.setProperty('--k', color); w.innerHTML = '<b></b><span></span>'; w.firstChild.textContent = who; w.lastChild.textContent = text;
-    w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); clearTimeout(this.whispT); this.whispT = setTimeout(() => w.classList.remove('on'), 3600 + text.length * 45);
+    w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); const off = (ms) => { clearTimeout(this.whispT); this.whispT = setTimeout(() => w.classList.remove('on'), ms); }; off(3600 + text.length * 45);
+    this.game.speech?.say(who, text, (s) => off(Math.max(3600, s * 1000 + 900)));
   }
   prompt(text) {
     if (this.promptOn !== !!text) { this.promptOn = !!text; this.el.prompt.classList.toggle('hidden', !text); }

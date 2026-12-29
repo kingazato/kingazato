@@ -53,6 +53,7 @@ import { openShareCard } from '../ui/ShareCard.js';
 import { PhotoMode } from '../ui/PhotoMode.js';
 import { WorldEvents } from '../systems/Events.js';
 import { Music } from './Music.js';
+import { Speech } from './Speech.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
 import { EnemyPool } from '../entities/pool.js';
@@ -201,6 +202,7 @@ export class Game {
     this.feats = new Feats(this); // başarımlar (Ün) ve günlük sınavlar
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
+    this.speech = new Speech(this); // tanrıların sesi
     this.passage = new Passage(this);
     // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
     if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozkir', 'tengrik']), 6000);
@@ -727,6 +729,7 @@ export class Game {
         const P = this.player;
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
+      this.speech.update();
       this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || this.land.champ || this.gods.champ || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş

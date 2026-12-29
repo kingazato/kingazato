@@ -39,6 +39,8 @@
 | Tanrı binekleri: Kızıl Buğra, Evren, Kara Barak, Gök Maralı, Gümüş Yeleli Kısrak, Gök Öküz (`src/assets/models/{bugra,evren,barak,maral,kisrak,okuz}.glb`) | Bu proje için kodla yontuldu (`tools/yontu/`); yapay zekâ modeli ve dış dosya kullanılmadı | Projeye ait | Yürüyüşleri bugünkü bineklerin iskeletinden gelir; o dosyaların belgesi yukarıdaki gibi eksik |
 | Göktürk harfleri (`godTools.js`; silah yazısı, hâle, halka, bengü taşlar) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | On sekiz harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor. V57: Z harfinin kolları eğik ve kaydırılmış biçimde yeniden çizildi, küçükken başka bir işarete benzemesin diye |
 | V57: Gök Sofrası, gök sahnesi, bulut denizi, bengü taşlar, tuğlar, can kuşları, yanık ağaçlar, önderlerin takıları (`src/world/sofra.js`, `skyrealm.js`, `skythemes.js`, `src/systems/GodFights.js`, `champs.js`) | Bu proje için kodla üretildi (oyun açılırken kurulur) | Projeye ait | Serbest; hazır model, doku ya da ses kullanılmadı |
+| V57.1: göğün altı önderi (`src/assets/models/{tugbeyi,pasbey,buzkarasi,yelbegen,yutpa,alkarisi}.glb`) | Bu proje için kodla yontuldu, dokusu kodla boyandı (`tools/onder/`). Yalnız Al Karısı'nın beden ve yüz temeli MakeHuman'ın hazır insan ağından | MakeHuman varlıkları CC0 1.0 (kamu malı); gerisi projeye ait | Serbest. MakeHuman programının kodu (AGPL) kullanılmadı, yalnız CC0 ağ ve biçim dosyaları okundu |
+| V57.1: tanrıların sesi (`src/assets/ses/*.kses`) | Bu proje için üretildi (`tools/ses/`): VoxCPM2 metinden konuşma modeli, sonra kodla işlendi (perde, yankı) | Model ve ağırlıkları Apache 2.0 ([model sayfası](https://huggingface.co/openbmb/VoxCPM2)) | Ticari kullanım serbest. Sesler yazılı tarifle kuruldu; hiçbir gerçek kişinin sesi örnek alınmadı. Yapay zekâ ile üretildiği mağaza sayfasında belirtilmeli |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bulunmadı**.
@@ -48,6 +50,6 @@ Oyunun yayın paketinde 25 model var. Satışı yasak olduğu bilinen model **bu
 - PNG'lerdeki "Google Inc. 2016" notu sRGB renk profiline aittir, resmin sahibini göstermez.
 - Kaynak Meshy ise: ücretsiz hesapta CC BY 4.0 (satılabilir, adını yazmak şart), ücretli hesapta hak üreticinindir.
 
-Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT), ACE-Step 1.5 (MIT), librosa (ISC), AST ve CLAP ses ölçüm modelleri (BSD / Apache 2.0), FFmpeg (LGPL).
+Üretimde kullanılan, oyuna girmeyen araçlar: Blender bpy (GPL), xatlas (MIT), trimesh (MIT), scikit-image (BSD), OpenCV (Apache 2.0), PyTorch (BSD), diffusers (Apache 2.0), glTF-Transform (MIT), ACE-Step 1.5 (MIT), librosa (ISC), AST ve CLAP ses ölçüm modelleri (BSD / Apache 2.0), VoxCPM2 (Apache 2.0), Whisper large-v3-turbo (MIT; yalnız sesleri denetlemek için), FFmpeg (LGPL).
 
 Bu liste teknik bir dökümdür, hukuki görüş değildir. Ücretli araç ya da abonelik kullanılmadı.
