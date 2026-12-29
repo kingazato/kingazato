@@ -1,0 +1,99 @@
+1
+00:00:01,168 --> 00:00:03,143
+In ninety days, one of these camps
+
+2
+00:00:03,143 --> 00:00:04,818
+will have nothing left to eat.
+
+3
+00:00:05,137 --> 00:00:06,882
+One hundred modern humans.
+
+4
+00:00:06,882 --> 00:00:08,462
+One hundred cavemen.
+
+5
+00:00:08,522 --> 00:00:09,512
+Same valley.
+
+6
+00:00:09,512 --> 00:00:11,102
+Same thirty days of food.
+
+7
+00:00:11,349 --> 00:00:13,427
+The cavemen hunt before breakfast!
+
+8
+00:00:14,216 --> 00:00:16,423
+The moderns... look for a signal.
+
+9
+00:00:16,914 --> 00:00:17,889
+Day ninety.
+
+10
+00:00:17,889 --> 00:00:19,710
+The modern stores are empty.
+
+11
+00:00:20,060 --> 00:00:22,574
+By autumn, only sixty-five are left.
+
+12
+00:00:22,574 --> 00:00:24,161
+But they saved the seeds.
+
+13
+00:00:24,553 --> 00:00:25,498
+Then, winter.
+
+14
+00:00:25,498 --> 00:00:26,898
+Day three sixty-three.
+
+15
+00:00:26,898 --> 00:00:27,973
+Both camps have one
+
+16
+00:00:27,973 --> 00:00:29,203
+day of food left.
+
+17
+00:00:29,572 --> 00:00:30,922
+Spring brings a fever.
+
+18
+00:00:30,922 --> 00:00:32,736
+The moderns boil their water.
+
+19
+00:00:32,736 --> 00:00:34,960
+The cavemen lose nineteen people.
+
+20
+00:00:35,253 --> 00:00:36,493
+Day one thousand.
+
+21
+00:00:36,493 --> 00:00:37,918
+Fifty-four moderns.
+
+22
+00:00:37,918 --> 00:00:39,518
+Seventy-five cavemen.
+
+23
+00:00:39,950 --> 00:00:41,125
+So we ran the simulation
+
+24
+00:00:41,125 --> 00:00:42,835
+again, as one camp.
+
+25
+00:00:42,931 --> 00:00:44,372
+Ninety-two survived.

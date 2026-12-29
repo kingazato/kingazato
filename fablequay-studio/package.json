@@ -1,0 +1,23 @@
+{
+  "name": "fablequay-studio",
+  "version": "1.0.0",
+  "description": "Deterministic Three.js video studio for Fablequay Worlds",
+  "scripts": {
+    "test": "node --test test/sim.test.mjs",
+    "sim": "node sim/simulate.mjs",
+    "build": "node render/build.mjs",
+    "render:demo": "node render/render.mjs demo 4",
+    "render:short": "node render/render.mjs short 4"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/lilita-one": "^6.0.0",
+    "@fontsource/rubik": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "type": "module"
+}

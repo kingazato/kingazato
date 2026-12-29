@@ -1,0 +1,13 @@
+{ "id": "demo", "duration": 45, "width": 1920, "height": 1080, "voice": "af_heart", "cover": 1.0,
+  "shots": [
+    { "id": "valley",  "day": 1,    "lines": [{ "t": "In ninety days, one of these camps will have nothing left to eat.", "s": 0.98 }] },
+    { "id": "lineup",  "day": 1,    "lines": [{ "t": "One hundred modern humans.", "s": 1.0, "p": 0.12 }, { "t": "One hundred cavemen.", "s": 1.0, "p": 0.3 }, { "t": "Same valley. Same thirty days of food.", "s": 1.02 }] },
+    { "id": "hunt",    "day": 6,    "lines": [{ "t": "The cavemen hunt before breakfast!", "s": 1.02, "p": 0.75 }] },
+    { "id": "phone",   "day": 6,    "lines": [{ "t": "The moderns... look for a signal.", "s": 0.95, "p": 0.45 }] },
+    { "id": "empty",   "day": 90,   "lines": [{ "t": "Day ninety. The modern stores are empty.", "s": 0.94, "p": 0.35 }] },
+    { "id": "harvest", "day": 196,  "lines": [{ "t": "By autumn, only sixty-five are left.", "s": 0.95, "p": 0.22 }, { "t": "But they saved the seeds.", "s": 0.98, "p": 0.3 }] },
+    { "id": "winter",  "day": 363,  "lines": [{ "t": "Then, winter. Day three sixty-three.", "s": 0.97, "p": 0.18 }, { "t": "Both camps have one day of food left.", "s": 0.95, "p": 0.3 }] },
+    { "id": "fever",   "day": 475,  "lines": [{ "t": "Spring brings a fever. The moderns boil their water.", "s": 1.0, "p": 0.18 }, { "t": "The cavemen lose nineteen people.", "s": 0.93, "p": 0.3 }] },
+    { "id": "final",   "day": 1000, "lines": [{ "t": "Day one thousand. Fifty-four moderns. Seventy-five cavemen.", "s": 0.97, "p": 0.35 }] },
+    { "id": "together","day": 1000, "run": "together", "lines": [{ "t": "So we ran the simulation again, as one camp.", "s": 1.0, "p": 0.3 }, { "t": "Ninety-two survived.", "s": 0.92, "p": 0.6 }] }
+  ] }

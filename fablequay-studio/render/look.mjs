@@ -1,0 +1,3 @@
+// quick look: node render/look.mjs out.jpg W H name args...
+import { serve, open } from './browser.mjs'; import fs from 'node:fs'; const [, , jobs] = process.argv; const s = await serve(process.cwd() + '/dist'); const { b, p } = await open(s.url + '/test.html');
+for (const j of JSON.parse(jobs)) { const d = await p.evaluate(j => shot(j.n, j.w || 1280, j.h || 720, ...(j.a || [])), j); fs.writeFileSync(j.out, Buffer.from(d.split(',')[1], 'base64')); console.log(j.out, await p.evaluate('Math.round(ms)+"ms "+JSON.stringify(stats())')); } await b.close(); s.close();

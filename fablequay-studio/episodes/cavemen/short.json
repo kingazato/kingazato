@@ -1,0 +1,10 @@
+{ "id": "short", "duration": 30, "width": 1080, "height": 1920, "voice": "af_heart", "cover": 1.0,
+  "shots": [
+    { "id": "phone",   "day": 1,    "lines": [{ "t": "Your phone won't save you here.", "s": 1.02, "p": 0.15 }] },
+    { "id": "lineup",  "day": 1,    "lines": [{ "t": "One hundred moderns. One hundred cavemen.", "s": 1.05, "p": 0.1 }, { "t": "The same thirty days of food.", "s": 1.05 }] },
+    { "id": "hunt",    "day": 6,    "lines": [{ "t": "The cavemen hunt before breakfast!", "s": 1.05, "p": 0.35 }] },
+    { "id": "empty",   "day": 90,   "lines": [{ "t": "By day ninety, the moderns have nothing left.", "s": 1.0, "p": 0.15 }] },
+    { "id": "fever",   "day": 475,  "lines": [{ "t": "Then, a fever. The moderns boil their water.", "s": 1.05, "p": 0.12 }, { "t": "The cavemen lose nineteen people.", "s": 1.0, "p": 0.2 }] },
+    { "id": "final",   "day": 1000, "lines": [{ "t": "Day one thousand. Fifty-four moderns. Seventy-five cavemen.", "s": 1.03, "p": 0.15 }] },
+    { "id": "together","day": 1000, "run": "together", "lines": [{ "t": "But as one camp? Ninety-two survive.", "s": 0.97, "p": 0.3 }] }
+  ] }
