@@ -54,6 +54,7 @@ import { openShareCard } from '../ui/ShareCard.js';
 import { PhotoMode } from '../ui/PhotoMode.js';
 import { WorldEvents } from '../systems/Events.js';
 import { Music } from './Music.js';
+import { TalkView } from '../systems/TalkView.js';
 import { Speech } from './Speech.js';
 import { makeKam as makeForgedKam } from '../entities/person.js';
 import { NPC } from '../entities/NPC.js';
@@ -204,7 +205,8 @@ export class Game {
     this.feats = new Feats(this); // başarımlar (Ün) ve günlük sınavlar
     this.fauna = new Fauna(this); // kuş sürüleri, kartal, ateş böcekleri, yabani geyikler
     this.music = new Music(this.sfx);
-    this.speech = new Speech(this); // tanrıların sesi
+    this.speech = new Speech(this); // tanrıların ve Demir Dağ halkının sesi
+    this.talk = new TalkView(this); // konuşma kadrajı, konuşan ağız
     this.passage = new Passage(this);
     // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
     if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozkir', 'tengrik']), 6000);
@@ -715,7 +717,7 @@ export class Game {
   /** Karede bir kez: kamera, ses, dünya görüntüsü, arayüz ve çizim. */
   present(rawDt) {
     const cine = this.bossFight.cine;
-    this.updateCamera(rawDt);
+    this.safe('konuşma', () => this.talk.update(rawDt)); this.updateCamera(rawDt); this.talk.camera(this.camera);
     Object.assign(this.sfx.ear, { x: this.player.pos.x, z: this.player.pos.z, yaw: this.cam.yaw });
     // Müzik: savaşan boss varsa davullu ezgi, gece seyrek, gündüz sakin bozkır
     if (this.sfx.ctx && this.state === 'play') {
@@ -1029,6 +1031,10 @@ export class Game {
     // V56: uzun boss'un (Tepegöz, Erlik…) başı üstteki can çubuğunun arkasında kalmasın: yakındayken kamera biraz açılır ve yukarı bakar
     const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * (boss.type === 'karasatli' ? 3.2 : 2.35) - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
     c.tall = damp(c.tall || 0, tall, 2.5, dt); if (!tall && c.tall < 0.004) c.tall = 0;
+    // V58.1: iri boss dibindeyken kahraman onun bacaklarını örtmesin: kamera yana açılır, boss ortada, kahraman solunda kalır
+    const bd = tall ? Math.max(1, boss.pos.distanceTo(P.pos)) : 1, side = tall * clamp((11 - bd) / 4, 0, 1) * (tall ? clamp((1.1 - Math.abs(angleDiff(Math.atan2(boss.pos.x - P.pos.x, boss.pos.z - P.pos.z), c.yaw))) / 0.5, 0, 1) : 0) * (P.riding ? 0.4 : 1);
+    c.side = damp(c.side || 0, side, 2.2, dt); if (!side && c.side < 0.004) c.side = 0;
+    c.bd = damp(c.bd || 5, clamp(bd, 3.6, 11), 4, dt); c.wide = damp(c.wide || 1.9, 1.1 + 0.5 * (tall ? boss.radius : 1.6), 3, dt); const open = c.side * c.wide, turn = Math.asin(Math.min(0.5, open / c.bd)); // open: yana kayma (m), turn: bakış dönüşü
     const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
     c.curDist = damp(c.curDist || dist, dist + tall * 0.8 + (HC ? 1.7 : 0), 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
@@ -1040,7 +1046,7 @@ export class Game {
     // Kilitliyken kadraj, oyuncu ile hedefin arasına hafifçe kayar
     const LK = this.state === 'play' ? this.lockTarget : null, lx = LK ? LK.pos.x - P.pos.x : 0, lz = LK ? LK.pos.z - P.pos.z : 0, lk = LK ? Math.min(0.22, 1.3 / (Math.hypot(lx, lz) || 1)) : 0;
     c.ox = damp(c.ox || 0, lx * lk, 4, dt); c.oz = damp(c.oz || 0, lz * lk, 4, dt);
-    const tx = P.pos.x + c.ox, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on ? 1 : 0), tz = P.pos.z + c.oz;
+    const tx = P.pos.x + c.ox - Math.cos(c.vyaw ?? c.yaw) * open, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on ? 1 : 0), tz = P.pos.z + c.oz + Math.sin(c.vyaw ?? c.yaw) * open;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır
@@ -1049,7 +1055,7 @@ export class Game {
     c.vyaw = dampAngle(c.vyaw, c.yaw, 16, dt);
     c.vpitch = damp(c.vpitch, c.pitch, 16, dt);
     const vp = c.sky ? c.vpitch + (Math.min(c.vpitch, 0.13) - c.vpitch) * c.sky : c.vpitch;
-    const cp = Math.cos(vp), sp = Math.sin(vp), sy = Math.sin(c.vyaw), cy = Math.cos(c.vyaw);
+    const cp = Math.cos(vp), sp = Math.sin(vp), sy = Math.sin(c.vyaw + turn), cy = Math.cos(c.vyaw + turn);
 
     // Çarpışma: hedef ile kamera arasında arazi ya da büyük bir yapı (çadır, kaya, höyük) varsa yaklaş
     const allowed = this.cameraClearance(c.target, sy, cy, cp, sp, c.curDist);

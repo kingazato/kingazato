@@ -415,3 +415,6 @@ body.touch #hud:has(#banner:not(.hidden)) #combo { transform: translateY(58px); 
 
 /* V58: parlak zeminde (kor, kar) duyurunun alt satırı okunsun */
 #banner:not(.kural) .s { background: linear-gradient(90deg, transparent, rgba(16, 11, 8, .66) 16%, rgba(16, 11, 8, .66) 84%, transparent); padding: 3px 30px; margin: 0 -30px; text-shadow: 0 1px 3px #000; }
+/* V58.1: kilitli bossta ad ve çubuk yerine yalnız kilit işareti (adı ve canı üstte) */
+.ebar.isaret div { display: none; } .ebar.isaret span { font-size: 0; } .ebar.isaret span::before { content: '◆'; font-size: 17px; text-shadow: 0 0 3px #000, 0 0 8px rgba(255, 90, 50, .8); } .ebar.isaret.exec span::before { color: #ffe39a; }
+body.sohbet #tmenu { opacity: 0; pointer-events: none; } #tmenu { transition: opacity .25s; } /* V58.1: konuşma kadrajında başın önünde düğme kalmasın */

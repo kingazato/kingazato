@@ -1,6 +1,7 @@
 import { makeForgedNpc } from './person.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { BEASTS } from '../data/bestiary.js';
+import { MODELS } from '../data/classes.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
 import * as THREE from 'three';
 import './sons.js';
@@ -8,7 +9,7 @@ import './sons.js';
 /**
  * Bölüm VI · Demir Dağ (V58): vadinin üç kişisi ve kapının unuttuğu zırh.
  *  - Kıyan Ana: kurt kürkü omuzluk, keçe başlık, kömür karası asa · Nüküz Bey: deri yelek, saçı arkada örgülü · Börte: küçük, kızıl yemenili
- *  - Demir Ağa: soğukken vuruş işlemez (tav, Ergene.js); ocakta kızarınca yumuşar ama yakar.
+ *  - Demir Ağa (modeli V58.1, tools/onder/demiraga.py): göğsü ve yüzü kapı, elinde kapı sürgüsü; soğukken vuruş işlemez (tav, Ergene.js); ocakta kızarınca yumuşar ama yakar.
  */
 const { sin, cos, PI } = Math, S2 = [-1, 1], TAU = PI * 2, thin = (r) => (t) => r * (1 - 0.7 * t);
 const fur = (s, c, d, y, r, z, n, len) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, x = r * sin(a), q = z * cos(a); s.tube(i % 3 ? c : d, [[x * 0.92, y + 0.03, q * 0.92], [x * 1.12, y - len * 0.4, q * 1.14], [x * 1.2, y - len, q * 1.2]], thin(0.03), 5, 4, 0.7); } };
@@ -61,8 +62,7 @@ export function makeBorte() {
 
 const slam = (R, o) => ({ anim: 'heavy', windup: 1.15, strike: 0.22, recover: 1.1, mult: 1.3, range: R, arc: TAU, wave: R, ring: R, ...o }), T0 = ENEMY_TYPES.temirhan;
 ENEMY_TYPES.demiraga = {
-  ...T0, name: 'Demir Ağa', scale: 2.8, radius: 1.55, hp: 1180, dmg: 27, speed: 1.7, run: 4.4, range: 5.5, xp: 1500, fx: '#ff8a3a', blood: '#ff8a35', memK: [0.8, 0.95],
-  equip: (cm) => { const k = new THREE.Color('#77706c'); for (const m of cm.mats) if (m.color) m.color.multiply(k); },
+  ...T0, name: 'Demir Ağa', make: ENEMY_TYPES.abasi.make, model: MODELS.demiraga, weapons: [], look: undefined, equip: undefined, tek: true, scale: 2.32, radius: 1.55, hp: 1180, dmg: 27, speed: 1.7, run: 4.4, range: 5.5, xp: 1500, fx: '#ff8a3a', blood: '#ff8a35', memK: [0.8, 0.95],
   moves: { ...T0.moves, slam: slam(6.6), ors: slam(8.4, { windup: 1.45, mult: 1.45 }), akin: { anim: 'thrust', windup: 0.95, strike: 0.46, recover: 1.2, mult: 1.15, range: 3.2, arc: 2, lunge: 16, bash: true, armor: true, trail: '#ff8a3a' }, damla: { anim: 'heavy', windup: 1, strike: 0.2, recover: 0.8, mult: 0.85, rock: { n: 4, radius: 2.3, time: 1.15, spread: 5 } } },
   patterns: [
     { name: 'Çifte Yalman', moves: ['cut', 'back'], w: 3 },

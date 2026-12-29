@@ -226,7 +226,7 @@ function crestSnakes(e, bone) {
 }
 const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)),
   // Bölüm IV: Erlik'in Oğulları
-  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null),
+  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null), demiraga: (e) => (e.cm ? modelLook(e, AGA_LOOK) : null),
   ucarhan: (e) => spiritLook(e.body, 0x9fd8ff, [0.1, 0.32, 0.6], 1.5, 0.9), karasatli: (e) => spiritLook(e.body, 0xa98bff, [0.34, 0.16, 0.7], 1.4, 1.1) };
 /** Dövme gövdeli hanlar: çevresinde dönen ruh alevleri; kenar ışığı aşamayla güçlenir. */
 function spiritLook(body, color, rim, y, r) {
@@ -240,6 +240,7 @@ function spiritLook(body, color, rim, y, r) {
 const ERLIK_LOOK = { rim: [0.6, 0.12, 0.05], halos: [['Chest', '#ff3a16', 0.9, 0.3, 0, 0.12, 0.22], ['Hand.R', '#5dffb0', 0.7, 0.4, -0.05, -0.2, 0.6], ['Hand.R', '#5dffb0', 0.55, 0.35, -0.1, -0.28, 1.1]] };
 const KOMUR_LOOK = { rim: [0.8, 0.26, 0.03], halos: [['Chest', '#ff7a1c', 1, 0.45, 0, 0.05, 0.28], ['Head', '#ffae3a', 0.5, 0.45, 0, 0.12, 0.2]], orbit: ['#ff8a3a', '#ffc06a'] };
 const TEMIR_LOOK = { rim: [0.5, 0.42, 0.26], halos: [['Chest', '#ffd08a', 0.8, 0.32, 0, 0.05, 0.25], ['Head', '#ffe2a8', 0.45, 0.4, 0, 0.1, 0.18]] };
+const AGA_LOOK = { rim: [0.12, 0.1, 0.1], isi: true, halos: [['Chest', '#ff7a2a', 0.8, 0.5, 0, 0.06, 0.3], ['Head', '#ffae4a', 0.42, 0.45, 0, 0.1, 0.2]] }; // ışığını ocağın ısısı verir (e.tav, Ergene.js)
 const KARAS_LOOK = { rim: [0.34, 0.16, 0.75], halos: [['Chest', '#a98bff', 0.95, 0.4, 0, 0.12, 0.22], ['Hand.R', '#b79cff', 0.7, 0.4, -0.05, -0.2, 0.6]], orbit: ['#a98bff', '#6a4aff'] };
 const GUL_LOOK = { rim: [0.2, 0.3, 0.6], halos: [['Head', '#7fb8ff', 0.55, 0.4, 0, 0.2, 0.2], ['Chest', '#8f7bff', 0.95, 0.5, 0, 0.1, 0.12]], orbit: ['#b9a6ff', '#8fd8ff'] };
 const SAH_LOOK = { rim: [0.06, 0.42, 0.28], halos: [['Head', '#6dffd2', 1.1, 0.2, 0, 0.12, -0.2], ['Hand.L', '#6dffd2', 0.4, 0.4, 0.05, 0, 0.05], ['Hand.R', '#6dffd2', 0.4, 0.4, -0.05, 0, 0.05]] };
@@ -255,7 +256,10 @@ function modelLook(e, L) {
   const orbit = L.orbit && new THREE.Group();
   if (orbit) { cm.root.add(orbit); for (let i = 0; i < 6; i++) { const w = halo(L.orbit[i % 2], 0.32, 0.7); orbit.add(w); lights.push(w); } }
   const rim = new THREE.Color(...L.rim), base = new THREE.Color(0.05, 0.06, 0.08);
-  return { glows, lights, rim, update(time, pow, beat) { snakes?.(time, pow); cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
+  return { glows, lights, rim, update(time, pow, beat) {
+    snakes?.(time, pow);
+    if (L.isi) { const k = e.dead ? 0 : e.tav || 0; for (const w of lights) w.material.opacity = w.userData.o * (0.1 + 0.9 * k) * beat; cm.bossGlow.value = (0.4 + 3 * k) * (1 + (beat - 1) * k); cm.bossRim.value.setRGB(0.1 + 0.9 * k * k, 0.1 + 0.16 * k * k, 0.12 - 0.08 * k); return; }
+    cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
 }
 
 /** Bossa görünüş katmanını takar; her karede çağrılan (dt) => void döndürür (boss değilse null). */

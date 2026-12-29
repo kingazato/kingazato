@@ -1,18 +1,26 @@
 import { GOD_IDS } from '../data/gods.js';
 import { voiceKey } from '../data/godLines.js';
+import { VOICED } from '../data/peopleLines.js';
 
 /**
- * Tanrıların sesi (V57.1). Her tanrının sözleri tek pakettedir (src/assets/ses/<tanrı>.kses: başlık + küçük Opus parçaları);
+ * Tanrıların (V57.1) ve Bölüm VI kişilerinin (V58.1, peopleLines.js) sesi. Her konuşanın sözleri tek pakettedir (src/assets/ses/<tanrı>.kses: başlık + küçük Opus parçaları);
  * paket o tanrı ilk konuşunca iner, yalnız söylenen söz çözülür. Söz yazıdan bulunur (godLines.voiceKey): sesi olmayan sözde eski
  * mırıltı çalar. Ses sürerken müzik kısılır; konuşma geçilince ya da oyun durunca ses yumuşakça kesilir.
  */
 const FILES = import.meta.glob('../assets/ses/*.kses', { query: '?kut', import: 'default' });
 const KEY = 'kut-tanrisesi', LOUD = 0.9;
 
+/** Saniyede 40 gürlük değeri, sözün en gür yerine göre. */
+function envelope(buf) {
+  const a = buf.getChannelData(0), h = Math.round(buf.sampleRate / 40), E = new Float32Array(Math.ceil(a.length / h)); let top = 1e-4;
+  for (let i = 0; i < E.length; i++) { let e = 0, n = 0; for (let j = i * h; j < Math.min(a.length, (i + 1) * h); j += 6) { e += a[j] * a[j]; n++; } E[i] = Math.sqrt(e / Math.max(1, n)); top = Math.max(top, E[i]); }
+  for (let i = 0; i < E.length; i++) E[i] = Math.min(1, Math.max(0, (E[i] / top - 0.08) * 1.35)); return E;
+}
+
 export class Speech {
   constructor(g) { this.g = g; this.P = {}; this.now = null; this.turn = 0; let v = null; try { v = localStorage.getItem(KEY); } catch { /* özel kip */ } this.vol = +(v ?? 100); }
   setVol(v) { this.vol = v; try { localStorage.setItem(KEY, v); } catch { /* özel kip */ } if (!v) this.stop(); this.out?.gain.setTargetAtTime(LOUD * (v / 100), this.g.sfx.ctx.currentTime, 0.05); }
-  who(name) { return GOD_IDS.find((id) => this.g.gods?.name(id) === name); }
+  who(name) { return GOD_IDS.find((id) => this.g.gods?.name(id) === name) ?? VOICED[name]; }
 
   /** Paketi indirir: { dir: {anahtar: [yer, boy, süre]}, b: baytlar }. */
   load(id) {
@@ -34,12 +42,14 @@ export class Speech {
   }
   play(buf, onDur) {
     const c = this.g.sfx.ctx; if (!this.out) { this.out = c.createGain(); this.out.gain.value = LOUD * (this.vol / 100); this.out.connect(c.destination); }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(this.out); s.start(); this.now = { s, g, dur: buf.duration }; this.g.music.duck(true);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(this.out); s.start(); this.now = { s, g, dur: buf.duration, t: c.currentTime, env: envelope(buf) }; this.g.music.duck(true);
     s.onended = () => { if (this.now?.s === s) { this.now = null; this.g.music.duck(false); } g.disconnect(); }; onDur?.(buf.duration);
   }
   /** Konuşan sesi keser; bekleyen söz de iptal olur. */
   stop() { this.turn++; const N = this.now; if (!N) return; this.now = null; const t = this.g.sfx.ctx.currentTime; N.g.gain.setTargetAtTime(0, t, 0.05); try { N.s.stop(t + 0.3); } catch { /* bitmiş */ } this.g.music.duck(false); }
   get on() { return !!this.now; }
+  /** Sesin o anki gürlüğü (0-1): konuşanın ağzı bununla açılır. */
+  level() { const N = this.now; return N ? N.env[Math.floor((this.g.sfx.ctx.currentTime - N.t) * 40)] ?? 0 : 0; }
   /** Her karede: duraklatınca ve ölünce susar. */
   update() { if (this.now && (this.g.state === 'paused' || this.g.state === 'title' || this.g.player.dead)) this.stop(); }
 }

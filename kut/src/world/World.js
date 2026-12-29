@@ -87,6 +87,13 @@ function installAtmosphere(sunDir) {
 const GLADES = LANDS.map((L) => [PLACES[L.place].x + L.at[1], PLACES[L.place].z + L.at[2], L.glade || 11]).concat([[SOFRA.x, SOFRA.z, 17]]);
 const glade = (x, z) => inErgene(x, z, -6) || GLADES.some((g) => (x - g[0]) ** 2 + (z - g[1]) ** 2 < g[2] * g[2]);
 
+/** Taç gölgesi (V58.1): kartlar karışık sıralı olduğundan gölge geçişinde beşte üçü yeter; gölge haritasının bir noktası bir yapraktan iridir. */
+function thinShade(im) {
+  let was = 0;
+  im.onBeforeShadow = (r, o, c, s, geo) => { const U = geo.userData, D = geo.drawRange; was = D.count; if (U.fill === undefined || !geo.index) return; D.count = Math.min(was, U.fill + Math.floor(((geo.index.count - U.fill) * 0.6) / 6) * 6); };
+  im.onAfterShadow = (r, o, c, s, geo) => { geo.drawRange.count = was; };
+}
+
 export class World {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -747,7 +754,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
       if (!list.length) continue;
       this.instanced(t.trunk, nearFade(new THREE.MeshStandardMaterial({ ...bark(t.bark), color: t.trunkColor, roughness: 0.95 })), list, null, true, 64, 0, t.lo.trunk);
       // Bütün taçlar ve çalılar tek yaprak malzemesini paylaşır (src/world/foliage.js)
-      this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy);
+      this.instanced(t.canopy, foliageMaterial(), list, t.colors, true, 64, 0, t.lo.canopy).forEach(thinShade);
       this.canopies.push(t.canopy);
     }
     // Çalılar küçük: gölge düşürmeleri gereksiz maliyet

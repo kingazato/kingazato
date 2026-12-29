@@ -100,6 +100,7 @@ export function buildGrove(world) {
   for (let i = leaves.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [leaves[i], leaves[j]] = [leaves[j], leaves[i]]; }
   const leafGeo = sprigGeo();
   const leafMeshes = zones(leaves, zoneOfItem).map((l) => inst(l, leafGeo, leafMat, true));
+  for (const m of leafMeshes) { let n = 0; m.onBeforeShadow = () => { n = m.count; m.count = Math.ceil(n * 0.62); }; m.onAfterShadow = () => { m.count = n; }; } // V58.1: sıra karışık; gölgeye üçte ikisi yeter
 
   // Kaya: yumuşatılmış, katmanlı onikiyüzlü. Küçük çakıllar için kaba sürüm (144 yerine 36 üçgen)
   const rockShape = (detail) => {

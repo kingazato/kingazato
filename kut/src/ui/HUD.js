@@ -796,7 +796,8 @@ export class HUD {
       const show = !e.dead && (locked || (!e.def.boss && !(e.champ && !g.land.site.s?.comb) && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
-      const s = this.project(this.v.set(e.pos.x, e.pos.y + (TAG_H[e.type] ?? 2.4) * e.scale, e.pos.z), camera);
+      const sign = e.def.boss && this.bossOn; // boss'un adı ve canı zaten üstteki çubukta: yüzünü kapatmasın, yalnız kilit işareti göğsünde dursun
+      const s = this.project(this.v.set(e.pos.x, e.pos.y + (sign ? 1.25 : TAG_H[e.type] ?? 2.4) * e.scale, e.pos.z), camera);
       if (s && g.touch) s[1] = Math.max(s[1], this.bossOn ? 156 : 82); // üst düğmelerin ve boss çubuğunun altında kalmasın
       // Can çubuğu durum panelinin ve küçük haritanın üstüne binmesin
       if (!s || (g.touch && !locked && s[1] < 158 && (s[0] < 250 || s[0] > g.vw - 165))) { hide(); continue; }
@@ -812,6 +813,7 @@ export class HUD {
       const ex = e.executable;
       if (b._ex !== ex) { b._ex = ex; b.classList.toggle('exec', ex); }
       if (b._shown !== true) { b._shown = true; b.style.display = ''; }
+      if (b._sign !== sign) { b._sign = sign; b.classList.toggle('isaret', !!sign); }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
       // Yan yana duran düşmanların adları birbirine binmesin: üstüne gelen bir satır yukarı (yer yoksa aşağı) kayar
       const up = s[1] > (this.bossOn ? 210 : 136) ? -1 : 1; let y = s[1];

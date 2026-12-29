@@ -3,7 +3,10 @@ import { NPC } from '../entities/NPC.js';
 import { makeKiyan, makeNukuz, makeBorte } from '../entities/valleyPeople.js';
 import { person, walk } from '../entities/storyPeople.js';
 import { heightAt, ergeneWorld as W, ERGENE } from '../world/Terrain.js';
+import { loadGltf } from '../entities/CharacterModel.js';
+import { ENEMY_TYPES } from '../entities/Enemy.js';
 import { smallFlame } from '../world/flame.js';
+import { VALLEY_IDLE as IDLE, VALLEY_AFTER as AFTER } from '../data/peopleLines.js';
 import { Story, glow } from './Story.js';
 
 /**
@@ -11,13 +14,6 @@ import { Story, glow } from './Story.js';
  * Kapı ve insanlar yalnız görev durumundan okunur; ayrıca bir kayıt alanı yoktur (eski kayıtlar olduğu gibi açılır).
  */
 const V = new THREE.Vector3(), TAU = Math.PI * 2, { sin, cos, min, max, hypot, random } = Math;
-const IDLE = {
-  kiyan: ['Kıyan Ana', ['Dışarının ateşi de bizimki gibi mi çıtırdar?', 'Dağ dinler Alp. Ona kötü söz etme.']],
-  nukuz: ['Nüküz Bey', ['Ağabeyim bu duvarın önünde dururdu. Ben hâlâ durduğu yere basmam.', 'Odun kuru, kömür kuru. Eksik olan yürekti.']],
-  borte: ['Börte', ['Yarıktan yedi kez çıktım! Gökte kaç yıldız var sayamadım.', 'Senin ayakların yarığa zor sığmış, izlerinden belli.']],
-};
-const AFTER = { kiyan: 'Kapı açık duruyor diye geceleri uyanıp bakıyorum. Hâlâ açık.', nukuz: 'Ağabeyimin adı tünelin ağzında. Rüzgâr geçerken okuyor.', borte: 'Dün göle gittim! Suyun ucu yoktu, vardı da çok uzaktaydı!' };
-
 export class Ergene {
   constructor(game) {
     this.game = game; this.R = game.world.ergene; this.people = []; this.key = ''; this.fires = []; this.lit = Array(7).fill(0); this.live = null; this.wt = 0;
@@ -31,7 +27,7 @@ export class Ergene {
   talk(id) { const [n, L] = IDLE[id], done = this.st('q53').status === 'done'; this.game.ui.openDialog([[n, done ? AFTER[id] : L[(this.say = (this.say || 0) + 1) % L.length]]]); }
   /** İnsanlar ilk gerektiğinde kurulur; görevlerin hangi anındaysa oraya dizilir. */
   settle() {
-    const g = this.game, k = `${this.met}|${this.open}|${this.st('q52').status}|${this.st('q53').status}`; if (k === this.key) return; this.key = k;
+    const g = this.game, k = `${this.met}|${this.open}|${this.st('q52').status}|${this.st('q53').status}`; if (k === this.key) return; this.key = k; if (this.open && this.st('q53').status !== 'done') loadGltf(ENEMY_TYPES.demiraga.model.url).catch(() => {}); // kapı eriyince Demir Ağa'nın modeli hazırlanır
     if (this.met && !this.people.length) for (const [id, make, sc] of [['kiyan', makeKiyan, 0.98], ['nukuz', makeNukuz, 1.04], ['borte', makeBorte, 0.76]]) {
       const n = new NPC(g, { id, name: IDLE[id][0], make, x: ERGENE.x, z: ERGENE.z, anim: 'calm' }); n.mesh.scale.setScalar(sc); n.kept = true; g.npcs.push(n); this.people.push(n);
     }
@@ -130,10 +126,10 @@ Object.assign(Story.prototype, {
     } else { this.pin = null; this.heatUp(T, 0); if ((T.wait = (T.wait || 0) + dt) > 2.4) { E.busy = false; this.end(S); } }
   },
 
-  /** Zırhın rengi ısıya göre: gövde kızarır, kenarlar ve çatlaklar parlar. */
+  /** Zırhın demiri ısıya göre kızarır; çatlakların ve göğüs kapısının ışığını görünüş katmanı verir (bossLooks.js, e.tav). */
   heatUp(T, k) {
-    const cm = T.e?.cm; if (!cm) return; T.cols ??= cm.mats.filter((m) => m.color).map((m) => [m, m.color.clone()]); T.rim ??= cm.bossRim?.value.clone();
-    for (const [m, c] of T.cols) m.color.setRGB(c.r * (1 + 7 * k), c.g * (1 + 1.5 * k), c.b * (1 - 0.5 * k)); if (T.rim) cm.bossRim.value.setRGB(T.rim.r + 3.4 * k, T.rim.g + 0.95 * k, T.rim.b + 0.1 * k); if (cm.bossGlow) cm.bossGlow.value = 1 + 2 * k;
+    const cm = T.e?.cm; if (!cm) return; T.cols ??= cm.mats.filter((m) => m.color).map((m) => [m, m.color.clone()]);
+    for (const [m, c] of T.cols) m.color.setRGB(c.r * (1 + 0.7 * k), c.g * (1 - 0.1 * k), c.b * (1 - 0.4 * k));
   },
 
   /** Ulu örs: üç vuruş, üç söz. */

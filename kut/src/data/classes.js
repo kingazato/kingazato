@@ -99,6 +99,7 @@ export const MODELS = {
   yutpa: ownModel('yutpa', 2.1, { ...PENCELI, attack: 'PenceSag' }),
   yelbegen: ownModel('yelbegen', 2.69, { ...SUZULEN, cast: 'Cagir' }),
   alkarisi: ownModel('alkarisi', 1.88, SUZULEN),
+  demiraga: ownModel('demiraga', 2.36, { ...SAVURAN, cast: 'TepeDarbe' }), // V58.1: eriyen kapının zırhı
   tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
   // Suikastçının bineği: kurt ruhu
   tengrik: { url: 'models/tengrik.glb', height: 1.7, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },

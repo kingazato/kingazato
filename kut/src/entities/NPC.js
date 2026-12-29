@@ -82,22 +82,24 @@ export class NPC {
     this.mesh.rotation.y = this.facing;
     const p = this.parts;
     if (this.mesh.userData.forged && this.anim === 'drum') { // V23: konuşurken davulu bırakıp başını sallar
-      const talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 : Math.max(0, Math.sin(this.t * 4.2));
+      const say = this.game.talk?.of(this) ?? -1, talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 + 0.3 * Math.max(0, say) * Math.sin(this.t * 2.3) : Math.max(0, Math.sin(this.t * 4.2));
       p.armR.rotation.x = damp(p.armR.rotation.x, -0.58 - beat * 0.48, 12, dt);
       p.armL.rotation.x = -0.55;
       p.armL.rotation.z = -0.18;
       p.body.rotation.x = Math.sin(this.t * 2.1) * 0.05;
       p.headPivot.rotation.z = Math.sin(this.t * 2.1) * 0.045;
-      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.08 + 0.05 * Math.sin(this.t * 5) : 0, 9, dt);
+      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.05 + 0.07 * Math.max(0, say) * Math.sin(this.t * 3.4) : 0, 9, dt);
+      p.headPivot.rotation.y = damp(p.headPivot.rotation.y, say > 0 ? 0.09 * say * Math.sin(this.t * 1.3) : 0, 5, dt);
     } else if (this.anim !== 'drum') { // Basat ve Ayşe Ana: nefes, konuşurken el hareketi
-      const talk = this.game.ui?.dialogOpen && d < 4, breath = Math.sin(this.t * 1.8);
-      const g = talk ? Math.max(0, Math.sin(this.t * 3.1)) : 0;
+      const say = this.game.talk?.of(this) ?? -1, talk = say >= 0, breath = Math.sin(this.t * 1.8); // yalnız konuşan kişi kıpırdar, sesi yükseldikçe daha çok
+      const g = talk ? Math.max(0, Math.sin(this.t * 2.2)) * (0.35 + 0.65 * say) : 0;
       p.armR.rotation.x = damp(p.armR.rotation.x, this.anim === 'guard' ? -0.25 - g * 0.9 : -0.15 - g * 0.7, 8, dt);
       p.armR.rotation.z = damp(p.armR.rotation.z, this.anim === 'guard' ? 0.12 : 0.05, 8, dt);
       p.armL.rotation.x = damp(p.armL.rotation.x, this.anim === 'guard' ? -0.45 : -0.6, 8, dt);
       p.armL.rotation.z = this.anim === 'guard' ? -0.25 : -0.1;
       p.body.rotation.x = breath * 0.015 + (this.anim === 'calm' ? 0.06 : 0);
-      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.06 * Math.sin(this.t * 4) : 0.02 * breath, 8, dt);
+      p.headPivot.rotation.x = damp(p.headPivot.rotation.x, talk ? 0.07 * say * Math.sin(this.t * 3.4) : 0.02 * breath, 8, dt);
+      p.headPivot.rotation.y = damp(p.headPivot.rotation.y, talk ? 0.1 * say * Math.sin(this.t * 1.3) : 0, 5, dt);
       p.headPivot.rotation.z = Math.sin(this.t * 0.7) * 0.04;
     } else { // Davul çalma
       const beat = Math.max(0, Math.sin(this.t * 4.2));

@@ -114,3 +114,39 @@ def ten(c):
         db=np.exp(-((y-(1.6215+0*x))/.0016)**2)*0; kas=np.exp(-((y-1.757-.18*(ax-.02)+3.*(ax-.034)**2)/.0032)**2)*sm(ax,.012,.018)*sm(ax,.062,.050)*on; col=mix(col,hx('#1c0c10'),kas*.75*sm(gur(np.c_[ax*400,y*120,0*x],1.),.25,.6)); tm=sum(np.exp(-((x**2+(y-q)**2)/s**2)) for q,s in ((1.782,.0036),(1.772,.0026),(1.792,.0026)))*on; col=mix(col,hx('#0f3e46'),np.clip(tm*1.4,0,1)*.85)
     else: t=np.linalg.norm(np.c_[ax,y,z]-c['ha'] if 'ha' in c else np.c_[ax,y,z]*0+9,axis=1); uc=sm(ax,.56,.70); col=mix(col,hx('#2a1410'),uc*.75); r=r-.1*uc
     return col,h,r,np.zeros(n)
+# ---------------------------------------------------------------- Demir Ağa
+OD=((0,1.36,.28,.30),(-.48,1.66,0,.24),(.40,1.86,0,.17),(0,1.20,-.36,.30),(.74,1.50,.14,.22),(0,1.06,.20,.12)) # ateşin yakın olduğu yerler (x,y,z,yarıçap)
+def _kor(c,olcek=4.6,g0=1.):
+    """soğuk demirin içindeki kor: dağınık, eğri büğrü çatlaklar; ocak yerlerinde (OD) yoğun; oyunda ısıyla parlar"""
+    P=c['P']; ho=np.zeros(c['n'])
+    for x,y,z,r in OD: ho=np.maximum(ho,np.exp(-(((P-np.array([x,y,z]))/r)**2).sum(1)))
+    ho=np.maximum(ho,sm(P[:,1],.24,.04)); w=np.stack([fbm(P+q,9.,3) for q in (0,7.3,15.1)],1)-.5; Q=P+w*.16; ck,_=hucre(Q*np.array([1,.62,1]),olcek,21); c2,_=hucre(Q,13,22); f=fbm(P,4.2); k=c.get('cat',1.)*g0; g=fbm(P,34); pay=sm(f*.75+ho*.42+.10*k-.06*g,.50,.80); s=np.exp(-(ck/(.004+.022*pay))**2)*sm(pay,.03,.25); ince=np.exp(-(c2/(.006+.026*pay))**2)*sm(pay,.30,.75)*.75; return np.clip(s+ince,0,1)*min(k,1.2)*c.get('az',1.),g
+def _tav(c): return hx('#ff2602')[None]*(.075+.115*fbm(c['P'],11))[:,None] # bütün demirde ince kızıllık: soğukken görünmez, kızınca demiri kor eder
+def _korisik(c,s): return np.clip(_tav(c)+dolu(c['n'],'#ff4808')*(s*.95)[:,None]+hx('#ffc45a')*(s**3*.75)[:,None],0,1)
+@mal
+def kapidemir(c):
+    """dövme kapı demiri: çekiç izi, tahta tahta ekler, mavimsi kara kabuk, pas akıntısı, çatlakta kor. uc: (y0,y1) bu yükseklik aralığında uç erimiş"""
+    P=c['P']; n=c['n']; f,g,k=fbm(P,8),fbm(P,60),fbm(P,230); dv,hr=hucre(P,30,4); iz=np.clip(dv,0,.5)*2; w=asinma(c,1.25); ak=fbm(P*np.array([1,.09,1]),64,2); col=mix(dolu(n,'#12151b'),hx('#454c58'),.10+.75*f+.28*(hr-.5)+.20*iz); pas_=sm(f*.35+ak*.5+(1-c['Ao'])*.30,.56,.80)*.55; col=mix(col,hx('#5a2c14'),pas_); col=mix(col,hx('#a5adb8'),np.clip(w-.15,0,1)*.80); h=iz*.0016+(g-.5)*.0010+(k-.5)*.0004
+    if c.get('tahta'): t=np.abs(np.mod(c['a']*c['tahta']+.5,1)-.5); d=np.exp(-(t/.028)**2); h=h-d*.0032; col=mix(col,hx('#08090c'),d*.75)
+    s,_=_kor(c); er=0*f
+    if c.get('uc'): y0,y1=c['uc']; er=np.clip((P[:,1]-y0)/(y1-y0),0,1)*sm(fbm(P,7)+.25,.35,.60); col=mix(col,hx('#1c1512'),er*.6); s=np.clip(s+er**2*.75*sm(g,.34,.62),0,1); h=h+er*(f-.5)*.006
+    col=mix(col,hx('#0a0706'),np.clip(s*1.3,0,1)*.85); h=h-s*.0034; return col,h,np.clip(.44+.30*pas_-.16*w+.18*(g-.5)-.14*er,.2,.92),np.clip(.88-.75*pas_-.3*s,.05,.95),_korisik(c,s)
+@mal
+def dovme(c):
+    """kuşak, çerçeve, perçin: daha açık, kenarı parlak dövme demir"""
+    P=c['P']; n=c['n']; f,g=fbm(P,14),fbm(P,90); dv,hr=hucre(P,44,8); w=asinma(c,1.5); ak=fbm(P*np.array([1,.12,1]),70,2); col=mix(dolu(n,'#1b1d22'),hx('#666d78'),.15+.8*f+.2*(hr-.5)); p=sm(f*.3+ak*.5+(1-c['Ao'])*.35,.55,.78)*.6; col=mix(col,hx('#6b3619'),p); col=mix(col,hx('#ccd2da'),np.clip(w-.10,0,1)*.85); return col,np.clip(dv,0,.5)*.0018+(g-.5)*.0008,np.clip(.36+.34*p-.10*w,.18,.9),np.clip(.92-.75*p,.1,.95),_tav(c)*1.15
+@mal
+def eriyik(c):
+    """donmuş akıntı: kara kabuk, akış çizgileri, kabuğun altında kor; uçlar daha sıcak"""
+    P=c['P']; n=c['n']; f,g,k=fbm(P,9),fbm(P,48),fbm(P,210); ak=fbm(P*np.array([1,.16,1]),46,3); w=asinma(c,1.1); col=mix(dolu(n,'#111318'),hx('#4a4f5a'),.12+.6*f+.75*(ak-.5)); col=mix(col,hx('#6f757f'),np.clip(w-.1,0,1)*.6); col=mix(col,hx('#3a2016'),sm(g*.5+(1-c['Ao'])*.5,.54,.78)*.30); s,_=_kor(c,5.2); yn=np.exp(-(np.abs(ak-.5)/.020)**2)*sm(f,.50,.64)*.55; s=np.clip(s+yn*c.get('cat',1.),0,1); col=mix(col,hx('#090505'),np.clip(s*1.2,0,1)*.85)
+    return col,(ak-.5)*.0075+(g-.5)*.0016-s*.0030,np.clip(.34+.26*(g-.4)+.12*(1-f)-.10*w,.16,.85),np.clip(.82-.35*s,.1,.92),_korisik(c,s)
+@mal
+def bosluk(c): # zırhın içi: karanlık, dibinde kor
+    P=c['P']; n=c['n']; f,g=fbm(P,9),fbm(P,40); s=sm(f*.7+g*.3,.44,.66); return mix(dolu(n,'#050304'),hx('#1c0905'),f),(g-.5)*.003,np.full(n,.9),np.zeros(n),np.clip(dolu(n,'#ff3c06')*(s*.85)[:,None]+hx('#ffbe58')*(s**2.5*.75)[:,None],0,1)
+@mal
+def surguagiz(c):
+    """sürgünün ağzı: alt kenar bilenmiş ve kızgın, gövde dövme"""
+    m=list(kapidemir({**c,'cat':.7})); b=np.clip(c['b'],0,1); f=fbm(c['P'],22); k=sm(b+.10*(f-.5),.20,.03); m[0]=mix(m[0],hx('#8d949e'),sm(b,.30,.12)*.75*(1-k)); m[0]=mix(m[0],hx('#1a0d08'),k*.7); m[2]=np.clip(m[2]-.12*sm(b,.30,.12),.16,.9); m[4]=np.clip(m[4]+dolu(c['n'],'#ff4c0a')*(k*(.55+.5*f))[:,None]+hx('#ffcc68')*(k**2*.55)[:,None],0,1); return tuple(m)
+@mal
+def korocak(c): # göğüs kapısının ardındaki ocak
+    P=c['P']; n=c['n']; f=fbm(P*np.array([1,.45,1]),13); s=np.clip(.45+.9*f-2.2*np.abs(P[:,0])/.30*.4,0,1); return dolu(n,'#1a0703'),0*f,np.full(n,.9),np.zeros(n),np.clip(dolu(n,'#ff4a08')*s[:,None]+hx('#ffc860')*(s**3*.8)[:,None],0,1)

@@ -4,7 +4,7 @@ import SimplifyWorker from './simplify.worker.js?worker&inline';
 
 /**
  * Uzaklığa göre sadeleşen modeller ve hafif gölgeler (telefon ısısı için).
- *  - Gölge: gölge haritasında bir nokta ~5 cm'dir; her büyük parça oraya 1-2 cm hassasiyetle sadeleşmiş üçgen
+ *  - Gölge: gölge haritasında bir nokta ~5 cm'dir; her büyük parça oraya 2 cm (çoğaltılan ağaç ve taş 4 cm) hassasiyetle sadeleşmiş üçgen
  *    listesiyle çizilir. Görünen model değişmez.
  *  - Uzaklık: parça uzaklaştıkça hatası ekranda bir noktayı geçmeyen en sade listeye geçer.
  *  - Boy: ekranda birkaç noktadan küçük kalan tekil parça (100 m ötedeki kemer tokası) hiç çizilmez.
@@ -12,7 +12,7 @@ import SimplifyWorker from './simplify.worker.js?worker&inline';
  * Listeler ayrı iş parçacığında hazırlanır, oyunun karelerini bekletmez (tarayıcı izin vermezse ana parçacıkta,
  * karede en çok bir küçük parça). Hazır olana dek model olduğu gibi çizilir.
  */
-const ERR = [0.005, 0.02, 0.08, 0.35, 0.6], SKIN = 2, SHADOW = 0.013; // izin verilen sapma (metre)
+const ERR = [0.005, 0.02, 0.08, 0.35, 0.6], SKIN = 2, SHADOW = 0.02; // izin verilen sapma (metre)
 const PIECE = 2000; // iş parçacığı yoksa oynarken bir karede işlenen en çok üçgen
 const V = new THREE.Vector3(), SP = new THREE.Sphere(), M = new THREE.Matrix4();
 
@@ -41,7 +41,7 @@ export class Lod {
   }
 
   /** İş için düz diziler (köşe, yön, üçgen listesi). */
-  input({ geo, k, scale }) {
+  input({ geo, k, scale, bulk = 1 }) {
     const D = this.data(geo), n = D.n, vec = (a) => { if (a instanceof THREE.BufferAttribute && a.array instanceof Float32Array && a.itemSize === 3) return a.array.slice(0, n * 3); const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return o; };
     const base = (k > 0 && D.lv[k - 1]?.index) || geo.index;
     // Biçimin yanında korunan değerler: yüzey yönü, köşe rengi, kaplama yeri. `tol`: her birinin izin verilen sapması
@@ -51,7 +51,7 @@ export class Lod {
       const st = tol.length; att = st ? new Float32Array(n * st) : null; let at = 0;
       for (const [a, c] of use) { const A = geo.attributes[a]; for (let i = 0; i < n; i++) { att[i * st + at] = A.getX(i); att[i * st + at + 1] = A.getY(i); if (c > 2) att[i * st + at + 2] = A.getZ(i); } at += c; }
     }
-    return { kind: k < 0 ? 'shadow' : 'near', err: (k < 0 ? SHADOW : ERR[k]) / scale, pos: vec(geo.attributes.position), att, tol, index: base ? Uint32Array.from(base.array) : Uint32Array.from({ length: n - (n % 3) }, (_, i) => i) };
+    return { kind: k < 0 ? 'shadow' : 'near', err: (k < 0 ? SHADOW * bulk : ERR[k]) / scale, pos: vec(geo.attributes.position), att, tol, index: base ? Uint32Array.from(base.array) : Uint32Array.from({ length: n - (n % 3) }, (_, i) => i) };
   }
 
   pump() {
@@ -129,8 +129,12 @@ export class Lod {
     if (!P || Array.isArray(m) || geo.groups.length > 1 || geo.isInstancedBufferGeometry || geo.morphAttributes?.position || (P.data || P).usage !== THREE.StaticDrawUsage) { this.seen.add(o); return; }
     if (!o.isInstancedMesh && !o.isSkinnedMesh && o.frustumCulled && !this.small.has(o)) { this.small.add(o); if (!geo.boundingSphere) geo.computeBoundingSphere(); this.tiny.push(o); }
     const D = this.data(geo);
-    if (D.tri < 500) { this.seen.add(o); return; }
-    const cut = m.alphaTest > 0 || m.alphaMap || m.transparent, E = {}, still = !o.isInstancedMesh || (o.frustumCulled && o.instanceMatrix.usage === THREE.StaticDrawUsage && o.instanceMatrix.version < 2);
+    const cut = m.alphaTest > 0 || m.alphaMap || m.transparent;
+    if (D.tri < 500) { // küçük ama çok sayıda çoğaltılan (kaya): yalnız gölgesi hafifler
+      if (!cut && o.isInstancedMesh && D.tri >= 120 && D.tri * o.count > 4000 && (!o.customDepthMaterial || o.customDepthMaterial.kut) && !Object.hasOwn(o, 'onBeforeShadow')) this.lightShadow(o);
+      this.seen.add(o); return;
+    }
+    const E = {}, still = !o.isInstancedMesh || (o.frustumCulled && o.instanceMatrix.usage === THREE.StaticDrawUsage && o.instanceMatrix.version < 2);
     this.seen.add(o);
     if (!cut && (!o.customDepthMaterial || o.customDepthMaterial.kut) && !Object.hasOwn(o, 'onBeforeShadow')) this.lightShadow(o);
     const shared = geo.index && geo.index.count > P.count * 1.15;
@@ -144,7 +148,7 @@ export class Lod {
     const L = this; let was = null, range = 0, G = null;
     o.onBeforeShadow = function (r, ob, cam, sc, geo) {
       const D = L.data(L.origin(geo)); G = null;
-      if (D.shadow === undefined) { if (!D.asked) { D.asked = true; const og = L.origin(geo); L.jobs.push({ geo: og, k: -1, scale: L.scaleOf(o), w: D.tri }); } return; }
+      if (D.shadow === undefined) { if (!D.asked) { D.asked = true; const og = L.origin(geo); L.jobs.push({ geo: og, k: -1, scale: L.scaleOf(o), w: D.tri, bulk: o.isInstancedMesh ? 2 : 1 }); } return; }
       if (!D.shadow || (geo.index && geo.index.count <= D.shadow.count)) return;
       G = geo; was = geo.index; range = geo.drawRange.count; geo.index = D.shadow; geo.drawRange.count = Infinity;
     };

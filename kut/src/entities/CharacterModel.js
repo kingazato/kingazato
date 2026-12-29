@@ -89,7 +89,7 @@ export function dropGltf(url) {
 
 /** Oyun akarken kalan modelleri sırayla önbelleğe alır: sınıf, binek ya da boss ilk kez görününce beklenmez. */
 export async function prefetchParts(order = []) {
-  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
+  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi|demiraga)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
   for (const u of all) { try { await PARTS[u](); } catch { return; } await pause(250); }
 }
 
