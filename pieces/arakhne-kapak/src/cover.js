@@ -1,0 +1,2 @@
+// Cover: her face on the spider, filling the cloth.
+OY_SC.kapak = () => { zmn('kk', '#a62a26', '#6d1a22', '#d5543a', 260); ag(540, 1080, 1300, 1, 14, p.white); orum(540, 1330, 1.75, { face: 1, k: 1, e: 'fear', fs: 2.3, talk: 0.9 }); kuzgun(860, 1790, 0.95, { flip: 1 }); oDefer(() => { egText('ÇOK İYİ DOKUDU', 540, 270, 130, { lw: 28, maxW: 900 }); egText('ÖRÜMCEK OLDU!', 540, 430, 140, { fill: '#ffd23a', lw: 30, maxW: 900 }); }); };

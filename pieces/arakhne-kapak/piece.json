@@ -1,0 +1,33 @@
+{
+  "name": "arakhne-kapak",
+  "title": "Arakhne",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 126,
+    "duration": 1.0,
+    "frames": 24
+  },
+  "storyFormat": "legend short, loop",
+  "style": "dokuma",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "../arakhne/src/words.js",
+    "../media/dokuma.js",
+    "../media/sahne.js",
+    "../arakhne/src/scenes.js",
+    "src/cover.js",
+    "kit/score-head.js",
+    "kit/score-tail.js"
+  ]
+}

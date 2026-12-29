@@ -1,0 +1,34 @@
+{
+  "name": "arakhne",
+  "title": "Arakhne",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 126,
+    "duration": 51,
+    "frames": 1224
+  },
+  "storyFormat": "legend short, loop",
+  "style": "dokuma",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "src/words.js",
+    "../media/dokuma.js",
+    "../media/sahne.js",
+    "src/scenes.js",
+    "kit/score-head.js",
+    "../media/ses-ortak.js",
+    "src/score.js",
+    "kit/score-tail.js"
+  ]
+}

@@ -39,7 +39,7 @@ function kafa(o) {
   fl(cu4([[-14, -58], [20, -52], [38, -28], [38, -12], [44 + 16 * n, 8], [40, 16], [44, 24], [40, 32 + m * 8], [38, 48 + m * 6], [18, 60 + m * 6], [-8, 48], [-36, 34], [-50, -4], [-42, -40]], true, 5), sk);
   if (open || m) fl(cu4([[40, 25], [22, 24], [20, 30 + 8 * m], [38, 32 + 10 * m]], true, 4), ST.mouth ?? '#4a1010', { w: 3 }); else ln([[42, 25], [22, e === 'angry' ? 30 : 26]], 4.5);
   const E = e === 'fear' ? 1.25 : e === 'angry' ? 0.8 : 1; if (e === 'shut') ln(cu4([[8, -8], [18, -3], [30, -9]], false, 4), 5);
-  else { fl(cu4([[4, -10], [18, -10 - 11 * E], [33, -8], [18, -10 + 9 * E]], true, 5), ST.eye ?? '#fff', { w: 3.6 }); if (e === 'trance') { ln(el(19, -9, 5, 5, 0, 12), 3, ST.ink, true); } else dt(20 + (o.look ?? 0) * 4, -9, 5.8, ST.ink); }
+  else { fl(cu4([[4, -10], [18, -10 - 11 * E], [33, -8], [18, -10 + 9 * E]], true, 5), ST.eye ?? '#fff', { w: 3.6 }); if (e === 'trance') { ln(el(19, -9, 5, 5, 0, 12), 3, ST.ink, true); } else dt(20 + (o.look ?? 0) * 4, -9, 5.8, ST.pupil ?? ST.ink); }
   ln(e === 'angry' ? [[2, -30], [36, -18]] : e === 'fear' ? [[2, -26], [32, -36]] : cu4([[2, -26], [18, -32], [36, -25]], false, 4), 6.5, o.brow ?? ST.ink); if (o.old) { ln([[24, 8], [16, 22]], 3); ln([[0, 2], [-8, 14]], 3); }
   if (o.beard) { const L = o.beardL ?? 60; fl(cu4([[-34, 14], [-14, 20], [10, 20], [38, 34], [44, 44], [36, 52 + L * 0.6], [16, 56 + L], [-14, 50 + L * 0.5], [-34, 38]], true, 5), o.beard); if (m) fl(el(33, 33, 9, 4 + 5 * m), ST.mouth ?? '#4a1010', { w: 0 }); ST.curls && ST.curls(-20, 30, L); }
   if (HATS[o.hat]) (HATS[o.hat].front ?? HATS[o.hat])(o);
@@ -82,12 +82,17 @@ function egText(str, x, y, size, o = {}) {
 }
 const W0 = (n) => WORDS.find((w) => w[3] === n)[0], CUE = SH.wide ? {} : { hookText: W0(2) - 0.1, bF: W0(2) + 0.25, bT: W0(2) + 3.9, ask: W0(10) - 0.05, askTo: W0(11) - 0.05, sub: WORDS.find((w) => w[2].startsWith('abone'))[0] };
 const clean = (w) => w.replace(/[.,:;!?…"“”]+$/, '').replace(/^["“]/, '');
+const CAPS = [];
 function ui() {
   const X = W / 2; if (!SH.wide) {
     const two = (t0, L) => oDefer(() => L.forEach((l, i) => { if (TT >= t0[i]) egText(l, X, 330 + i * 130, i && L[1].length > 14 ? 108 : 124, { fill: i ? '#ffd23a' : '#fff', s: t0[i] <= 0 ? 1 + 0.1 * (1 - EZ.o2(seg(TT, 0, 0.25))) : pop(t0[i]), rot: Math.sin(TT * 8 + i) * 0.007, lw: 26, maxW: 900 }); }));
     if (TT < CUE.hookText) return two([0, SH.hookT], SH.hook); if (TT >= CUE.ask && TT < CUE.askTo) return two([CUE.ask, CUE.ask + 0.45], SH.ask);
     if (TT >= CUE.bF && TT < CUE.bT) oDefer(() => { const e = pop(CUE.bF); ctx.save(); ctx.translate(X, 330); ctx.scale(e, e); ctx.font = EG_FONT(56); const w = Math.min(900, ctx.measureText(SH.q).width + 70); ctx.fillStyle = '#c8201f'; ctx.beginPath(); ctx.roundRect(-w / 2, -58, w, 116, 18); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText(SH.q, X, 333, 56, { s: e, lw: 0.01, maxW: 850 }); });
     if (TT >= CUE.sub) oDefer(() => { const e = pop(CUE.sub), sx = SH.subX ?? 540; ctx.save(); ctx.translate(sx, 380); ctx.scale(e, e); ctx.fillStyle = '#d8282a'; ctx.beginPath(); ctx.roundRect(-270, -72, 540, 146, 20); ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#120705'; ctx.stroke(); ctx.restore(); egText('ABONE OL', sx, 385, 84, { s: e, lw: 0.01 }); egText('@KuzgundDefteri', sx, 512, 52, { s: e, fill: '#ffd23a', wt: 800, lw: 14 }); });
+  }
+  if (SH.wide) { // phrase captions for the long videos
+    if (!CAPS.length) { let c = null; for (const [q, r, w, n] of WORDS) { if (!c || c.n !== n || c.t.length + w.length > 40 || (/[.!?:]$/.test(c.t) && c.t.length > 14)) CAPS.push((c = { a: q, b: r, t: w, n })); else { c.t += ' ' + w; c.b = r; } } }
+    const i = CAPS.findIndex((c, k) => TT >= c.a - 0.06 && TT < Math.min(c.b + 0.6, (CAPS[k + 1]?.a ?? 1e9) - 0.06)); if (i >= 0) oDefer(() => egText(CAPS[i].t, X, SH.capY ?? 1000, SH.capS ?? 58, { fill: TALK.includes(CAPS[i].n) ? '#9fe0ff' : '#fff', wt: 800, lw: 11, maxW: W - 260, s: 0.94 + 0.06 * EZ.o2(seg(TT, CAPS[i].a - 0.06, CAPS[i].a + 0.1)) })); return;
   }
   let w = null; for (let i = 0; i < WORDS.length; i++) if (TT >= WORDS[i][0] - 0.03 && TT < Math.min(WORDS[i][1] + 0.5, WORDS[i + 1]?.[0] - 0.03 || 1e9)) w = WORDS[i];
   if (w && !(CUE.sub && TT >= CUE.sub)) oDefer(() => { const c = clean(w[2]), k = SH.key.test(c.toLocaleLowerCase('tr')); egText(c, X, SH.capY ?? 1475, k ? 118 : 104, { fill: TALK.includes(w[3]) ? '#9fe0ff' : k ? '#ffd23a' : '#fff', s: 0.86 + 0.14 * EZ.back(seg(TT, w[0] - 0.03, w[0] + 0.1)), lw: 24, maxW: 900 }); });

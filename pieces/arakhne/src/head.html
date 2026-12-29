@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arakhne</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// ARAKHNE (short, 9:16): the weaver's story as a weaving; every frame is quantised to a dyed palette and stitched (media/dokuma.js).
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 126, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 51;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const SH = { hook: ['ÇOK İYİ DOKUDU', 'ÖRÜMCEK OLDU!'], hookT: 2.55, q: 'TANRIÇA NEDEN KIZDI?', ask: ['SENCE', 'SUÇLU KİM?'], key: /^(tanrıçadan|cezası|örümceğe|arakhne|kolofon|ödemiş|dokumacıydı|kimse|athena|yaşlı|özür|güldü|yarış|suçlarını|hata|yırttı|büyülü|gerçeği|döküldü|küçüldü|bacak|ağ$|suçlu|abone)/ };
+const OY_SHOTS = [[0, 'hook'], [4.208, 'loom'], [8.25, 'boast'], [12.0, 'old'], [17.458, 'athena'], [21.625, 'cloth'], [26.583, 'tear'], [30.917, 'raven'], [34.167, 'change'], [40.375, 'ask'], [45.083, 'end']];
+const OY_FLIP = ['loom', 'old', 'cloth', 'raven', 'change', 'ask'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: {},
+};
+window.TIMELINE = TIMELINE;
