@@ -1,0 +1,116 @@
+"""Önderlere özgü malzemeler."""
+import malzeme as Z; from malzeme import *; from malzeme import mal, MAL
+def boyali(c,L):
+    """yontu dilimlerini kendi malzemesiyle harmanlar. L: (tür, renk, koyu)"""
+    out=None
+    for i,(t,r,k) in enumerate(L):
+        w=c['dil'][:,i] if i<c['dil'].shape[1] else np.zeros(c['n']); q=MAL[t]({**c,'renk':r,'koyu':k,'renk2':k,'acik':r} if t!='celik' else {**c,'orta':r,'koyu':k}); q=(q[0]*w[:,None],q[1]*w,q[2]*w,q[3]*w); out=q if out is None else tuple(a+b for a,b in zip(out,q))
+    return out
+@mal
+def govdeli(c): return boyali(c,c['boyalar'])
+@mal
+def ayna_tamga(c):
+    m=celik(c); P=c['P']; x,y=P[:,0]/.112,(P[:,1]-1.375)/.112; r=np.hypot(x,y); al=sm(r,.84,.88)+np.exp(-((r-.42)/.03)**2); t=sm(np.abs(x),.075,.045)*sm(np.abs(y),.36,.33)+sm(np.abs(np.abs(x)-.0-.55*(y-.02)*1.),.06,.03)*sm(y,.02,.05)*sm(y,.36,.33); isn=np.exp(-((np.mod(np.arctan2(x,y)*6/np.pi+.5,1)-.5)/.16)**2)*sm(r,.50,.54)*sm(r,.82,.78); return yaldiz(m,c,.0018,al+t+isn*.9)
+@mal
+def tolga(c):
+    m=celik({**c,'koyu':'#1c1f27','orta':'#4d5563'}); a,b=c['a']*12,c['b']; k=np.abs(np.mod(a+.0,1)-.5)*2; dik=np.exp(-((1-k)/.07)**2); y=np.mod(b*7,1); dal=np.exp(-((np.abs(np.mod(a,1)-.5)*2-.42*np.abs(sin(b*9*pi)))/.09)**2)*sm(b,.85,.70)*sm(b,.10,.16); return yaldiz(m,c,.0014,dik*.95+dal*.55)
+@mal
+def maske(c):
+    m=list(celik({**c,'koyu':'#2a2d35','orta':'#6d7480','acik':'#dfe5ee'})); d=c['dil']; m=list(yaldiz(tuple(m),c,.0004,d[:,1]*sm(gur(c['P']*np.array([1,.5,1]),420),.15,.45))); g=d[:,2]; m[0]=mix(m[0],hx('#050304'),g); m[2]=m[2]*(1-g)+.8*g; m[3]=m[3]*(1-g); P=c['P']; ciz=np.exp(-((P[:,0]+.052+(P[:,1]-1.74)*.35)/.0016)**2)*sm(P[:,1],1.70,1.715)*sm(P[:,1],1.80,1.79); m[1]=m[1]-ciz*.0012; m[0]=mix(m[0],hx('#101014'),ciz*.8); return tuple(m)
+@mal
+def namlu(c):
+    m=list(celik({**c,'koyu':'#3a3e48','orta':'#8d96a4','acik':'#f2f6fc'})); b=c['b']; a=c['a']; f=fbm(c['P'],55); yz=np.exp(-((np.abs(np.mod(a*2,1)-.5)-.0)/.10)**2)*sm(b,.05,.09)*sm(b,.62,.56); k=np.clip(yz*(.5+.5*sign_(np.mod(b*26,1)-.5)),0,1); m=list(yaldiz(tuple(m),c,-.0006,k*.9)); r=np.exp(-((np.abs(np.mod(a*2,1)-.5)-.30)/.03)**2)*sm(b,.92,.8); m[1]=m[1]-r*.0010; e=mix(dolu(c['n'],'#ff3a14'),hx('#ffb35a'),f)*(k*.55)[:,None]; return (*m,e)
+sign_=lambda x:np.tanh(x*12)
+@mal
+def kalkan(c):
+    a,b=c['a']*2*pi,c['b']; P=c['P']; m=celik({**c,'koyu':'#1c1e25','orta':'#4a505c'}); lak=mix(dolu(c['n'],'#4d0b0e'),hx('#a11c1c'),fbm(P,14)*1.2); f=fbm(P,80); as_=sm(f+asinma(c)*.4,.62,.74); ic=sm(b,.24,.26)*sm(b,.80,.78); C=mix(m[0],lak,ic*(1-as_)); h,r,me=m[1]+ic*(1-as_)*.0005,m[2]*(1-ic)+(.42+.3*as_)*ic,m[3]*(1-ic*(1-as_)*.95)
+    isn=np.abs(np.mod(a*8/(2*pi),1)-.5)*2; w=np.clip((b-.26)/.52,0,1); is_=sm(isn,(.62*(1-w)+.02),(.62*(1-w)+.02)-.10)*sm(b,.27,.29)*sm(b,.775,.76); hal=np.exp(-((b-.27)/.012)**2)+np.exp(-((b-.785)/.012)**2)+sm(b,.875,.89); return yaldiz((C,h,r,me),c,.0013,np.clip(is_*.95*(1-as_*.6)+hal+sm(b,.17,.15),0,1))
+# ---------------------------------------------------------------- Pas Bey
+@mal
+def kazan(c):
+    """perçinli kazan sacı: dikiş yerleri, perçin sıraları, dikişten sızan kor"""
+    m=list(pas(c)); a,b=c['a']*c.get('dik',8),c['b']; P=c['P']; d=np.abs(np.mod(a+.5,1)-.5); dk=np.exp(-(d/.022)**2); f=fbm(P,24); sv=np.mod(P[:,1]*22,1)-.5; pr=np.exp(-(((d-.075)/.030)**2+(sv/.24)**2)); m[1]=m[1]-dk*.0022+sm(pr,.3,.75)*.0024; is_=np.clip(fbm(P,6)-.42,0,1)*1.4; m[0]=mix(m[0]*(1-.55*dk)[:,None],hx('#120c0a'),is_*.7); m[0]=mix(m[0],hx('#a39a92'),sm(pr,.6,.9)*.35); s=dk*sm(f,.50,.62); e=(dolu(c['n'],'#ff5a12')*s[:,None]+hx('#ffc060')*(s**4)[:,None])*.75; return (*m,e)
+@mal
+def migfer(c): m=list(pas({**c,'asin':1.7})); a=c['a']*2*np.pi; y=c['P'][:,1]; d=sm(np.abs(np.mod(c['a']*8+.5,1)-.5),.05,.02)*sm(y,1.955,1.94)*sm(y,1.76,1.775); m[1]=m[1]+d*.002; del_=sm(np.abs(np.mod((a+np.pi)/.17,1)-.5),.20,.12)*sm(np.abs(y-1.775),.022,.014)*sm(np.abs(np.mod(a+np.pi,2*np.pi)-np.pi),.62,.55); m[0]=mix(m[0],hx('#050303'),del_); m[1]=m[1]-del_*.003; m[3]=m[3]*(1-del_); return tuple(m)
+@mal
+def cekic(c):
+    q=(c['P']-c['cc'])@c['R']; m=list(pas({**c,'asin':1.8})); z=np.abs(q[:,2]); yuz=sm(z,.218,.226); r=np.maximum(np.abs(q[:,0])/.14,np.abs(q[:,1])/.145); f=fbm(c['P'],18); ck,_=hucre(c['P'],15); s=np.exp(-(ck/.045)**2)*(yuz*sm(r,1.05,.55)+sm(z,.13,.20)*.45*(1-yuz)); ate=yuz*sm(r+.35*(f-.5),.75,.15); m[0]=mix(m[0],hx('#1a1311'),yuz*.75); e=dolu(c['n'],'#ff4a0a')*(s*.9+ate*.55)[:,None]+hx('#ffb040')*(s**2*.7+ate**2*.7)[:,None]; m[1]=m[1]-s*.002; return (*m,np.clip(e,0,1))
+@mal
+def baca(c): m=list(pas(c)); i=sm(c['P'][:,1],1.85,2.10)*(.5+.6*fbm(c['P'],14)); m[0]=mix(m[0],hx('#0d0a09'),i); return tuple(m)
+# ---------------------------------------------------------------- Buz Karası
+@mal
+def buzkara(c):
+    P=c['P']; n=c['n']; N=c['N']; ck,hr=hucre(P,8.5,3); c2,_=hucre(P,30,5); f,g,k=fbm(P,14),fbm(P,60),fbm(P,240); d=c['dil']; agiz=d[:,2] if d.shape[1]>2 else 0*f
+    col=mix(dolu(n,'#0b0f16'),hx('#2a3644'),.1+.8*f+.25*(hr-.5)); col=mix(col,hx('#5a7488'),np.clip((g-.60)*1.8,0,1)*.45); col=mix(col,hx('#8fb4c8'),np.clip(c['db']*4,0,1)*.5)
+    kir=sm(N[:,1]+.55*(g-.5)+.30*(f-.5),.45,.85); col=mix(col,hx('#dff2fb'),kir*.80)   # yukarı bakan yüzde kırağı
+    s=np.exp(-(ck/(.012+.045*sm(fbm(P,3.),.40,.62)))**2)*sm(f+fbm(P,2.6)*.8,.74,1.02); ince=np.exp(-(c2/.05)**2)*sm(g,.52,.62)*.35; col=mix(col,hx('#04070b'),agiz); e=dolu(n,'#1c8dff')*(s*.85+ince*.4)[:,None]+hx('#c8f4ff')*(s**4*.7)[:,None]; e=e*(1-agiz)[:,None]*(1-.6*kir)[:,None]
+    return col,(g-.5)*.0030+(k-.5)*.0009-s*.004-ince*.0012+kir*.0012,np.clip(.52-.18*(1-kir)*(g>.5)+.22*kir,.2,.9),np.full(n,.05),np.clip(e,0,1)
+@mal
+def buz(c):
+    P=c['P']; n=c['n']; b=c['b']; f,g=fbm(P,20),fbm(P,130); ck,_=hucre(P,24,9); u=np.clip(b if not c.get('acik') else .55+0*b,0,1); col=mix(dolu(n,'#1f5c90'),hx('#9fd8f4'),.05+.85*u+.5*(f-.5)); col=mix(col,hx('#eafaff'),np.clip(c['db']*2.2,0,1)*.38+sm(g,.62,.78)*.30); i=np.exp(-(ck/.035)**2)*sm(f,.45,.6); col=mix(col,hx('#ffffff'),i*.6); e=dolu(n,'#2a8fe0')*(.10+.22*(1-u))[:,None]; return col,(g-.5)*.0010-i*.0010,np.clip(.14+.30*sm(g,.55,.75),.1,.6),np.full(n,.02),e
+@mal
+def tekgoz(c):
+    q=(c['P']-c['g0'])/np.array([.056,.052,.050]); r=np.hypot(q[:,0],q[:,1]+.02); a=np.arctan2(q[:,1],q[:,0]); f=fbm(np.c_[np.cos(a)*3,np.sin(a)*3,r*1.2],1.8); n=c['n']; k=sm(r,.66,.60)*(q[:,2]>0); goz=sm(np.abs(q[:,0])/.13+np.abs(q[:,1]+.02)*0,1.,.75)*sm(np.abs(q[:,1]+.02),.50,.44)*(q[:,2]>0); col=mix(dolu(n,'#a9c4d4'),hx('#1b3550'),sm(r,.55,1.05)); dm=np.exp(-(np.abs(np.mod(a*5/np.pi+f*1.4,1)-.5)/.05)**2)*sm(r,.62,.85); col=mix(col,hx('#244e8c'),dm*.6); ir=mix(dolu(n,'#0d63d8'),hx('#b8f6ff'),np.clip(f*1.5-.35+(r<.34)*.3,0,1)); col=mix(col,ir,k); col=mix(col,hx('#02040a'),goz); e=ir*(k*(1-goz))[:,None]*1.0+hx('#3a88c8')*((1-k)*.16)[:,None]; return col,0*f,np.full(n,.10),np.zeros(n),e
+# ---------------------------------------------------------------- Yelbeğen'in Gölgesi
+def _duman(P): f=fbm(P*np.array([1,.55,1])+fbm(P,3.)[:,None]*.35,7.5,4); return np.clip(1-np.abs(f-.5)*12.5,0,1)**2
+@mal
+def golge(c):
+    P=c['P']; n=c['n']; f,g=fbm(P,11),fbm(P,70); w=_duman(P); d=c.get('dil'); ic=d[:,1] if d is not None and d.shape[1]>1 else 0*f; col=mix(dolu(n,'#07060f'),hx('#262044'),.1+.9*f); col=mix(col,hx('#6d62a8'),np.clip(c['db']*4,0,1)*.55+np.clip(g-.62,0,1)*1.2); col=mix(col,hx('#020106'),ic); e=(dolu(n,'#3a1f9c')*(w*.55)[:,None]+hx('#a88cff')*(w**3*.45)[:,None])*(1-.75*ic)[:,None]*(.35+.65*sm(f,.38,.60))[:,None]; return col,(g-.5)*.0030-w*.0012,np.clip(.58+.25*(g-.5),.3,.9),np.full(n,.05),e
+@mal
+def golgeserit(c):
+    P=c['P']; n=c['n']; b=c['b']; f=fbm(P*np.array([1,.35,1]),16); w=_duman(P); uc=sm(b,.55,1.); col=mix(dolu(n,'#080612'),hx('#2b2350'),.1+.7*f+.3*uc); e=dolu(n,'#4a28b8')*(uc*.55*(.4+f)+w*.28)[:,None]+hx('#b79cff')*(uc**3*.30)[:,None]; return col,(f-.5)*.0030,np.full(n,.8),np.zeros(n),e
+@mal
+def golgedis(c): n=c['n']; b=np.clip(c['b'],0,1); f=fbm(c['P'],60); col=mix(dolu(n,'#8f86b8'),hx('#f4efff'),np.clip(.25+f,0,1)); return col,(f-.5)*.0006,np.full(n,.32),np.zeros(n),hx('#8f7be0')*(np.full(n,.16))[:,None]
+@mal
+def aygoz(c): n=c['n']; return dolu(n,'#fff6d0'),np.zeros(n),np.full(n,.4),np.zeros(n),dolu(n,'#ffeaa0')*1.
+@mal
+def hilal(c): P=c['P']; n=c['n']; f=fbm(P,26); ck,_=hucre(P,34,4); kr=sm(ck,.0,.25)*.4+.6; col=mix(dolu(n,'#d9cfa8'),hx('#fffbe6'),f*1.1); return col*.8,(f-.5)*.004,np.full(n,.5),np.zeros(n),mix(dolu(n,'#e8c878'),hx('#fff7d8'),f)*(kr*.95)[:,None]
+# ---------------------------------------------------------------- Yutpa
+def pulla(x,y,boy=1.55):
+    n=len(x); h=np.zeros(n); e=np.zeros(n); rr=np.zeros(n); bos=np.ones(n,bool)
+    for dr in (-1,0):
+        r=np.floor(y)+dr; o=np.mod(r,2)*.5; c=np.floor(x-o+.5)+o; dx=x-c; s=(y-r)/boy; w=.60*np.sqrt(np.clip(1-np.clip((s-.30)/.70,0,1)**2.2,0,1)); d=w-np.abs(dx); ic=bos&(d>0)&(s<=1); u=np.clip(np.abs(dx)/np.maximum(w,.05),0,1); hh=(.28+.72*s)*(1-.42*u**2.2); h[ic]=hh[ic]; e[ic]=np.clip(1-d[ic]/.13,0,1); rr[ic]=np.mod(np.sin(c[ic]*12.99+r[ic]*78.23)*43758.5,1); bos&=~ic
+    return h,e,rr
+SIRTR,YANR,KARINR=hx('#0a2a33'),hx('#1c6a6c'),hx('#d9c79a')
+@mal
+def yutpaderi(c):
+    P=c['P']; n=c['n']; a,b=c['a'],c['b']; u=np.minimum(np.mod(a,1),1-np.mod(a,1)); f,g=fbm(P,9),fbm(P,90); h,e,rr=pulla(a*30,b/.052); sirt=sm(u+.10*(f-.5),.22,.40); col=mix(np.tile(YANR,(n,1)),SIRTR,sirt); ban=np.exp(-((np.mod(b*3.1+.35*(f-.5),1)-.5)/.13)**2)*sm(u,.16,.24); col=mix(col,hx('#061419'),ban*.75); col=col*(.50+.62*h+.25*(rr-.5))[:,None]; col=mix(col,hx('#7fd0b8'),np.clip(h-.80,0,1)*2.2*(1-sirt)); col=mix(col,hx('#03090c'),e*.45)
+    kr=sm(u+.012*(g-.5),.150,.128); sv=np.mod(b/.074+.9*(u/.13)**2*.5,1); kh=np.clip(sv/.82,0,1)**.7*(1-sm(sv,.88,1.)); kc=mix(dolu(n,'#7a6238'),KARINR,np.clip(.2+.9*kh,0,1)*(.75+.5*(f-.25))); col=mix(col,kc,kr); H=h*.0048*(1-kr)+kh*.0060*kr+(g-.5)*.0006
+    bn=np.exp(-(((u-.205)/.014)**2+((np.mod(b/.16,1)-.5)/.13)**2)); e_=dolu(n,'#2ff0d8')*(bn*.75)[:,None]; return col,H,np.clip(.36-.12*h+.12*kr+.1*(g-.5),.1,.9),np.full(n,.05),e_
+@mal
+def yutpabas(c):
+    P=c['P']; n=c['n']; N=c['N']; f,g,k=fbm(P,9),fbm(P,70),fbm(P,260); d=c['dil']; ag=d[:,1] if d.shape[1]>1 else 0*f; ck,hr=hucre(P*np.array([1,1.0,.8]),46,6); pl=sm(ck,.03,.20); sirt=sm(N[:,1]+.5*(f-.5),-.05,.50); alt=sm(-N[:,1]+.4*(f-.5),.35,.75); col=mix(np.tile(YANR,(n,1)),SIRTR,sirt); col=mix(col,KARINR*.92,alt*.9); col=col*(.62+.40*pl+.35*(hr-.5)*(1-alt))[:,None]; col=mix(col,hx('#061419'),sm(fbm(P,5.5),.56,.64)*(1-alt)*.6); col=mix(col,hx('#8adfc6'),np.clip(c['db']*3,0,1)*.4)
+    ic=mix(dolu(n,'#5c1410'),hx('#d0573a'),np.clip(f*1.2,0,1)); col=mix(col,ic,ag); der=sm(P[:,2],.62,.18); e=(hx('#ff6a1c')[None]*(ag*(.10+.45*der))[:,None]); sp=np.exp(-((hucre(P,19,12)[0]-0)/.0)**2) if False else 0
+    return col,(pl*.0030*(1-ag)+(g-.5)*.0020+(k-.5)*.0006),np.clip(.40-.14*pl+.20*(g-.5)-.16*ag,.12,.9),np.full(n,.04),np.broadcast_to(e,(n,3)).copy()
+@mal
+def zar(c):
+    """yüzgeç zarı: dikenler arası ışık geçiren deri"""
+    P=c['P']; n=c['n']; a,b=c['a'],np.clip(c['b'],0,1); f,g=fbm(P,22),fbm(P,110); kr=np.abs(np.mod(a+.5,1)-.5)*2; col=mix(dolu(n,'#0e4a50'),hx('#e0653a'),sm(b+.35*(f-.5),.22,.92)); col=mix(col,hx('#ffb27a'),sm(b,.80,1.)*.5); dm=np.exp(-((np.mod(a*3+f*.8+b*.6,1)-.5)/.07)**2); col=mix(col,hx('#5a1a14'),dm*.4*b); col=mix(col,hx('#0a2a30'),sm(kr,.22,.05)*.65); e=mix(dolu(n,'#0c5a5a'),hx('#ff7a3a'),b)*(.16+.20*b*(.5+f))[:,None]; return col,dm*.0010+(g-.5)*.0008,np.full(n,.42),np.zeros(n),e
+@mal
+def yutpadiken(c): b=np.clip(c['b']/max(c['b'].max(),1e-6),0,1); n=c['n']; f=fbm(c['P'],50); col=mix(dolu(n,'#0c2f36'),hx('#f0b088'),sm(b,.45,1.)); return col*(.75+.5*(f-.25))[:,None],(f-.5)*.001,np.full(n,.36),np.zeros(n)
+@mal
+def balikgoz(c):
+    q=(c['P']-c['g0'])/c['gr']; d=c['gd']; z=q@d; yx=np.cross([0,1.,0],d); yx/=np.linalg.norm(yx); x=q@yx; y=q@np.cross(d,yx); r=np.hypot(x,y); n=c['n']; f=fbm(np.c_[np.arctan2(y,x)*2,r*2,0*r],2.4); ir=mix(dolu(n,'#ff8a12'),hx('#fff08a'),np.clip(f*1.4-.2,0,1)); k=sm(r,.80,.74)*(z>0); gb=sm((x/.16)**2+(y/.60)**2,1.05,.8)*(z>0); col=mix(dolu(n,'#0a1416'),ir,k); col=mix(col,hx('#020202'),gb); return col,0*f,np.full(n,.08),np.zeros(n),ir*(k*(1-gb)*.85)[:,None]
+# ---------------------------------------------------------------- Al Karısı
+@mal
+def bakir(c): m=list(Z_metal(c)); b=np.clip(c['b']/max(c['b'].max(),1e-6),0,1); m[0]=mix(m[0],hx('#2f7a62'),sm(fbm(c['P'],40)+.35*(1-b),.62,.86)*.7); return tuple(m)
+def Z_metal(c): import malzeme as Z; return Z._metal(c,'#4a1c0c','#b8602c','#ffc896',.26)
+@mal
+def boncuk(c): h=np.mod(np.floor((c['P'][:,0]+1)*60),3); n=c['n']; col=np.where((h==0)[:,None],hx('#1f6fb8'),np.where((h==1)[:,None],hx('#d8cfa8'),hx('#a01a1a'))); return col*(.6+.6*fbm(c['P'],80))[:,None],np.zeros(n),np.full(n,.22),np.zeros(n)
+@mal
+def sirma(c):
+    m=kumas({**c,'renk':'#2c0a14','renk2':'#0c0206','kir':.3}); a,b=c['a'],c['b']; u=np.minimum(a,1-a); ke=np.maximum(sm(u,.030,.022),np.maximum(sm(b,.030,.018),sm(b,.965,.978))); x=np.mod(a*18+.5*np.mod(np.floor(b*6),2),1)-.5; y=np.mod(b*6,1)-.5; r=np.hypot(x*.9,y); t=np.arctan2(y,x); cic=sm(np.abs(r-.27-.07*cos(t*6)),.055,.02)+sm(r,.10,.06); d=np.exp(-((u-.055)/.006)**2); return yaldiz(m,c,.0014,np.clip(ke+cic*.9*(u>.07)+d,0,1))
+@mal
+def algoz(c):
+    P=c['P'].copy(); g=c['g0']; q=(np.c_[np.abs(P[:,0]),P[:,1:]]-g)/.0155; r=np.hypot(q[:,0]+.05,q[:,1]); n=c['n']; f=fbm(q,2.); k=sm(r,.50,.42)*(q[:,2]>0); gb=sm(r,.15,.10)*(q[:,2]>0); dm=np.exp(-(np.abs(fbm(q,3.1)-.5)*16)**2)*sm(r,.6,.9); col=mix(dolu(n,'#d8cdb8'),hx('#9c1410'),dm*.8); ir=mix(dolu(n,'#ff3020'),hx('#ffd0a0'),np.clip(1-r/.55+(f-.5)*.5,0,1)); col=mix(col,ir,k); col=mix(col,hx('#1a0204'),gb); return col,0*f,np.full(n,.10),np.zeros(n),ir*(k*(1-gb)*.60)[:,None]
+@mal
+def ten(c):
+    """solgun, kül rengi yaşlı ten: damar, kırışık, göz çukuru morluğu, ağızdan inen kızıl leke; parmak uçları kararmış"""
+    P=c['P']; n=c['n']; x,y,z=P.T; ax=np.abs(x); f,g,k=fbm(P,22),fbm(P,120),fbm(P,420); col=mix(dolu(n,'#8e9484'),hx('#d2ccb6'),.15+1.0*f); col=mix(col,hx('#7b6a78'),np.clip(.62-c['Ao'],0,1)*.9); dm=np.exp(-(np.abs(fbm(P*np.array([1,.6,1]),17,3)-.5)*22)**2); col=mix(col,hx('#5d6a86'),dm*.42); h=(k-.5)*.0004+(g-.5)*.0006-dm*.0002; r=.52+.16*(g-.5)
+    if c['ad']=='yuz':
+        ex,ey,ez=.0338,1.735,.126; d=np.hypot((ax-ex)/1.35,(y-ey)/1.0); on=z>.05; go=sm(d,.032,.010)*on; col=mix(col,hx('#38141c'),go*.86); ya=np.exp(-((ax-ex-.004)/.0065)**2)*sm(y,1.728,1.715)*sm(y,1.60,1.68)*on; col=mix(col,hx('#5c1016'),ya*.62*sm(fbm(P*np.array([3,.4,1]),60),.38,.6)+ya*.15)
+        kir=np.exp(-(np.abs(np.mod((y-1.775)*88+sin(x*36)*.35,1)-.5)/.13)**2)*sm(y,1.768,1.780)*sm(y,1.835,1.815)*sm(ax,.075,.045)*on; h=h-kir*.0011; col=mix(col,hx('#6a5c54'),kir*.35); nz=np.exp(-((ax-.026-.55*(1.690-y))/.0042)**2)*sm(y,1.700,1.690)*sm(y,1.625,1.645)*on; h=h-nz*.0014; col=mix(col,hx('#5a4844'),nz*.45)
+        ag=np.exp(-((y-1.6500+.10*ax*ax*8)/.0042)**2)*sm(ax,.036,.028)*(z>.09); du=np.exp(-((y-1.6500)/.0105)**2)*sm(ax,.032,.020)*(z>.09); col=mix(col,hx('#5a1218'),du*.72); col=mix(col,hx('#140204'),ag*.92); h=h-ag*.0014; ak=np.exp(-(np.abs(np.mod(x*115+.2,1)-.5)/.17)**2)*sm(y,1.6445,1.638)*sm(y,1.585,1.628)*sm(ax,.028,.018)*(z>.07); col=mix(col,hx('#4a0a10'),ak*.55*sm(gur(P,33),.3,.6))
+        db=np.exp(-((y-(1.6215+0*x))/.0016)**2)*0; kas=np.exp(-((y-1.757-.18*(ax-.02)+3.*(ax-.034)**2)/.0032)**2)*sm(ax,.012,.018)*sm(ax,.062,.050)*on; col=mix(col,hx('#1c0c10'),kas*.75*sm(gur(np.c_[ax*400,y*120,0*x],1.),.25,.6)); tm=sum(np.exp(-((x**2+(y-q)**2)/s**2)) for q,s in ((1.782,.0036),(1.772,.0026),(1.792,.0026)))*on; col=mix(col,hx('#0f3e46'),np.clip(tm*1.4,0,1)*.85)
+    else: t=np.linalg.norm(np.c_[ax,y,z]-c['ha'] if 'ha' in c else np.c_[ax,y,z]*0+9,axis=1); uc=sm(ax,.56,.70); col=mix(col,hx('#2a1410'),uc*.75); r=r-.1*uc
+    return col,h,r,np.zeros(n)

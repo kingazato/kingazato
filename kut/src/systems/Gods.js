@@ -4,7 +4,7 @@ import { SkyRealm } from '../world/skyrealm.js';
 import { SKY } from '../world/skythemes.js';
 import { buildSofra, RING_R } from '../world/sofra.js';
 import { ENEMY_TYPES } from '../entities/Enemy.js';
-import { CharacterModel } from '../entities/CharacterModel.js';
+import { CharacterModel, loadGltf } from '../entities/CharacterModel.js';
 import { trialType } from '../entities/godFoes.js';
 import { GODS } from '../entities/godForm.js';
 import { harfCiz } from '../entities/godTools.js';
@@ -266,6 +266,7 @@ export class Gods extends Story {
   ascend(id) {
     const g = this.game, D = g.descent, P = g.player; if (D.run) return; const why = this.busy(); if (why) return g.ui.toast(why, 'warn', 3);
     this.hideGod(); this.show(null, 0); g.story.wipe(); g.story.key = null; this.block = 'tanri' + id;
+    loadGltf(ENEMY_TYPES[PANTHEON[id].sky.cap.type].model.url).catch(() => {}); // önder birinci perde sürerken hazırlanır
     this.sky ??= new SkyRealm(g, { x: D.realm.x, z: D.realm.z }); D.ground = D.realm; D.realm = this.sky;
     const back = this.site3 ? this.site3.seats[GOD_IDS.indexOf(id)].ring : P.pos; P.pos.set(back.x, back.y ?? P.pos.y, back.z);
     D.enter({ seed: 57, daily: false, heat: 0 }); const r = D.run; Object.assign(r, { story: this, floor: 7, goals: ['boss'], goal: 'boss', state: 'play', t: 0, hazT: 6, spawnT: 1.6 });

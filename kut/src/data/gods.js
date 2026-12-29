@@ -43,7 +43,7 @@ export const PANTHEON = {
     },
     blood: { note: 'hasar +%4', buff: { dmg: 0.04 } },
     sky: {
-      rule: 'Yere düşen üç tuğu kaldır', cap: { type: 'nobetci', name: 'Kızıl Tuğbeyi' }, rule2: 'İki tuğ dikiliyken vur. Tuğ devirirken üç kez vurup durdur',
+      rule: 'Yere düşen üç tuğu kaldır', cap: { type: 'tugbeyi', name: 'Kızıl Tuğbeyi' }, rule2: 'İki tuğ dikiliyken vur. Tuğ devirirken üç kez vurup durdur',
       fis: ['Göğün dokuzuncu katı burası. Ordular yola çıkmadan buraya bakar.', 'Tuğların yerde. Yerdeki tuğun ordusu olmaz, kaldır!', 'Her at kuyruğu bir yengidir. Dokuz tuğlu kağana gök yol verir.'],
       mid: 'Üç tuğ dikildi. Kızıl devem geliyor, yoldan çekil!', cap2: 'Bu beyin tuğu yok, seninkini ister. Verme.',
       end: ['Tuğların ayakta. Ben konuşmayı pek sevmem ama buna söz yaraşır.', 'Bir er düşer, yerine biri geçer. Tuğ düşerse yerine kimse geçmez. Bunu unutma.', '@Unutmam. Kaldırdım bir kez.', 'Sofrada taşımın önünde dur. Bundan böyle kendi yüzümle karşılarım seni.'],
@@ -71,7 +71,7 @@ export const PANTHEON = {
     },
     blood: { note: 'saldırı hızı +%4', buff: { atkSpd: 0.04 } },
     sky: {
-      rule: 'Ocağın ışığında dövüş. Işıkta devirdiğin her düşman ocağı besler', cap: { type: 'abasi', name: 'Buz Karası' }, rule2: 'Buz Karası ışığın dışında zor yaralanır. Ocak dolunca buzu çözülür',
+      rule: 'Ocağın ışığında dövüş. Işıkta devirdiğin her düşman ocağı besler', cap: { type: 'buzkarasi', name: 'Buz Karası' }, rule2: 'Buz Karası ışığın dışında zor yaralanır. Ocak dolunca buzu çözülür',
       fis: ['Bu ocak bin yıldır yanar. Sönerse aşağıda bütün ocaklar üşür.', 'Karanlıkta durma. Soğuk önce parmağını, sonra adını alır.', 'Ateşi en küçük oğul bekler. Bu gece o oğul sensin.'],
       mid: 'Ocak harlandı! Ama harlı ateş, uzaktaki soğuğu da çağırır.', cap2: 'Onu ışığa çek. Buz, ateşin yanında ağlar.',
       end: ['Ocak yerinde. Külün altında bir köz bile kalsa yeterdi, sen alevini getirdin.', 'Beni savaşçı sanırlar. Ben ocağım. Yakmam, ısıtırım; yakan, benden çalınandır.', '@Çalana ne yaparsın?', 'Isınana dek beklerim. Sonra konuşuruz. Sofraya gel, yüzümü göreceksin.'],
@@ -99,7 +99,7 @@ export const PANTHEON = {
     },
     blood: { note: 'yürüyüş hızı +%5', buff: { speed: 0.05 } },
     sky: {
-      rule: 'Gölgeleri ay ışığına çek, ancak orada yaralanırlar', cap: { type: 'golge', name: "Yelbeğen'in Gölgesi" }, rule2: 'İki ışık var. Onu birine çek, ışıkta vur',
+      rule: 'Gölgeleri ay ışığına çek, ancak orada yaralanırlar', cap: { type: 'yelbegen', name: "Yelbeğen'in Gölgesi" }, rule2: 'İki ışık var. Onu birine çek, ışıkta vur',
       fis: ['Ay tutuldu. Aşağıda herkes davula, demire vuruyor. Duyuyor musun?', 'Yedi başlı Yelbeğen Ay\'ı yuttu derler. Gürültüden korkar, geri bırakırmış.', 'Işık kaçar, sen kovala. Ben hep öyle yaptım.'],
       mid: 'Yavruları bitti. Şimdi Ay\'ı yutanın gölgesi geliyor.', cap2: 'Karanlıkta ona vurma, boşa yorulursun.',
       end: ['Ay\'ı geri bıraktı. Bu gece kimse benim yüzümden korkmayacak.', 'Bana Erlik\'in oğlu derler. Babamı seçmedim. Bu geceyi seçtim.', '@Yanlış oğulmuşsun.', 'Belki de doğru olan tek oğul. Sofrada taşımın gölgesinde bekliyorum.'],
@@ -127,7 +127,7 @@ export const PANTHEON = {
     },
     blood: { note: 'canın ağır ağır dolar', buff: { hotK: 0.002 } },
     sky: {
-      rule: 'Sudaki toprakları al, ortaya götür. Yer büyüsün', cap: { type: 'engerek', name: 'Yutpa' }, rule2: 'Yer genişken vur. Küçülürse yine toprak taşı',
+      rule: 'Sudaki toprakları al, ortaya götür. Yer büyüsün', cap: { type: 'yutpa', name: 'Yutpa' }, rule2: 'Yer genişken vur. Küçülürse yine toprak taşı',
       fis: ['Yer yoktu, gök yoktu. Yalnız bu su vardı.', 'Ak Ana sudan çıktı, "Yarat" dedi. Ben de senin gibi avuç avuç başladım.', 'Er Kişi ağzında toprak saklamıştı. Yine biri çalmış, yakala!'],
       mid: 'Yer oldu! Ama yerin altındakiler de duydu bunu.', cap2: 'Yutpa toprağı kemirir. Yeri büyüt, soluksuz kalsın.',
       end: ['Gördün mü? Dünya büyük bir işle değil, küçük bir avuçla başlar.', 'Erlik\'in ağzında sakladığı toprak bataklık oldu. Senin taşıdığın, bozkır oldu.', '@Bir avuç daha kaldı bende.', 'Sakla onu. Bir gün gerekecek. Sofrada yüzümü göreceksin.'],
@@ -155,7 +155,7 @@ export const PANTHEON = {
     },
     blood: { note: 'hasarın %1,5\'i can olur', buff: { leech: 0.015 } },
     sky: {
-      rule: 'Can kuşlarını kaçıran Albastılara vur, kuşu bıraksınlar', cap: { type: 'albasti', name: 'Al Karısı' }, rule2: 'Beş kuşu da kaptı. Vurdukça kuşlar kurtulur',
+      rule: 'Can kuşlarını kaçıran Albastılara vur, kuşu bıraksınlar', cap: { type: 'alkarisi', name: 'Al Karısı' }, rule2: 'Beş kuşu da kaptı. Vurdukça kuşlar kurtulur',
       fis: ['Bu kuşlar daha doğmamış çocukların canı. Uykuları hafiftir.', 'Süt gölünden bir damla, dilin ucuna. Can bedene böyle girer.', 'Al Karısı suya varmadan yetişirsen can geri döner. Koş!'],
       mid: 'Kuşlar yerinde... Dur. Suyun kıyısında biri türkü söylüyor.', cap2: 'O, Al Karısı. Korkusu demir, düşmanı uyanık duran.',
       end: ['Beşi de dalında. Bu bahar beş oba, beş çığlıkla uyanacak.', 'Onlara seni anlatmayacağım; bilmezler, bilmeleri de gerekmez. İyilik en çok böyle durur.', '@Birinin adını duyarsam gülümserim.', 'Ben de. Sofraya gel, sana yüzümle selam vereyim.'],
@@ -183,7 +183,7 @@ export const PANTHEON = {
     },
     blood: { note: 'aldığın hasar %4 azalır', buff: { armor: 0.04 } },
     sky: {
-      rule: 'Çekicin gölgesi seni izler. Demir düşmanları altına çek', cap: { type: 'nobetci', name: 'Pas Bey' }, rule2: 'Üç kat zırhı var. Her katı çekiç kırar',
+      rule: 'Çekicin gölgesi seni izler. Demir düşmanları altına çek', cap: { type: 'pasbey', name: 'Pas Bey' }, rule2: 'Üç kat zırhı var. Her katı çekiç kırar',
       fis: ['Göğün göbeği burası. Bütün yıldızlar şu demir kazığın çevresinde döner.', 'Ağır iş, ağır ses çıkarır. Çekicin gölgesine bak.', 'Kılıç üstüne ant içen, demiri tanık tutar. Demir unutmaz.'],
       mid: 'Beşi de dövüldü. Geriye paslısı kaldı.', cap2: 'Pas Bey üç kat giyer. Üç kez vururum, gerisi senin.',
       end: ['Güzel ses çıkardı.', 'Demir Kazık yerinde. O durdukça yolunu yitiren, yolunu bulur.', '@Ya kazık bir gün oynarsa?', 'O gün çekici sana veririm. Sofraya gel. Kapım açık, ateşim yanık.'],

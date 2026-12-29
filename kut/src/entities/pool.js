@@ -24,7 +24,7 @@ export class EnemyPool {
     e.leaveScene();
     if (this.g.lockTarget === e) this.g.lockTarget = null;
     const L = this.free.get(e.type) || [];
-    if (!keep || e.def.boss || (e.def.model && !e.cm) || L.length >= PER_TYPE || this.n >= TOTAL) return e.dispose();
+    if (!keep || e.def.boss || e.def.tek || (e.def.model && !e.cm) || L.length >= PER_TYPE || this.n >= TOTAL) return e.dispose();
     this.free.set(e.type, L); L.push(e); this.n++;
   }
 }

@@ -18,7 +18,7 @@ const setRow = (el, ic, name, val) => { el.innerHTML = `${icon(ic)}<span>${name}
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
 /** Ad ve can çubuğunun yerden yüksekliği (ölçeksiz boy + pay): alçak hayvanlarda gövdenin hemen üstünde. */
-const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6 };
+const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6, tugbeyi: 2.3, pasbey: 2.25, buzkarasi: 2.3, yelbegen: 2.75, yutpa: 2.2, alkarisi: 2.05 };
 const FIXED_NOTE = {
   barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
   suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',

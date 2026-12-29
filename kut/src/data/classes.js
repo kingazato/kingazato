@@ -51,6 +51,9 @@ const ownModel = (id, height, clips, ride = false) => ({
     ...clips,
   },
 });
+const SAVURAN = { attack: 'KesikSag', jab: 'KesikSol', thrust: 'Hucum', heavy: 'TepeDarbe', cast: 'TepeDarbe', sprint: 'Run', dodge: 'Run', drink: 'Idle' };
+const PENCELI = { attack: 'TepeDarbe', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'TepeDarbe', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' };
+const SUZULEN = { idle: 'Dur', combatIdle: 'Dur', attack: 'PenceSag', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'Hucum', cast: 'Cagir', sprint: 'Run', dodge: 'Hucum', drink: 'Dur' };
 /** Boss modelleri: bütün gövdeyi kullanan kendi saldırı klipleri (savurma, tepeden vuruş, büyü, çağrı, hücum). */
 const bossModel = (id, height, clips) => ownModel(id, height, {
   idle: 'Dur', combatIdle: 'Dur', attack: 'KesikSag', jab: 'KesikSol', heavy: 'TepeDarbe', cast: 'Buyu', thrust: 'Hucum', sprint: 'Run', dodge: 'Run', drink: 'Dur', intro: 'Cagir', ...clips,
@@ -89,6 +92,13 @@ export const MODELS = {
   kirici: bossModel('kirici', 2.12, { cast: 'Cagir' }),
   abasi2: ownModel('abasi2', 2.05, { attack: 'TepeDarbe', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'TepeDarbe', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   albasti2: ownModel('albasti2', 1.98, { idle: 'Dur', combatIdle: 'Dur', attack: 'PenceSag', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'Hucum', cast: 'Cagir', sprint: 'Run', dodge: 'Hucum', drink: 'Dur' }),
+  // Göğün altı önderi (V57.1, tools/onder): boylar modelin kendi ölçüsüdür (tuğ, baca ve boynuz dahil)
+  tugbeyi: ownModel('tugbeyi', 2.58, { ...SAVURAN, cast: 'TepeDarbe' }),
+  pasbey: ownModel('pasbey', 2.14, { ...SAVURAN, cast: 'TepeDarbe' }),
+  buzkarasi: ownModel('buzkarasi', 2.19, PENCELI),
+  yutpa: ownModel('yutpa', 2.1, { ...PENCELI, attack: 'PenceSag' }),
+  yelbegen: ownModel('yelbegen', 2.69, { ...SUZULEN, cast: 'Cagir' }),
+  alkarisi: ownModel('alkarisi', 1.88, SUZULEN),
   tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
   // Suikastçının bineği: kurt ruhu
   tengrik: { url: 'models/tengrik.glb', height: 1.7, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },

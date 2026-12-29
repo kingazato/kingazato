@@ -37,6 +37,7 @@ import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
 import '../entities/rider.js'; // Kara Atlı
 import '../entities/steppeFoes.js'; // Kara Börü, Kara Kam, Demir Nöbetçi
+import '../entities/skyFoes.js'; // Göğün altı önderi
 import { Chapter } from '../world/chapter.js';
 import { Passage } from '../systems/Passage.js';
 import { BossFight } from '../systems/BossFight.js';

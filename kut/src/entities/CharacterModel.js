@@ -81,9 +81,15 @@ export function loadGltf(url) {
   return cache.get(url);
 }
 
+/** Tek kullanımlık modeli (gök önderi) bellekten ve ekran kartından siler; gerekirse yeniden çözülür. */
+export function dropGltf(url) {
+  const p = cache.get(url); if (!p) return; cache.delete(url);
+  p.then((G) => G.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) { v.dispose(); v.source?.data?.close?.(); } o.material.dispose(); })).catch(() => {});
+}
+
 /** Oyun akarken kalan modelleri sırayla önbelleğe alır: sınıf, binek ya da boss ilk kez görününce beklenmez. */
 export async function prefetchParts(order = []) {
-  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz)\.glb$/.test(u)); // evrim binekleri yalnız gerekince iner
+  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
   for (const u of all) { try { await PARTS[u](); } catch { return; } await pause(250); }
 }
 
