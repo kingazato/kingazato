@@ -7,7 +7,7 @@ SUN = unit((-.84, .30, .60))
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; r = s.render; r.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'
     c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
-    c.use_light_tree = False; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'BALANCED'; c.max_bounces = 2; c.diffuse_bounces = 1; c.glossy_bounces = 1; c.transmission_bounces = 1; c.transparent_max_bounces = 6; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 4; c.caustics_reflective = c.caustics_refractive = False; c.seed = 90
+    c.use_light_tree = False; c.denoising_prefilter = 'ACCURATE'; c.denoising_quality = 'FAST'; c.max_bounces = 2; c.diffuse_bounces = 1; c.glossy_bounces = 1; c.transmission_bounces = 1; c.transparent_max_bounces = 6; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 4; c.caustics_reflective = c.caustics_refractive = False; c.seed = 90
     r.use_persistent_data = True; r.fps = 30; s.frame_start = 0; s.frame_end = 299; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .62
     r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'; r.image_settings.color_mode = 'RGB'
     w = bpy.data.worlds.new('sky'); s.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear()
@@ -22,7 +22,7 @@ def setup():
     sun('sun', SUN, 5.2, (1, .80, .54), .035); sun('fill', unit((.5, -.8, .6)), .55, (.95, .92, 1), .9)
     al = bpy.data.lights.new('bounce', 'AREA'); al.size = 1.2; al.energy = 7; al.color = (1, .86, .68); ao = bpy.data.objects.new('bounce', al); s.collection.objects.link(ao); ao.location = (.35, -1.0, 1.5); ao.rotation_euler = Vector((.35, -1.1, 1.4)).to_track_quat('Z', 'Y').to_euler()   # soft bounce into the crate
     cd = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cd); s.collection.objects.link(co); s.camera = co; cd.sensor_width = 36; cd.clip_start = .02; cd.clip_end = 300; return s
-def res(k, spp): r = bpy.context.scene.render; r.resolution_x, r.resolution_y = 1920, 1080; r.resolution_percentage = int(k*100); bpy.context.scene.cycles.samples = spp
+def res(k, spp): r = bpy.context.scene.render; r.resolution_x, r.resolution_y = 1920, 1080; r.resolution_x, r.resolution_y = round(1920*k), round(1080*k); r.resolution_percentage = 100; bpy.context.scene.cycles.samples = spp
 def cam(p, look, lens, focus=None, fstop=2.8, shift=(0, 0)):
     c = bpy.context.scene.camera; c.location = Vector([float(a) for a in p]); d = V(look) - V(p); c.rotation_euler = Vector([float(a) for a in d]).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = lens; c.data.shift_x, c.data.shift_y = shift
     c.data.dof.use_dof = focus is not None
