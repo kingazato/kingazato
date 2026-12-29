@@ -16,7 +16,7 @@ const fur = (s, c, d, y, r, z, n, len) => { for (let i = 0; i < n; i++) { const 
 
 export function makeKiyan() {
   return makeForgedNpc({
-    face: 'ana', robe: 0x4a3f38, trims: [0xa8673a, 0x6d2a22], sleeve: 0x5a4c42, hand: 0xc99474, noButtons: true, collar: 0x8a7d6e,
+    face: 'ana', yas: 1, robe: 0x4a3f38, trims: [0xa8673a, 0x6d2a22], sleeve: 0x5a4c42, hand: 0xc99474, noButtons: true, collar: 0x8a7d6e,
     hat: (a) => {
       a.egg(0xd9d5cc, 0, 1.72, -0.03, 0.128, 0.13, 0.126, 0, 14, 9); // ak saç
       a.form(0x6b5a4a, [[1.735, 0.136, 0.134, -0.02], [1.79, 0.138, 0.136, -0.02], [1.86, 0.118, 0.116, -0.025], [1.94, 0.066, 0.064, -0.03], [2.0, 0.004, 0.004, -0.035]], 20); // keçe başlık
@@ -51,7 +51,7 @@ export function makeNukuz() {
 
 export function makeBorte() {
   return makeForgedNpc({
-    face: 'ana', robe: 0x7c4a34, trims: [0xe0b070, 0x3f6a5c], sleeve: 0x8a5a40, hand: 0xd8a27c, legs: [0x4a3a2e, 0x2a2019, 0xe0b070], noButtons: true, collar: 0xe0b070,
+    face: 'ana', yas: -1, robe: 0x7c4a34, trims: [0xe0b070, 0x3f6a5c], sleeve: 0x8a5a40, hand: 0xd8a27c, legs: [0x4a3a2e, 0x2a2019, 0xe0b070], noButtons: true, collar: 0xe0b070,
     hat: (a) => {
       a.egg(0x2a1a12, 0, 1.735, -0.03, 0.124, 0.124, 0.122, 0, 14, 9); a.form(0xa83428, [[1.76, 0.128, 0.127, -0.02], [1.82, 0.122, 0.12, -0.025], [1.87, 0.08, 0.08, -0.03], [1.89, 0.004, 0.004, -0.03]], 18); a.ring(0xe0b070, 1.765, 0.129, 0.128, -0.02, 0.009);
       for (const k of S2) { a.tube(0x2a1a12, [[k * 0.11, 1.7, -0.02], [k * 0.15, 1.6, 0.0], [k * 0.16, 1.46, 0.04], [k * 0.15, 1.34, 0.07]], (t) => 0.03 - 0.014 * t, 7, 9); a.egg(0xa83428, k * 0.15, 1.35, 0.07, 0.024, 0.024, 0.024, 0, 8, 5); }

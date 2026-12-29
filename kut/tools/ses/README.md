@@ -6,3 +6,8 @@
 5. `isle.py <çalışma> ../../src/assets/ses 20`: perde, yankı, düzey; Opus paketleri (`.kses`).
 
 `SES` ortam değişkeni çalışma klasörüdür (`m/` model ağırlıkları, `w/` Whisper, `pk/` paketler). Modeller depoya girmez.
+
+## Bölüm VI kişileri (V58.1)
+Aynı yol, ayrı iş klasörü (`IS`): `node --import ./kanca.mjs liste_kisi.mjs <iş>/satirlar.json`, `python kaynak_kisi.py 1,2,3 <iş>` (kişi başına üç örnek; `dinle.py` ile
+karşılaştırılıp biri `ref/<kişi>.wav` olur), `IS=<iş> python uret.py 7`, `python isle.py <iş> ../../src/assets/ses 20`. Söz değişince anahtarı da değişir: yalnız o söz yeniden üretilir.
+Yazıda olup pakette olmayan sözde oyun eski mırıltıyı çalar.

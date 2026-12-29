@@ -33,7 +33,7 @@ export class TalkView {
   update(dt) {
     const g = this.g, n = g.state === 'play' || g.state === 'menu' ? this.speaker() : null, D = g.ui.dialog;
     if (n && n !== this.npc) { const s = this.shoulder(n); if (this.npc && this.npc !== n) this.shut(this.npc); this.npc = n; this.okay = !!s; if (s) { this.from = this.k > 0.05 ? this.yaw : s[0]; this.to = s[0]; this.yaw = this.from; this.dist = s[1]; } }
-    this.on = !!n && this.okay; this.k = damp(this.k, this.on ? 1 : 0, this.on ? 4.2 : 6, dt); if (this.k < 0.004 && !this.on) this.k = 0;
+    this.on = !!n && this.okay; this.k = damp(this.k, this.on ? 1 : 0, this.on ? 3.8 : 4.6, dt); if (this.k < 0.004 && !this.on) this.k = 0;
     if (this.on !== this.cls) { this.cls = this.on; document.body.classList.toggle('sohbet', this.on); }
     if (this.on) this.yaw += angleDiff(this.yaw, this.to) * (1 - Math.exp(-5 * dt));
     if (!this.npc) return;

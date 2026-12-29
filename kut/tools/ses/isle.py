@@ -1,5 +1,5 @@
 """
-isle.py: ham sözleri (ham/<tanrı>-<anahtar>.wav, 48 kHz) tanrı sesine çevirir ve src/assets/ses/<tanrı>.kses paketini yazar.
+isle.py: ham sözleri (ham/<kişi>-<anahtar>.wav, 48 kHz) tanrı ya da insan sesine çevirir ve src/assets/ses/<kişi>.kses paketini yazar.
 Her tanrının mekânı ayrıdır: beden (perde), ikinci fısıltı, demir çınlaması, gök yankısı. Kullanım: isle.py <çalışma klasörü> <çıktı klasörü> [kbit]
 """
 import sys, os, json, struct, subprocess, tempfile
@@ -10,7 +10,10 @@ from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
 SR = 48000
 # beden: çalma hızı (küçükse kalın ve iri) · yanki: süre sn, pay, tiz sınırı · ikiz: gecikme ms, pay, alt sınır Hz · demir: tarak ms, pay
 A = {'yigit': dict(beden=.92, yanki=(1.1, .12, 4200), sicak=.35), 'barbar': dict(beden=.97, yanki=(.8, .08, 5200), sicak=.25), 'suikast': dict(beden=.98, yanki=(1.5, .16, 3400), ikiz=(31, .30, 1400)),
-     'saman': dict(beden=.97, yanki=(2.4, .20, 4800)), 'ayca': dict(beden=1.0, yanki=(1.9, .17, 9000)), 'demir': dict(beden=.94, yanki=(1.4, .13, 3600), demir=((7.1, 11.3), .20), sicak=.45)}
+     'saman': dict(beden=.97, yanki=(2.4, .20, 4800)), 'ayca': dict(beden=1.0, yanki=(1.9, .17, 9000)), 'demir': dict(beden=.94, yanki=(1.4, .13, 3600), demir=((7.1, 11.3), .20), sicak=.45),
+     # V58.1 · Bölüm VI kişileri: insan sesi, yalnız açık havanın kısa yankısı. Demir Ağa boş bir zırhın içinden konuşur.
+     'kam': dict(tavan=.48, beden=.97, yanki=(.45, .045, 4200), sicak=.15), 'temur': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 4500), sicak=.2), 'kiyan': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 5200)),
+     'nukuz': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4200), sicak=.15), 'borte': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 7000)), 'demiraga': dict(tavan=.48, beden=.86, yanki=(1.7, .24, 2600), demir=((8.7, 13.9), .30), sicak=.5)}
 rng = np.random.default_rng(57); f = lambda n, kind, fr: butter(n, np.array(fr) / (SR / 2), kind, output='sos')
 def ir(sn, tiz):
     n = int(sn * SR); t = np.arange(n) / SR; w = rng.standard_normal(n) * np.exp(-6.2 * t / sn); w = sosfilt(f(2, 'low', tiz), sosfilt(f(2, 'high', 180), w)); w[:int(.012 * SR)] = 0; return w / np.sqrt(np.sum(w ** 2))
@@ -25,23 +28,28 @@ def isle(p, g):
     if K['beden'] != 1: a = resample_poly(a, 100, round(100 * K['beden']))
     a = sosfilt(f(2, 'high', 65), a); a = a / (np.sqrt(np.mean(a ** 2)) + 1e-9) * .1
     if K.get('sicak'): lo = sosfilt(f(2, 'low', 260), a); a = a + lo * K['sicak']; a = np.tanh(a * 2.2) / 2.2
-    s = int(.75 * SR); x = np.concatenate([a, np.zeros(s)]); o = x.copy()
+    s = int(min(.75, K['yanki'][0]) * SR); x = np.concatenate([a, np.zeros(s)]); o = x.copy()
     if K.get('ikiz'): d, m, lo = K['ikiz']; z = sosfilt(f(2, 'high', lo), x); k = int(d * SR / 1000); o[k:] += z[:-k] * m; k = int(d * 2.3 * SR / 1000); o[k:] += z[:-k] * m * .5
     if K.get('demir'):
         for d in K['demir'][0]: k = int(d * SR / 1000); o[k:] += x[:-k] * K['demir'][1]; o[2 * k:] += x[:-2 * k] * K['demir'][1] * .5
-    o = o + fftconvolve(x, IR[g])[:len(x)] * K['yanki'][1]; e = int(.5 * SR); o[-e:] *= np.linspace(1, 0, e) ** 1.5
+    o = o + fftconvolve(x, IR[g])[:len(x)] * K['yanki'][1]; e = min(int(.5 * SR), s); o[-e:] *= np.linspace(1, 0, e) ** 1.5
     # konuşma düzeyi: sesli bölümün ortalaması eşitlenir, tepe yumuşak sınırlanır
-    fr = np.array([np.mean(o[i:i + 2400] ** 2) for i in range(0, len(o) - 2400, 2400)]); o *= .125 / np.sqrt(np.mean(fr[fr > fr.max() * .05])); o = np.where(np.abs(o) > .6, np.sign(o) * (.6 + .3 * np.tanh((np.abs(o) - .6) / .3)), o)
+    fr = np.array([np.mean(o[i:i + 2400] ** 2) for i in range(0, len(o) - 2400, 2400)]); o *= .125 / np.sqrt(np.mean(fr[fr > fr.max() * .05])); T = K.get('tavan', .6); o = np.where(np.abs(o) > T, np.sign(o) * (T + .3 * np.tanh((np.abs(o) - T) / .3)), o)
     return o.astype('float32')
 def opus(a, kb):
     with tempfile.TemporaryDirectory() as d:
         sf.write(d + '/a.wav', a, SR, subtype='PCM_16'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/a.wav', '-ac', '1', '-c:a', 'libopus', '-b:a', f'{kb}k', '-vbr', 'on', '-application', 'voip', '-frame_duration', '40', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', d + '/a.ogg'], check=True); return open(d + '/a.ogg', 'rb').read()
+def tepe(o):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'pipe:0', '-f', 'f32le', '-ac', '1', 'pipe:1'], input=o, capture_output=True, check=True).stdout; return float(np.abs(np.frombuffer(r, 'float32')).max())
 if __name__ == '__main__':
     W, out = sys.argv[1:3]; kb = sys.argv[3] if len(sys.argv) > 3 else '20'; L = json.load(open(W + '/satirlar.json')); os.makedirs(out, exist_ok=True); os.makedirs(W + '/son', exist_ok=True); T = 0
     for g in A:
         J = [x for x in L if x['g'] == g and os.path.exists(f"{W}/ham/{g}-{x['k']}.wav")]
         if not J: continue
-        def yap(x): a = isle(f"{W}/ham/{g}-{x['k']}.wav", g); sf.write(f"{W}/son/{g}-{x['k']}.wav", a, SR); return x['k'], opus(a, kb), len(a) / SR
+        def yap(x):
+            a = isle(f"{W}/ham/{g}-{x['k']}.wav", g); sf.write(f"{W}/son/{g}-{x['k']}.wav", a, SR); o = opus(a, kb); t = tepe(o)
+            if t > .8: o = opus(a * (.76 / t), kb)  # sıkıştırma tek örnekte tepeyi büyütebilir: o söz biraz kısılır
+            return x['k'], o, len(a) / SR
         with ThreadPoolExecutor(3) as ex: R = list(ex.map(yap, J))
         D, b = {}, b''
         for k, o, s in R: D[k] = [len(b), len(o), round(s, 2)]; b += o

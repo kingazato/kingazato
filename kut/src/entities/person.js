@@ -9,7 +9,8 @@ import { Forge, forgedMaterial, TAU } from '../world/forge.js';
 const { sin, cos, PI, min, abs } = Math;
 
 let p8 = (e, t, n, r) => Math.exp((-e * e) / (n * n) - (t * t) / (r * r));
-function sculptFace(e, t) {
+// yas: 1 yaşlı kadın (kırışık, çökük yanak, ince dudak, ağarmış kaş), -1 çocuk (dolgun yanak, ince kaş) · V58.1, konuşma kadrajı yüze yaklaşınca
+function sculptFace(e, t, yas = 0) {
   let n = [
       [1.557, 0.018, 0.043, 0.046],
       [1.575, 0.046, 0.061, 0.036],
@@ -24,8 +25,9 @@ function sculptFace(e, t) {
     ],
     r = t ? 0xe79a74 : 0xb56c48,
     i = t ? 1 : 1.105,
-    a = t ? 2888990 : 2430742,
-    o = t ? 0.037 : 0.039;
+    a = yas > 0 ? 0xc9c1b6 : yas < 0 ? 0x4a3020 : t ? 2888990 : 2430742,
+    o = t ? 0.037 : 0.039,
+    lid = yas > 0 ? 0x4a362c : a, ski = yas > 0 ? 0xc98a66 : r, old = Math.max(0, yas), kid = Math.max(0, -yas);
   ((e.j = 6), (e.m = 0.035));
   function s(e, n, i) {
     let a = Math.abs(e),
@@ -39,7 +41,8 @@ function sculptFace(e, t) {
         0.019 * p8(e, n - 1.648, 0.012, 0.01) +
         0.012 * p8(a - 0.013, n - 1.645, 0.007, 0.006)),
       (i += 0.005 * p8(e, n - 1.617, 0.032, 0.014) + 0.006 * p8(e, n - 1.58, 0.029, 0.011)),
-      (i -= 0.002 * p8(a - 0.019 - 0.42 * (1.645 - n), n - 1.63, 0.004, 0.016)),
+      (i -= (0.002 + 0.0035 * old) * p8(a - 0.019 - 0.42 * (1.645 - n), n - 1.63, 0.004, 0.016)),
+      (i += old * (0.0035 * p8(a - 0.047, n - 1.59, 0.013, 0.014) - 0.006 * p8(a - 0.056, n - 1.628, 0.015, 0.02) + 0.0025 * p8(a - o, n - 1.6655, 0.018, 0.005)) + kid * (0.006 * p8(a - 0.05, n - 1.63, 0.022, 0.022) - 0.006 * p8(e, n - 1.67, 0.01, 0.03))),
       [
         e,
         n,
@@ -49,8 +52,11 @@ function sculptFace(e, t) {
           0.57 * s -
           0.19 * p8(e, n - 1.639, 0.019, 0.004) -
           0.19 * p8(e, n - 1.601, 0.022, 0.006) -
-          0.19 * p8(e, n - 1.739, 0.1, 0.015),
-        c > 0.43 ? (t ? 0xeb906f : 0xb56042) : r,
+          0.19 * p8(e, n - 1.739, 0.1, 0.015) -
+          old * (0.34 * p8(a - 0.021 - 0.5 * (1.645 - n), n - 1.622, 0.0045, 0.022) + 0.22 * p8(a - o, n - 1.661, 0.021, 0.0035) + 0.2 * p8(a - 0.056, n - 1.622, 0.013, 0.014) +
+            0.2 * p8(e, n - 1.728 - 0.004 * cos(40 * e), 0.05, 0.0038) + 0.2 * p8(e, n - 1.743 - 0.004 * cos(33 * e), 0.055, 0.0038) + 0.15 * p8(e, n - 1.757, 0.05, 0.0038) +
+            0.2 * p8(a - 0.074, n - 1.684 - 0.35 * (a - 0.074), 0.01, 0.0028) + 0.2 * p8(a - 0.074, n - 1.674 + 0.35 * (a - 0.074), 0.01, 0.0028) + 0.22 * p8(a - 0.029, n - 1.601, 0.004, 0.011)),
+        c > 0.43 && !old ? (t ? 0xeb906f : 0xb56042) : ski,
       ]
     );
   }
@@ -62,7 +68,7 @@ function sculptFace(e, t) {
       a = (e - r[0]) / (i[0] - r[0]);
     return r.map((e, t) => e + (i[t] - e) * a);
   }
-  e.patch(r, 64, 40, (e, t) => {
+  e.patch(ski, 64, old ? 64 : 40, (e, t) => {
     let n = (e - 0.5) * TAU,
       r = 1.557 + 0.26 * t,
       [, a, o, l] = c(r),
@@ -88,7 +94,7 @@ function sculptFace(e, t) {
           d = 0.109 - 0.008 * i - 0.006 * i * i + 0.002 * cos(PI * (r - 0.5)),
           f =
             r === 1 || r === 0
-              ? a
+              ? lid
               : u < 0.0044
                 ? 1051923
                 : u < 0.0073
@@ -112,22 +118,22 @@ function sculptFace(e, t) {
           0.11 - 0.008 * i - 0.006 * i * i,
         ];
       });
-      e.tube(t ? a : 8402993, r, (e) => 4e-4 + (t ? 0.002 : 65e-5) * sin(PI * e), 6, 14);
+      e.tube(t ? lid : 8402993, r, (e) => 4e-4 + (t ? 0.002 : 65e-5) * sin(PI * e), 6, 14);
     }
     ((e.eyes ??= []).push([s, e.p.length / 3, n, o]),
       e.tube(
         a,
         [
-          [n * 0.012, 1.697, 0.111],
-          [n * 0.032, 1.704, 0.11],
-          [n * 0.053, 1.708, 0.098],
-          [n * 0.077, 1.7, 0.068],
+          [n * 0.012, 1.697 + (yas ? 0.006 : 0), 0.111],
+          [n * 0.032, 1.704 + (yas ? 0.004 : 0), 0.11],
+          [n * 0.053, 1.708 - (yas ? 0.001 : 0), 0.098],
+          [n * 0.077, 1.7 - (yas ? 0.004 : 0), 0.068],
         ],
-        (e) => (t ? 0.005 : 0.008) * (1 - e * e) + 3e-4,
+        (e) => (yas ? 0.0036 : t ? 0.005 : 0.008) * (1 - e * e) + 3e-4,
         8,
         12,
       ));
-    for (let t = 0; t < 4; t++)
+    for (let t = 0; t < (yas ? 0 : 4); t++)
       e.tube(
         a,
         [
@@ -141,7 +147,7 @@ function sculptFace(e, t) {
   }
   for (let n of [-1, 1])
     e.patch(
-      t ? 9645628 : 7944241,
+      old ? 0x9c6454 : kid ? 0xb0605a : t ? 9645628 : 7944241,
       24,
       5,
       (e, t) => {
@@ -150,7 +156,7 @@ function sculptFace(e, t) {
           a = 1.616 + 0.0018 * r * r + 6e-4 * cos(8 * r);
         return [
           0.028 * r,
-          a + n * i * t * (n === 1 ? 0.005 + 0.002 * sin(5 * Math.abs(r)) : 0.007),
+          a + n * i * t * (n === 1 ? 0.005 + 0.002 * sin(5 * Math.abs(r)) : 0.007) * (yas ? 0.62 : 1),
           0.111 + 0.004 * i + 0.002 * sin(t * PI) - 0.008 * r * r,
           t === 0 ? 0.26 : n === 1 ? 0.84 : 1.28,
         ];
@@ -318,7 +324,7 @@ let rx = [-1, 1];
 let ix = (e) => (t) => e * (1 - t * 0.992);
 // Sakallı yüz çeşitleri: kam (ak sakal), bey (kara sakal), basat (kısa kumral sakal). Beşinci sayı 1 ise sakalsız, 2 ise yalnız bıyıklı
 const BEARD = { genc: [0x5a5048, 0x6e645a, 0, 0xc4a48e, 1], kerey: [0x0f1016, 0x1b2030, 0, 0xb98a6a, 2], temur: [0x5a2f1a, 0x7d4526, 0.17, 0xa86a44], kapici: [0x3c3a42, 0x5a5862, 0.2, 0x8d7a72], kam: [0xcac5ae, 0xf8e8c7, 0.148, 0xb87856], bey: [0x2b1e14, 0x3d2a1a, 0.13, 0xb07a52], basat: [0x5a3a22, 0x7a5030, 0.06, 0xc08a5e], tuccar: [0x6a4a30, 0x8f6a45, 0.1, 0xb97f56] };
-function addFace(e, t) {
+function addFace(e, t, yas = 0) {
   let n = t === `ayca` || t === `ana`, // ana: kadın yüzü, taçsız ve örgüsüz (yaşmak altında)
     aycaHair = t === `ayca`,
     bd = BEARD[t],
@@ -345,7 +351,7 @@ function addFace(e, t) {
           26,
           (e, t, r, i) => (n || (e[0] *= 1.11), (e[3] = 0.67 + 0.36 * cos(t * 0.7) ** 2 - (i === 5 ? 0.21 : 0)), e),
         )
-      : sculptFace(e, n),
+      : sculptFace(e, n, yas),
     r &&
       (e.egg(i, 0, 1.664, 0.111, 0.014, 0.033, 0.016),
       e.egg(i, 0, 1.646, 0.121, 0.02, 0.012, 0.014),
@@ -1181,7 +1187,7 @@ export function makeForgedNpc(o) {
   let e = new THREE.Group(), t = new THREE.Group(), n = new THREE.Group(), r = new THREE.Group(), i = new THREE.Group();
   e.add(t); t.position.y = 1.05; t.add(n, r, i); n.position.y = 0.51;
   let a = new Forge();
-  addFace(a, o.face);
+  addFace(a, o.face, o.yas);
   o.hat?.(a);
   a.mesh(n).position.y = -1.56;
   let s = new Forge();
@@ -1276,7 +1282,7 @@ export function makeBasat() {
 /** Ayşe Ana: obanın şifacısı — ak yaşmak, kırmızı entari, işlemeli önlük ve şifalı ot demeti. */
 export function makeAyse() {
   return makeForgedNpc({
-    face: 'ana', robe: 0x7a1f26, trims: [0xe3b95c, 0x2e5a3a], sleeve: 0x7a1f26, hand: 0xd89a72,
+    face: 'ana', yas: 1, robe: 0x7a1f26, trims: [0xe3b95c, 0x2e5a3a], sleeve: 0x7a1f26, hand: 0xd89a72,
     hat: (a) => {
       a.egg(0xf0e8d6, 0, 1.72, -0.035, 0.148, 0.158, 0.14); // ak yaşmak saçı ve tacı örter
       a.form(0xf0e8d6, [[1.5, 0.15, 0.13, -0.03], [1.6, 0.14, 0.12, -0.035], [1.68, 0.148, 0.14, -0.035]], 20, (q, d) => (cos(d) > 0.55 ? ((q[2] = -0.03 + 0.05 * cos(d))) : 0, q)); // çene altı
