@@ -448,7 +448,7 @@ export class HUD {
     b.classList.remove('show');
     void b.offsetWidth;
     b.classList.add('show');
-    this.banOn = true; this.banB = b.getBoundingClientRect().bottom + 14;
+    const kr = b.getBoundingClientRect(); this.banOn = kr.left > 60 || this.game.vh > this.game.vw; this.banB = kr.bottom + 14; // soldaki kural yazıları aşağı itmez
     clearTimeout(this.bannerT);
     this.bannerT = setTimeout(() => this.bannerOff(), cls ? 5200 : 3200);
   }

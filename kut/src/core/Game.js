@@ -1023,7 +1023,8 @@ export class Game {
     // V56: uzun boss'un (Tepegöz, Erlik…) başı üstteki can çubuğunun arkasında kalmasın: yakındayken kamera biraz açılır ve yukarı bakar
     const tall = boss && !boss.trial && this.vw > this.vh ? clamp((boss.scale * (boss.type === 'karasatli' ? 3.2 : 2.35) - 3.2) / 2.2, 0, 1) * clamp((20 - boss.pos.distanceTo(P.pos)) / 8, 0, 1) : 0;
     c.tall = damp(c.tall || 0, tall, 2.5, dt); if (!tall && c.tall < 0.004) c.tall = 0;
-    c.curDist = damp(c.curDist || dist, dist + tall * 0.8, 3, dt);
+    const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
+    c.curDist = damp(c.curDist || dist, dist + tall * 0.8 + (HC ? 1.7 : 0), 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
     const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
     // Darbe tekmesi görüşü kısa süre daraltır (telefonda ucuz: yalnız görüş açısı)
@@ -1062,6 +1063,10 @@ export class Game {
     // V56: göl ve dere üstünde kamera su yüzünün altına inmez (alttan bakınca su görünmez oluyordu)
     const ground = Math.max(heightAt(pos.x, pos.z) + 0.6, this.world.free || this.world.cave?.on ? -1e3 : WORLD.water + 0.4);
     if (pos.y < ground) pos.y = ground;
+    // V57.1: önderin başı ekranın üst %31'inin altına gelene dek bakış yukarı kayar (en çok 15 derece; ayaklar kadrajdan çıkmaz)
+    let lift = 0; const run = Math.hypot(c.target.x - pos.x, c.target.z - pos.z), axis = Math.atan2(c.target.y - pos.y, run);
+    if (HC) { const hd = (HC.pos.x - pos.x) * sy + (HC.pos.z - pos.z) * cy; if (hd > 2.5) lift = clamp(Math.atan2(HC.pos.y + HC.def.top * HC.scale - pos.y, hd) - axis - Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * 0.38), 0, 0.26); }
+    c.lift = damp(c.lift || 0, lift, 3.5, dt); if (!lift && c.lift < 0.003) c.lift = 0;
     if (c.shake > 0) {
       // Pürüzsüz sarsıntı (her kare rastgele değil; titreşim yerine sallanma)
       const s = c.shake * 0.3, t = performance.now() / 1000;
@@ -1075,7 +1080,8 @@ export class Game {
       const k = tight * 3.5;
       this._look = (this._look || new THREE.Vector3()).set(c.target.x + sy * k, c.target.y, c.target.z + cy * k);
       this.camera.lookAt(this._look);
-    } else if (c.tall) this.camera.lookAt((this._look || (this._look = new THREE.Vector3())).copy(c.target).setY(c.target.y + c.tall * 0.17 * camD));
+    } else if (c.lift) this.camera.lookAt((this._look || (this._look = new THREE.Vector3())).copy(c.target).setY(pos.y + Math.tan(axis + c.lift) * run));
+    else if (c.tall) this.camera.lookAt((this._look || (this._look = new THREE.Vector3())).copy(c.target).setY(c.target.y + c.tall * 0.17 * camD));
     else this.camera.lookAt(c.target);
   }
 
