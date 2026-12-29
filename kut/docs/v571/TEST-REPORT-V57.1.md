@@ -58,5 +58,5 @@ Eskiden kalan bütün sınamalarla birlikte 190 sınama, teslim edilen derlemede
 
 ## Hâlâ zayıf olanlar
 - Seslerin güzelliği denetlenmedi (yukarıda yazdığım gibi, duyamıyorum).
-- Oyun 6 MB kadar büyüdü: seslerin 4 MB'ı ve önderlerin yeni modelleri.
+- Uygulama 23,6 MB'tan 32,2 MB'a, tek dosyalık oyun 31 MB'tan 42 MB'a çıktı: tanrı sesleri ve önderlerin yeni modelleri.
 - Bozkırdaki kahramanların kendileri önderlerden daha düz duruyor.
