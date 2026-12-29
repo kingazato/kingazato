@@ -2,7 +2,7 @@
 isle.py: ham sözleri (ham/<kişi>-<anahtar>.wav, 48 kHz) tanrı ya da insan sesine çevirir ve src/assets/ses/<kişi>.kses paketini yazar.
 Her tanrının mekânı ayrıdır: beden (perde), ikinci fısıltı, demir çınlaması, gök yankısı. Kullanım: isle.py <çalışma klasörü> <çıktı klasörü> [kbit]
 """
-import sys, os, json, struct, subprocess, tempfile
+import sys, os, glob, json, struct, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 if os.environ.get('SES_PK'): sys.path.append(os.environ['SES_PK'])
 import numpy as np, soundfile as sf
@@ -13,7 +13,10 @@ A = {'yigit': dict(beden=.92, yanki=(1.1, .12, 4200), sicak=.35), 'barbar': dict
      'saman': dict(beden=.97, yanki=(2.4, .20, 4800)), 'ayca': dict(beden=1.0, yanki=(1.9, .17, 9000)), 'demir': dict(beden=.94, yanki=(1.4, .13, 3600), demir=((7.1, 11.3), .20), sicak=.45),
      # V58.1 · Bölüm VI kişileri: insan sesi, yalnız açık havanın kısa yankısı. Demir Ağa boş bir zırhın içinden konuşur.
      'kam': dict(tavan=.48, beden=.97, yanki=(.45, .045, 4200), sicak=.15), 'temur': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 4500), sicak=.2), 'kiyan': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 5200)),
-     'nukuz': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4200), sicak=.15), 'borte': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 7000)), 'demiraga': dict(tavan=.48, beden=.86, yanki=(1.7, .24, 2600), demir=((8.7, 13.9), .30), sicak=.5)}
+     'nukuz': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4200), sicak=.15), 'borte': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 7000)),
+     # V59.1 · I-V. bölümler ve yan işler: Toyun kapının önündeki boşlukta, Kerey göğe yakın, ötekiler obada konuşur
+     'toyun': dict(tavan=.48, beden=1.0, yanki=(.6, .07, 3600), sicak=.2), 'kerey': dict(tavan=.48, beden=1.0, yanki=(.6, .06, 4600), sicak=.15), 'kazan': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4400), sicak=.2),
+     'basat': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5000), sicak=.15), 'ayse': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5600)), 'demiraga': dict(tavan=.48, beden=.86, yanki=(1.7, .24, 2600), demir=((8.7, 13.9), .30), sicak=.5)}
 rng = np.random.default_rng(57); f = lambda n, kind, fr: butter(n, np.array(fr) / (SR / 2), kind, output='sos')
 def ir(sn, tiz):
     n = int(sn * SR); t = np.arange(n) / SR; w = rng.standard_normal(n) * np.exp(-6.2 * t / sn); w = sosfilt(f(2, 'low', tiz), sosfilt(f(2, 'high', 180), w)); w[:int(.012 * SR)] = 0; return w / np.sqrt(np.sum(w ** 2))
@@ -39,11 +42,11 @@ def isle(p, g):
 def opus(a, kb):
     with tempfile.TemporaryDirectory() as d:
         sf.write(d + '/a.wav', a, SR, subtype='PCM_16'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', d + '/a.wav', '-ac', '1', '-c:a', 'libopus', '-b:a', f'{kb}k', '-vbr', 'on', '-application', 'voip', '-frame_duration', '40', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', d + '/a.ogg'], check=True); return open(d + '/a.ogg', 'rb').read()
-def tepe(o):
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'pipe:0', '-f', 'f32le', '-ac', '1', 'pipe:1'], input=o, capture_output=True, check=True).stdout; return float(np.abs(np.frombuffer(r, 'float32')).max())
+def tepe(o):  # tarayıcıdaki çözücüyle (libopus) ölçülür
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-c:a', 'libopus', '-i', 'pipe:0', '-f', 'f32le', '-ac', '1', '-ar', '44100', 'pipe:1'], input=o, capture_output=True, check=True).stdout; return float(np.abs(np.frombuffer(r, 'float32')).max())
 if __name__ == '__main__':
     W, out = sys.argv[1:3]; kb = sys.argv[3] if len(sys.argv) > 3 else '20'; L = json.load(open(W + '/satirlar.json')); os.makedirs(out, exist_ok=True); os.makedirs(W + '/son', exist_ok=True); T = 0
-    for g in A:
+    for g in (os.environ['KIM'].split(',') if os.environ.get('KIM') else A):  # KIM=kam,temur: yalnız bu kişiler
         J = [x for x in L if x['g'] == g and os.path.exists(f"{W}/ham/{g}-{x['k']}.wav")]
         if not J: continue
         def yap(x):
@@ -51,7 +54,13 @@ if __name__ == '__main__':
             if t > .8: o = opus(a * (.76 / t), kb)  # sıkıştırma tek örnekte tepeyi büyütebilir: o söz biraz kısılır
             return x['k'], o, len(a) / SR
         with ThreadPoolExecutor(3) as ex: R = list(ex.map(yap, J))
-        D, b = {}, b''
-        for k, o, s in R: D[k] = [len(b), len(o), round(s, 2)]; b += o
-        h = json.dumps(D, separators=(',', ':')).encode(); open(f'{out}/{g}.kses', 'wb').write(struct.pack('<I', len(h)) + h + b); T += len(b) + len(h); print(g, len(R), 'söz', round(sum(r[2] for r in R)), 'sn', round((len(b) + len(h)) / 1024), 'KB', flush=True)
+        for e in glob.glob(f'{out}/{g}-[0-9]*.kses'): os.remove(e)
+        D, b, n = {}, b'', sum(len(o) for _, o, _ in R)
+        if n > 1.5e6:  # büyük paket (Kam Bögü): sözler hikâye sırasıyla ~1 MB'lık parçalara, <id>.kses yalnız başlık (Speech.bytes)
+            m = -(-n // 1050000); P = [b''] * m; t = 0
+            for k, o, s in R: i = min(m - 1, t * m // n); D[k] = [len(P[i]), len(o), round(s, 2), i + 1]; P[i] += o; t += len(o)
+            for i, x in enumerate(P): open(f'{out}/{g}-{i + 1}.kses', 'wb').write(x)
+        else:
+            for k, o, s in R: D[k] = [len(b), len(o), round(s, 2)]; b += o
+        h = json.dumps(D, separators=(',', ':')).encode(); open(f'{out}/{g}.kses', 'wb').write(struct.pack('<I', len(h)) + h + b); T += n + len(h); b = b or b'\0' * n; print(g, len(R), 'söz', round(sum(r[2] for r in R)), 'sn', round((len(b) + len(h)) / 1024), 'KB', flush=True)
     print('toplam', round(T / 1024), 'KB')

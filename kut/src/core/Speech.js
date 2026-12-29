@@ -5,7 +5,7 @@ import { VOICED } from '../data/peopleLines.js';
 /**
  * Tanrıların (V57.1) ve Bölüm VI kişilerinin (V58.1, peopleLines.js) sesi. Her konuşanın sözleri tek pakettedir (src/assets/ses/<tanrı>.kses: başlık + küçük Opus parçaları);
  * paket o tanrı ilk konuşunca iner, yalnız söylenen söz çözülür. Söz yazıdan bulunur (godLines.voiceKey): sesi olmayan sözde eski
- * mırıltı çalar. Ses sürerken müzik kısılır; konuşma geçilince ya da oyun durunca ses yumuşakça kesilir.
+ * mırıltı çalar. Büyük paket (Kam Bögü, V59.1) parçalara bölünür: <id>.kses yalnız başlıktır, sözler hikâye sırasıyla <id>-1.kses, <id>-2.kses ... içindedir. Ses sürerken müzik kısılır; konuşma geçilince ya da oyun durunca ses yumuşakça kesilir.
  */
 const FILES = import.meta.glob('../assets/ses/*.kses', { query: '?kut', import: 'default' });
 const KEY = 'kut-tanrisesi', LOUD = 0.9;
@@ -22,12 +22,17 @@ export class Speech {
   setVol(v) { this.vol = v; try { localStorage.setItem(KEY, v); } catch { /* özel kip */ } if (!v) this.stop(); this.out?.gain.setTargetAtTime(LOUD * (v / 100), this.g.sfx.ctx.currentTime, 0.05); }
   who(name) { return GOD_IDS.find((id) => this.g.gods?.name(id) === name) ?? VOICED[name]; }
 
-  /** Paketi indirir: { dir: {anahtar: [yer, boy, süre]}, b: baytlar }. */
+  raw(name) {
+    return (FILES[`../assets/ses/${name}.kses`]?.() ?? Promise.reject(new Error('ses yok'))).then((u) => { const bin = atob(u.slice(u.indexOf(',') + 1)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; });
+  }
+  /** Paketi indirir: { dir: {anahtar: [yer, boy, süre, parça?]}, b: baytlar, o: sözlerin başladığı yer }. */
   load(id) {
-    return (this.P[id] ??= (FILES[`../assets/ses/${id}.kses`]?.() ?? Promise.reject(new Error('ses yok'))).then((u) => {
-      const bin = atob(u.slice(u.indexOf(',') + 1)), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-      const n = new DataView(b.buffer).getUint32(0, true); return { dir: JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b, o: 4 + n };
-    }).catch(() => null));
+    return (this.P[id] ??= this.raw(id).then((b) => { const n = new DataView(b.buffer).getUint32(0, true); return { id, dir: JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b, o: 4 + n, part: {} }; }).catch(() => { delete this.P[id]; return null; }));
+  }
+  /** Bir sözün baytları; söz ayrı parçadaysa o parça iner. */
+  bytes(p, E) {
+    if (!E[3]) return Promise.resolve(p.b.slice(p.o + E[0], p.o + E[0] + E[1]).buffer);
+    return (p.part[E[3]] ??= this.raw(`${p.id}-${E[3]}`).catch((e) => { delete p.part[E[3]]; throw e; })).then((b) => b.slice(E[0], E[0] + E[1]).buffer);
   }
 
   /** Sözü söyler. Konuşan tanrı değilse ya da ses kapalıysa false. onDur: ses başlarken süresi (sn) ile çağrılır. */
@@ -36,7 +41,7 @@ export class Speech {
     const turn = this.turn, key = voiceKey(id, text);
     this.load(id).then((p) => {
       if (turn !== this.turn) return null; const E = p?.dir[key]; if (!E) { this.g.sfx.mumble(name); return null; }
-      return c.decodeAudioData(p.b.slice(p.o + E[0], p.o + E[0] + E[1]).buffer).then((buf) => { if (turn === this.turn) this.play(buf, onDur); });
+      return this.bytes(p, E).then((b) => turn === this.turn && c.decodeAudioData(b)).then((buf) => { if (!buf) return; if (turn === this.turn) this.play(buf, onDur); });
     }).catch(() => { /* çözülemeyen söz: yazısı zaten ekranda */ });
     return true;
   }

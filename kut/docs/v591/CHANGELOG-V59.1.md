@@ -22,7 +22,8 @@ Dizgin birkaç sürümdür görünmüyordu: kod, eski kahraman modellerindeki bi
 - Eyer örtüleri soluk çıkıyordu; kendi koyu renklerine döndü.
 
 ## Hikâye seslendi
-Bölüm I–V'in kişileri artık konuşuyor: Kam Ata, Temür, Kapıcı Toyun, Kerey, Kazan, Basat ve Ayşe Ana. {SES_SAYI} yeni söz.
+Bölüm I–V'in kişileri artık konuşuyor: Kam Bögü, Temür, Kapıcı Toyun, Kerey, Kazan, Basat ve Ayşe Ana. 440 yeni söz (yaklaşık 44 dakika). Toplam sesli söz 1063 oldu.
+- Kam Bögü'nün paketi büyük olduğu için beş parçaya bölündü; oyun yalnız o anki parçayı indirir, konuşma bekletmez.
 - Kahramanın kendi sözleri ve bir kez görünen birkaç kişi hâlâ mırıldanıyor.
 - Sesler yapay zekâ ile, yazılı tariften üretildi; gerçek bir kişinin sesi örnek alınmadı.
 
