@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fareli Köyün Kavalcısı kapak</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a130b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { height: min(100vh, calc(100vw * 16 / 9)); width: auto; aspect-ratio: 9 / 16; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+"use strict";
+// FARELİ KÖYÜN KAVALCISI (short, 9:16): the oldest picture of him was a church window, so everything is stained glass (media/vitray.js).
+const FPS = 24, W = 1080, H = 1920;
+const BPM = 112, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 1.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 240, bottom: 420, right: 140 };
+const SH = { noUI: 1, hook: ['130 ÇOCUK', 'BİR DAHA DÖNMEDİ!'], hookT: 2.4, q: 'HAMELN\'DE NE OLDU?', ask: ['ÇOCUKLARA', 'NE OLDU?'], key: /^(otuz|dönmedi|hameln|fareler|bastı|kavalcı|paramı|nehre|sözünü|parasını|vermediler|haziran|çocuklar|dağa|kayboldu|çocuklarıyla|karanlık|fare|yok|kaybolan|abone)/ };
+const OY_SHOTS = [[0, 'kapak']];
+const OY_FLIP = ['town', 'river', 'night', 'raven', 'window'];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE, format: 'F5',
+  shots: OY_SHOTS.map(([t0, n], i) => ({ id: i + 1, key: n, era: i, t0, t1: OY_SHOTS[i + 1]?.[0] ?? DURATION, title: n })),
+  cuts: OY_SHOTS.slice(1).map(([t]) => t), fastFrom: 0, fastTo: 0, morphs: [], acts: [], board: [], narration: [],
+  cues: {},
+};
+window.TIMELINE = TIMELINE;

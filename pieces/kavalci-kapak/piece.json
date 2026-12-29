@@ -1,0 +1,33 @@
+{
+  "name": "kavalci-kapak",
+  "title": "Fareli Köyün Kavalcısı",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "bpm": 112,
+    "duration": 1.0,
+    "frames": 24
+  },
+  "storyFormat": "legend short, loop",
+  "style": "vitray",
+  "review": {
+    "safe": {
+      "top": 240,
+      "bottom": 420,
+      "right": 140
+    },
+    "refs": {}
+  },
+  "build": [
+    "src/head.html",
+    "kit/core.js",
+    "../kavalci/src/words.js",
+    "../media/vitray.js",
+    "../media/sahne.js",
+    "../kavalci/src/scenes.js",
+    "src/cover.js",
+    "kit/score-head.js",
+    "kit/score-tail.js"
+  ]
+}

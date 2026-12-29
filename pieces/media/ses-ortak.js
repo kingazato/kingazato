@@ -1,0 +1,41 @@
+  // media/ses-ortak.js: shared instruments and effects for the scores (inside buildScore)
+  const cues = TIMELINE.cues;
+  const each = (t0, t1, step, fn) => { for (let k = 0; t0 + k * step < t1 - 1e-6; k++) fn(t0 + k * step, k); };
+  const S = (fn) => { to = 's'; fn(); to = 'm'; };
+  // sustained noise (sea, wind, rain): a looped source with a slow swell
+  const bedN = (t0, t1, type, f, q, vel, o = {}) => S(() => { const src = ac.createBufferSource(); src.buffer = noise; src.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(), a = o.att ?? 0.15, r = o.rel ?? 0.2; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vel, t0 + a);
+    const p = o.per ?? 1.9; for (let k = 1; t0 + a + k * p / 2 < t1 - r - 0.05; k++) { g.gain.linearRampToValueAtTime(vel * (k % 2 ? 0.45 : 1), t0 + a + k * p / 2); fl.frequency.linearRampToValueAtTime(f * (k % 2 ? 0.75 : 1.2), t0 + a + k * p / 2); } g.gain.linearRampToValueAtTime(0.0001, t1); src.connect(fl); fl.connect(g); out(g, o.pan ?? 0, o.send ?? 0.1); src.start(t0, (t0 * 1.7) % 2); src.stop(t1 + 0.05); });
+  const storm = (t0, t1, v) => { bedN(t0, t1, 'lowpass', 420, 0.6, v, { pan: -0.2 }); bedN(t0, t1, 'bandpass', 620, 1.4, v * 0.5, { per: 2.7, pan: 0.3, send: 0.3 }); bedN(t0, t1, 'highpass', 4200, 0.5, v * 0.12, { per: 3.1 }); };
+  const drum = (t, v) => { sub(t, v); noiseHit(t, 0.28, 'lowpass', 170, 1, v * 0.8, 0, 0.2); };
+  const braam = (t, d, notes, v, cut = 900) => pad(t, t + d, notes, v, { cut, att: 0.03, rel: Math.min(1, d * 0.6), send: 0.35 });
+  const strs = (t0, t1, notes, v, o = {}) => pad(t0, t1, notes, v, { cut: 1500, att: 0.35, rel: 0.4, send: 0.45, ...o });
+  const stac = (t, n, v, pan = 0) => pad(t, t + 0.16, [n], v, { cut: 2300, att: 0.01, rel: 0.1, send: 0.2, pan });
+  const low = (t, n, v) => { pluck(t, nz(n), v, 0, 2.4, 1500, 0.6); drone(t, t + 2.4, nz(n) / 2, v * 0.5, { att: 0.02, rel: 1.6 }); };
+  const lone = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.02, [n], v, { type: 'triangle', cut: 1900, att: 0.09, rel: Math.min(0.3, d * 0.5), send: 0.7 }); t += d; } };
+  const horn = (t, d, v, a = 'D2', b = 'A2') => { pad(t, t + d, [a, b], v, { type: 'sawtooth', cut: 520, att: 0.12, rel: 0.35, send: 0.9 }); drone(t, t + d, nz(a), v * 1.6, { att: 0.1, rel: 0.3 }); };
+  const thud = (t, v) => S(() => { noiseHit(t, 0.3, 'lowpass', 220, 1, v, 0, 0.25); noiseHit(t, 0.05, 'bandpass', 1300, 1.5, v * 0.5, 0, 0.1); });
+  const step = (t, v, p = 0) => S(() => { noiseHit(t, 0.1, 'lowpass', 520, 1.2, v, p, 0.1); noiseHit(t + 0.01, 0.05, 'bandpass', 2400, 1, v * 0.25, p, 0.1); });
+  const tick = (t, v, k) => S(() => { noiseHit(t, 0.035, 'bandpass', k % 2 ? 2100 : 2900, 7, v, 0, 0.25); noiseHit(t, 0.06, 'bandpass', 700, 5, v * 0.8, 0, 0.2); });
+  const heart = (t, v) => S(() => { noiseHit(t, 0.14, 'lowpass', 90, 1, v, 0, 0.1); noiseHit(t + 0.22, 0.13, 'lowpass', 78, 1, v * 0.7, 0, 0.1); });
+  const thunder = (t, v) => S(() => { noiseHit(t, 0.08, 'highpass', 1800, 0.7, v * 0.5, 0.2, 0.3); noiseHit(t + 0.04, 1.8, 'lowpass', 180, 0.9, v, -0.1, 0.5); noiseHit(t + 0.4, 1.4, 'lowpass', 110, 1, v * 0.8, 0.2, 0.5); });
+  const crash = (t, v) => S(() => { noiseHit(t, 1.7, 'lowpass', 900, 0.6, v, 0, 0.4, 220); noiseHit(t, 1.0, 'highpass', 2200, 0.5, v * 0.45, 0.15, 0.4); });
+  const creak = (t, v, f = 420) => S(() => { noiseHit(t, 0.4, 'bandpass', f, 14, v, 0.1, 0.3, f * 1.7); noiseHit(t + 0.2, 0.35, 'bandpass', f * 1.5, 16, v * 0.7, 0.1, 0.3, f * 1.1); });
+  const metal = (t, v) => S(() => { for (const [f, d] of [[310, 1.1], [487, 0.9], [733, 0.8], [1190, 0.5]]) noiseHit(t, d, 'bandpass', f, 24, v, 0.1, 0.5, f * 0.72); noiseHit(t, 0.06, 'highpass', 3000, 0.8, v * 0.6, 0, 0.2); });
+  const flap = (t, v) => S(() => noiseHit(t, 0.12, 'bandpass', 700, 1.5, v, 0.3, 0.1, 1600));
+  const caw = (t, v) => S(() => [0, 0.24].forEach((d) => { noiseHit(t + d, 0.17, 'bandpass', 1150, 9, v, 0.2, 0.4, 800); noiseHit(t + d, 0.17, 'bandpass', 2300, 9, v * 0.6, 0.2, 0.4, 1600); }));
+  const rattle = (t, v) => S(() => [0, 0.05, 0.11].forEach((d) => { noiseHit(t + d, 0.05, 'bandpass', 900, 3, v, 0, 0.2); noiseHit(t + d, 0.09, 'lowpass', 260, 1, v * 0.8, 0, 0.2); }));
+  const whoosh = (t, v, d = 0.6) => S(() => noiseHit(t, d, 'bandpass', 420, 1.2, v, 0.2, 0.3, 1500));
+  // hicaz: D Ds Fs G A As C
+  const ud = (t, n, v, p = 0) => { pluck(t, nz(n), v, p, 0.9, 2600, 0.25); pluck(t + 0.012, nz(n) * 1.004, v * 0.5, p, 0.7, 1800, 0.2); };
+  const def = (t, v, k) => { if (k) { noiseHit(t, 0.06, 'bandpass', 2600, 2, v * 0.5, 0.2, 0.15); noiseHit(t, 0.12, 'highpass', 6500, 1, v * 0.22, 0.2, 0.2); } else { sub(t, v * 0.55); noiseHit(t, 0.2, 'bandpass', 190, 2, v, -0.1, 0.2); } };
+  const reed = (t0, N, v) => { let t = t0; for (const [n, d] of N) { pad(t, t + d * 1.04, [n], v, { type: 'triangle', cut: 2200, att: 0.07, rel: Math.min(0.25, d * 0.5), send: 0.7 }); S(() => noiseHit(t, d, 'bandpass', nz(n) * 2, 9, v * 0.5, 0, 0.5)); to = 'm'; t += d; } };
+  const DUM = [[0, 0], [0.5, 1], [1, 1], [1.5, 0], [2, 0], [2.5, 1], [3, 1], [3.5, 1]], RIFF = ['D3', 'Ds3', 'Fs3', 'G3', 'A3', 'G3', 'Fs3', 'Ds3', 'D3', 'Fs3', 'A3', 'As3', 'A3', 'G3', 'Fs3', 'Ds3'];
+  const dance = (t0, t1, v, u = 0.05) => { for (let b = 0; t0 + b * BEAT * 4 < t1; b++) for (const [q, k] of DUM) { const t = t0 + (b * 4 + q) * BEAT; if (t < t1 - 0.03) def(t, v * (q === 0 ? 1.15 : 0.85), k); } each(t0, t1, BEAT / 2, (t, k) => ud(t, RIFF[k % 16], u, k % 2 ? 0.25 : -0.2)); };
+  const ha = (t0, t1, v, n = 5) => S(() => { for (let i = 0; i < n; i++) { const r = 5 + (i * 7 % 5) * 0.35, f = [620, 760, 900, 1080, 1300][i % 5], p = -0.5 + i * 0.25; for (let k = 0; t0 + i * 0.09 + k / r < t1; k++) if ((k + i) % 7 !== 6) { const t = t0 + i * 0.09 + k / r; noiseHit(t, 0.1, 'bandpass', f * (1 - (k % 7) * 0.03), 7, v, p, 0.3, f * 0.8); noiseHit(t, 0.09, 'bandpass', f * 2.3, 8, v * 0.4, p, 0.3); } } });
+  const tap = (t, v, p = 0) => S(() => { noiseHit(t, 0.035, 'bandpass', 1500, 5, v, p, 0.15); noiseHit(t, 0.06, 'bandpass', 520, 4, v * 0.8, p, 0.15); });
+  const clank = (t, v, p = 0.2) => S(() => { for (const [f, d] of [[1240, 0.4], [2130, 0.35], [3380, 0.25]]) noiseHit(t, d, 'bandpass', f, 40, v, p, 0.35); noiseHit(t, 0.03, 'highpass', 4000, 1, v * 0.7, p, 0.1); });
+  const axe = (t, v) => { S(() => { noiseHit(t - 0.34, 0.34, 'bandpass', 380, 1.4, v * 0.5, 0.1, 0.2, 2600); }); metal(t, v * 0.5); thud(t, v); drum(t, 0.55); sub(t, 0.6); };
+  const flame = (t0, t1, v) => { bedN(t0, t1, 'bandpass', 420, 0.8, v, { per: 0.7 }); S(() => { for (let t = t0; t < t1; t += 0.19 + 0.23 * Math.abs(Math.sin(t * 7.3))) noiseHit(t, 0.02, 'highpass', 3500, 1, v * 0.7, Math.sin(t * 9) * 0.3, 0.1); }); };
+  const gust = (t, d, v, a = 300, b = 1400) => S(() => { noiseHit(t, d, 'bandpass', a, 1.1, v, -0.2, 0.4, b); noiseHit(t + d * 0.45, d * 0.7, 'bandpass', b, 1.2, v * 0.8, 0.3, 0.4, a); });
+  const wing = (t, v) => S(() => { noiseHit(t, 0.24, 'bandpass', 520, 0.9, v, -0.1, 0.25, 190); noiseHit(t + 0.02, 0.16, 'lowpass', 220, 0.8, v * 1.2, 0, 0.1); });
+  const page = (t, v) => S(() => { noiseHit(t, 0.3, 'bandpass', 2400, 0.8, v, 0.4, 0.2, 5200); noiseHit(t + 0.2, 0.16, 'highpass', 3000, 0.8, v * 0.7, -0.4, 0.2); }); const gull = (t, v, p = 0) => { for (let i = 0; i < 3; i++) blip(t + i * 0.19, 1500 - i * 60, 980, 0.15, v, p); };
