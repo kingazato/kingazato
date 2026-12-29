@@ -77,3 +77,12 @@ Someone just came to your mind. That's your sign.
 One line. Five seconds. "hey. thinking of you."
 👉 Send this to them. That counts too.
 #motivation #friendship #kindness #mentalhealth #animation
+
+## IG 6: Don't Wait For January (29 Dec)
+Video: pieces/ig-6-january/IG-6-January.mp4, cover: ig-6-january.png
+
+The date was never the problem. 🧡
+One page. One push-up. One call. Do it before midnight.
+Comment "TODAY" when it's done. 👇
+
+#motivation #newyear #discipline #mindset #animation
