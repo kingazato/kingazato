@@ -6,11 +6,14 @@ O=f"{os.environ['CIKTI']}/{ad}"; os.makedirs(O,exist_ok=True); D_=pickle.load(op
 AYNA=v3(-1,1,1); AV=[];AF=[];n=0
 for p in PR:
     for m in ([1,-1] if p['ikiz'] else [1]): v=p['V']*(AYNA if m<0 else 1); AV.append(v); AF.append((p['F'] if m>0 else p['F'][:,::-1])+n); n+=len(v)
-HT=agac(np.concatenate(AV),np.concatenate(AF)); D=yonler(48); top=0; HG=HT
-if any(p['mp'].get('golgesiz') for p in PR): # gölge payına girmeyen parçalar (tek yanda olan omuzluk gibi)
-    k=[i for i,q in enumerate([p for p in PR for _ in range(2 if p['ikiz'] else 1)]) if not q['mp'].get('golgesiz')]; n=0; bf=[]
+D=yonler(48); top=0; PL_=[p for p in PR for _ in range(2 if p['ikiz'] else 1)]
+def agac2(k): # yalnız seçilen parçaların ağacı
+    n=0; bf=[]
     for i in k: b0=sum(len(a) for a in AV[:i]); bf.append(AF[i]-b0+n); n+=len(AV[i])
-    HG=agac(np.concatenate([AV[i] for i in k]),np.concatenate(bf))
+    return agac(np.concatenate([AV[i] for i in k]),np.concatenate(bf))
+HT=HG=agac2([i for i,q in enumerate(PL_) if q['mp'].get('golgesiz')!=2]) # 2: takılıp çıkan parça (yüz siperi), arkasındaki yüzler atılmaz
+if any(p['mp'].get('golgesiz') for p in PR): # gölge payına girmeyen parçalar (tek yanda olan omuzluk gibi)
+    HG=agac2([i for i,q in enumerate(PL_) if not q['mp'].get('golgesiz')])
 def kaynak(V): k=np.round(V/1e-5).astype(np.int64); _,w=np.unique(k,axis=0,return_inverse=True); return w.ravel()
 @njit(cache=True)
 def _bag(F,n): # bağlı parçalar

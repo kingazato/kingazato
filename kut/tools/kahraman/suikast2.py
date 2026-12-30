@@ -88,7 +88,7 @@ if __name__=='__main__':
     def etk(ad,kv,ku,mat,yan,kuy=None,boya=None,**mp):
         nv,nu,L=GR[ad]; X=H[ad].reshape(nv,nu,3); G,sv,su=ince_izgara(H[ad],nv,nu,kv,ku); g=izgara(G); w=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X[nv*2//3],axis=0),axis=1))]; ku_=np.interp(su,np.linspace(0,1,nu),w); d1=np.minimum(ku_,w[-1]-ku_)[None]+0*sv[:,None]; l=np.interp(su,np.linspace(0,1,nu),L); d2=(1-sv)[:,None]*l[None]; a_=np.minimum(d1,d2); b_=np.where(d1<d2,sv[:,None]*l[None],ku_[None]+.7); A=np.stack([a_.ravel(),b_.ravel()],1); P=g[0]; k=ss(P[:,1],1.0,.66); s=ss(P[:,0],-.09,.09) if yan is None else np.full(len(P),float(yan)); bk_=ss(P[:,2],.05,-.10) if kuy else 0
         kt_=k*(.80 if not kuy else .80-.45*bk_); W_=[('Hips',1-kt_-(k*.45*bk_ if kuy else 0)),('Thigh.L',kt_*s),('Thigh.R',kt_*(1-s))]+([(kuy,k*.45*bk_)] if kuy else [])
-        if ad.startswith('uc'): W_=[('Hips',1-k*.95),('Kusak',k*.55),('Thigh.L',k*.40)]
+        if ad.startswith('uc'): W_=[('Hips',1-k*.92),('Kusak',k*.10),('Thigh.L',k*.82)]
         return M.ekle(ad,(P,g[1],A),mat,W_,aci=180,hi=hin(ad),**mp)
     for ad,y,kk in (('kuyL',1,'Kuyruk.L'),('kuyR',0,'Kuyruk.R')): etk(ad,4,3,'dokuma',y,kk,yog=1.,bant=(.006,.028,'pirinc'),dikis=.036,toz=(.38,.85),tozg=.55,**ETEK)
     etk('ic',4,4,'dokuma',None,yog=.7,bant=(.004,.018,'pirinc'),**TEAL); etk('onluk',4,3,'kosele',None,yog=1.1,dikis=.010,oyma=.05,**KAHK)

@@ -69,3 +69,13 @@ def toka(o,T,N,B,g,h,r=.004,dil=True): # dikdörtgen toka: g kayış boyunca, h 
     if dil: k.append(tup(np.array([o-T*g*1.0+N*r*1.2,o+T*g*1.15+N*r*2.0]),[r*.75,r*.55],6,2))
     return birlestir(k)
 def percinler(P,N,r,n=8): return percin(np.asarray(P),np.asarray(N),r,n)
+
+def zarf(bv,bf,LMX,r0x,y0x,z0=.018,nv=50,nu=144,pay=.010,kalk=.020,dal=0.): # beden üstünden sarkan halka örtü: yukarıdan aşağı en geniş yarıçap
+    from scipy.ndimage import gaussian_filter as gf2
+    th=np.linspace(0,TAU,nu,endpoint=False); vv=np.linspace(0,1,nv); an=np.minimum(th,TAU-th); L=np.interp(an,*LMX); r0,y0=np.interp(an,*r0x),np.interp(an,*y0x); GI=Isin([(bv,bf)]); ys=np.linspace(1.62,.90,145); RR=np.maximum(GI.r(th[None],ys[:,None],z0,0.,.10,.45)+pay,r0[None]); RR=np.maximum.accumulate(np.where(ys[:,None]>y0[None],r0[None],RR),0); RR=np.maximum.accumulate(gf2(RR,(1.5,3.),mode=('nearest','wrap')),0); R,Y=np.zeros((nv,nu)),np.zeros((nv,nu))
+    for i in range(nu): k=ys<=y0[i]; rr=np.r_[r0[i],RR[k,i]]; yy=np.r_[y0[i],ys[k]]; s=np.r_[0,np.cumsum(np.hypot(np.diff(rr),np.diff(yy)))]; R[:,i]=np.interp(vv*L[i],s,rr); Y[:,i]=np.interp(vv*L[i],s,yy)
+    Y+=kalk*np.clip(vv[:,None]*L[None]/.05,0,1); R+=dal*(sin(th*8+.6)+.6*sin(th*13+2.))[None]*vv[:,None]**.8; X=np.stack([R*sin(th),Y,z0+R*cos(th)],-1); g=np.arange(nv*nu).reshape(nv,nu); g=np.c_[g,g[:,:1]]; return X,np.stack([g[:-1,:-1].ravel(),g[:-1,1:].ravel(),g[1:,1:].ravel(),g[1:,:-1].ravel()],1),L
+def ayna(g): return (g[0]*[-1,1,1],g[1][:,::-1],*g[2:]) # sağa çevir
+def halkala(X): return np.concatenate([X,X[:,:1]],1)
+def disa(V,F): # yüzleri eksenden dışa bakacak biçimde çevir (çarpışma ağları)
+    F=np.asarray(F); n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); c=V[F].mean(1); k=(n*c*[1,0,1]).sum(1)<0; F=F.copy(); F[k]=F[k][:,::-1]; return V,F
