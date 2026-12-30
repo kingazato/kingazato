@@ -23,7 +23,7 @@ Sahneler çizilip taze gözle eleştirildi, 16 kusur bulundu. Hepsi elden geçti
 ## Genel liste
 Eskiden kalan bütün sınamalar ve yenileri koştu: 217 sınamalık ana liste, ardından 32 sınamalık ağır liste (eski kayıtlar, tek dosyalar, sesler, uzun koşu). **İlk koşuda ana listede 8, ağır listede 12 sınama kaldı; hepsi yeniden koşuda geçti. Nedenleri aşağıda.**
 
-Bu listeler, yukarıdaki çökme düzeltilmeden hemen önceki derlemede koştu. Düzeltme yalnız Altıncı Kat sahnesindeki tek satırdır. Teslim edilen son derlemede Bölüm VII altı sınıfla baştan sona, iki eski kayıt, tek dosyalar, sesler ve uygulama yeniden sınandı: @SON@.
+Bu listeler, yukarıdaki çökme düzeltilmeden hemen önceki derlemede koştu. Düzeltme yalnız Altıncı Kat sahnesindeki tek satırdır. Teslim edilen son derlemede Bölüm VII altı sınıfla baştan sona, dört eski kayıt, tek dosyalar, sesler ve uygulama yeniden sınandı: hepsi geçti (iki eski kayıt sınaması doluyken açılamadı; tek başına koşunca dört kayıt da geçti).
 
 | İlk koşuda kalan | Neden |
 |---|---|
@@ -39,7 +39,7 @@ Bu listeler, yukarıdaki çökme düzeltilmeden hemen önceki derlemede koştu. 
 |---|---|
 | Sürüm 64 (V60), imza önceki sürümle aynı | Doğrulandı; eskisinin üstüne kurulabilir |
 | Uygulama içindeki oyunla yeni oyun, oynanış, kayıt kodu, geri tuşu; taklit edilen ortamda | Üçü de geçti, dışarıya istek yok |
-| Android 8, 9, 10, 11 ve 14 kabuk sınamaları (benzetim) | Her birinde 11 sınama, hepsi geçti |
+| Android 8, 9, 10, 11 ve 14 kabuk sınamaları (benzetim) | Her birinde 11 sınama, hepsi geçti. Son derlemede 8 ve 14 yinelendi |
 
 ## Denenmeyenler
 - Gerçek telefonda açılmadı; hız ve ısınma ölçülmedi.
