@@ -76,8 +76,8 @@ if __name__=='__main__':
     M.ekle('alinlik',kalin(levha(aln,6,8),.005),'altin','Head',aci=50,yog=1.8); M.ekle('tas',kure((0,yR+.020,zf(0,yR+.02)+.011),(.0085,.0110,.0060),10,7),'siyah','Head',aci=180,renk='#8a0d14',pr=.12,yog=1.5,kes=False)
     # sorguç: at kılı
     top=v3(0,yR+.286,cz); L=[]
-    for i in range(140):
-        a=rs.rand()*TAU; q=rs.rand()**.6; o=top+v3(sin(a)*.011*q,rs.rand()*.006-.004,cos(a)*.011*q); ya=(rs.rand()-.5)*.75*(.35+q); by=.40+.20*rs.rand(); uu=np.linspace(0,1,8)[:,None]; hz=.62+.30*rs.rand(); P=o+v3(ya*.34,0,0)*uu**.8+v3(0,1,0)*(.115*np.sin(np.clip(uu*2.3,0,1)*pi*.62)*(.8+.4*rs.rand())-by*np.clip(uu-.16,0,1)**1.25)+v3(0,0,-1)*(.215*hz*(1-np.exp(-uu*3.4)))+v3(1,0,0)*.012*np.sin(uu*7+a); r=.0050*np.array([.55,.95,1.,1.,.92,.74,.48,.10])*(.8+.6*rs.rand()); g=tup(P,r,3,None,T=nrm(np.gradient(P,axis=0)),rb=r*.45,kapak=False); L.append((g[0],g[1],np.stack([g[2][:,0]*.3+rs.rand(),g[2][:,1]],1)))
+    for i in range(126):
+        a=rs.rand()*TAU; q=rs.rand()**.6; o=top+v3(sin(a)*.011*q,rs.rand()*.006-.004,cos(a)*.011*q); ya=(rs.rand()-.5)*.75*(.35+q); by=.40+.20*rs.rand(); uu=np.array([0,.045,.10,.165,.25,.37,.55,.78,1.])[:,None]; hz=.62+.30*rs.rand(); P=o+v3(ya*.34,0,0)*uu**.8+v3(0,1,0)*(.115*np.sin(np.clip(uu*2.3,0,1)*pi*.62)*(.8+.4*rs.rand())-by*np.clip(uu-.16,0,1)**1.25)+v3(0,0,-1)*(.215*hz*(1-np.exp(-uu*3.4)))+v3(1,0,0)*.012*np.sin(uu*7+a); r=.0050*np.array([.5,.8,.95,1.,1.,.95,.80,.50,.10])*(.8+.6*rs.rand()); g=tup(P,r,3,None,T=nrm(np.gradient(P,axis=0)),rb=r*.45,kapak=False); L.append((g[0],g[1],np.stack([g[2][:,0]*.3+rs.rand(),g[2][:,1]],1)))
     g=birlestir(L); t=ss(np.linalg.norm(g[0]-top,axis=1),.05,.30); M.ekle('sorguc',g,'kil',[('Head',1-t),('Sorguc',t)],aci=180,yog=.8,dip='#4a0a10',renk='#a51b28',uc='#d9454a',**zem)
     # --- yüz siperi (ayrı ağ 2)
     def sip(u,v):
