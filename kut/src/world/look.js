@@ -18,6 +18,10 @@ export const SH = {
   kutGain: { value: P4(1, 1, 1, 1) },
   /** rgb: gölgelerin tonu, w: kontrast */
   kutShade: { value: P4(1, 1, 1, 1) },
+  /** V60: yere inen ışık havuzu. x, z: ortası, z: yarıçapı, w: gücü (0 kapalı). Ot, toprak ve kişiler içinde birlikte aydınlanır, dışı koyulur */
+  kutPool: { value: P4(0, 0, 1, 0) },
+  /** rgb: havuzun rengi, w: dışarının koyuluğu 0-1 */
+  kutPoolC: { value: P4(1, 1, 1, 0) },
 };
 for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap', 'points', 'dashed', 'sprite']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, SH);
 

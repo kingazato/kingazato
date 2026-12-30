@@ -66,7 +66,7 @@ export class Atlas {
   /** Neden yolculuk edilemiyor? Edilebiliyorsa null. */
   blocked() {
     const g = this.game, P = g.player;
-    if (g.descent.run) return g.gods?.below ? 'Göğün katından yolculuk edilemez' : 'Yeraltından yolculuk edilemez';
+    if (g.descent.run) return g.gods?.below || g.moon?.below ? 'Göğün katından yolculuk edilemez' : 'Yeraltından yolculuk edilemez';
     if (g.evo.run) return 'Son sınav bitmeden ayrılamazsın';
     if (g.arena.run) return 'Er Meydanı bitmeden ayrılamazsın';
     if (g.bossFight.active || P.combatT < 5) return 'Dövüşürken yolculuk edilemez';

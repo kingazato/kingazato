@@ -112,14 +112,15 @@ export let Forge = class {
       e
     );
   }
-  mesh(e, t = `KutForged`) {
-    let n = this.geo(),
+  /** `one`: aynı kalıptan çıkan bütün örnekler tek geometriyi paylaşır (çalgılar, aynalar). */
+  mesh(e, t = `KutForged`, one = false) {
+    let n = one ? (this.one ??= this.geo()) : this.geo(),
       r = forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: !0, side: 2, roughness: 0.58 }));
     r.name = t;
     let i = new THREE.Mesh(n, r),
-      a = new THREE.BufferGeometry();
-    a.setIndex(this.far);
-    for (let [e, t] of Object.entries(n.attributes)) a.setAttribute(e, t);
+      a = (one && this.two) || new THREE.BufferGeometry();
+    if (!a.index) { a.setIndex(this.far); for (let [e, t] of Object.entries(n.attributes)) a.setAttribute(e, t); }
+    if (one) this.two = a;
     return (
       (i.switchDistance = (e) => {
         i.geometry = e ? a : n;

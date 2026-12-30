@@ -310,9 +310,9 @@ export class Descent {
     if (r.state !== 'play') return;
     r.t += dt; r.time += dt;
     if (r.story) { // Bölüm V sahneleri: akışı Story.js yürütür
-      const s = r.story.tick(dt, r), t = r.story === g.gods ? s : `${r.story.below?.F.name || ''}${s ? ` · ${s}` : ''}`; // göğün katında yalnız kural yazar
+      const s = r.story.tick(dt, r), t = r.story === g.gods || r.story === g.moon ? s : `${r.story.below?.F.name || ''}${s ? ` · ${s}` : ''}`; // göğün katında yalnız kural yazar
       if (this.hud._t !== t) { this.hud._t = t; this.hud.textContent = t; }
-      this.hud.classList.toggle('hidden', g.state !== 'play' && g.state !== 'paused');
+      this.hud.classList.toggle('hidden', !t || (g.state !== 'play' && g.state !== 'paused'));
       return;
     }
     const F = FLOORS[r.floor - 1], left = r.alive.filter((e) => !e.dead).length;

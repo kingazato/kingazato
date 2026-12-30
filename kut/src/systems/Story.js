@@ -18,7 +18,7 @@ import { throne } from '../world/throne.js';
  * Aynı anda yalnız etkin adımın sahnesi durur; oyuncu düşer ya da uzaklaşırsa kalkar, dönünce kurulur.
  */
 const V = new THREE.Vector3(), TAU = Math.PI * 2;
-const FAR = { chase: 160, fly: 160, follow: 90, escort: 400, souls: 400, race: 400, track: 400, watch: 120, seek: 120 };
+const FAR = { dusen: 400, isik: 400, ses: 120, ayna: 110, chase: 160, fly: 160, follow: 90, escort: 400, souls: 400, race: 400, track: 400, watch: 120, seek: 120 };
 export const glow = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
 const wayOf = (dx, dz) => ['kuzeye', 'kuzeydoğuya', 'doğuya', 'güneydoğuya', 'güneye', 'güneybatıya', 'batıya', 'kuzeybatıya'][Math.round((Math.atan2(dx, -dz) / TAU) * 8 + 8) % 8];
 const TONES = [392, 494, 587, 784], CHIME = [0xff8a5a, 0xffd36a, 0x7ed8a0, 0x7ab8ff];
@@ -58,7 +58,7 @@ export class Story extends Field {
 
   // ------------------------------------------------------------------ akış
   reset() { this.wipe(); this.key = null; this.sync(true); }
-  wipe() { this.drop('s'); this.now = ''; this.live = null; this.pin = null; if (this.game.ergene) this.game.ergene.busy = false; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
+  wipe() { this.drop('s'); if (this.foes.c?.length) this.clearFoes('c'); if (this.game.moon && !this.game.moon.below) this.game.moon.onRing = null; this.now = ''; this.live = null; this.pin = null; if (this.game.ergene) this.game.ergene.busy = false; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
 
   /** Kuzgun ve obadan ayrılan kişiler: hikâyenin o anına göre görünür ya da görünmez. */
   sync(force) {
@@ -231,7 +231,8 @@ export class Story extends Field {
     if (!i && !T.met) { // önce ilk izin başına
       const k = Math.hypot(P.x - from.x, P.z - from.z);
       if (k > 9 && d > 9) { this.now = `${S.hint} · izlerin başına git, ${Math.round(k)} adım`; this.live = { x: from.x, y: from.y, z: from.z }; return; }
-      T.met = true; T.t = 0; this.live = null; g.ui.banner('İzler taze', `${wayOf(p.x - from.x, p.z - from.z)[0].toLocaleUpperCase('tr-TR')}${wayOf(p.x - from.x, p.z - from.z).slice(1)} gidiyor. Yerdeki izleri takip et`);
+      const to = this.spot(S.pts[i + 1], S.clr), way = wayOf(to.x - from.x, to.z - from.z); // p burada ilk izin kendisidir
+      T.met = true; T.t = 0; this.live = null; g.ui.banner('İzler taze', `${way[0].toLocaleUpperCase('tr-TR')}${way.slice(1)} gidiyor. Yerdeki izleri takip et`);
     }
     this.dim = T.t < 40; // bir süre bulamazsa ışık sütunu yardım eder
     if ((T.pT = (T.pT || 0) - dt) <= 0) { T.pT = 0.14; const c = T.at.filter((v) => (v.x - P.x) ** 2 + (v.z - P.z) ** 2 < 500); if (c.length) g.particles.burst(c[(Math.random() * c.length) | 0].clone(), { count: 1, color: S.kind === 'tuy' ? '#8fb0ff' : '#ffe2a0', speed: 0.2, up: 1, gravity: 0, size: 0.1, life: 1, spread: 0.2 }); }
@@ -491,7 +492,7 @@ export class Story extends Field {
   // ------------------------------------------------------------------ küçük eşyalar
   /** Yere konan görev eşyası; dönen işlev her karede çağrılır. */
   prop(root, kind, p) {
-    if (!kind) return null;
+    if (!kind) return null; const own = this.moonProp?.(root, kind, p); if (own !== undefined) return own; // Bölüm VII'nin nesneleri (Moon.js)
     const G = new THREE.Group(), a = 0.6, x = p.x + Math.sin(a) * 1.5, z = p.z - Math.cos(a) * 1.5; G.position.set(x, heightAt(x, z), z); root.add(G);
     const M = (c, o) => this.mat(c, o), B = (w, h, d2) => new THREE.BoxGeometry(w, h, d2), C = (r, R, h, n = 8) => new THREE.CylinderGeometry(r, R, h, n), S = (r) => new THREE.SphereGeometry(r, 9, 7);
     const put = (geo, m, X = 0, Y = 0, Z = 0, rx = 0, ry = 0, rz = 0) => { const o = this.add(G, geo, m, X, Y, Z); o.rotation.set(rx, ry, rz); return o; };

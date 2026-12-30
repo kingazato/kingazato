@@ -100,6 +100,7 @@ export const MODELS = {
   yelbegen: ownModel('yelbegen', 2.69, { ...SUZULEN, cast: 'Cagir' }),
   alkarisi: ownModel('alkarisi', 1.88, SUZULEN),
   demiraga: ownModel('demiraga', 2.36, { ...SAVURAN, cast: 'TepeDarbe' }), // V58.1: eriyen kapının zırhı
+  yutan: ownModel('yutan', 2.55, { ...SAVURAN, cast: 'Cagir' }), // V60: Yelbeğen, karnında Ay
   tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
   // Suikastçının bineği: kurt ruhu
   tengrik: { url: 'models/tengrik.glb', scale: 1.2066, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },

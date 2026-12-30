@@ -27,6 +27,8 @@ import { Finale } from '../systems/Finale.js';
 import { Sons } from '../systems/Sons.js';
 import { Story } from '../systems/Story.js';
 import { Ergene } from '../systems/Ergene.js';
+import { Moon } from '../systems/Moon.js';
+import '../entities/moonFoes.js';
 import { registerMirrors } from '../entities/storyFoes.js';
 import { Land } from '../systems/Land.js';
 import { Gods } from '../systems/Gods.js';
@@ -191,6 +193,7 @@ export class Game {
     this.sons = new Sons(this); // Bölüm IV: Erlik'in Oğulları
     this.story = new Story(this); // Bölüm V: Boş Taht ve ara görevler
     this.ergene = new Ergene(this); // Bölüm VI: Demir Dağ
+    this.moon = new Moon(this); // Bölüm VII: Ay'ı Yutan
     this.land = new Land(this); // Toprağın Sahipleri: bölge iyeleri, koruyucular, kayıt taşları
     this.lore = new Lore(this); // Destan Defteri'nin söylenceleri
     this.gods = new Gods(this); // Gök Sofrası: konuşma, gönül, saçı, ant ve göğün katları
@@ -262,8 +265,8 @@ export class Game {
   groundShades() {
     this.peekHole();
     const C = this.contact ||= new Contact(this.scene), w = this.world, P = this.player; C.begin(this.camera.position, w.daylight ?? 1);
-    const sky = !!this.gods?.below, M = this.gods?.body; if (M?.root.visible && M.cm && !(sky && M.pos.y > this.gods.C.y + 1)) C.put(M.pos, 0.55 * M.root.scale.x, 0, 1, 1, sky ? 1.25 : 0.9); for (const a of this.gods?.riv.aids || []) if (a.M?.root.visible) C.put(a.M.pos, 0.8, 0, 1, 1, 1);
-    if (sky || (!w.free && !w.under)) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
+    const sky = !!(this.gods?.below || this.moon?.below), M = this.gods?.body; if (M?.root.visible && M.cm && !(sky && M.pos.y > this.gods.C.y + 1)) C.put(M.pos, 0.55 * M.root.scale.x, 0, 1, 1, sky ? 1.25 : 0.9); for (const a of this.gods?.riv.aids || []) if (a.M?.root.visible) C.put(a.M.pos, 0.8, 0, 1, 1, 1);
+    if (sky || (!w.free && !w.under)) { for (const e of this.enemies) if (e.mesh.visible && e.mesh.parent) C.body(e); for (const n of this.npcs) if (n.mesh.visible) C.put(n.pos, 0.62, 0, 1, 1, 0.85); const M2 = this.story.site.s?.m, M3 = this.moon.below?.m; if (M2?.mesh?.parent?.visible) C.put(M2.pos, M2.kind === 'karakazan' ? 0.95 : 0.62, 0, 1, 1, 0.95); if (M3?.mesh.visible && M3.pos.y < this.moon.C.y + 1) C.put(M3.pos, 0.8, 0, 1, 1, 1.1); if (P.mounted) C.put(P.pos, 1.05, P.facing, 0.75, 1.5, 0.9); }
     C.end();
   }
 
@@ -388,7 +391,7 @@ export class Game {
       this.evo.reset();
       part(() => this.player.load(s.player));
       for (const k of PARTS) part(() => this[k].load(s[k]));
-      part(() => { this.story.reset(); this.ergene.reset(); this.side.applyRewards(); });
+      part(() => { this.story.reset(); this.ergene.reset(); this.moon.reset(); this.side.applyRewards(); });
       this.cam.yaw = this.player.facing;
     }
     this.threat.told = null;
@@ -537,7 +540,7 @@ export class Game {
 
   onPlayerDeath() {
     this.save(); // ceza işlendi: oyunu kapatıp açmak onu geri almaz, kahraman obada uyanır
-    this.gods.on('die'); if (this.land.cur) this.land.fell = this.land.cur; const haven = this.gods.below ? this.gods.haven() : this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
+    this.gods.on('die'); if (this.land.cur) this.land.fell = this.land.cur; const haven = this.gods.below ? this.gods.haven() : this.moon.below ? this.moon.haven() : this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
     this.ui.showDeath(true, () => {
       this.rise(null);
     }, haven && { ...haven, go: () => this.rise(haven.p) });
@@ -698,7 +701,7 @@ export class Game {
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
       this.safe('oğullar', () => this.sons.update(rawDt));
-      this.safe('hikâye', () => { this.ergene.update(rawDt); this.story.update(rawDt); });
+      this.safe('hikâye', () => { this.ergene.update(rawDt); this.moon.update(rawDt); this.story.update(rawDt); });
       this.safe('toprak', () => this.land.update(rawDt));
       this.safe('sofra', () => this.gods.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
@@ -1040,7 +1043,7 @@ export class Game {
     const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
     c.curDist = damp(c.curDist || dist, dist + tall * 0.8 + (HC ? 1.7 : 0), 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
-    const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0);
+    const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0) - (this.moon.zoom || 0); // zoom: Ay'a bakarken görüş daralır
     // Darbe tekmesi görüşü kısa süre daraltır (telefonda ucuz: yalnız görüş açısı)
     c.fov = damp(c.fov ?? this.camera.fov, fov, 3, dt); if (Math.abs(c.fov - fov) < 0.05) c.fov = fov;
     c.kick = (c.kick || 0) < 0.02 ? 0 : damp(c.kick, 0, 9, dt);
@@ -1048,7 +1051,7 @@ export class Game {
     // Kilitliyken kadraj, oyuncu ile hedefin arasına hafifçe kayar
     const LK = this.state === 'play' ? this.lockTarget : null, lx = LK ? LK.pos.x - P.pos.x : 0, lz = LK ? LK.pos.z - P.pos.z : 0, lk = LK ? Math.min(0.22, 1.3 / (Math.hypot(lx, lz) || 1)) : 0;
     c.ox = damp(c.ox || 0, lx * lk, 4, dt); c.oz = damp(c.oz || 0, lz * lk, 4, dt);
-    const tx = P.pos.x + c.ox - Math.cos(c.vyaw ?? c.yaw) * open, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on || this.gods.below?.duel ? 1 : 0), tz = P.pos.z + c.oz + Math.sin(c.vyaw ?? c.yaw) * open;
+    const tx = P.pos.x + c.ox - Math.cos(c.vyaw ?? c.yaw) * open, ty = P.mesh.position.y + 1.7 + (this.evo.run?.on || this.gods.below?.duel || this.moon.below?.c ? 1 : 0), tz = P.pos.z + c.oz + Math.sin(c.vyaw ?? c.yaw) * open;
     c.target.set(damp(c.target.x, tx, 14, dt), damp(c.target.y, ty, 8, dt), damp(c.target.z, tz, 14, dt));
     if (Math.hypot(c.target.x - tx, c.target.y - ty, c.target.z - tz) > 10) c.target.set(tx, ty, tz);
     // Yumuşak kamera: girdi hedef açıyı değiştirir, görüntü açısı ona kısa bir gecikmeyle yaklaşır

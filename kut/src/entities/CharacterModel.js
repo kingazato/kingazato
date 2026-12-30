@@ -89,7 +89,7 @@ export function dropGltf(url) {
 
 /** Oyun akarken kalan modelleri sırayla önbelleğe alır: sınıf, binek ya da boss ilk kez görününce beklenmez. */
 export async function prefetchParts(order = []) {
-  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi|demiraga)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
+  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi|demiraga|yutan)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
   for (const u of all) { try { await PARTS[u](); } catch { return; } await pause(250); }
 }
 
@@ -144,6 +144,28 @@ function findBone(root, side) {
  * bu yüzden ayrı bir ışık olarak eklenir. Dönen nesne setFlash'in beklediği malzeme gibi davranır.
  * cm.bossGlow: kendi ışığının gücü (aşamaya göre bossLooks.js değiştirir), cm.bossRim: kenar ışığı rengi.
  */
+/** Yelbeğen'in karnı (V60): kapalıyken Ay gergin derinin ve kaburgaların ardında cılız, soğuk bir ışıktır; ses vurulunca deri ortadan yarılır,
+ *  Ay bütün ışığıyla görünür. gut.ay: Ay'ın modeldeki yeri (x, y, ön z, yarıçap), gut.op: (açıklık, ışık, zaman), gut.bas: başların yüksekliği */
+function gutLight(sh, gut) {
+  sh.uniforms.kutAy = gut.ay; sh.uniforms.kutOp = gut.op; sh.uniforms.kutBas = gut.bas; sh.uniforms.kutKara = gut.kara;
+  sh.vertexShader = 'varying vec3 vBp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp = position;');
+  sh.fragmentShader = `varying vec3 vBp; uniform vec4 kutAy; uniform vec3 kutOp; uniform vec2 kutBas; uniform float kutKara;
+  float gH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  float gN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gH(i), gH(i + vec2(1., 0.)), f.x), mix(gH(i + vec2(0., 1.)), gH(i + 1.), f.x), f.y); }
+` + sh.fragmentShader.replace('totalEmissiveRadiance*=kutGlow;', `totalEmissiveRadiance*=kutGlow;
+  { vec2 gq = (vBp.xy - kutAy.xy) / kutAy.w; float gr = length(gq), gm = smoothstep(1.62, 1.18, gr) * smoothstep(kutAy.z - .5 * kutAy.w, kutAy.z, vBp.z);
+    float bas = smoothstep(kutBas.x, kutBas.y, vBp.y); diffuseColor.rgb = mix(diffuseColor.rgb * (1. + .75 * bas), vec3(.010, .007, .020), kutKara * .93);
+    vec3 wn = (vec4(normal, 0.) * viewMatrix).xyz; float ke = 1. - saturate(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += vec3(.62, .34, .17) * ke * ke * smoothstep(-.35, .75, wn.y) * (.35 + .65 * bas) * .55 * (1. - kutKara);
+    if (gm > .001) {
+      float n1 = gN(gq * 2.4 + 3.), n2 = gN(gq * 8. + 1.), f = abs(gq.x) * (1. - .3 * gq.y * gq.y) + .34 * (n1 - .5) + .16 * (n2 - .5), k = kutOp.x * 1.75 - .24, lid = smoothstep(k - .015, k + .035, f);
+      float rib = smoothstep(.30, .06, abs(fract((gq.y + .30 * gq.x * gq.x) * 2.3 + .25) - .5)) * smoothstep(.10, .34, abs(gq.x)) * smoothstep(1.3, .85, gr);
+      vec2 gw = mat2(.8, .6, -.6, .8) * gq * 2.1 + .55 * vec2(n1, n2); float web = smoothstep(.10, .0, abs(gN(gw + 9.) * .62 + gN(gw * 2.3 + 4.) * .38 - .5) * 2.) * smoothstep(.95, .3, gr) * smoothstep(.30, .62, gN(gq * 1.5 + 5.)), sm = smoothstep(.09, .0, abs(gq.x + .30 * (n1 - .5) + .12 * (n2 - .5))) * smoothstep(1., .5, abs(gq.y));
+      float in1 = smoothstep(1.05, .55, gr), nab = .86 + .14 * sin(kutOp.z * 2.4); vec3 E = totalEmissiveRadiance, cold = vec3(.52, .66, 1.);
+      vec3 kapali = cold * nab * (in1 * (.075 * (1. - .85 * rib)) + (web * .34 + sm * .62) * in1);
+      float yk = smoothstep(.16, .0, abs(f - k)) * step(.02, kutOp.x) * smoothstep(1.25, 1., gr); vec3 ak = mix(E, vec3(dot(E, vec3(.34))), .45) * (1.35 + .75 * kutOp.x) + vec3(1., .55, .25) * yk * .5;
+      totalEmissiveRadiance = mix(E, mix(ak, kapali, lid) * kutOp.y, gm);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .012, .016), diffuseColor.rgb * mix(vec3(.62, .56, .66), vec3(1.25, 1.15, 1.1), rib) * (1. - .55 * (web + sm) * in1), lid), gm * smoothstep(1.35, 1., gr)); } }`);
+}
 function bossMaterial(m, cm) {
   const hero = HERO.test(cm.def.model.url);
   const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
@@ -156,8 +178,9 @@ function bossMaterial(m, cm) {
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
     if (hero) { heroLight(sh); addFace(sh, cm); }
+    if (cm.gut) gutLight(sh, cm.gut);
   };
-  m.customProgramCacheKey = () => (hero ? 'kuthero' : 'kutboss');
+  m.customProgramCacheKey = () => (hero ? 'kuthero' : cm.gut ? 'kutgut' : 'kutboss');
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
@@ -693,7 +716,7 @@ export class CharacterModel {
     holdWeapon(this, dt); if (this.feet) aimFeet(this);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
-    this.cape?.update(dt); this.fur?.update(dt); this.god?.update(dt);
+    this.after?.(dt); this.cape?.update(dt); this.fur?.update(dt); this.god?.update(dt);
   }
 
   /**

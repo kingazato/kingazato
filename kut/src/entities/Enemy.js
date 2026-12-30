@@ -98,7 +98,7 @@ export const ELITE = {
 const ELITE_GEO = softRing(0.62, 1.12, 40).translate(0, 0.06, 0);
 const ELITE_MAT = {};
 for (const [k, v] of Object.entries(ELITE)) ELITE_MAT[k] = new THREE.MeshBasicMaterial({ color: v.color, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
-const WARD_MAT = new THREE.MeshBasicMaterial({ color: '#b06aff', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+const WARD_MAT = new THREE.MeshBasicMaterial({ color: '#b06aff', vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
 // Okçunun nişan çizgisi: ortası parlak, kenarı ve iki ucu sönen, içinden ok uçları geçen ışık (köşe rengi siyah = görünmez)
 const AIM_GEO = (() => {
   const N = 72, X = [-0.24, -0.075, 0, 0.075, 0.24], pos = [], col = [], idx = [];
@@ -173,7 +173,7 @@ export class Enemy {
   dispose() { if (this.def.hero) { this.cm?.dispose(); return; } if (this.def.tek && this.cm) { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.cm.mats.forEach((m) => m.dispose?.()); dropGltf(this.def.model.url); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
-    Object.assign(this, { tav: undefined, champ: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
+    Object.assign(this, { tav: undefined, champ: false, dusk: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
     this.home.set(x, heightAt(x, z), z);
     this.game.scene.add(this.mesh); if (this.ring) { this.ring.visible = false; this.game.scene.add(this.ring); } if (this.aim) { this.aim.visible = false; this.game.scene.add(this.aim); }
     if (this.wardRing) this.wardRing.visible = false;
@@ -270,7 +270,7 @@ export class Enemy {
   /** İnfaz edilebilir: sıradan düşman, sendeliyor ya da sersem, canı çeyreğin altında. */
   get executable() { return !this.dead && !this.def.boss && (this.state === 'hurt' || this.state === 'stun') && this.hp <= this.maxHp * 0.25; }
 
-  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'circle', 'hurt', 'stun', 'intro'].includes(this.state); }
+  get engaged() { return !this.dead && ['chase', 'windup', 'strike', 'chain', 'recover', 'circle', 'hurt', 'stun', 'intro', 'suck'].includes(this.state); }
 
   setState(s) {
     if (this.aim) this.aim.visible = false;
@@ -517,7 +517,7 @@ export class Enemy {
   startPattern(pt) {
     this.pattern = { def: pt, i: 0 };
     if (pt.cd) this.cds[pt.name || pt.moves.join()] = pt.cd;
-    if (pt.name) this.game.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), pt.name, 'emove');
+    if (pt.name && (this.def.boss || !this.game.ui.bossOn)) this.game.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), pt.name, 'emove'); // V60: boss dövüşünde yardımcıların hamle adı yazılmaz
     this.startMove();
   }
 
@@ -755,6 +755,7 @@ export class Enemy {
   takeDamage(amount, dir, kb, crit = false, color, tick = false) {
     if (this.dead) return;
     const g = this.game;
+    if (this.def.ses) { if (!tick) g.moon?.rung(this, dir); return; } // V60: çalgı ve tunç ayna can taşımaz
     g.gods?.struck(this);
     const lore = RANK_DMG[rankOf(this.type, g.feats?.stats['kill_' + this.type] || 0)]; // Destan Defteri bilgisi
     if (lore && !g.testMode) amount = Math.round(amount * (1 + lore / 100));
@@ -763,6 +764,10 @@ export class Enemy {
     if (this.tav !== undefined && this.tav < 0.45) { // Demir Ağa: soğuk demir (V58)
       amount = Math.max(1, Math.round(amount * 0.22));
       if (g.time - (this.wardT || -9) > 1.4) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6 * this.scale), 'SOĞUK DEMİR', 'emove', '#b8c4d0'); }
+    }
+    if (this.dusk) { // V60: ışığın dışındaki gölgeye vuruş işlemez
+      amount = Math.max(1, Math.round(amount * 0.15));
+      if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KARANLIKTA', 'emove', '#a9b8e8'); }
     }
     if (this.ward && this.warded) {
       amount = Math.max(1, Math.round(amount * (this.wardK || 0.5)));
@@ -907,12 +912,13 @@ export class Enemy {
       } else if (this.state === 'strike' && m?.strikeAnim) cm.once(m.strikeAnim, m.strike + 0.15, 0.05);
       else if (this.state === 'hurt') cm.once('hit', 0.5, 0.13);
       else if (this.state === 'stun') cm.once(cm.has('hit') ? 'hit' : 'idle', STUN_T, 0.1);
+      else if (this.state === 'suck') cm.once(cm.has('cast') ? 'cast' : 'idle', 5.6, 0.3); // V60: Yelbeğen içine çekiyor
       else if (this.state === 'intro') cm.once(cm.has('intro') ? 'intro' : cm.has('cast') ? 'cast' : cm.has('heavy') ? 'heavy' : 'attack', 2.2, 0.15);
     }
     const sp = this.speedNow, sc = this.scale;
     const loco = sp < 0.25 ? (this.engaged ? 'combatIdle' : 'idle') : sp < (d.speed + d.run) / 2 ? 'walk' : 'run';
     const ts = loco === 'walk' ? clamp(sp / (1.5 * sc), 0.6, 1.6) : loco === 'run' ? clamp(sp / (4.2 * sc), 0.7, 1.5) : 1;
-    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'chain' || this.state === 'hurt' || this.state === 'stun' || this.state === 'intro' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
+    const busy = this.state === 'windup' || this.state === 'strike' || this.state === 'chain' || this.state === 'hurt' || this.state === 'stun' || this.state === 'suck' || this.state === 'intro' || (this.state === 'recover' && this.stateT < d.recover * 0.45);
     if (cm.oneShot && !busy) cm.release(cm.has(loco) ? loco : 'idle');
     if (!cm.oneShot) cm.play(cm.has(loco) ? loco : 'idle', 0.25, ts);
     // Kombo gövde dönüşü ve zıplama

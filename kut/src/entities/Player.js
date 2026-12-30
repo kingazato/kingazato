@@ -380,7 +380,7 @@ export class Player {
   toggleMount() {
     if (this.riding) return this.dismount();
     const g = this.game;
-    if (g.descent?.run) return g.ui.toast(g.gods?.below ? 'Bineğin göğün katına çıkmaz' : 'Bineğin bu karanlığa inmez', 'warn', 1.5);
+    if (g.descent?.run) return g.ui.toast(g.gods?.below || g.moon?.below ? 'Bineğin göğün katına çıkmaz' : 'Bineğin bu karanlığa inmez', 'warn', 1.5);
     if (this.level < MOUNT_LEVEL) return g.ui.toast(`Binek ${MOUNT_LEVEL}. seviyede açılır`, 'warn', 1.5);
     if (this.action || this.dead) return;
     if (this.combatT < 2.5) return g.ui.toast('Savaşın ortasında binek çağrılamaz', 'warn', 1.5);

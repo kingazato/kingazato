@@ -100,6 +100,12 @@ export class Particles {
     this.waves.push({ mesh, t: 0, dur: 0.45, radius });
   }
 
+  /** Ses dalgası (V60): art arda açılan üç ince halka; yeri örtmez. */
+  soundwave(pos, radius, color = '#ffe39a') {
+    this.thinGeo ??= softRing(0.93, 1.015, 72, 0.97, 2.4);
+    for (let i = 0; i < 3; i++) { const mesh = new THREE.Mesh(this.thinGeo, this.takeMat(this.waveMats, color, 1.25, true)); mesh.position.copy(pos).setY(pos.y + 0.2); mesh.frustumCulled = false; mesh.visible = false; this.scene.add(mesh); this.waves.push({ mesh, t: -i * 0.13, dur: 0.75, radius: radius * (1 - i * 0.12), a: 0.8 - i * 0.22 }); }
+  }
+
   /**
    * Kılıç izi: karakterin çevresinde süpürülen parlak yay.
    * yaw: karakterin baktığı yön; a0 -> a1: yayın başı ve sonu (yaw'a göre, radyan);
@@ -212,9 +218,9 @@ export class Particles {
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const w = this.waves[i];
       w.t += dt;
-      const k = Math.min(1, w.t / w.dur);
+      const k = Math.min(1, w.t / w.dur); if (k < 0) continue; w.mesh.visible = true;
       w.mesh.scale.setScalar(0.3 + w.radius * (1 - (1 - k) * (1 - k)));
-      w.mesh.material.opacity = 1 - k;
+      w.mesh.material.opacity = (1 - k) * (w.a ?? 1);
       if (k >= 1) { this.scene.remove(w.mesh); this.waveMats.push(w.mesh.material); this.waves.splice(i, 1); }
     }
     for (let i = this.slashes.length - 1; i >= 0; i--) {

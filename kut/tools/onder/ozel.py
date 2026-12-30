@@ -150,3 +150,46 @@ def surguagiz(c):
 @mal
 def korocak(c): # göğüs kapısının ardındaki ocak
     P=c['P']; n=c['n']; f=fbm(P*np.array([1,.45,1]),13); s=np.clip(.45+.9*f-2.2*np.abs(P[:,0])/.30*.4,0,1); return dolu(n,'#1a0703'),0*f,np.full(n,.9),np.zeros(n),np.clip(dolu(n,'#ff4a08')*s[:,None]+hx('#ffc860')*(s**3*.8)[:,None],0,1)
+# ---------------------------------------------------------------- Yelbeğen (V60)
+@mal
+def devderi(c):
+    """kalın dev derisi: külrengi mor, siğilli, kıvrımda koyu; karında gerilip incelir, içindeki Ay ve damarlar görünür"""
+    P=c['P']; n=c['n']; d=c['dil']; f,g,k=fbm(P,6),fbm(P,42),fbm(P,190); ck,hr=hucre(P,34,6); si=sm(hr,.80,.90)*sm(ck,.02,.22)*sm(fbm(P,9),.45,.62)
+    col=mix(dolu(n,'#2a2230'),hx('#5d4f63'),.05+1.05*f); col=mix(col,hx('#8c7a82'),np.clip(c['db']*3.4,0,1)*.55+np.clip(c['N'][:,1],0,1)**2*.18); col=mix(col,hx('#6a3f4a'),np.clip(fbm(P,3.4)-.52,0,1)*1.5); col=mix(col,hx('#130e16'),np.clip(.60-c['Ao'],0,1)*1.35); col=mix(col,hx('#8f7a70'),si*.55); h=(g-.5)*.0040+(k-.5)*.0011+si*.0034; r=.62+.18*(g-.5); e=np.zeros((n,3))
+    yr=np.exp(-(np.abs(fbm(P*np.array([1.,2.4,1.]),13)-.5)*13)**2); h=h-yr*.0022; col=mix(col,hx('#1c151f'),yr*.45)
+    toz=(.16 if c.get('bas') else 1.)*sm(c['N'][:,1]+.55*(f-.5)+.35*(fbm(P,19)-.5),.30,.75)*sm(P[:,1],1.30,1.62); col=mix(col,hx('#b9b6c4'),toz*.50); is_=sm(P[:,1],.62,.12)*(.5+.6*f)+sm(np.abs(P[:,0]),.66,.78)*sm(P[:,1],1.25,.90)*(.4+.6*f); col=mix(col,hx('#17121a'),np.clip(is_,0,1)*.62)
+    if c.get('bas'):
+        a=np.clip(d[:,1],0,1); go=np.clip(d[:,2],0,1) if d.shape[1]>2 else 0*a; ic=mix(dolu(n,'#2a0709'),hx('#8a2a24'),fbm(P,30)); col=mix(col,ic,a); col=mix(col,hx('#120a10'),go*.85); r=r*(1-a)+.24*a; h=h*(1-a); e=dolu(n,'#ff5a1c')*(a*.10)[:,None]
+    elif c['ad']=='beden':
+        cy=c['ay'][1]-.005; x,y=P[:,0]/.262,(P[:,1]-cy)/.262; on=sm(P[:,2],.24,.40); rr=np.hypot(x,y); dis=sm(rr,1.0,.93)*on; hal=np.exp(-np.clip(rr-.95,0,9)**2*7)*sm(P[:,2],.10,.36)
+        q=np.c_[x,y,0*x]; nn=fbm(q+.7,1.15,4); deniz=sm(nn,.50,.36)*.40*sm(rr,1.02,.80); kr=0*x
+        for kx,ky,ks in ((-.42,.38,.17),(.36,-.46,.21),(.50,.30,.12),(-.30,-.52,.13),(.08,.62,.11),(-.66,-.08,.10),(.12,-.12,.09),(.70,-.12,.09),(-.10,.28,.07)): u=np.hypot(x-kx,y-ky)/ks; kr=kr+np.exp(-((u-1)/.16)**2)*.55-sm(u,.95,.70)*.30
+        ay=np.clip(.80-deniz+.20*(fbm(q,7.)-.5)+kr*.50+.26*np.exp(-((rr-.93)/.045)**2),.10,1.); dm=np.exp(-(np.abs(fbm(P,8.5,3)-.5)*24)**2); d2=np.exp(-(np.abs(fbm(P+5.,19.,2)-.5)*24)**2)*.5; dm=np.clip(dm+d2,0,1)*hal
+        ger=mix(dolu(n,'#6f4e4c'),hx('#b38a78'),fbm(P,12)); col=mix(col,ger,hal*.85); col=mix(col,hx('#3a141a'),dm*(.75-.35*dis)); h=h*(1-hal*.80)+dm*.0024; r=r*(1-hal)+.34*hal
+        ren=mix(dolu(n,'#ffb070'),hx('#fff4dc'),np.clip(ay*1.35-.15,0,1)*sm(rr,1.02,.80)); e=ren*(dis*ay)[:,None]*.95+dolu(n,'#d8602c')*(.17*hal*(1-dis)*(1-.8*np.exp(-((rr-1.03)/.035)**2)))[:,None]; e=e*(1-(.62-.30*dis)*dm)[:,None]
+        gb=np.exp(-((P[:,0]/.026)**2+((P[:,1]-1.050)/.030)**2))*on; col=mix(col,hx('#1a0c10'),gb*.8); e=e*(1-gb)[:,None]; kc=np.exp(-(np.abs(np.mod(P[:,1]*21+fbm(P,7)*1.8,1)-.5)/.10)**2)*sm(P[:,1],1.42,1.60)*.0; h=h-kc
+    return col,h,np.clip(r,.2,.95),np.zeros(n),np.clip(e,0,1)
+@mal
+def devdis(c): n=c['n']; b=np.clip(c['b'],0,1); f=fbm(c['P'],60); col=mix(dolu(n,'#6b4a2c'),hx('#e6d7b0'),np.clip(.05+1.5*b+.5*(f-.5),0,1)); return col,(f-.5)*.0009,np.full(n,.38),np.zeros(n)
+@mal
+def devgoz(c):
+    P=c['P']; n=c['n']; K_=np.array([1.,0,0]); out=dolu(n,'#c9a24a'); e=np.zeros((n,3)); gb=np.zeros(n)
+    for o,R,s in c['gz']: q=(P-o)@R/(.0165*s); m=(np.linalg.norm(P-o,axis=1)<.03*s); r=np.hypot(q[:,0]*1.6,q[:,1]); g=sm(r,.30,.20)*(q[:,2]>0)*m; gb=np.maximum(gb,g); w=np.clip(1-np.hypot(q[:,0],q[:,1]),0,1)*(q[:,2]>0)*m; e=np.maximum(e,mix(dolu(n,'#e85a10'),hx('#ffd870'),w)*(.35+.65*w)[:,None]*m[:,None])
+    col=mix(out,hx('#0a0504'),gb); return col,0*gb,np.full(n,.14),np.zeros(n),e*(1-gb)[:,None]*.9
+@mal
+def devkil(c): return kil({**c,'dip':'#0c090d','renk':'#2a2129','uc':'#5d4a50'})
+@mal
+def devpost(c):
+    """yamalı kaba post: kürk dışa bakar, eteği yırtık"""
+    P=c['P']; n=c['n']; a,b=c['a'],c['b']; t=gur(np.c_[a*42,b*3.4,a*0],2.2)*.6+gur(np.c_[a*120,b*7,a*0],2.)*.4; f=fbm(P,5); col=mix(dolu(n,'#2a1c13'),hx('#7a5b3c'),.05+1.1*t*(.5+f)); col=mix(col,hx('#b59a70'),np.clip(t-.60,0,1)*1.3); col=mix(col,hx('#120b08'),sm(b,.80,1.)*.7+np.clip(.6-c['Ao'],0,1)); return col,t*.0042,np.full(n,.86),np.zeros(n)
+@mal
+def halat(c): b=c['a']; P=c['P']; n=c['n']; t=gur(np.c_[c['a']*8,c['b']*90,0*b],1.6); col=mix(dolu(n,'#3a2a18'),hx('#a5855a'),.1+t); return col,(t-.5)*.0026,np.full(n,.85),np.zeros(n)
+@mal
+def karakazan(c):
+    """isli dövme kazan: ağzında köz, dibinde yıldız gibi parlayan çatlaklar"""
+    P=c['P']; n=c['n']; q=(P-c['kc'])@c['kr']; f,g=fbm(P,16),fbm(P,75); cu,_=hucre(P,26,2); do=np.clip(1-cu*2.2,0,1); col=mix(dolu(n,'#0b0a0c'),hx('#33302f'),.05+.9*f); col=mix(col,hx('#6d6660'),np.clip(c['db']*3,0,1)*.6); pa=sm(fbm(P,8),.58,.72); col=mix(col,hx('#4a2a18'),pa*.45); rr=np.hypot(q[:,0],q[:,1]); ic=sm(rr,.218,.205)*sm(q[:,2],-.17,-.13)*(np.einsum('ij,ij->i',c['N'],np.tile(c['kr'][:,2],(n,1)))>-.35)*sm(q[:,2],.165,.150); ck,_=hucre(P,20,9); s=np.exp(-(ck/.07)**2)*sm(q[:,2],.12,-.08)*ic; e=dolu(n,'#ff4a0c')*(s*.9+ic*.10*sm(q[:,2],.05,-.12))[:,None]+hx('#ffc060')*(s**3*.6)[:,None]; return col,(g-.5)*.0014+(f-.5)*.003-do*.0008,np.clip(.55+.2*(g-.5)+.2*pa,.3,.9),np.clip(.75-.5*pa-.6*ic,0,1),np.clip(e,0,1)
+@mal
+def calikok(c):
+    """sökülmüş kök ve çalı gövdesi: lifli kabuk, kırıkta açık odun, aralarında Ay tozu"""
+    E_,RS=c['cz']; P=c['P']; n=c['n']; q=(P-E_)@RS; a=np.arctan2(q[:,0],q[:,1]); g=gur(np.c_[a*3.2,q[:,2]*7,0*a],2.2)*.6+gur(np.c_[a*9.,q[:,2]*26,0*a],1.8)*.4; f=fbm(P,24); col=mix(dolu(n,'#241810'),hx('#6b4c33'),.05+1.1*g); col=mix(col,hx('#a98a68'),np.clip(c['db']*3,0,1)*.45); to=sm(fbm(P,11),.52,.68)*sm(q[:,2],.70,.88); col=mix(col,hx('#c9cfdc'),to*.62); col=mix(col,hx('#0e0907'),np.clip(.6-c['Ao'],0,1)*1.2); e=hx('#a9c4ff')*(sm(fbm(P,30),.62,.74)*to*.22)[:,None]; return col,(g-.5)*.0056,np.full(n,.84),np.zeros(n),e
+MAL.update({k:v for k,v in Z.MAL.items()})

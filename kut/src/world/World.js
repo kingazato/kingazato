@@ -42,7 +42,7 @@ function installAtmosphere(sunDir) {
   SC.fog_vertex = '#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogRel = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
   SC.fog_pars_fragment = `#ifdef USE_FOG
     uniform vec3 fogColor;
-    uniform vec4 kutSun, kutAir, kutGain, kutShade;
+    uniform vec4 kutSun, kutAir, kutGain, kutShade, kutPool, kutPoolC;
     ${GRADE_GLSL}
     varying float vFogDepth;
     varying vec3 vFogRel;
@@ -74,6 +74,11 @@ function installAtmosphere(sunDir) {
       float cover = sin(0.119 * kutCloudXZ.x + 0.085 * kutCloudXZ.y) + 0.59 * sin(0.213 * kutCloudXZ.y - 0.047 * kutCloudXZ.x) + 0.33 * cos(0.41 * kutCloudXZ.x + 0.18 * kutCloudXZ.y);
       // linearToOutputTexel: efektsiz (düşük) kalitede sis ekran renk uzayında karışır; renkler de oraya çevrilir
       gl_FragColor.rgb *= mix(vec3(1.0), linearToOutputTexel(vec4(0.48, 0.59, 0.72, 1.0)).rgb, smoothstep(0.22, 1.63, cover) * smoothstep(3.0, 18.0, fogDist) * kutAir.y);
+      if (kutPool.w > 0.001) { // V60: ışık havuzu; kenarı yumuşak, içi zeminle birlikte parlar
+        float pd = length(kutCloudXZ - kutPool.xy) / kutPool.z, pin = smoothstep(1.06, 0.72, pd), rim = exp(-pow((pd - 0.97) * 9.0, 2.0));
+        vec3 pk = mix(vec3(1.0 - 0.55 * kutPoolC.w * smoothstep(0.95, 1.5, pd)), kutPoolC.rgb * (1.55 + 0.9 * (1.0 - pd * pd * 0.6)), pin * kutPool.w) + kutPoolC.rgb * rim * 0.35 * kutPool.w;
+        gl_FragColor.rgb = gl_FragColor.rgb * linearToOutputTexel(vec4(pk, 1.0)).rgb;
+      }
       vec3 fogCol = mix(fogColor * mix(vec3(0.9, 0.95, 1.0), vec3(1.02, 1.06, 1.12), smoothstep(60.0, 330.0, fogDist)), linearToOutputTexel(vec4(kutSun.rgb, 1.0)).rgb, clamp(fogSun * 0.88 * kutSun.w, 0.0, 1.0));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogCol, fogFactor);
     #else

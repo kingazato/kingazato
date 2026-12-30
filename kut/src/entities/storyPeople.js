@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } from './person.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { makeKiyan, makeNukuz, makeBorte } from './valleyPeople.js';
+import { makeAyAta, makeGunAna, makeKaraKazan } from './skyPeople.js';
 
 /**
  * Bölüm V'in sahadaki kişileri. Kerey (kuzgunun insan hâli), Alaca (Toyun'un oğlu) ve silahsız Temir Han burada
@@ -59,8 +60,8 @@ export function makeTemirKisi() {
 
 /** Gök Yeleli: bozkurt; kürkü göğe çalar. */
 const makeGokBoru = () => { const w = ENEMY_TYPES.boru.make(); w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.95, 1.35, 1.9)); } }); return w; };
-const MAKE = { gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
-const SCALE = { temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
+const MAKE = { ayata: makeAyAta, gunana: makeGunAna, karakazan: makeKaraKazan, gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
+const SCALE = { ayata: 1.16, gunana: 1.16, temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
 
 /** Sahada duran ya da yürüyen kişi. */
 export function person(kind) {
@@ -78,6 +79,6 @@ export function walk(m, v, dt, look = null, low = false) {
   if (m.act) { m.act(m.t + ph, m.v, 0, 0, (m.fake ??= { move: null, state: 'idle', pos: m.pos })); return; }
   const p = m.parts; if (!p) return;
   const idle = 0.05 * sin(m.t * 1.8);
-  p.armR.rotation.x = -0.15 + s * 0.6 * k + idle - (low ? 1.4 : 0); p.armL.rotation.x = -0.2 - s * 0.55 * k - idle - (low ? 1.3 : 0);
+  p.armR.rotation.x = -0.15 + s * 0.6 * k + idle - (low ? 1.4 : 0); p.armL.rotation.x = m.body.userData.hold ? 0.03 * s * k - m.body.userData.hold - idle * 0.3 : -0.2 - s * 0.55 * k - idle - (low ? 1.3 : 0); // hold: elinde yere değen asa
   p.body.rotation.z = s * 0.045 * k; p.body.rotation.x = low ? 0.35 : 0.03 + Math.min(0.2, m.v * 0.022); p.headPivot.rotation.x = low ? 0.25 : 0.03 * sin(m.t * 1.3); p.headPivot.rotation.y = v < 0.3 ? 0.14 * sin(m.t * 0.6) : 0;
 }

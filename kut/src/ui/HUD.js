@@ -18,7 +18,7 @@ const setRow = (el, ic, name, val) => { el.innerHTML = `${icon(ic)}<span>${name}
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
 /** Ad ve can çubuğunun yerden yüksekliği (ölçeksiz boy + pay): alçak hayvanlarda gövdenin hemen üstünde. */
-const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6, tugbeyi: 2.3, pasbey: 2.25, buzkarasi: 2.3, yelbegen: 2.75, yutpa: 2.2, alkarisi: 2.05 };
+const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6, tugbeyi: 2.3, pasbey: 2.25, buzkarasi: 2.3, yelbegen: 2.75, yutgolge: 2.75, yutan: 2.7, yutpa: 2.2, alkarisi: 2.05 };
 const FIXED_NOTE = {
   barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
   suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',
@@ -273,7 +273,7 @@ export class HUD {
       this.$('.pause-feats').innerHTML = g.feats?.html() || '';
       this.$('.pause-feats').onclick = (ev) => ev.stopPropagation(); // listeyi kaydırmak oyunu sürdürmesin
       setRow(mb, 'muzik', 'Müzik', g.music.on ? 'Açık' : 'Kapalı');
-      const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run); up.querySelector('span').textContent = g.gods?.below ? 'Gökten İn' : 'Yeraltından Çık';
+      const up = this.$('#btn-up'); up.classList.toggle('hidden', !g.descent?.run); up.querySelector('span').textContent = g.gods?.below || g.moon?.below ? 'Gökten İn' : 'Yeraltından Çık';
       up.onclick = (ev) => { ev.stopPropagation(); onResume(); g.descent.leave('cik'); };
       this.$('#btn-ctrl').onclick = (ev) => { ev.stopPropagation(); g.controls.open(); };
       const bq = this.$('#btn-q'), ql = () => { setRow(bq, 'resim', 'Grafik', QUALITY[g.quality].name); }; ql();
@@ -685,9 +685,9 @@ export class HUD {
         ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? `${q.raven === false ? 'Rüzgâr' : 'Kuzgun'} haberi götürüyor` : 'Obaya dön, Kam Bögü ile konuş'}</div>`
         : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || q.label || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${(q.steps ? g.story.now : g.sons?.now) || q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">${g.quests.state.q45.status === 'done' ? 'BÖLÜM VI · DEMİR DAĞ' : g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q53.status === 'done' ? 'BÖLÜM VII · AY\'I YUTAN' : g.quests.state.q45.status === 'done' ? 'BÖLÜM VI · DEMİR DAĞ' : g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">DÖRT DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">BEŞ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     const lead = g.side?.lead;
     for (const sq of g.land?.busy ? [] : g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
@@ -740,7 +740,7 @@ export class HUD {
   /** Uçan yazının ekrandaki yeri. */
   placeFloater(f, s) {
     const g = this.game; let y = s[1] - f.t * 60, x = s[0] + f.dx * f.t;
-    if (this.bossOn && this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + 16; } // tanıtım sahnesinde çubuk gizliyken ölçülmez
+    if (this.bossOn && this.barH !== innerHeight) { const b = this.el.boss.getBoundingClientRect().bottom; if (b > 0) this.barH = innerHeight; this.barB = b + (this.el.bphase.textContent ? 16 : 34); } // tanıtım sahnesinde çubuk gizliyken ölçülmez
     const lim = Math.max(this.bossOn ? this.barB || 0 : 0, this.banOn ? this.banB : 0); // boss'un can çubuğu ve büyük duyuru: hiçbir yazı üstlerine binmez
     if (f.call && g.touch) { // hamle adı: üst düğmelerin altında, görev panelinin ve küçük haritanın dışında; kısa ömrü boyunca yukarı kaçmaz
       y = Math.max(s[1] - f.t * 22, lim || 74); if (y < 160 && g.vw > g.vh) x = Math.min(Math.max(x, 268), g.vw - 190);
@@ -807,7 +807,7 @@ export class HUD {
       let b = this.bars.get(e);
       if (b) b._n = n;
       const locked = g.lockTarget === e;
-      const show = !e.dead && (locked || (!e.def.boss && !(e.champ && !g.land.site.s?.comb) && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
+      const show = !e.dead && (locked || (!e.def.boss && !e.def.ses && !(e.champ && !g.land.site.s?.comb) && (e.hp < e.maxHp || e.engaged))) && e.pos.distanceTo(P.pos) < 40;
       const hide = () => { if (b && b._shown !== false) { b._shown = false; b.style.display = 'none'; } };
       if (!show) { hide(); continue; }
       const sign = e.def.boss && this.bossOn; // boss'un adı ve canı zaten üstteki çubukta: yüzünü kapatmasın, yalnız kilit işareti göğsünde dursun
@@ -817,7 +817,7 @@ export class HUD {
       if (!s || (g.touch && !locked && s[1] < 158 && (s[0] < 250 || s[0] > g.vw - 165))) { hide(); continue; }
       if (!b) {
         b = document.createElement('div');
-        b.className = 'ebar';
+        b.className = e.def.ses ? 'ebar ses' : 'ebar'; // çalgının canı olmaz
         b.innerHTML = `<span></span><div><i></i></div>`;
         this.el.floaters.appendChild(b);
         this.bars.set(e, b); b._n = n;
@@ -827,6 +827,7 @@ export class HUD {
       const ex = e.executable;
       if (b._ex !== ex) { b._ex = ex; b.classList.toggle('exec', ex); }
       if (b._shown !== true) { b._shown = true; b.style.display = ''; }
+      const mute = this.bossOn && !e.def.boss; if (b._mute !== mute) { b._mute = mute; b.classList.toggle('adsiz', mute); } // boss dövüşünde yardımcıların yalnız ince can çizgisi görünür
       if (b._sign !== sign) { b._sign = sign; b.classList.toggle('isaret', !!sign); }
       if (b._locked !== locked) { b._locked = locked; b.classList.toggle('locked', locked); }
       // Yan yana duran düşmanların adları birbirine binmesin: üstüne gelen bir satır yukarı (yer yoksa aşağı) kayar

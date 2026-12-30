@@ -164,17 +164,46 @@ function buildMountainRing(scene) {
  * ile çağrılır: güneşi döndürür, ışıkları, sisi ve gökyüzünü günün saatine ve havaya göre ayarlar.
  * Gün 8 dakika sürer; world.daylight (0 gece .. 1 gündüz) ve world.weather güncellenir.
  */
+/** Ay'ın yüzü (V60): kenarı koyulan yuvarlak, yaşlı ovaların lekeleri ve söylencedeki kişi (çalısına ve kara kazanına tutunmuş
+ *  Yelbeğen). uAy.x büyüdükçe diş diş bir gölge yüzü örter; bütünüyle örtülünce kor gibi kızıl kalır. */
+const MOON = `
+  float ayH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  float ayN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ayH(i), ayH(i + vec2(1., 0.)), f.x), mix(ayH(i + vec2(0., 1.)), ayH(i + 1.), f.x), f.y); }
+  float ayB(vec2 q, vec2 c, vec2 r, float k) { return smoothstep(1., k, length((q - c) / r)); }
+  vec3 ayYuzu(vec3 d, vec3 L, vec3 bg) {
+    vec3 cR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), cU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), cF = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float dl = dot(L, cF), dd = dot(d, cF); if (dl < .05 || dd < .05) return bg; // kenarda yumurtaya dönmesin: yuvarlak, ekran düzleminde çizilir
+    vec3 df = d / dd - L / dl; vec2 q = vec2(dot(df, cR), dot(df, cU)) / .05; float l = length(q), w = fwidth(l) + .004;
+    float disk = smoothstep(1. + w, 1. - w, l); if (disk <= 0.) return bg;
+    vec2 e = q + .05 * vec2(ayN(q * 7.), ayN(q * 7. + 9.)) - .025;
+    // gövde, yedi baş, elindeki çalı, yanındaki kazan
+    float m = max(ayB(e, vec2(-.08, -.2), vec2(.3, .36), .55), ayB(e, vec2(-.1, .12), vec2(.2, .2), .4));
+    for (int i = 0; i < 7; i++) { float a = -1.15 + .38 * float(i); m = max(m, ayB(e, vec2(-.1 + .4 * sin(a), .14 + .4 * cos(a)), vec2(.085, .1), .3)); }
+    m = max(m, .9 * ayB(e, vec2(.5, .1), vec2(.24, .32), .2) * smoothstep(.3, .62, ayN(e * 15.))); m = max(m, ayB(e, vec2(.27, -.12), vec2(.2, .05), .3)); m = max(m, ayB(e, vec2(-.55, -.42), vec2(.17, .14), .5));
+    float n = ayN(q * 3.1 + 4.) * .6 + ayN(q * 8.3) * .28 + ayN(q * 21.) * .16, krater = smoothstep(.72, .86, ayN(q * 11. + 3.));
+    vec3 c = vec3(1.5, 1.72, 1.98) * (.78 + .34 * n + .12 * krater) * (1. - .46 * m) * (1. - .42 * l * l * l);
+    // ısırık: sağ üstten gelen, kenarı diş izli gölge
+    float x = uAy.x; vec2 bc = normalize(vec2(.86, .5)) * mix(2.42, .0, x); vec2 b = q - bc; float th = atan(b.y, b.x), R = 1.34 + (.05 + .085 * ayH(vec2(floor(th * 3.5014), 3.))) * abs(sin(th * 11.)) + .03 * ayN(vec2(th * 6., 2.)) + .012 * sin(uAy.w * 2. + th * 5.), y = smoothstep(R + .05, R - .05, length(b)) * step(.001, x);
+    vec3 kor = vec3(.105, .013, .005) * (.45 + .9 * n) * (1. - .4 * m) * mix(1., .5, l * l) * uAy.y + vec3(.006, .006, .016);
+    float rim = smoothstep(.16, .0, abs(length(b) - R)) * step(.001, x) * (1. - smoothstep(.96, 1., x)) * (.35 + 1.1 * ayN(vec2(th * 2.6, 5. + uAy.w * .15)));
+    c = mix(c, kor + vec3(.62, .13, .03) * uAy.y * x * x * smoothstep(.62, 1., l) * (.15 + 1.1 * ayN(vec2(atan(q.y, q.x) * 2.2, 8.)) * (.5 + .6 * n)), y) + vec3(.95, .26, .07) * rim * .3 * uAy.y;
+    return mix(bg, c, disk);
+  }
+`;
+
 function dayCycle(world, rng) {
   const sm = world.sky.material, u = sm.uniforms;
   u.dayLight = { value: 1 };
   u.storm = { value: 0 };
   u.bolt = { value: 0 };
   u.golden = { value: 0 };
-  sm.fragmentShader = 'uniform float dayLight, storm, bolt, golden;\n' + sm.fragmentShader.replace('cloudColor *= max( dayFactor, 0.03 );', `cloudColor *= max( dayFactor, 0.03 );
+  u.uAy = world.moonU = { value: new THREE.Vector4(0, 0, 1, 0) }; // V60: yutulan pay, kızıllık, hale, yüzdeki kıpırtı
+  sm.fragmentShader = 'uniform float dayLight, storm, bolt, golden; uniform vec4 uAy;\n' + MOON + sm.fragmentShader.replace('cloudColor *= max( dayFactor, 0.03 );', `cloudColor *= max( dayFactor, 0.03 );
         cloudColor = mix(vec3(dot(cloudColor, vec3(.3, .55, .15))) * vec3(1.16, 1.14, 1.12), cloudColor, golden); // V56: öğlen bulutu beyaz, altın saatte renkli`).replace('gl_FragColor = vec4( texColor * uSkyScale, 1.0 );', `
     vec3 night = mix(vec3(.045, .082, .154), vec3(.002, .004, .023), smoothstep(-.04, .56, direction.y));
+    night = mix(night, mix(vec3(.205, .062, .030), vec3(.016, .007, .014), smoothstep(-.06, .5, direction.y)), smoothstep(.45, 1., uAy.x) * uAy.y * .92); // V60: bütün tutulmada ufuk bakıra çalar
     float moon = max(0., cosTheta); // ay, ışığın geldiği yerde
-    night += vec3(.51, .75, 1.) * (.19 * pow(moon, 85.) + 2. * smoothstep(.9987, .99895, moon));
+    night += mix(vec3(.51, .75, 1.), vec3(.9, .3, .16), uAy.y * uAy.x) * .19 * pow(moon, 85.) * uAy.z * (1. - .8 * uAy.x);
+    if (moon > .9972) night = ayYuzu(direction, normalize(vSunDirection), night); // V60: yüzü, lekeleri ve ısırığı olan Ay
     // Ufukta sıcak, tepede serin gök; güneşin çevresinde parlak hale (V12)
     vec3 skyFinal = mix(night, texColor * uSkyScale * mix(mix(vec3(1.08, .98, .88), vec3(1.46, .86, .53), golden), vec3(.72, .91, 1.04), smoothstep(.015, .38, direction.y)) + vec3(1.5, .68, .22) * pow(max(cosTheta, 0.), 54.), dayLight);
     // V23: ufukta havanın kalınlığı (gündüz pus ve güneş yönünde sıcak parıltı)
@@ -201,6 +230,7 @@ function dayCycle(world, rng) {
   }
   const geo = (a) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
   const starPts = new THREE.Points(geo(stars), new THREE.PointsMaterial({ color: 0xd1e8ff, size: 1.55, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
+  starPts.material.onBeforeCompile = (sh) => { sh.uniforms.uSun = u.sunPosition; sh.vertexShader = 'varying vec3 vD;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vD = mat3(modelMatrix) * position;'); sh.fragmentShader = 'varying vec3 vD; uniform vec3 uSun;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (dot(normalize(vD), normalize(uSun)) > .9984) discard;'); }; // V60: yıldız Ay'ın önünden görünmez
   const rainLines = new THREE.LineSegments(geo(rain).setAttribute('k', new THREE.Float32BufferAttribute(rainK, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(0xbed5ed) }, kutLit: LIT },
     vertexShader: `attribute vec3 k; uniform float uT; varying float vA; void main() { vec3 p = position; p.y = mod(p.y - uT * 15. * k.y, 16.) + k.x; p.xz += vec2(-.24, -.1) * (p.y - 8.); vA = k.z * (k.x > 0. ? .15 : 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
     fragmentShader: 'uniform float uA; uniform vec3 uC, kutLit; varying float vA; void main() { gl_FragColor = linearToOutputTexel(vec4(uC * (.35 + .65 * kutLit), uA * vA)); }' }));
@@ -219,7 +249,7 @@ function dayCycle(world, rng) {
   embers.frustumCulled = false;
   rainLines.frustumCulled = false;
   world.scene.add(starPts, rainLines, embers);
-  const noon = new THREE.Color(0xffdcb0), dusk = new THREE.Color(0xff8a3e), moonCol = new THREE.Color(0x86b0ff);
+  const bakirGok = new THREE.Color(0xc4705a), bakirYer = new THREE.Color(0x4a2620), bakirAy = new THREE.Color(0xff7a4c), bakirSis = new THREE.Color(0x40201c), noon = new THREE.Color(0xffdcb0), dusk = new THREE.Color(0xff8a3e), moonCol = new THREE.Color(0x86b0ff);
   const goldFog = new THREE.Color(0xe2a26c), goldSky = new THREE.Color(0xb7a2c6), grassUp = new THREE.Color(0x857a52), nightUp = new THREE.Color(0x2a3350), stormSun = new THREE.Color(0xc9d6e4), hazeDay = new THREE.Color(0xf2d2a4), hazeGold = new THREE.Color(0xff9a4a);
   let wet = 0;
   const skyDay = new THREE.Color(0x9db7cc), stormFog = new THREE.Color(0x849aaf), up = new THREE.Vector3(0, 1, 0);
@@ -240,7 +270,8 @@ function dayCycle(world, rng) {
   world.weather = 'Açık';
 
   return (t, camPos) => {
-    const ang = (t * Math.PI) / 240 + 2.72, sunH = Math.sin(ang);
+    const ang = (t * Math.PI) / 240 + 2.72, H = world.hour, hk = H?.k || 0, eat = u.uAy.value.x; // V60: hikâye bir süre geceyi ya da şafağı tutabilir (world.hour)
+    const sunH = Math.sin(ang) * (1 - hk) + (hk ? H.h * hk : 0);
     const day = smoothstep(-0.18, 0.22, sunH);
     const storm = smoothstep(0.55, 0.93, Math.sin(t * 0.038 - 1.85));
     world.daylight = day; world.sunH = sunH;
@@ -251,7 +282,7 @@ function dayCycle(world, rng) {
     world.storm = storm; world.mist = mist;
     world.weather = storm > 0.8 ? 'Fırtına' : mist > 0.45 ? 'Sis' : storm > 0.32 ? 'Yağmur' : day < 0.28 ? 'Gece' : sunH < 0.29 ? 'Alacakaranlık' : 'Açık';
     // Güneş yayı; gölge kamerasının eksenleri de güneşle döner
-    world.sunDir.set(0.8 * Math.cos(ang), 0.1 + Math.abs(sunH) * 0.61, 0.92).normalize();
+    world.sunDir.set(0.8 * Math.cos(ang) * (1 - hk) + (hk ? H.x * hk : 0), (0.1 + Math.abs(sunH) * 0.61) * (1 - hk) + (hk ? H.y * hk : 0), 0.92).normalize(); u.uAy.value.w = t % 600;
     world.sunRight.crossVectors(world.sunDir, up).normalize();
     world.sunUp.crossVectors(world.sunRight, world.sunDir).normalize();
     u.sunPosition.value.copy(world.sunDir);
@@ -262,13 +293,15 @@ function dayCycle(world, rng) {
     if (storm > 0.7 && (boltT -= dt) <= 0) { boltT = 6 + Math.random() * 9; u.bolt.value = 1; world.struck = true; }
     world.bolt = u.bolt.value = Math.max(0, u.bolt.value - dt * 3.2);
     world.hemi.intensity = (1.3 + 0.8 * day * (1 - 0.5 * storm) + 0.1 * golden + 0.45 * (1 - day)) * (1 + (0.1 + 0.55 * (1 - day)) * storm) + 1.1 * u.bolt.value;
-    world.hemi.color.set(0x6f97ea).lerp(skyDay, day).lerp(goldSky, golden * 0.6);
-    world.hemi.groundColor.copy(nightUp).lerp(grassUp, day);
+    if (eat > 0.01) world.hemi.intensity *= 1 - 0.3 * eat * (1 - day); // V60: yutulan ay geceyi koyultur, ama yol görünür
+    const ek = smoothstep(0.4, 1, eat) * (1 - day); // V60: bakır gece
+    world.hemi.color.set(0x6f97ea).lerp(bakirGok, ek * 0.72).lerp(skyDay, day).lerp(goldSky, golden * 0.6);
+    world.hemi.groundColor.copy(nightUp).lerp(bakirYer, ek * 0.7).lerp(grassUp, day);
     // Ay (gece) -> kızıl (ufukta) -> altın -> öğle; fırtınada güneş bulutun arkasında, renksiz ve zayıf
-    world.sun.color.copy(moonCol).lerp(dusk, day).lerp(noon, smoothstep(0.08, 0.5, sunH)).lerp(stormSun, storm * 0.85 * day);
-    world.sun.intensity = (1.25 * (1 - day) + 4.75 * smoothstep(-0.14, 0.26, sunH)) * (1 - (0.4 + 0.46 * day) * storm); // gece fırtınasında ay bulutun arasından sızar
+    world.sun.color.copy(moonCol).lerp(bakirAy, ek).lerp(dusk, day).lerp(noon, smoothstep(0.08, 0.5, sunH)).lerp(stormSun, storm * 0.85 * day);
+    world.sun.intensity = (1.25 * (1 - day) * (1 - 0.72 * eat) + 4.75 * smoothstep(-0.14, 0.26, sunH)) * (1 - (0.4 + 0.46 * day) * storm); // gece fırtınasında ay bulutun arasından sızar
     world.scene.environmentIntensity = 1.1 - 0.15 * (1 - day); // gündüz gölgeleri karanlıkta kalmasın
-    world.scene.fog.color.set(0x1b2a45).lerp(skyDay, day).lerp(goldFog, golden * 0.62).lerp(stormFog, storm * 0.6 * day).multiplyScalar(1 - (0.1 + 0.4 * day) * storm);
+    world.scene.fog.color.set(0x1b2a45).lerp(bakirSis, ek * 0.85).lerp(skyDay, day).lerp(goldFog, golden * 0.62).lerp(stormFog, storm * 0.6 * day).multiplyScalar(1 - (0.1 + 0.4 * day) * storm);
     // Güneş yönündeki pus: öğlen ölçülü (yapıları beyaza boğmaz), altın saatte derin turuncu, gecede ay ışığı
     const ks = SH.kutSun.value, kc = haze.copy(hazeDay).lerp(hazeGold, golden); ks.x = kc.r; ks.y = kc.g; ks.z = kc.b; ks.w = (0.55 + 0.45 * golden) * day * (1 - storm);
     // Yağmur yüzeyleri yavaşça ıslatır, dindikten sonra yaklaşık 40 saniyede kurur
@@ -295,7 +328,7 @@ function dayCycle(world, rng) {
     lp.needsUpdate = true;
     leaves.material.color.setHex(0xc98a3a).multiplyScalar(0.25 + 0.75 * day);
     starPts.position.copy(camPos);
-    starPts.material.opacity = (1 - day) * (1 - storm);
+    starPts.material.opacity = (1 - day) * (1 - storm); starPts.material.color.setRGB(0.64, 0.8, 1).multiplyScalar(1 + 1.1 * eat); starPts.material.size = 2.24 + 0.9 * eat; // Ay sönünce yıldızlar çıkar
     starPts.visible = starPts.material.opacity > 0.015;
     rainLines.visible = storm > 0.01;
     if (rainLines.visible) { const U = rainLines.material.uniforms; U.uA.value = (0.34 + 0.22 * day) * storm; U.uT.value = t % 3600; rainLines.position.copy(camPos); rainLines.position.y -= 7; }

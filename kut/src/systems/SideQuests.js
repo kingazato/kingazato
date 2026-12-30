@@ -176,8 +176,8 @@ export class SideQuests {
     P.maxPotions = 3 + (this.state.s2.status === 'done' ? 1 : 0);
     // Seçimlerin kalıcı sonuçları (Player.recalc kullanır)
     const end = this.game.finale?.end; // üçüncü destanın sonu (Bölüm V)
-    const q53 = this.game.quests.state.q53, iron = q53?.status === 'done' ? q53.pick : null; // Demir Dağ'dan önce kim çıktı (V58)
-    P.sagaFx = { kut: (s5.choice === 'bagisla' ? 0.12 : 0) + (end === 'kir' ? 0.1 : 0), hp: (end === 'birak' ? 0.08 : 0) + (this.game.land?.hpBonus || 0) + (iron === 'kiyan' ? 0.04 : iron === 'borte' ? 0.02 : 0), regen: s5.choice === 'bagisla' ? 0.3 : 0, dmg: (s5.choice === 'damga' ? 0.06 : 0) + (end === 'otur' ? 0.05 : 0) + (iron === 'nukuz' ? 0.03 : iron === 'borte' ? 0.02 : 0), mount: s6.best ? 0.06 : 0 };
+    const q53 = this.game.quests.state.q53, iron = q53?.status === 'done' ? q53.pick : null, q61 = this.game.quests.state.q61, ay = q61?.status === 'done' ? q61.pick : null; // Demir Dağ'dan önce kim çıktı (V58) · Yelbeğen'e ne oldu (V60)
+    P.sagaFx = { kut: (s5.choice === 'bagisla' ? 0.12 : 0) + (end === 'kir' ? 0.1 : 0) + (ay === 'pay' ? 0.05 : 0), hp: (ay === 'butun' ? 0.04 : 0) + (end === 'birak' ? 0.08 : 0) + (this.game.land?.hpBonus || 0) + (iron === 'kiyan' ? 0.04 : iron === 'borte' ? 0.02 : 0), regen: s5.choice === 'bagisla' ? 0.3 : 0, dmg: (ay === 'bagla' ? 0.03 : 0) + (s5.choice === 'damga' ? 0.06 : 0) + (end === 'otur' ? 0.05 : 0) + (iron === 'nukuz' ? 0.03 : iron === 'borte' ? 0.02 : 0), mount: s6.best ? 0.06 : 0 };
     P.recalc();
   }
 

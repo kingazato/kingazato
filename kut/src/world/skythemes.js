@@ -24,6 +24,11 @@ export const SKY = {
     stars: 0.8, milky: 0.5, cirrus: 0.5, banks: 1, hemi: ['#b4bcff', '#4a4070', 0.95], fog: '#8c82bc', stone: '#9d9ab4', stone2: '#9a86b8', line: '#e8d8ff', rock: '#b8b6c8', vein: '#ffb3e0', veinK: 1, metal: '#f0e8ff' },
   demir: { cls: 'demir', name: 'Göğün Göbeği', sub: "Demir Han'ın Demir Kazığı", rays: 8, seed: 8, trails: true, sky: ['#061418', '#1f474e', '#8cc8b8'], cloud: ['#b8dcd2', '#1c343c'], sun: { dir: [0.4, 0.6, -0.66], color: '#c8f0e4', power: 2.3 }, orb: [4, 0.05, 1, [0, 0.29, -0.96]],
     stars: 0.55, cirrus: 0.15, banks: 0.9, hemi: ['#a8d8d0', '#34403c', 1.0], fog: '#5f8c86', stone: '#7f8886', stone2: '#4c5a5c', line: '#7fd8c4', rock: '#747e7e', vein: '#4affd0', veinK: 1, metal: '#bcd0cc' },
+  // Bölüm VII (V60): Ay Ata'nın altıncı kattaki divanı ve Yelbeğen'in Ay'ı yuttuğu yer. orb türü 5: ısırılmış dolunay (w: yutulan pay)
+  ayata: { cls: 'ayata', ad: 'yt', name: 'Göğün 6. Katı', sub: 'Ay Ata\'nın Sönen Divanı', rays: 28, seed: 6, sky: ['#050a1c', '#1c2e5c', '#8fa8d8'], cloud: ['#dfe8ff', '#33436f'], sun: { dir: [-0.45, 0.6, -0.66], color: '#cfdcff', power: 2.0 }, orb: [5, 0.17, 1, [0, 0.36, -0.93]],
+    stars: 1, milky: 0.6, cirrus: 0.35, banks: 1, hemi: ['#a4b8f0', '#39415f', 0.95], fog: '#5d74a8', stone: '#8d95ab', stone2: '#66708c', line: '#dfe8ff', rock: '#9aa3b8', vein: '#9cc0ff', veinK: 1.1, metal: '#dfe6f5' },
+  yutan: { cls: 'yutan', ad: 'ytn', name: 'Ay\'ın Yüzü', sub: 'Karanlık Gece', rays: 7, seed: 77, sky: ['#030206', '#170d18', '#5a2316'], cloud: ['#6d4a44', '#0c080d'], sun: { dir: [0.35, 0.62, -0.7], color: '#ffc49a', power: 1.75 }, orb: [3, 0.15, 1, [0, 0.33, -0.94]],
+    stars: 1, milky: 0.25, cirrus: 0.1, banks: 0.8, hemi: ['#b7a2ac', '#4a3230', 1.45], fog: '#3a1c18', stone: '#83807e', stone2: '#55504f', line: '#c86a3a', rock: '#7c7877', vein: '#ff6a2a', veinK: 1, metal: '#d8b8a0' },
 };
 
 /** Dalgalanan bez sancak (tek malzeme): gölgesi de dalgalanır. */
@@ -96,7 +101,7 @@ function foam(at) {
 
 /** Katın süsleri: tanrının tahtı, meydanın bengü taşları ve kendine özgü büyük yapı. */
 export function decorate(R, F) {
-  const root = new THREE.Group(), K = new Mason(R.x, R.y, R.z, F.seed), D = GODS[F.cls], ad = [...D.ad], rnd = mulberry32(F.seed * 31), tick = [], W = '#ffffff', S1 = '#e6e0da', S2 = '#bdb6b0', big = F.water ? 0 : 1;
+  const root = new THREE.Group(), K = new Mason(R.x, R.y, R.z, F.seed), D = GODS[F.cls] || F, ad = [...D.ad], rnd = mulberry32(F.seed * 31), tick = [], W = '#ffffff', S1 = '#e6e0da', S2 = '#bdb6b0', big = F.water ? 0 : 1;
   const harf = (ch, p, r, k) => { const s = GLYPH(ch, k); K.add('sign', s, W, { p, r, tone: 0 }); };
   // ---- Taht adası
   K.at(0, 1.35, -26).lathe([[0, -4.6], [1.6, -4], [3.4, -2.2], [4.7, -0.8], [5.3, -0.12], [5.35, 0.22], [4.75, 0.26], [4.7, 0.6], [4.1, 0.64], [4.05, 0.98], [0, 1]], S1, { seg: 20, wear: 0.16 });
@@ -130,6 +135,14 @@ export function decorate(R, F) {
     tree(K, root, R, { x: 0, y: -1.5, z: -40, h: 19, bark: '#fff0d0', leaf: '#ffc83c', seed: 16, n: 3000, spread: 1.35, glow: 0.42 });
     for (const s of [-1, 1]) { K.at(s * 7.2, -1.6, -27).lathe([[1.25, 0], [1.3, 0.5], [0.95, 0.8], [0.85, 1.2]], S1, { seg: 16 }).column(0.78, 7.4, '#fff6e4', { p: [0, 1.2, 0] }).lathe([[0.7, 8.5], [1.05, 8.9], [1.15, 9.3], [0.5, 9.5], [0.4, 9.9]], '#f2c04a', { kind: 'metal', seg: 18 }).lathe([[0, 9.7], [0.62, 10.1], [0.72, 10.6], [0.5, 11.1], [0, 11.35]], '#ffd870', { kind: 'metal', seg: 18 }); }
     fires([[-3.4, 2.3, -24.2], [3.4, 2.3, -24.2]], 1.2, '#ffcf6a');
+  } else if (F.cls === 'ayata') { // büyük kırık hilal, iki yanında gümüş huş, çevrede Ay'ın yüzünden kopmuş kayalar
+    K.at(0, 8.6, -31).add('metal', crescent(5.6, 1.5).rotateZ(-0.35), '#e6eeff', { tone: 0 }); for (const s of [-1, 1]) K.at(s * 10.2, -1.3, -29.5).lathe([[0, -3.6], [1.1, -2.8], [2.1, -1.3], [2.5, -0.3], [2.35, 0.05], [0, 0.2]], S2, { seg: 14, wear: 0.4 });
+    for (const s of [-1, 1]) tree(K, root, R, { x: s * 10.2, y: -1.2, z: -29.5, h: 9.5, bark: '#eef2fb', leaf: s > 0 ? '#dfe8ff' : '#b8c8f0', seed: 60 + s, n: 1100, glow: 0.35 });
+    for (let i = 0; i < 18; i++) { const a = PI + (i % 2 ? 1 : -1) * (0.5 + 0.13 * i), q = 25 + (i % 5) * 3.4, k = 0.7 + (i % 4) * 0.55; K.at(sin(a) * q, -1.5 + 5.5 * rnd(), cos(a) * q, rnd() * T, rnd()).boulder(60 + (i % 5), k * 1.3, k, k * 1.1, i % 3 ? '#c9d2e6' : '#e9eefa', { detail: 3 }); }
+    fires([[-3.3, 2.3, -24.3], [3.3, 2.3, -24.3]], 1.1, '#9cc0ff');
+  } else if (F.cls === 'yutan') { // meydanı çeviren dişler: ağzın içindesin
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * T + 0.12, front = cos(a) > 0.72, q = 21.5 + (i % 3) * 0.7, h = front ? 1.6 + (i % 2) * 0.5 : 5.4 + ((i * 5) % 7) * 0.62, x = sin(a) * q, z = cos(a) * q; K.at(x, -1.4, z).tube([[0, -1.5, 0], [-sin(a) * 0.5, h * 0.45, -cos(a) * 0.5], [-sin(a) * (1.6 + h * 0.16), h * 0.82, -cos(a) * (1.6 + h * 0.16)], [-sin(a) * (2.6 + h * 0.3), h, -cos(a) * (2.6 + h * 0.3)]], (t) => (0.95 - 0.12 * (i % 3)) * (1 - 0.94 * t ** 1.3), i % 4 ? '#d9cdb4' : '#bfae90', { seg: 9, radial: 9 }); K.at(x, -1.7, z).boulder(66 + (i % 5), 1.7, 1.1, 1.5, '#4a2a28', { detail: 3 }); }
+    fires([[-3.2, 2.3, -24.4], [3.2, 2.3, -24.4]], 1.1, '#ff6a2a');
   } else if (F.cls === 'ayca') {
     for (const s of [-1, 1]) tree(K, root, R, { x: s * 9.6, y: -1.2, z: -29, h: 10.5, bark: '#f6f4fa', leaf: s > 0 ? '#f0c8f0' : '#d8ccff', seed: 30 + s, n: 1300, glow: 0.3 });
     for (const s of [-1, 1]) K.at(s * 9.6, -1.3, -29).lathe([[0, -3.6], [1.1, -2.8], [2.1, -1.3], [2.5, -0.3], [2.35, 0.05], [0, 0.2]], S2, { seg: 14, wear: 0.4 });
@@ -149,7 +162,7 @@ export function decorate(R, F) {
  * Göktürk harfleri tek dokuda (5x5 göz): kenarları yumuşak, çevresinde ince bir ışıma. İnce geometri yerine doku:
  * uzaktaki küçük harf kamera dönerken kırpışmaz.
  */
-const HARF = [...new Set(Object.values(GODS).flatMap((D) => [...D.ad]))]; let atlas = null;
+const HARF = [...new Set([...Object.values(GODS), ...Object.values(SKY).filter((F) => F.ad)].flatMap((D) => [...D.ad]))]; let atlas = null;
 export function letters() {
   if (atlas) return atlas; const c = document.createElement('canvas'); c.width = c.height = 1024; const q = c.getContext('2d'), n = 1024 / 5; q.fillStyle = q.strokeStyle = '#fff';
   HARF.forEach((ch, i) => { const x = ((i % 5) + 0.5) * n, y = (((i / 5) | 0) + 0.5) * n; q.save(); q.beginPath(); q.rect(x - n / 2, y - n / 2, n, n); q.clip(); q.shadowColor = 'rgba(255,255,255,.55)'; q.shadowBlur = 20; harfCiz(q, ch, x, y, 0.16); q.shadowBlur = 0; harfCiz(q, ch, x, y, 0.16); q.restore(); });

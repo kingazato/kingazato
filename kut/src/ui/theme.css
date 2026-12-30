@@ -383,6 +383,7 @@ body #hud #banner.kural.kural { top: 126px !important; padding: 0 !important; ba
 #hud:has(#fisilti.on) .toast.low, body:has(#dialog:not(.hidden)) .toast.low { display: none; }
 /* V57.1: gök önderinin kuralı solda, kendi çubuklarının altında durur; önderin yüzü açık kalır */
 @media (orientation: landscape) { body #hud #banner.kural.kural { left: calc(14px + env(safe-area-inset-left)); right: auto; top: 98px !important; transform: none; animation: kuralgel 5.2s both; max-width: min(33vw, 330px); text-align: left; } body #hud #banner.kural.kural .s { font-size: 14.5px !important; line-height: 1.25; padding: 7px 26px 7px 12px; border-left: 3px solid #d9a441; background: linear-gradient(90deg, rgba(16,11,8,.86) 70%, transparent); } }
+@media (orientation: landscape) { body.touch #hud:has(#quest:not(:empty)) #banner.kural.kural { top: calc(188px + env(safe-area-inset-top)) !important; } } /* V60: bozkırda görev panelinin altına iner */
 @keyframes kuralgel { 0% { opacity: 0; translate: -18px 0; } 7% { opacity: 1; translate: 0 0; } 90% { opacity: 1; } 100% { opacity: 0; } }
 /* V56: büyük duyuru çıkınca vuruş sayacı altına iner, yazılar birbirine binmez */
 body.touch #hud:has(#banner:not(.hidden)) #combo { transform: translateY(58px); }
@@ -424,5 +425,5 @@ body.touch #hud:has(#banner:not(.hidden)) #combo { transform: translateY(58px); 
 /* V58: parlak zeminde (kor, kar) duyurunun alt satırı okunsun */
 #banner:not(.kural) .s { background: linear-gradient(90deg, transparent, rgba(16, 11, 8, .66) 16%, rgba(16, 11, 8, .66) 84%, transparent); padding: 3px 30px; margin: 0 -30px; text-shadow: 0 1px 3px #000; }
 /* V58.1: kilitli bossta ad ve çubuk yerine yalnız kilit işareti (adı ve canı üstte) */
-.ebar.isaret div { display: none; } .ebar.isaret span { font-size: 0; } .ebar.isaret span::before { content: '◆'; font-size: 17px; text-shadow: 0 0 3px #000, 0 0 8px rgba(255, 90, 50, .8); } .ebar.isaret.exec span::before { color: #ffe39a; }
+.ebar.isaret div, .ebar.ses div { display: none; } .ebar.adsiz span { display: none; } .ebar.adsiz div { width: 44px; height: 4px; opacity: .8; } .ebar.isaret span { font-size: 0; } .ebar.isaret span::before { content: '◆'; font-size: 17px; text-shadow: 0 0 3px #000, 0 0 8px rgba(255, 90, 50, .8); } .ebar.isaret.exec span::before { color: #ffe39a; }
 body.sohbet #tmenu { opacity: 0; pointer-events: none; } #tmenu { transition: opacity .25s; } /* V58.1: konuşma kadrajında başın önünde düğme kalmasın */

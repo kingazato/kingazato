@@ -224,9 +224,33 @@ function crestSnakes(e, bone) {
     }
   };
 }
+/** Yelbeğen (V60): karnındaki Ay `e.belly` ile parlar ve gövdeyi gerer; susturulan her baş (`e.nap`) sarkıp uyur, uyanıklar yutarken öne uzanır. */
+const NECKS = [['Boy2L', 24, -46], ['Boy2R', 24, 46], ['Boy1L', 62, -26], ['Boy1R', 62, 26], ['Boy3L', 46, -52], ['Boy3R', 46, 52], ['Head', 34, 0]];
+function moonGut(e, bone, inv) {
+  const Q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), rad = PI / 180, L = [];
+  NECKS.forEach(([n, x, z], i) => { for (const [k, b] of [[0, bone[n]], [1, bone[n.replace('Boy', 'Bas')]]]) if (b && !(k && n === 'Head')) { const q = inv[k ? n.replace('Boy', 'Bas') : n]; L.push({ b, i, x: k ? 38 : x, z: k ? 0 : z, ax: X.clone().applyQuaternion(q), az: Z.clone().applyQuaternion(q), v: 0, raw: b.quaternion.clone(), put: null }); } });
+  let time = 0, open = 0, isik = 1, reach = 0; const gut = (e.cm.gut = moonPlace(e, bone));
+  e.cm.after = (dt) => { // klip iskelete yazıldıktan sonra
+    dt = Math.min(0.1, dt); time += dt; const nap = e.nap || 0, suck = e.state === 'suck', w = e.dead ? 1 : e.belly ?? 0;
+    open += (w - open) * Math.min(1, dt * (e.dead ? 9 : 4.2)); isik += ((e.dead ? 0 : 1) - isik) * Math.min(1, dt * 9); gut.op.value.set(open, isik, time); reach += ((suck ? 1 : 0) - reach) * Math.min(1, dt * 4);
+    for (const o of L) { // mikser bu kareyi yazdıysa üstüne eklenir, yazmadıysa önce eski ek geri alınır
+      if (o.put && o.b.quaternion.equals(o.put)) o.b.quaternion.copy(o.raw); o.raw.copy(o.b.quaternion);
+      const asleep = o.i < nap && !e.dead; o.v += ((asleep ? 1 : 0) - o.v) * Math.min(1, dt * (asleep ? 2.2 : 5)); const up = (1 - o.v) * reach, sway = o.v * 3 * sin(time * 1.1 + o.i);
+      o.b.quaternion.multiply(Q.setFromAxisAngle(o.ax, (o.v * o.x + up * (14 + 5 * sin(time * 17 + o.i * 2))) * rad)).multiply(Q.setFromAxisAngle(o.az, ((o.v * 1 + (1 - o.v) * 0.3 * (o.x === 38 ? 0 : 1)) * o.z + sway) * rad)); (o.put ??= new THREE.Quaternion()).copy(o.b.quaternion);
+    }
+    const g = bone.Karin; if (g) { const s = e.dead ? 0.72 + 0.28 * isik : 1 + 0.05 * open + 0.12 * reach + 0.018 * sin(time * (suck ? 9 : 2.4)); g.scale.setScalar(Math.max(0.72, s)); }
+  };
+  return () => open * isik;
+}
+/** Karındaki Ay'ın yeri, modelin sıkıştırılmış köşe uzayında: iki kemiğin bilinen yerinden (yutan.py) ölçü ve kayma çıkarılır. */
+function moonPlace(e, bone) {
+  let S = null; e.cm.model.traverse((o) => { if (o.isSkinnedMesh) S ??= o.skeleton; }); const at = (b) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(S.boneInverses[S.bones.indexOf(b)]).invert());
+  const a = at(bone.Hips), h = at(bone.Head), k = (h.y - a.y) / 0.78, y = (v) => a.y + (v - 0.96) * k;
+  return { ay: { value: new THREE.Vector4(a.x, y(1.085), a.z + 0.36 * k, 0.262 * k) }, op: { value: new THREE.Vector3(0, 1, 0) }, kara: { value: 0 }, bas: { value: new THREE.Vector2(y(1.70), y(1.92)) } };
+}
 const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)),
   // Bölüm IV: Erlik'in Oğulları
-  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null), demiraga: (e) => (e.cm ? modelLook(e, AGA_LOOK) : null),
+  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null), demiraga: (e) => (e.cm ? modelLook(e, AGA_LOOK) : null), yutan: (e) => (e.cm ? modelLook(e, YUTAN_LOOK) : null), yutgolge: (e) => (e.cm ? modelLook(e, GOLGE_LOOK) : null),
   ucarhan: (e) => spiritLook(e.body, 0x9fd8ff, [0.1, 0.32, 0.6], 1.5, 0.9), karasatli: (e) => spiritLook(e.body, 0xa98bff, [0.34, 0.16, 0.7], 1.4, 1.1) };
 /** Dövme gövdeli hanlar: çevresinde dönen ruh alevleri; kenar ışığı aşamayla güçlenir. */
 function spiritLook(body, color, rim, y, r) {
@@ -241,6 +265,8 @@ const ERLIK_LOOK = { rim: [0.6, 0.12, 0.05], halos: [['Chest', '#ff3a16', 0.9, 0
 const KOMUR_LOOK = { rim: [0.8, 0.26, 0.03], halos: [['Chest', '#ff7a1c', 1, 0.45, 0, 0.05, 0.28], ['Head', '#ffae3a', 0.5, 0.45, 0, 0.12, 0.2]], orbit: ['#ff8a3a', '#ffc06a'] };
 const TEMIR_LOOK = { rim: [0.5, 0.42, 0.26], halos: [['Chest', '#ffd08a', 0.8, 0.32, 0, 0.05, 0.25], ['Head', '#ffe2a8', 0.45, 0.4, 0, 0.1, 0.18]] };
 const AGA_LOOK = { rim: [0.12, 0.1, 0.1], isi: true, halos: [['Chest', '#ff7a2a', 0.8, 0.5, 0, 0.06, 0.3], ['Head', '#ffae4a', 0.42, 0.45, 0, 0.1, 0.2]] }; // ışığını ocağın ısısı verir (e.tav, Ergene.js)
+const YUTAN_LOOK = { rim: [0.26, 0.15, 0.08], ay: true, halos: [['Karin', '#ffe6bc', 1.5, 0.42, 0, 0, 0.12]] }; // karnındaki Ay (e.belly) ve uyuyan başları (e.nap) Moon.js'den gelir
+const GOLGE_LOOK = { rim: [0.5, 0.3, 1.15], ay: true, kara: true, halos: [['Karin', '#8f7cff', 1.3, 0.5, 0, 0, 0.12]] };
 const KARAS_LOOK = { rim: [0.34, 0.16, 0.75], halos: [['Chest', '#a98bff', 0.95, 0.4, 0, 0.12, 0.22], ['Hand.R', '#b79cff', 0.7, 0.4, -0.05, -0.2, 0.6]], orbit: ['#a98bff', '#6a4aff'] };
 const GUL_LOOK = { rim: [0.2, 0.3, 0.6], halos: [['Head', '#7fb8ff', 0.55, 0.4, 0, 0.2, 0.2], ['Chest', '#8f7bff', 0.95, 0.5, 0, 0.1, 0.12]], orbit: ['#b9a6ff', '#8fd8ff'] };
 const SAH_LOOK = { rim: [0.06, 0.42, 0.28], halos: [['Head', '#6dffd2', 1.1, 0.2, 0, 0.12, -0.2], ['Hand.L', '#6dffd2', 0.4, 0.4, 0.05, 0, 0.05], ['Hand.R', '#6dffd2', 0.4, 0.4, -0.05, 0, 0.05]] };
@@ -251,13 +277,14 @@ function modelLook(e, L) {
   cm.model.traverse((o) => { if (o.isSkinnedMesh && !bone.Hips) o.skeleton.bones.forEach((b, i) => { bone[key(b.name)] = b; inv[key(b.name)] = new THREE.Quaternion().setFromRotationMatrix(o.skeleton.boneInverses[i]); }); });
   for (const [b, color, size, op, x, y, z] of L.halos) { const p = bone[key(b)]; if (!p) continue; const s = halo(color, size, op); s.position.set(x, y, z).applyQuaternion(inv[key(b)]); p.add(s); lights.push(s); }
   const glows = [];
-  const snakes = crestSnakes(e, bone); // Şahmeran
+  const snakes = crestSnakes(e, bone), moon = L.ay && moonGut(e, bone, inv); // Şahmeran · Yelbeğen
   // Çevresinde dönen ruh alevleri (Gulyabani)
   const orbit = L.orbit && new THREE.Group();
   if (orbit) { cm.root.add(orbit); for (let i = 0; i < 6; i++) { const w = halo(L.orbit[i % 2], 0.32, 0.7); orbit.add(w); lights.push(w); } }
   const rim = new THREE.Color(...L.rim), base = new THREE.Color(0.05, 0.06, 0.08);
   return { glows, lights, rim, update(time, pow, beat) {
     snakes?.(time, pow);
+    if (moon) { const k = moon(time); for (const w of lights) { w.material.opacity = w.userData.o * (0.05 + 1.1 * k) * beat; w.scale.setScalar(w.userData.s * (0.7 + 0.75 * k)); } cm.bossGlow.value = L.kara ? 1.5 : 1.05; if (L.kara) { cm.gut.op.value.x = 0; cm.gut.kara.value = 1; cm.bossRim.value.copy(rim).multiplyScalar(0.3 + 0.18 * pow); } else cm.bossRim.value.copy(base).lerp(rim, 0.3 + 0.55 * k); return; }
     if (L.isi) { const k = e.dead ? 0 : e.tav || 0; for (const w of lights) w.material.opacity = w.userData.o * (0.1 + 0.9 * k) * beat; cm.bossGlow.value = (0.4 + 3 * k) * (1 + (beat - 1) * k); cm.bossRim.value.setRGB(0.1 + 0.9 * k * k, 0.1 + 0.16 * k * k, 0.12 - 0.08 * k); return; }
     cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
 }

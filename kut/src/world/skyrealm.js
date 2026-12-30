@@ -94,12 +94,15 @@ export class SkyRealm extends UnderRealm {
         void main() { vec3 d = normalize(vD); float az = atan(d.x, d.z) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.5707963; vec2 uv = vec2(az, (el + .25) / 1.25); float w = fract(az); vec2 dx = vec2(dFdx(w), dFdy(w)), dz = vec2(dFdx(az), dFdy(az));
           vec3 c = texture2D(uDome, uv).rgb;
           // uOrb: x tür (1 güneş, 2 dolunay, 3 tutulma, 4 yıldız), y boy, z ışık
-          vec3 e1 = normalize(cross(vec3(0., 1., 0.), uOrbD)), e2 = cross(uOrbD, e1); vec2 q = vec2(dot(d, e1), dot(d, e2)) / uOrb.y; float r = length(q), f = step(0., dot(d, uOrbD)), aa = fwidth(r) * 1.2, k = uOrb.x;
+          vec3 cR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), cU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), cF = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float ol = dot(uOrbD, cF), od = dot(d, cF); vec3 df = d / max(od, .05) - uOrbD / max(ol, .05); vec2 q = vec2(-dot(df, cR), dot(df, cU)) / uOrb.y; float r = length(q), f = step(.05, ol) * step(.05, od), // V60: gök cismi ekran düzleminde çizilir, kenara gelince yumurtalaşmaz
+          aa = fwidth(r) * 1.2, k = uOrb.x;
           if (f > .5 && r < 9.) {
             if (k < 1.5) { c += uSunC * (smoothstep(1. + aa, 1. - aa, r) * 2.4 + .55 * exp(-r * .75) + .16 * exp(-r * .22)) * uOrb.z; }
-            else if (k < 2.5) { vec3 sp = vec3(q, sqrt(max(0., 1. - r * r))); float m1 = fb(sp * 1.7 + 4.), m2 = fb(sp * 5. + 1.), cr = fb(sp * 13.); float sh = .62 + .38 * smoothstep(.0, .75, sp.z); vec3 mc = mix(vec3(.52, .55, .7), vec3(1., .98, .95), smoothstep(.36, .56, m1 * .75 + m2 * .25)) * (.82 + .36 * cr) * sh;
-              float b = smoothstep(1. + aa, 1. - aa, r); c = mix(c, mc * 1.35 * uOrb.z, b); c += uSunC * (1. - b) * (.5 * exp(-(r - 1.) * 2.2) + .2 * exp(-(r - 1.) * .55)) * uOrb.z; }
-            else if (k < 3.5) { float a = atan(q.y, q.x), ray = .55 + .9 * pow(n3(vec3(cos(a) * 3.2, sin(a) * 3.2, uT * .06)), 2.) + .35 * n3(vec3(cos(a) * 13., sin(a) * 13., uT * .1)); float b = smoothstep(1. - aa, 1. + aa, r); c = mix(vec3(.004, .002, .01), c, b);
+            else if (k < 2.5 || k > 4.5) { vec3 sp = vec3(q, sqrt(max(0., 1. - r * r))); float m1 = fb(sp * 1.7 + 4.), m2 = fb(sp * 5. + 1.), cr = fb(sp * 13.); float sh = .62 + .38 * smoothstep(.0, .75, sp.z); vec3 mc = mix(vec3(.52, .55, .7), vec3(1., .98, .95), smoothstep(.36, .56, m1 * .75 + m2 * .25)) * (.82 + .36 * cr) * sh;
+              float b = smoothstep(1. + aa, 1. - aa, r);
+              if (k > 4.5) { vec2 bq = q - normalize(vec2(.86, .5)) * mix(2.42, .0, uOrb.w); float th = atan(bq.y, bq.x), R = 1.34 + (.05 + .09 * h3(vec3(floor(th * 3.5014), 3., 1.))) * abs(sin(th * 11.)) + .04 * n3(vec3(th * 6., 2., 1.)); mc = mix(mc, vec3(.05, .05, .09) + vec3(.16, .05, .03) * m1, smoothstep(R + .03, R - .03, length(bq)) * step(.001, uOrb.w)); }
+              c = mix(c, mc * 1.35 * uOrb.z, b); c += uSunC * (1. - b) * (.5 * exp(-(r - 1.) * 2.2) + .2 * exp(-(r - 1.) * .55)) * uOrb.z; }
+            else if (k < 3.5) { float a = atan(q.y, q.x), ray = .38 + .75 * n3(vec3(cos(a) * 1.3, sin(a) * 1.3, 7. + uT * .03)) + .9 * pow(n3(vec3(cos(a) * 3.2, sin(a) * 3.2, uT * .06)), 2.) + .35 * n3(vec3(cos(a) * 13., sin(a) * 13., uT * .1)); float b = smoothstep(1. - aa, 1. + aa, r); c = mix(vec3(.004, .002, .01), c, b);
               c += uSunC * b * (1.5 * exp(-(r - 1.) * 5.5 / ray) + .42 * exp(-(r - 1.) * 1.3 / ray)) * uOrb.z + vec3(1., .9, 1.) * smoothstep(.09, .0, abs(r - 1.01)) * 1.2 * uOrb.z; }
             else { c += uSunC * (1.6 * exp(-r * 3.) + .9 * exp(-abs(q.x) * 9.) * exp(-abs(q.y) * .9) + .9 * exp(-abs(q.y) * 9.) * exp(-abs(q.x) * .9)) * uOrb.z * (.9 + .1 * sin(uT * 2.3)); }
           }
@@ -182,14 +185,14 @@ export class SkyRealm extends UnderRealm {
     S.add(dome, stars, sea, puffs, floor, edge, isles, steps);
     // Yerden fışkıran ışık halkaları (UnderRealm.erupt ile ortak)
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; S.add(m); this.pits.push({ m, t: 0, on: false }); }
-    this.scape = { tick: (t) => { U.uT.value = t; const B = this.game.gods?.below; U.uFl.value += ((B && B.t > 2 && B.won === undefined ? 0.28 : 1) - U.uFl.value) * 0.04; /* dövüşürken zemin çizgileri kısılır: tehlike halkası onlarla karışmasın */ this.floats(t); this.deco?.tick(t); this.px.value = this.game.renderer.r.getPixelRatio() * innerHeight / 620; } };
+    this.scape = { tick: (t) => { U.uT.value = t; const B = this.game.gods?.below || this.game.moon?.below; U.uFl.value += ((B && B.t > 2 && B.won === undefined ? 0.28 : 1) - U.uFl.value) * 0.04; /* dövüşürken zemin çizgileri kısılır: tehlike halkası onlarla karışmasın */ this.floats(t); this.deco?.tick(t); this.px.value = this.game.renderer.r.getPixelRatio() * innerHeight / 620; } };
     S.visible = false; this.game.scene.add(S);
   }
   canvas(n) { const c = document.createElement('canvas'); c.width = c.height = n; const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return { c, t, n }; }
 
   /** Meydanın taş döşemesi ve ışıyan damgaları: dış halkada tanrının adı (Göktürk harfleriyle), ortada katının sayısınca ışın. */
   pave(F) {
-    const D = GODS[F.cls], M = 39, rnd = mulberry32(F.seed || 5), A = this.floorCv, G = this.glowCv, base = new THREE.Color(F.stone), c = new THREE.Color(); A.t.colorSpace = THREE.SRGBColorSpace;
+    const D = GODS[F.cls] || F, M = 39, rnd = mulberry32(F.seed || 5), A = this.floorCv, G = this.glowCv, base = new THREE.Color(F.stone), c = new THREE.Color(); A.t.colorSpace = THREE.SRGBColorSpace;
     const open = (X) => { const g = X.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, X.n, X.n); g.translate(X.n / 2, X.n / 2); g.scale(X.n / M, X.n / M); g.lineCap = g.lineJoin = 'round'; return g; }, g = open(A), e = open(G);
     g.fillStyle = '#' + base.clone().multiplyScalar(0.36).getHexString(); g.fillRect(-20, -20, 40, 40); e.fillStyle = '#000'; e.fillRect(-20, -20, 40, 40);
     for (let r = 2.6, i = 0; r < 19; i++) {

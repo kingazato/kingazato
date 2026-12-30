@@ -69,7 +69,7 @@ export class Field {
   /** Işık sütunu (yaklaşınca söner, önünü kapatmaz) ve bekleme halkası. */
   show(aim, d) {
     this.beam.visible = !!aim;
-    if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(this.game.time * 3)) * Math.min(1, Math.max(0, (d - 7) / 14)); }
+    if (aim) { this.beam.position.set(aim.x, heightAt(aim.x, aim.z), aim.z); this.beam.material.opacity = (0.1 + 0.04 * Math.sin(this.game.time * 3)) * Math.min(1, Math.max(0, (d - 13) / 13)); } // V60: hedefin yanında huzme yoktur, baktığın şeyi örtmez
     const H = this.held; this.ring.visible = !!H;
     if (H) { const y0 = heightAt(H.p.x, H.p.z), k = Math.max(0.02, H.k); this.ring.position.set(H.p.x, y0 + 0.14, H.p.z); this.ring.scale.set(H.r, 1, H.r); this.ring.children[1].scale.set(k, 1, k); this.drape(H, y0, k); }
   }

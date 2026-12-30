@@ -245,7 +245,7 @@ export class BossFight {
     g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3.2 * e.scale), 'KABUĞUNA ÇEKİLDİ', 'emove', '#cfe6ff');
   }
 
-  stun(e) {
+  stun(e, soft = false) {
     const g = this.game;
     e.poise = e.poiseMax;
     if (e.ring) e.ring.visible = false;
@@ -255,8 +255,8 @@ export class BossFight {
     g.side?.onEvent('stun');
     g.feats?.on('stun');
     g.buzz?.(90);
-    g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'SERSEMLEDİ!', 'emove', '#ffd34a');
-    g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%35 hasar)`, 'quest', 2.4);
+    if (!soft) g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 3 * e.scale), 'SERSEMLEDİ!', 'emove', '#ffd34a');
+    if (!soft) g.ui.toast(`${e.def.name} sersemledi — şimdi vur! (+%35 hasar)`, 'quest', 2.4);
     g.particles.shockwave(e.pos.clone(), 4, '#ffd34a');
     g.hitStop = Math.max(g.hitStop, 0.12);
   }
