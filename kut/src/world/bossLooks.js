@@ -250,7 +250,7 @@ function moonPlace(e, bone) {
 }
 const LOOKS = { tepegoz: (e) => (e.cm ? tepegoz(e.cm) : null), gulyabani: (e) => (e.cm ? modelLook(e, GUL_LOOK) : gulyabani(e.body)), sahmeran: (e) => (e.cm ? modelLook(e, SAH_LOOK) : sahmeran(e.body)), basbug: (e) => (e.cm ? modelLook(e, BAS_LOOK) : null), erlik: (e) => (e.cm ? modelLook(e, ERLIK_LOOK) : erlikLook(e.body)),
   // Bölüm IV: Erlik'in Oğulları
-  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null), demiraga: (e) => (e.cm ? modelLook(e, AGA_LOOK) : null), yutan: (e) => (e.cm ? modelLook(e, YUTAN_LOOK) : null), yutgolge: (e) => (e.cm ? modelLook(e, GOLGE_LOOK) : null),
+  komurhan: (e) => (e.cm ? modelLook(e, KOMUR_LOOK) : null), temirhan: (e) => (e.cm ? modelLook(e, TEMIR_LOOK) : null), karashan: (e) => (e.cm ? modelLook(e, KARAS_LOOK) : null), demiraga: (e) => (e.cm ? modelLook(e, AGA_LOOK) : null), yutan: (e) => (e.cm ? modelLook(e, YUTAN_LOOK) : null), yutgolge: (e) => (e.cm ? modelLook(e, GOLGE_LOOK) : null), coyun: (e) => (e.cm ? modelLook(e, COYUN_LOOK) : null),
   ucarhan: (e) => spiritLook(e.body, 0x9fd8ff, [0.1, 0.32, 0.6], 1.5, 0.9), karasatli: (e) => spiritLook(e.body, 0xa98bff, [0.34, 0.16, 0.7], 1.4, 1.1) };
 /** Dövme gövdeli hanlar: çevresinde dönen ruh alevleri; kenar ışığı aşamayla güçlenir. */
 function spiritLook(body, color, rim, y, r) {
@@ -266,6 +266,7 @@ const KOMUR_LOOK = { rim: [0.8, 0.26, 0.03], halos: [['Chest', '#ff7a1c', 1, 0.4
 const TEMIR_LOOK = { rim: [0.5, 0.42, 0.26], halos: [['Chest', '#ffd08a', 0.8, 0.32, 0, 0.05, 0.25], ['Head', '#ffe2a8', 0.45, 0.4, 0, 0.1, 0.18]] };
 const AGA_LOOK = { rim: [0.12, 0.1, 0.1], isi: true, halos: [['Chest', '#ff7a2a', 0.8, 0.5, 0, 0.06, 0.3], ['Head', '#ffae4a', 0.42, 0.45, 0, 0.1, 0.2]] }; // ışığını ocağın ısısı verir (e.tav, Ergene.js)
 const YUTAN_LOOK = { rim: [0.26, 0.15, 0.08], ay: true, halos: [['Karin', '#ffe6bc', 1.5, 0.42, 0, 0, 0.12]] }; // karnındaki Ay (e.belly) ve uyuyan başları (e.nap) Moon.js'den gelir
+const COYUN_LOOK = { rim: [0.42, 0.2, 0.08], kulak: true, halos: [['Kulak.L', '#ff8a34', 0.75, 0.6, 0.06, 0.02, 0.10], ['Kulak.R', '#ff8a34', 0.3, 0.45, -0.03, 0, 0.05]] }; // kulağındaki köz: can kuşu dışarıdayken söner (e.koz), vurulunca çınlar (e.cin)
 const GOLGE_LOOK = { rim: [0.5, 0.3, 1.15], ay: true, kara: true, halos: [['Karin', '#8f7cff', 1.3, 0.5, 0, 0, 0.12]] };
 const KARAS_LOOK = { rim: [0.34, 0.16, 0.75], halos: [['Chest', '#a98bff', 0.95, 0.4, 0, 0.12, 0.22], ['Hand.R', '#b79cff', 0.7, 0.4, -0.05, -0.2, 0.6]], orbit: ['#a98bff', '#6a4aff'] };
 const GUL_LOOK = { rim: [0.2, 0.3, 0.6], halos: [['Head', '#7fb8ff', 0.55, 0.4, 0, 0.2, 0.2], ['Chest', '#8f7bff', 0.95, 0.5, 0, 0.1, 0.12]], orbit: ['#b9a6ff', '#8fd8ff'] };
@@ -285,6 +286,7 @@ function modelLook(e, L) {
   return { glows, lights, rim, update(time, pow, beat) {
     snakes?.(time, pow);
     if (moon) { const k = moon(time); for (const w of lights) { w.material.opacity = w.userData.o * (0.05 + 1.1 * k) * beat; w.scale.setScalar(w.userData.s * (0.7 + 0.75 * k)); } cm.bossGlow.value = L.kara ? 1.5 : 1.05; if (L.kara) { cm.gut.op.value.x = 0; cm.gut.kara.value = 1; cm.bossRim.value.copy(rim).multiplyScalar(0.3 + 0.18 * pow); } else cm.bossRim.value.copy(base).lerp(rim, 0.3 + 0.55 * k); return; }
+    if (L.kulak) { const k = e.dead ? 0 : (e.koz ??= 1), c = e.cin || 0; e.kz = (e.kz ?? 1) + (k - (e.kz ?? 1)) * 0.08; if (c > 0) { const s = sin(time * 47) * Math.min(1, c); bone.KulakL?.rotateX(0.13 * s); bone.KulakL?.rotateZ(0.09 * s); bone.KulakR?.rotateX(0.08 * s); } for (const w of lights) w.material.opacity = w.userData.o * (0.04 + e.kz * (0.75 + 0.5 * Math.min(1, c))) * beat; cm.bossGlow.value = 0.2 + e.kz * (0.9 + 0.5 * pow + 0.6 * Math.min(1, c)) * beat; cm.bossRim.value.copy(base).lerp(rim, 0.25 + 0.35 * pow); return; }
     if (L.isi) { const k = e.dead ? 0 : e.tav || 0; for (const w of lights) w.material.opacity = w.userData.o * (0.1 + 0.9 * k) * beat; cm.bossGlow.value = (0.4 + 3 * k) * (1 + (beat - 1) * k); cm.bossRim.value.setRGB(0.1 + 0.9 * k * k, 0.1 + 0.16 * k * k, 0.12 - 0.08 * k); return; }
     cm.bossGlow.value = (0.55 + 1.5 * pow) * beat; cm.bossRim.value.copy(base).lerp(rim, Math.min(1, pow)); orbit?.children.forEach((w, i) => { const a = time * (0.7 + pow * 0.5) + (i * TAU) / 6; w.position.set(sin(a) * (0.85 + 0.1 * sin(time + i)), 1.1 + 0.8 * sin(time * 0.9 + i * 1.7), cos(a) * 0.85); }); } };
 }

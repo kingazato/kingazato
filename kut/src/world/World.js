@@ -257,6 +257,7 @@ export class World {
     return true;
   }
   canWalk(x, z) {
+    if (this.low) return this.low.walk(x, z); // V61: alt bozkır
     if (this.cave?.on && this.cave.holds(x, z, -0.3)) return true;
     if (this.free) return Math.hypot(x - this.free.x, z - this.free.z) < this.free.r;
     return Math.hypot(x, z) < WORLD.radius && heightAt(x, z) > WORLD.water - 0.45;
@@ -1087,7 +1088,7 @@ const log = M.at(new THREE.Mesh(logGeo ??= woodGeo([{ pts: [[-0.9, 0.0, 0], [-0.
   }
 
   update(dt, t, focus, camPos) {
-    const buried = this.cave?.deep && this.cave.camDepth > 20;
+    const buried = this.low || (this.cave?.deep && this.cave.camDepth > 20);
     if (!buried) this.updateHerd(dt, camPos);
     this.livingWorld(t, camPos); if (!buried) this.ergene.tick(dt, t, camPos);
     { const d = Math.hypot(camPos.x + 90, camPos.z - 35), b = this.balbals; b.visible = d < 150; b.children[0].castShadow = d < 62; } // uzaktan görünmeyen taşlar çizilmez

@@ -136,7 +136,7 @@ export class Passage {
     const C = this.cave, g = this.g; if (C.deep === on) return; C.deep = on;
     if (on) {
       this.saved = []; const keep = new Set([C.group, g.player.mesh, g.particles.im]);
-      for (const r of g.scene.children) if (!keep.has(r)) r.traverse((o) => { if (!o.isLight && !o.isCamera && o.layers.mask) { this.saved.push([o, o.layers.mask]); o.layers.mask = 0; } });
+      for (const r of g.scene.children) if (!keep.has(r) && !r.userData.hep) r.traverse((o) => { if (!o.isLight && !o.isCamera && o.layers.mask) { this.saved.push([o, o.layers.mask]); o.layers.mask = 0; } });
       this.far = g.camera.far; g.camera.far = 120;
     } else { for (const [o, m] of this.saved || []) o.layers.mask = m; this.saved = null; g.camera.far = this.far || 1500; }
     g.camera.updateProjectionMatrix();

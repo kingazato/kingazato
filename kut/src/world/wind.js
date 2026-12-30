@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 /** Çim ve ağaçlar için ortak rüzgâr zamanı. */
-export const wind = { uTime: { value: 0 }, uTrample: { value: new THREE.Vector3(0, 0, 0) } };
+export const wind = { uTime: { value: 0 }, uTrample: { value: new THREE.Vector3(0, 0, 0) }, uBos: { value: new THREE.Vector3(0, 0, 0) } }; // uBos: x, z, yarıçap; içinde ot bitmez (demir evin tabanı, yarılan yer)
 
 /** Örneklenmiş (instanced) bir ağ malzemesine rüzgârda sallanma ekler; trample: oyuncu çevresinde yatar; near: bu uzaklıktan yakında kısalır (dev yaprak ekranı bölmez). */
 export function addWind(material, strength = 0.15, height = 1, trample = false, near = 0) {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.uTime;
-    sh.uniforms.uTrample = wind.uTrample;
-    sh.vertexShader = 'uniform float uTime; uniform vec3 uTrample;\n' + sh.vertexShader.replace(
+    sh.uniforms.uTrample = wind.uTrample; sh.uniforms.uBos = wind.uBos;
+    sh.vertexShader = 'uniform float uTime; uniform vec3 uTrample, uBos;\n' + sh.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -32,6 +32,7 @@ export function addWind(material, strength = 0.15, height = 1, trample = false, 
           transformed.xz += normalize(ld.xz + 1e-4) * tf * ${(height * 0.55).toFixed(3)};
           transformed.y *= 1.0 - tf * 0.45;
         }
+        transformed *= step(uBos.z, distance(wp.xz, uBos.xy));
       }
       #endif` : ''}`,
     );

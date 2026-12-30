@@ -29,6 +29,7 @@ export class Atlas {
   /** Şimdiki ana hedefin yeri. */
   goal() {
     const g = this.game, q = g.quests.current(), camp = { ...PLACES.camp, r: 8 };
+    if (g.lower?.on && !(q && g.quests.state[q.id].status === 'active')) return g.quests.nextAvailable() ? g.lower.hearth : null;
     if (!q) return g.quests.nextAvailable() ? camp : null;
     if (g.quests.state[q.id].status !== 'ready') return g.chapter?.goal(q) || q.area;
     return q.id === 'q3' ? g.passage.goal : camp;
@@ -67,6 +68,7 @@ export class Atlas {
   blocked() {
     const g = this.game, P = g.player;
     if (g.descent.run) return g.gods?.below || g.moon?.below ? 'Göğün katından yolculuk edilemez' : 'Yeraltından yolculuk edilemez';
+    if (g.lower?.on) return 'Önce köke tutunup yukarı çıkmalısın';
     if (g.evo.run) return 'Son sınav bitmeden ayrılamazsın';
     if (g.arena.run) return 'Er Meydanı bitmeden ayrılamazsın';
     if (g.bossFight.active || P.combatT < 5) return 'Dövüşürken yolculuk edilemez';

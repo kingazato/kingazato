@@ -104,6 +104,8 @@ export function flare(color, size, power = 1) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.material.color.multiplyScalar(power); s.userData.p = power; s.userData.c = col(color); s.scale.setScalar(size); s.renderOrder = 4; return s;
 }
 
+/** Parıltının gücü: k = 1 yapıldığı parlaklık, 0 sönük. */
+export const flareK = (s, k) => s.material.color.copy(s.userData.c).multiplyScalar(k * (s.userData.p || 1));
 /** Yelbeğen'in karnından çıkan Ay: ovaları ve çukurları olan ışıklı top, çevresinde hale. */
 export function moonBall(r = 0.5) {
   const m = own(new THREE.Mesh(new THREE.SphereGeometry(r, 36, 24), new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 p, n, v; void main() { p = normalize(position); n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); v = normalize(q.xyz); gl_Position = projectionMatrix * q; }',

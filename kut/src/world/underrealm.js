@@ -156,7 +156,7 @@ export class UnderRealm {
     if (!this.group) this.build();
     const g = this.game, keep = new Set([this.group, g.player.mesh, g.particles.im]);
     this.saved = [];
-    for (const c of [...g.scene.children]) if (!keep.has(c)) c.traverse((o) => { if (!o.isLight && !o.isCamera && o.layers.mask) { this.saved.push([o, o.layers.mask]); o.layers.mask = 0; } });
+    for (const c of [...g.scene.children]) if (!keep.has(c) && !c.userData.hep) c.traverse((o) => { if (!o.isLight && !o.isCamera && o.layers.mask) { this.saved.push([o, o.layers.mask]); o.layers.mask = 0; } });
     this.far = g.camera.far; g.camera.far = 130; g.camera.updateProjectionMatrix();
     this.group.visible = true; this.on = true;
   }

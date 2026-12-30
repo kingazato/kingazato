@@ -173,7 +173,7 @@ export class Enemy {
   dispose() { if (this.def.hero) { this.cm?.dispose(); return; } if (this.def.tek && this.cm) { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.cm.mats.forEach((m) => m.dispose?.()); dropGltf(this.def.model.url); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
-    Object.assign(this, { tav: undefined, champ: false, dusk: false, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
+    Object.assign(this, { tav: undefined, champ: false, dusk: false, stay: null, gnaw: 0, floorHp: 0, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });
     this.home.set(x, heightAt(x, z), z);
     this.game.scene.add(this.mesh); if (this.ring) { this.ring.visible = false; this.game.scene.add(this.ring); } if (this.aim) { this.aim.visible = false; this.game.scene.add(this.aim); }
     if (this.wardRing) this.wardRing.visible = false;
@@ -765,6 +765,10 @@ export class Enemy {
       amount = Math.max(1, Math.round(amount * 0.22));
       if (g.time - (this.wardT || -9) > 1.4) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6 * this.scale), 'SOĞUK DEMİR', 'emove', '#b8c4d0'); }
     }
+    if (this.stay) { // V61: Çoyun Kulak'ın canı dışarıdayken gövdesi boş demirdir
+      amount = Math.max(1, Math.round(amount * 0.05));
+      if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.6 * this.scale), this.stay, 'emove', '#b8c4d0'); }
+    } else if (this.gnaw) amount = Math.round(amount * this.gnaw);
     if (this.dusk) { // V60: ışığın dışındaki gölgeye vuruş işlemez
       amount = Math.max(1, Math.round(amount * 0.15));
       if (g.time - (this.wardT || -9) > 1.2) { this.wardT = g.time; g.ui.damageNumber(this.pos.clone().setY(this.pos.y + 2.9 * this.scale), 'KARANLIKTA', 'emove', '#a9b8e8'); }
@@ -791,6 +795,7 @@ export class Enemy {
       }
     }
     this.lastHitT = g.time;
+    if (this.floorHp && this.hp - amount < this.floorHp) amount = Math.max(0, Math.round(this.hp - this.floorHp)); // V61: can gitmeden bu eşiğin altına inmez
     this.hp -= amount;
     this.flash = 0.12;
     const at = this.pos.clone().setY(this.pos.y + 2.4 * this.scale);

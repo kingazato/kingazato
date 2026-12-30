@@ -36,3 +36,6 @@ suikast.glb, barbar.glb, saman.glb (yeni gövdeler)
 ayca.glb    - yan ve arka yüz dokusu yeniden boyandı.
 Silahlar (kurt baltası, kurt hançerleri, kam asası): kodla üretiliyor (src/world/weapons.js).
 maske.glb   - Ayça'nın mor maskesi: biçimi, deseni ve dokusu kendi betiğimizle üretildi (tools/model-uretim/maske.py); hazır model ya da görsel kullanılmadı.
+V61 (bu proje için kodla yontuldu; hazır model, fotoğraf ya da yapay zekâ görseli kullanılmadı):
+coyun.glb   - Çoyun Kulak: gövde, dökme demir kulak, balyoz ve dokuları (tools/onder/coyun.py, devbas.py).
+kaplan.glb  - Yaralı kaplan: gövde ve doku (tools/yontu/t_kaplan.py). İskeleti ve yürüyüşü tengrik.glb'den gelir; o dosya oyun sahibinindir.

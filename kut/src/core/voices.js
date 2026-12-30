@@ -14,7 +14,7 @@ const KIND = {
   neigh:   { f: 430, F: [1100, 2500], vib: 13, dep: 95, air: 0.7,  d: 0.75, w: 'sawtooth' }, // kara at
   whisper: { f: 180, F: [700, 2600], vib: 11, dep: 30, air: 1.3,  d: 0.7,  w: 'sine' },     // gölge
 };
-const OF = { boru: 'growl', abasi: 'grunt', albasti: 'wail', karakam: 'chant', nobetci: 'iron', okcu: 'grunt', karakus: 'shriek', kor: 'iron', kirici: 'grunt', golge: 'whisper', suvari: 'neigh', tugbeyi: 'iron', pasbey: 'iron', yelbegen: 'whisper', alkarisi: 'wail', yutpa: 'growl', yutan: 'growl', yutgolge: 'whisper' };
+const OF = { boru: 'growl', abasi: 'grunt', albasti: 'wail', karakam: 'chant', nobetci: 'iron', okcu: 'grunt', karakus: 'shriek', kor: 'iron', kirici: 'grunt', golge: 'whisper', suvari: 'neigh', tugbeyi: 'iron', pasbey: 'iron', yelbegen: 'whisper', alkarisi: 'wail', yutpa: 'growl', yutan: 'growl', yutgolge: 'whisper', demirkus: 'shriek', zincirkazik: 'iron', coyun: 'iron', celejder: 'growl' };
 //             perde başı→sonu, süre çarpanı, ses düzeyi
 const ACT = { alert: [1.05, 1.35, 1.2, 0.3], attack: [1.3, 0.9, 0.7, 0.32], hurt: [1.6, 1.1, 0.4, 0.22], die: [1.2, 0.45, 1.7, 0.34] };
 

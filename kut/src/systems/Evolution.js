@@ -51,7 +51,7 @@ export class Evolution {
   busy() {
     const g = this.game, P = g.player;
     if (P.dead) return 'Önce ayağa kalk';
-    if (g.descent.run || g.passage.inside) return 'Yer altındayken olmaz, bozkıra çık';
+    if (g.descent.run || g.passage.inside || g.lower?.on) return 'Yer altındayken olmaz, bozkıra çık';
     if (g.arena.run || g.arena.mem.run || this.run) return 'Meydandaki dövüş bitmeden olmaz';
     if (g.prologue.on || g.side.saga?.run) return 'Önce elindeki işi bitir';
     if (g.bossFight.active || g.enemies.some((e) => e.engaged && e.pos.distanceToSquared(P.pos) < 400)) return 'Yakında düşman var';

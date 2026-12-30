@@ -3,6 +3,8 @@ import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } 
 import { ENEMY_TYPES } from './Enemy.js';
 import { makeKiyan, makeNukuz, makeBorte } from './valleyPeople.js';
 import { makeAyAta, makeGunAna, makeKaraKazan } from './skyPeople.js';
+import { LOW_MAKE, LOW_SCALE } from './lowPeople.js';
+import { BEAST_MAKE, BEAST_SCALE } from './beastActors.js';
 
 /**
  * Bölüm V'in sahadaki kişileri. Kerey (kuzgunun insan hâli), Alaca (Toyun'un oğlu) ve silahsız Temir Han burada
@@ -60,14 +62,14 @@ export function makeTemirKisi() {
 
 /** Gök Yeleli: bozkurt; kürkü göğe çalar. */
 const makeGokBoru = () => { const w = ENEMY_TYPES.boru.make(); w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.95, 1.35, 1.9)); } }); return w; };
-const MAKE = { ayata: makeAyAta, gunana: makeGunAna, karakazan: makeKaraKazan, gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
-const SCALE = { ayata: 1.16, gunana: 1.16, temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
+const MAKE = { ...LOW_MAKE, ...BEAST_MAKE, ayata: makeAyAta, gunana: makeGunAna, karakazan: makeKaraKazan, gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
+const SCALE = { ...LOW_SCALE, ...BEAST_SCALE, ayata: 1.16, gunana: 1.16, temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
 
 /** Sahada duran ya da yürüyen kişi. */
 export function person(kind) {
   const make = MAKE[kind], mesh = new THREE.Group(), body = make(); mesh.add(body); mesh.scale.setScalar(SCALE[kind] || 1);
   mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { kind, mesh, body, parts: body.userData.parts, act: body.userData.act, pos: new THREE.Vector3(), face: 0, t: Math.random() * 5, v: 0, want: undefined };
+  return { kind, mesh, body, parts: body.userData.parts, act: body.userData.act, anim: body.userData.anim, pos: new THREE.Vector3(), face: 0, t: Math.random() * 5, v: 0, want: undefined };
 }
 /** Bir karelik hareket: v hızla yürür; look verilirse durunca oraya bakar; low: korkup eğilir. */
 export function walk(m, v, dt, look = null, low = false) {
@@ -76,6 +78,7 @@ export function walk(m, v, dt, look = null, low = false) {
   m.face += Math.atan2(sin(a - m.face), cos(a - m.face)) * Math.min(1, dt * 7);
   const k = Math.min(1, m.v / 3), ph = (m.ph = (m.ph || 0) + dt * (0.8 + m.v * 1.1)), s = sin(ph * 3.6);
   m.mesh.rotation.y = m.face; m.mesh.position.copy(m.pos); m.mesh.position.y += Math.abs(s) * 0.05 * k - (low ? 0.16 : 0);
+  if (m.anim) { m.mesh.position.y = m.pos.y; m.anim(dt, m.v, m); return; }
   if (m.act) { m.act(m.t + ph, m.v, 0, 0, (m.fake ??= { move: null, state: 'idle', pos: m.pos })); return; }
   const p = m.parts; if (!p) return;
   const idle = 0.05 * sin(m.t * 1.8);

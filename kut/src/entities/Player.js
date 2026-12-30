@@ -443,7 +443,7 @@ export class Player {
   }
 
   /** Yeraltında ya da mağaradayken güvenli yer (girilen kapının önü) kaydedilir. */
-  get savePos() { return this.game.descent?.run?.back || this.game.passage?.savePos || this.pos; }
+  get savePos() { return this.game.descent?.run?.back || this.game.lower?.savePos || this.game.passage?.savePos || this.pos; }
   serialize() {
     const at = this.dead ? { x: 0, z: 8 } : this.savePos; // ölüyken kapatılırsa: obada, dinlenmiş (respawn gibi)
     return { cls: this.cls, look: this.look, name: this.name, level: this.level, xp: this.xp, hp: this.dead ? this.maxHp : this.hp, potions: this.dead ? this.maxPotions : this.potions, x: at.x, z: at.z,
@@ -1367,6 +1367,7 @@ export class Player {
     return v < (this.runV + this.sprintV) / 2 ? 'run' : 'sprint';
   }
 
+  get ridePose() { return this.def?.model?.ridePose || RIDE_POSE; }
   /** Binekte: binici oturur, hayvan hızına göre yürür/dörtnala koşar. */
   animateRiding(dt) {
     const cm = this.cm, M = this.mount;

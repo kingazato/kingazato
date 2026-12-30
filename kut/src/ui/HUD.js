@@ -18,7 +18,7 @@ const setRow = (el, ic, name, val) => { el.innerHTML = `${icon(ic)}<span>${name}
 
 /** Sabit zırhlı sınıfların seçim ekranındaki kısa notu */
 /** Ad ve can çubuğunun yerden yüksekliği (ölçeksiz boy + pay): alçak hayvanlarda gövdenin hemen üstünde. */
-const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6, tugbeyi: 2.3, pasbey: 2.25, buzkarasi: 2.3, yelbegen: 2.75, yutgolge: 2.75, yutan: 2.7, yutpa: 2.2, alkarisi: 2.05 };
+const TAG_H = { boru: 1.75, engerek: 1.9, abasi: 2.25, albasti: 2.25, kor: 2.1, nobetci: 2.2, okcu: 2.2, golge: 2.5, kirici: 2.35, karakam: 2.5, karakus: 3, suvari: 3.6, tugbeyi: 2.3, pasbey: 2.25, buzkarasi: 2.3, yelbegen: 2.75, yutgolge: 2.75, yutan: 2.7, yutpa: 2.2, alkarisi: 2.05, demirkus: 3, zincirkazik: 1.9, coyun: 2.6, celejder: 3.4 };
 const FIXED_NOTE = {
   barbar: 'Boz Pençe Zırhı · Kızıl deri, bronz ve kürk.',
   suikast: 'Kuzgun Zırhı · Gece mavisi, turkuaz ve altın.',
@@ -541,10 +541,12 @@ export class HUD {
     ctx.clip();
     const sx = (P.pos.x + WORLD.size / 2 - VIEW) * pxPerM, sz = (P.pos.z + WORLD.size / 2 - VIEW) * pxPerM;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.worldMap, sx, sz, VIEW * 2 * pxPerM, VIEW * 2 * pxPerM, 0, 0, W, W);
+    const alt = g.lower?.on && g.lower.map;
+    if (alt) { ctx.fillStyle = '#12262b'; ctx.fillRect(0, 0, W, W); const m = alt.width / (2 * alt.U); ctx.drawImage(alt, (P.pos.x - alt.X + alt.U - VIEW) * m, (P.pos.z - alt.Z + alt.U - VIEW) * m, VIEW * 2 * m, VIEW * 2 * m, 0, 0, W, W); }
+    else ctx.drawImage(this.worldMap, sx, sz, VIEW * 2 * pxPerM, VIEW * 2 * pxPerM, 0, 0, W, W);
     const toMap = (x, z) => [half + (x - P.pos.x) * scale, half + (z - P.pos.z) * scale];
     // Önemli yerler: kale ve tapınak altın, şelale mavi baklava
-    for (const p of [PLACES.citadel, PLACES.shrine, PLACES.falls]) {
+    for (const p of alt ? [] : [PLACES.citadel, PLACES.shrine, PLACES.falls]) {
       const [mx, my] = toMap(p.x, p.z);
       ctx.save();
       ctx.translate(mx, my);
@@ -559,7 +561,7 @@ export class HUD {
 
     // Görev bölgesi
     const q = g.quests.current();
-    const goal = q
+    const goal = alt && !(q && g.quests.state[q.id].status === 'active') ? (g.quests.nextAvailable() ? g.lower.hearth : null) : q
       ? (g.quests.state[q.id].status === 'ready' ? (q.id === 'q3' ? g.passage.goal : { ...PLACES.camp, r: 8 }) : g.chapter?.goal(q) || q.area)
       : (g.quests.nextAvailable() ? { ...PLACES.camp, r: 8 } : null);
     if (goal) {
@@ -589,7 +591,7 @@ export class HUD {
       }
     }
     // Dünya olayı: renkli halka ya da kenarda ok
-    for (const ev of [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || []), ...(g.land?.marks() || []), ...(g.gods?.marks() || [])]) if (ev) {
+    for (const ev of alt ? [] : [g.atlas?.pin && { ...g.atlas.pin, r: 3, color: '#7fe5ff' }, g.events?.mapMark(), g.side?.saga.mapMark(), ...(g.side?.trials.marks() || []), ...(g.land?.marks() || []), ...(g.gods?.marks() || [])]) if (ev) {
       const [gx, gz] = toMap(ev.x, ev.z), pulse = 1 + 0.25 * Math.sin(g.time * 5);
       if (Math.hypot(gx - half, gz - half) < half - 8) {
         ctx.strokeStyle = ev.color; ctx.lineWidth = 2.5;
@@ -682,12 +684,12 @@ export class HUD {
     else if (q) {
       const st = g.quests.state[q.id];
       html = st.status === 'ready'
-        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : q.post ? `${q.raven === false ? 'Rüzgâr' : 'Kuzgun'} haberi götürüyor` : 'Obaya dön, Kam Bögü ile konuş'}</div>`
+        ? `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp done">✔ Tamamlandı</div><div class="qh">${q.id === 'q3' ? 'İnin arkasındaki altın damgalı mağaradan geç' : g.lower?.on ? 'Yoldaşların geliyor' : q.post ? `${q.raven === false ? 'Rüzgâr' : 'Kuzgun'} haberi götürüyor` : 'Obaya dön, Kam Bögü ile konuş'}</div>`
         : `<div class="qt">GÖREV</div><div class="qn">${q.title}</div><div class="qp">${{ seal: 'Damga', kor: 'Muhafız', kat: 'Aşılan kat', dua: 'Dua', erlikhan: 'Erlik Han' }[q.target] || q.label || g.enemyName(q.target)}: ${st.progress} / ${q.count}</div><div class="qh">${(q.steps ? g.story.now : g.sons?.now) || q.hint}</div>`;
     } else if (g.quests.nextAvailable()) {
-      html = `<div class="qt">${g.quests.state.q53.status === 'done' ? 'BÖLÜM VII · AY\'I YUTAN' : g.quests.state.q45.status === 'done' ? 'BÖLÜM VI · DEMİR DAĞ' : g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
+      html = `<div class="qt">${g.quests.state.q61.status === 'done' ? 'BÖLÜM VIII · YERİN ALTINDAKİ YER' : g.quests.state.q53.status === 'done' ? 'BÖLÜM VII · AY\'I YUTAN' : g.quests.state.q45.status === 'done' ? 'BÖLÜM VI · DEMİR DAĞ' : g.quests.state.q21.status === 'done' ? 'BÖLÜM V · BOŞ TAHT' : g.quests.state.q12.status === 'done' ? 'BÖLÜM IV · ERLİK\'İN OĞULLARI' : g.quests.state.q9.status === 'done' ? 'BÖLÜM III · YEDİ KATIN SAHİBİ' : g.quests.state.q3.status === 'done' ? 'BÖLÜM II · KÜL KAPISI' : 'GÖREV'}</div><div class="qn">Kam'ın Çağrısı</div><div class="qh">Obadaki Kam Bögü ile konuş</div>`;
     } else if (g.quests.allDone()) {
-      html = `<div class="qt">BEŞ DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
+      html = `<div class="qt">ALTI DESTAN</div><div class="qn">Tamamlandı</div><div class="qh">Bozkırı özgürce dolaş</div>`;
     }
     const lead = g.side?.lead;
     for (const sq of g.land?.busy ? [] : g.side?.active() || []) { // yan görevler: kısa satır, yönelinen en üstte ve dolu işaretli
@@ -700,7 +702,8 @@ export class HUD {
     // Yer adı
     let place = 'Bozkır';
     for (const p of Object.values(PLACES)) if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < p.r + 12) place = p.name;
-    const wx = g.descent?.run ? '' : g.world.weather;
+    if (g.lower?.on) place = g.lower.place;
+    const wx = g.descent?.run || g.lower?.on ? '' : g.world.weather;
     if (['Yağmur', 'Fırtına', 'Sis'].includes(wx)) place += ` · ${wx}`;
     if (place !== this.lastPlace) { el.place.textContent = place; this.lastPlace = place; }
 

@@ -15,7 +15,7 @@ export class Contact {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -60,
       vertexShader: 'attribute float k; varying vec3 q; void main() { q = vec3(position.xz, k); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
       fragmentShader: 'varying vec3 q; void main() { float r = dot(q.xy, q.xy); if (r > 1.) discard; float a = (1. - r); gl_FragColor = vec4(.012, .014, .02, a * a * (.55 + .45 * a) * q.z); }' });
-    const im = (this.mesh = new THREE.InstancedMesh(g, m, MAX)); im.frustumCulled = false; im.count = 0; im.renderOrder = -1; im.name = 'temas'; scene.add(im);
+    const im = (this.mesh = new THREE.InstancedMesh(g, m, MAX)); im.frustumCulled = false; im.count = 0; im.renderOrder = -1; im.name = 'temas'; im.userData.hep = true; scene.add(im);
   }
   begin(cam, day) { this.n = 0; this.cam = cam; this.day = 0.62 - 0.1 * day; }
   /** Gövdenin altına gölge. r: yarıçap (m), sx/sz: en ve boy çarpanı, yaw: baktığı yön. */

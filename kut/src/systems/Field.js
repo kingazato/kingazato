@@ -41,7 +41,7 @@ export class Field {
   spawn(id, c, types, { r = 11, chase = false, a0 = Math.random() * 6.28, arc = 6.28, min = 11 } = {}) {
     const g = this.game, L = (this.foes[id] ??= []);
     return types.map((t, i) => {
-      const a = a0 + (i / types.length) * arc, q = this.clear(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, 1.2), p = g.safeSpot(q.x, q.z, min), e = g.pool.take(t, p.x, p.z);
+      const a = a0 + (i / types.length) * arc, q = this.clear(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r, 1.2), p = this.dry(g.safeSpot(q.x, q.z, min), c, r), e = g.pool.take(t, p.x, p.z);
       e.summoned = true; e.saga = true; e.respawnT = Infinity;
       e.home.set(c.x, heightAt(c.x, c.z), c.z); e.pos.set(p.x, heightAt(p.x, p.z), p.z); e.mesh.position.copy(e.pos);
       g.enemies.push(e); L.push(e);
@@ -49,6 +49,13 @@ export class Field {
       g.particles.burst(e.pos.clone().setY(e.pos.y + 0.6), { count: 14, color: '#3a3040', speed: 3, up: 2, size: 0.2, life: 0.8, spread: 1 });
       return e;
     });
+  }
+  /** Doğan düşman suyun ya da kayanın içinde kalmasın: basılmaz yere denk geldiyse çevredeki en yakın basılır yere alınır. */
+  dry(p, c, r) {
+    const w = this.game.world, alt = !!this.game.lower?.on, yol = (x, z) => { if (alt) for (let k = 1; k < 9; k++) if (!w.canWalk(c.x + ((x - c.x) * k) / 9, c.z + ((z - c.z) * k) / 9)) return false; return w.canWalk(x, z); }; // alt bozkırda gölün öte yakasında da doğmaz: düşman dümdüz gelir
+    if (yol(p.x, p.z)) return p; let best = null, bd = 1e9;
+    for (const k of [1, 0.7, 0.45, 1.35]) for (let i = 0; i < 16; i++) { const a = i * 0.3927, x = c.x + Math.sin(a) * r * k, z = c.z + Math.cos(a) * r * k, d = Math.hypot(x - p.x, z - p.z); if (d < bd && yol(x, z) && w.isClear(x, z, 1)) { bd = d; best = { x, z }; } }
+    return best || (w.canWalk(p.x, p.z) ? p : { x: c.x, z: c.z });
   }
   /** Seviyeye uygun düşman türleri. */
   types(n) { const L = this.game.player.level, pool = L >= 9 ? ['nobetci', 'golge', 'abasi', 'okcu', 'boru'] : L >= 6 ? ['abasi', 'okcu', 'boru', 'albasti'] : ['abasi', 'boru', 'abasi']; return Array.from({ length: n }, (_, i) => pool[i % pool.length]); }

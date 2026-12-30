@@ -49,11 +49,12 @@ export function drawMap(menu) {
   const c = b.querySelector('canvas'), S = c.width, k = S / (2 * U), to = (x, z) => [(x + U) * k, (z + U) * k];
   c.onclick = (e) => {
     const r = c.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 2 * U - U, z = ((e.clientY - r.top) / r.height) * 2 * U - U;
-    if (Math.hypot(x, z) > WORLD.radius) return;
+    if (g.lower?.on || Math.hypot(x, z) > WORLD.radius) return;
     A.pin = A.pin && Math.hypot(A.pin.x - x, A.pin.z - z) < 14 ? null : { x, z };
     paint();
   };
   const paint = () => {
+    if (g.lower?.on) return paintLow(c, g, S);
     const ctx = c.getContext('2d'), M = g.ui.worldMap, pm = M.width / WORLD.size;
     ctx.clearRect(0, 0, S, S); ctx.save();
     ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 3, 0, 7); ctx.clip();
@@ -87,6 +88,15 @@ export function drawMap(menu) {
     ctx.restore();
   };
   paint(); buildBig(() => { if (c.isConnected) paint(); });
+}
+
+/** Alt bozkırın haritası (V61). */
+function paintLow(c, g, S) {
+  const ctx = c.getContext('2d'), M = g.lower.map, k = S / (2 * M.U), to = (x, z) => [(x - M.X + M.U) * k, (z - M.Z + M.U) * k]; ctx.clearRect(0, 0, S, S); ctx.save(); ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 3, 0, 7); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(M, 0, 0, S, S);
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const text = (t, x, y, z, col) => { ctx.font = `700 ${z}px "Alegreya Sans", sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,20,24,.9)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+  for (const [n, X, Z] of g.lower.names) { const [x, y] = to(X, Z); ctx.fillStyle = '#ffd9a0'; ctx.strokeStyle = '#10262b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke(); text(n, Math.max(90, Math.min(S - 90, x)), y + 30, 23, '#e6fbff'); }
+  const G = g.atlas.goal(); if (G) { const [x, y] = to(G.x, G.z); ctx.setLineDash([9, 7]); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd75a'; ctx.beginPath(); ctx.arc(x, y, Math.max(16, (G.r || 4) * k), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  const P = g.player, [x, y] = to(P.pos.x, P.pos.z); ctx.translate(x, y); ctx.rotate(Math.PI - P.facing); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(12, 13); ctx.lineTo(0, 6); ctx.lineTo(-12, 13); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
 }
 
 /** Bölge iyeleri: temizlenen, bekleyen ve uyuyan topraklar. */

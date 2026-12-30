@@ -1,4 +1,4 @@
-# Lisans listesi (Adım 33, son güncelleme V56)
+# Lisans listesi (Adım 33, son güncelleme V61)
 
 | Varlık | Kaynak | Lisans | Yayın notu |
 |---|---|---|---|
@@ -50,6 +50,8 @@
 | V60: Yelbeğen'in modeli (`src/assets/models/yutan.glb`), Ay Ata, Gün Ana, Kara Kazan, beş çalgı, tunç aynalar, Ay'ın yüzü ve gök sahneleri | Bu proje için kodla yapıldı (`tools/onder/yutan.py`, Blender bpy; `src/entities/{skyPeople,calgi,moonFoes}.js`, `src/world/moonProps.js`) | Dış model, doku ya da ses yok | Ticari kullanım serbest |
 | V60.1: Bölüm VII'nin ve az konuşanların sesi (`ayata, gunana, yelbegen, sahmeran, temirhan, karas, badis, singay, elci, obali, genc, ataalp, erlik, iye.kses`) | Bu proje için üretildi (`tools/ses/`): VoxCPM2, yazılı ses tarifinden; gerçek kişi örneği yok | Model ve ağırlıkları Apache 2.0 ([model sayfası](https://huggingface.co/openbmb/VoxCPM2)) | Ticari kullanım serbest |
 | V60.1: taht salonunda dokuz oğlun oturakları ve sancaklar (`src/world/sons.js`) | Bu proje için kodla çizildi | Projeye ait | Dışarıdan model ya da doku eklenmedi |
+| V61: alt bozkır (taş gök, billurlar, dünya ağacı, mavi otağ, demir ev, göl, tuz düzlüğü, dökümhane), Çoyun Kulak (`src/assets/models/coyun.glb`), ağacın ejderhası, demir kuşlar, Kara Kuş, Celmoguz, Maamıtlar, Kök Döö, Kül Ayım, uçuş sahnesi | Bu proje için kodla yapıldı (`tools/onder/coyun.py`, Blender bpy; `src/world/{lowland,lowProps}.js`, `src/entities/{dragon,lowFoes,lowPeople,beastActors}.js`, `src/systems/Flight.js`); var olan kaya, ağaç ve insan kitleri kullanıldı | Dış model, doku ya da ses yok | Ticari kullanım serbest |
+| V61: yaralı kaplan (`src/assets/models/kaplan.glb`) | Gövdesi ve dokusu bu proje için kodla yontuldu (`tools/yontu/t_kaplan.py`); **iskelet ve yürüyüş** oyun sahibinin tengrik dosyasından | Gövde projeye ait; hareketler için belge elimde yok | Hareketler **doğrulanmadı**, tengrik ile aynı durum |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Satışı yasak olduğu bilinen model **bulunmadı**.

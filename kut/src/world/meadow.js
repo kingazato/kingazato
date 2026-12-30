@@ -105,11 +105,17 @@ const RINGS = [
  * yeniden doldurulur (uzak kuşakta kare başına en çok iki hücre). Dönen fonksiyon her kare çağrılır: (kameraKonumu, yoğunluk).
  */
 export function buildMeadow(scene) {
-  const card = meadowCard(), rings = RINGS.map((r, i) => ring(scene, card, r, i));
+  const card = (CARD ??= meadowCard()), rings = RINGS.map((r, i) => ring(scene, card, r, i));
+  return (cam, density = 1) => { for (const r of rings) r(cam, density); };
+}
+let CARD = null;
+/** V61: başka bir yerin çayırı. F.y(x, z) yükseklik · F.tint(x, z, renk) · F.ok(x, z, y, rnd) otun boyu (0: bitmez). */
+export function fieldMeadow(scene, F) {
+  const card = (CARD ??= meadowCard()), rings = RINGS.map((r, i) => ring(scene, card, r, i, F));
   return (cam, density = 1) => { for (const r of rings) r(cam, density); };
 }
 
-function ring(scene, { geo, mat: base }, R, order) {
+function ring(scene, { geo, mat: base }, R, order, F = null) {
   const CELL = R.cell, PER = R.per, meshes = [], mat = base.clone(), f = (v) => v.toFixed(2);
   LEAF_MATS.push(mat);
   addWind(mat, 0.096, 0.52, true);
@@ -139,7 +145,18 @@ function ring(scene, { geo, mat: base }, R, order) {
   }
   let lastX = null, lastZ = null, dens = 1; const wait = [];
 
+  function sow(mesh, cx, cz) { // F'nin çayırı
+    const rng = mulberry32((cx * 0xec4ba7) ^ (cz * 32452843) ^ (order * 7919)), x0 = cx * CELL, z0 = cz * CELL; mesh.userData.key = cx + ',' + cz; let n = 0;
+    for (let k = 0; k < Math.round(PER * dens); k++) {
+      const x = x0 + rng() * CELL, z = z0 + rng() * CELL, y = F.y(x, z), patch = 0.5 + 0.25 * Math.sin(x * 0.83 + z * 0.57) + 0.25 * Math.cos(z * 1.47 - x * 0.62), a = rng(), b = rng(), e = rng(), w = rng(), t = rng(), h = a > 0.5 + 0.65 * patch ? 0 : F.ok(x, z, y, rng); if (h <= 0) continue;
+      dummy.position.set(x, y - 0.02, z); dummy.quaternion.setFromUnitVectors(UP, lean.set((y - F.y(x + 0.6, z)) * 1.1, 1, (y - F.y(x, z + 0.6)) * 1.1).normalize()).multiply(spin.setFromAxisAngle(UP, b * Math.PI * 2));
+      dummy.scale.set((0.73 + e * 0.44) * R.w, (0.54 + 0.51 * patch + w * 0.45) * R.h * h, (0.73 + w * 0.44) * R.w); dummy.updateMatrix(); mesh.setMatrixAt(n, dummy.matrix); mesh.setColorAt(n++, F.tint(x, z, c).multiplyScalar(0.72 + t * 0.56));
+    }
+    mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; if (n) mesh.computeBoundingSphere();
+  }
+
   function fill(mesh, cx, cz) {
+    if (F) return sow(mesh, cx, cz);
     const rng = mulberry32((cx * 0xec4ba7) ^ (cz * 32452843) ^ (order * 7919));
     const x0 = cx * CELL, z0 = cz * CELL;
     mesh.userData.key = cx + ',' + cz;

@@ -46,6 +46,7 @@ export const FEATS = [
   { id: 'final3', name: 'Boş Tahtın Sözü', desc: 'Üçüncü Destan\'ı bitir', stat: 'final3', goal: 1, hard: true },
   { id: 'final4', name: 'Dağı Eriten', desc: 'Dördüncü Destan\'ı bitir', stat: 'final4', goal: 1, hard: true },
   { id: 'final5', name: 'Ay\'ı Geri Getiren', desc: 'Beşinci Destan\'ı bitir', stat: 'final5', goal: 1, hard: true },
+  { id: 'final6', name: 'Suyu Çıkaran', desc: 'Altıncı Destan\'ı bitir', stat: 'final6', goal: 1, hard: true },
   { id: 'firtina', name: 'Bozkır Fırtınası', desc: '3 düşmanı art arda yen (çoklu kıyım)', stat: 'multi', goal: 3, max: true },
   { id: 'foto', name: 'Bozkır Ressamı', desc: 'Fotoğraf modunda bir kare çek', stat: 'photo', goal: 1 },
   { id: 'olay', name: 'Bozkırın Koruyucusu', desc: '3 dünya olayını başar (baskın, yıldız, Umay\'ın izi)', stat: 'event', goal: 3, max: true },

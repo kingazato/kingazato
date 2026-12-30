@@ -74,7 +74,7 @@ export class Gods extends Story {
   get open() { return this.step >= 1; }
   update(dt) {
     const g = this.game, P = g.player; this.riv.always(dt); if (this.below) { if (g.descent.run?.state !== 'play') this.bodyTick(dt); return; } this.held = null; this.play += dt;
-    if (g.descent.run || g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { this.hideGod(); this.riv.away(); return this.show(null, 0); }
+    if (g.descent.run || g.passage.inside || g.lower?.on || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { this.hideGod(); this.riv.away(); return this.show(null, 0); }
     const D = hypot(P.pos.x - SOFRA.x, P.pos.z - SOFRA.z); this.D = D;
     if (!this.site3 && D < 150 && g.state === 'play') this.site3 = buildSofra(g.world);
     if (this.site3) this.look(dt, D);

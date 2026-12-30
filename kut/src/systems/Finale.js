@@ -101,7 +101,7 @@ export class Finale {
 
   // ------------------------------------------------------------------ bitiş sahnesi
   play(part = 1) {
-    const g = this.game, P = g.player, two = part === 2, three = part === 3, four = part === 4, five = part === 5, S = g.quests.state;
+    const g = this.game, P = g.player, two = part === 2, three = part === 3, four = part === 4, five = part === 5, six = part === 6, S = g.quests.state;
     if (document.querySelector('.finale')) return;
     if (document.pointerLockElement) document.exitPointerLock();
     if (P.riding) P.dismount();
@@ -111,15 +111,15 @@ export class Finale {
     g.music?.victory();
     const T = Math.round(this.time / 60), kills = g.feats?.stats.kill || 0;
     if (three) { this.end = S.q45.pick || 'kir'; g.side.applyRewards(); }
-    if (four || five) g.side.applyRewards();
-    const lines = five ? this.fifthEnd() : four ? this.fourthEnd() : three ? this.thirdEnd() : two ? ['Ozan der ki:', 'Dokuz oğul uyandı, üç tuğ dikildi, gökten yıldız eksildi.', g.sons.mercy ? 'Biri kılıçla devrildi, biri sözle kazanıldı; demir bile bağışlanınca yumuşadı.' : 'Kömür söndü, demir kırıldı, kanat yere indi; Karaş Han atsız kaldı.',
+    if (part > 3) g.side.applyRewards();
+    const lines = six ? this.sixthEnd() : five ? this.fifthEnd() : four ? this.fourthEnd() : three ? this.thirdEnd() : two ? ['Ozan der ki:', 'Dokuz oğul uyandı, üç tuğ dikildi, gökten yıldız eksildi.', g.sons.mercy ? 'Biri kılıçla devrildi, biri sözle kazanıldı; demir bile bağışlanınca yumuşadı.' : 'Kömür söndü, demir kırıldı, kanat yere indi; Karaş Han atsız kaldı.',
       `${P.name || 'Alp'} çerağı avucunda taşıdı, ataların önünde durdu, taht kurulan ini boş bıraktı.`, 'Güneş o sabah vaktinden önce doğdu. Kimse ona neden erken geldin demedi.', '"Yeriniz yurdunuz hep şen, ocağınız hep yanar olsun. Bu destan da senindir."'] : ['Ozan der ki:', 'Yedi kat aşıldı, dokuz kilit kırıldı; Erlik Han dizini yere koydu.', 'O gece obada hiçbir ocak sönmedi, hiçbir çocuk ağlamadı.',
       `${P.name || 'Alp'} ateşin başına oturdu. Kimse nasıl olduğunu sormadı, herkes anlattı.`, 'Dede Korkut geldi, kopuzunu aldı eline:', '"Ölüm geldiğinde arı imandan ayırmasın. Bu destan senindir."'];
     const el = document.createElement('div');
     el.className = 'finale'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Destanın sonu');
-    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>${five ? 'BEŞİNCİ' : four ? 'DÖRDÜNCÜ' : three ? 'ÜÇÜNCÜ' : two ? 'İKİNCİ' : 'BİRİNCİ'} DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
+    el.innerHTML = `<div class="fn-text"></div><div class="fn-card"><em>${six ? 'ALTINCI' : five ? 'BEŞİNCİ' : four ? 'DÖRDÜNCÜ' : three ? 'ÜÇÜNCÜ' : two ? 'İKİNCİ' : 'BİRİNCİ'} DESTAN TAMAMLANDI</em><h2></h2><div class="fn-stats"></div>
       <div class="buttons"><button data-x="share">Destanını Paylaş</button><button data-x="plus">Destan+ Başlat</button><button data-x="stay">Bozkırda Kal</button></div>
-      <p>${five ? { pay: 'Kalıcı kazanç: kut kapasiten %5 arttı. ', bagla: 'Kalıcı kazanç: vuruş gücün %3 arttı. ', butun: 'Kalıcı kazanç: canın %4 arttı. ' }[S.q61.pick || 'pay'] : four ? { kiyan: 'Kalıcı kazanç: canın %4 arttı. ', nukuz: 'Kalıcı kazanç: vuruş gücün %3 arttı. ', borte: 'Kalıcı kazanç: canın ve vuruş gücün %2 arttı. ' }[S.q53.pick || 'borte'] : three ? { otur: 'Kalıcı kazanç: vuruş gücün %5 arttı. ', birak: 'Kalıcı kazanç: canın %8 arttı. ', kir: 'Kalıcı kazanç: kut kapasiten %10 arttı. ' }[this.end] : `Yeni: bozkırda kalırsan Kam Bögü ${two ? 'üçüncü' : 'ikinci'} destanı anlatır. `}Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
+      <p>${six ? { su: 'Kalıcı kazanç: canın %4 arttı. ', silah: 'Kalıcı kazanç: vuruş gücün %3 arttı. ', yele: 'Kalıcı kazanç: bineğin %4 hızlandı. ' }[S.q69.pick || 'su'] : five ? { pay: 'Kalıcı kazanç: kut kapasiten %5 arttı. ', bagla: 'Kalıcı kazanç: vuruş gücün %3 arttı. ', butun: 'Kalıcı kazanç: canın %4 arttı. ' }[S.q61.pick || 'pay'] : four ? { kiyan: 'Kalıcı kazanç: canın %4 arttı. ', nukuz: 'Kalıcı kazanç: vuruş gücün %3 arttı. ', borte: 'Kalıcı kazanç: canın ve vuruş gücün %2 arttı. ' }[S.q53.pick || 'borte'] : three ? { otur: 'Kalıcı kazanç: vuruş gücün %5 arttı. ', birak: 'Kalıcı kazanç: canın %8 arttı. ', kir: 'Kalıcı kazanç: kut kapasiten %10 arttı. ' }[this.end] : `Yeni: bozkırda kalırsan Kam Bögü ${two ? 'üçüncü' : 'ikinci'} destanı anlatır. `}Destan+: gücün ve eşyan seninle kalır, hikâye baştan başlar, düşmanlar güçlenir ve daha çok EXP verir.</p></div>`;
     const box = el.querySelector('.fn-text');
     lines.forEach((l, i) => { const p = document.createElement('p'); p.textContent = l; p.style.animationDelay = `${0.4 + i * 2.1}s`; box.appendChild(p); });
     el.querySelector('h2').textContent = P.name || 'Alp';
@@ -170,6 +170,16 @@ export class Finale {
       S.q59.pick === 'iyi' ? 'Gün Ana sözün arkasını duydu, ilk ışığını sormadan verdi.' : 'Gün Ana gerçeği duydu, o sabah biraz erken doğdu.',
       { pay: 'Yelbeğen her ay payını alır. Oba bakar, "afiyet olsun" der.', bagla: 'Dolunaya bak: yedi baş, bir çalı, bir kazan. Tutunan düşmez.', butun: 'Demir Dağ\'ın vadisinden horultu gelir. Çocuklar kapısına çalı bırakır.' }[S.q61.pick] || 'Ay yerine döndü, tencereler ocağa.',
       '"Karanlık gecelerde ayın dolun olsun, yolun aydın olsun. Bu destan senindir."'];
+  }
+
+  /** Altıncı destanın sözü. */
+  sixthEnd() {
+    const g = this.game, S = g.quests.state, ad = g.player.name || 'Alp';
+    return ['Ozan der ki:', `Pınar kurudu, yer yarıldı. ${ad} suyun ardından aşağı indi, atı orada dile geldi.`,
+      { ayi: 'Zinciri kırılan ayı borcunu pençesiyle ödedi.', kaplan: 'Dikeni çekilen kaplan borcunu sessizce ödedi.', karinca: 'Kırk bin karınca bir teşekkürü bölüştü, demir delik deşik oldu.' }[S.q68.pick] || 'Yedi canlı devin yedi kuşu yere düştü.',
+      { anlat: 'Kül Ayım\'a söz verildi; o gece obada ilk kez mavi ottan söz açıldı.', gel: 'Kül Ayım babasını bırakmadı, ama o gün ilk kez biri ona sormuştu.', sus: 'Kül Ayım söz istemedi. Gölünde tutulmayan bir söz eksik kaldı.' }[S.q66.pick] || 'Aşağıda bir kız suyun sesini dinledi.',
+      { su: 'Pınarın dibinde bir tüy durur. Eğilip bakan kendini biraz daha yukarıda görür.', silah: `${ad} silahını kaldırınca kabzasında rüzgâr eser.`, yele: 'Bir binek geçer bozkırdan, yelesinde kara bir tüy. Dinleyen olursa konuşur.' }[S.q69.pick] || 'Su yukarı döndü, testiler doldu.',
+      '"Akan suyun kurumasın, kanadın kırılmasın, düştüğün yerden kalkasın. Bu destan senindir."'];
   }
 
   /** Destan+: hikâye sıfırlanır; seviye, eşya, ün, binek ve demirci kalır. */

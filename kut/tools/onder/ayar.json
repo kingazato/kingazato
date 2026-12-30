@@ -680,5 +680,43 @@
     "b": 3
    }
   }
+ },
+ "coyun": {
+  "src": "nobetci",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "Hit",
+   "Fall"
+  ],
+  "poz": [
+   "KesikSag",
+   "KesikSol",
+   "TepeDarbe",
+   "Hucum",
+   "Cagir"
+  ],
+  "tempo": 1.08,
+  "ds": 1,
+  "glow": 1.9,
+  "arm": 5,
+  "dalga": {
+   "Kulak.L": {
+    "x": 1.4,
+    "y": 2.6,
+    "z": 1.8,
+    "p": 0.1,
+    "b": 2
+   },
+   "Kulak.R": {
+    "x": 1.0,
+    "y": 1.6,
+    "z": 1.2,
+    "p": 0.4,
+    "b": 1
+   }
+  }
  }
 }

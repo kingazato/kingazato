@@ -2,6 +2,7 @@ import { SONS_QUESTS } from '../data/sonsQuests.js';
 import { THRONE_QUESTS } from '../data/throneQuests.js';
 import { IRON_QUESTS } from '../data/ironQuests.js';
 import { MOON_QUESTS } from '../data/moonQuests.js';
+import { LOWER_QUESTS } from '../data/lowerQuests.js';
 import { weave } from '../data/interludes.js';
 import { PLACES } from '../world/Terrain.js';
 
@@ -223,7 +224,7 @@ export const QUESTS = [
     ],
   },
 ];
-QUESTS.push(...SONS_QUESTS, ...THRONE_QUESTS, ...IRON_QUESTS, ...MOON_QUESTS); // Bölüm IV - VII
+QUESTS.push(...SONS_QUESTS, ...THRONE_QUESTS, ...IRON_QUESTS, ...MOON_QUESTS, ...LOWER_QUESTS); // Bölüm IV - VIII
 weave(QUESTS); // ara görevler yerlerine
 const say = (lines, g) => (typeof lines === 'function' ? lines(g) : lines);
 
@@ -284,7 +285,7 @@ export class Quests {
           { label: `Final sahnesini yeniden izle` },
           { label: `Şimdi değil` },
         ], (i) => {
-          if (i === 1) return t.finale.play(5);
+          if (i === 1) return t.finale.play(6);
           if (i === 0) this.askPlus();
         });
       t.ui.openDialog([[KAM, `Tengri yar ve yardımcın olsun.`]]);
@@ -315,6 +316,12 @@ export class Quests {
         { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir` },
         { label: `Sonra konuşalım` },
       ], (i) => (i === 0 ? this.accept(n) : i === 1 && this.askPlus()));
+    if (n.id === `q62` && r.status === `available`) // beşinci destan bitti
+      return t.ui.choose(KAM, `Ay yerinde Alp. Ama sabah pınardan su yerine ses geldi. Aşağıdan.`, [
+        { label: `Anlat Kam Bögü`, note: `Altıncı Destan · Bölüm VIII: Yerin Altındaki Yer` },
+        { label: `Destan+ başlat`, note: `Hikâye baştan başlar. Gücün ve eşyan kalır, düşmanlar güçlenir` },
+        { label: `Sonra konuşalım` },
+      ], (i) => (i === 0 ? this.accept(n) : i === 1 && this.askPlus()));
     n.id === `q3` && r.status === `ready`
       ? t.ui.openDialog([[KAM, `Tepegöz’ün ininin arkasında bir geçit açıldı. Altın damgayı bul ve mağaradan geç.`]], () =>
           t.raven.guide(t.passage.goal),
@@ -332,8 +339,8 @@ export class Quests {
       { label: `Vazgeçtim` },
     ], (k) => k === 0 && t.finale.plus());
   }
-  /** Konuşma satırları: işlevse o ana göre kurulur; '@' ve {ad} kahramandır. */
-  lines(l) { const ad = this.game.player.name || `Alp`; return say(l, this.game).map(([w, t]) => [w === `@` ? ad : w, t.replaceAll(`{ad}`, ad)]); }
+  /** Konuşma satırları: işlevse o ana göre kurulur; '@' ve {ad} kahraman, '&' aşağıda dile gelen binektir. */
+  lines(l) { const g = this.game, ad = g.player.name || `Alp`; return say(l, g).map(([w, t]) => [w === `@` ? ad : w === `&` ? g.lower.at : w, t.replaceAll(`{ad}`, ad)]); }
   /** Görevi başlatır (Kam Bögü'yle konuşarak ya da kuzgunla). */
   accept(n) {
     const t = this.game, r = this.state[n.id];
@@ -366,6 +373,7 @@ export class Quests {
     if (n.id === `q45`) { t.feats?.on(`final3`); t.finale.play(3); }
     if (n.id === `q53`) { t.feats?.on(`final4`); t.finale.play(4); }
     if (n.id === `q61`) { t.feats?.on(`final5`); t.finale.play(5); }
+    if (n.id === `q69`) { t.feats?.on(`final6`); t.finale.play(6); }
   }
 
   // ------------------------------------------------------------------ kuzgunla teslim (V50)
@@ -383,18 +391,27 @@ export class Quests {
     if (this.wait > 2.2) { this.wait = 0; this.letter(q); }
   }
   letter(q) {
-    const t = this.game;
-    t.raven?.caw();
+    const t = this.game, alt = t.lower?.on; // aşağıda kuzgun yoktur: söz bineğinden ve yoldaşlardan gelir
+    if (!alt) t.raven?.caw();
     // Bölüm V'in ikinci perdesinde kuzgun yoktur: haberi rüzgâr getirir
-    t.ui.openDialog([...(q.raven === false ? [] : [[`Kuzgun`, `Kuzgun omzuna konuyor. Gagasını araladığında Kam Bögü’nün sesi duyuluyor...`]]), ...this.lines(q.done)], () => {
+    t.ui.openDialog([...(q.raven === false || alt ? [] : [[`Kuzgun`, `Kuzgun omzuna konuyor. Gagasını araladığında Kam Bögü’nün sesi duyuluyor...`]]), ...this.lines(q.done)], () => {
       this.finish(q);
       const n = this.nextAvailable();
       if (!n) return;
+      if (alt) return this.offerBelow(n);
       t.ui.choose(KAM, `Sıradaki iş: ${n.title}. ${n.hint}.`, [
         { label: `Hemen yola çıkıyorum`, note: `Obaya dönmeden başla · ${n.xp} EXP` },
         { label: `Önce obaya döneceğim`, note: `Kam Bögü seni ateşin başında bekler` },
       ], (i) => (i === 0 ? this.accept(n) : t.raven?.guide({ x: 0, z: 0 })));
     });
+  }
+  /** Alt bozkırda sıradaki iş: hemen ya da Töştük'ün ateşinde beklenince (Lower.js). */
+  offerBelow(n) {
+    const t = this.game;
+    t.ui.choose(t.lower.at, `Sıradaki iş: ${n.title}. ${n.hint}. Ne diyorsun?`, [
+      { label: `Yola çıkalım`, note: `${n.xp} EXP` },
+      { label: `Biraz dolaşalım`, note: `Hazır olunca Töştük’ün ateşinde bekle` },
+    ], (i) => i === 0 && this.accept(n));
   }
   onKill(e) {
     let t = this.game,
@@ -409,7 +426,7 @@ export class Quests {
       r.progress >= n.count)
     ) {
       if (((r.status = `ready`), t.sfx.quest(), n.id === `q3`)) return;
-      (t.ui.banner(`Görev Hedefi Tamamlandı`, n.post ? (n.raven === false ? `Rüzgâr haberi götürüyor` : `Kuzgun haberi Kam Bögü’ye götürüyor`) : `Obaya dön ve Kam Bögü ile konuş`), n.post || t.raven?.guide({ x: 0, z: 0 }), t.save());
+      (t.ui.banner(`Görev Hedefi Tamamlandı`, n.post ? (t.lower?.on ? `Bir soluk al, yoldaşların geliyor` : n.raven === false ? `Rüzgâr haberi götürüyor` : `Kuzgun haberi Kam Bögü’ye götürüyor`) : `Obaya dön ve Kam Bögü ile konuş`), n.post || t.raven?.guide({ x: 0, z: 0 }), t.save());
     }
   }
 }

@@ -28,6 +28,8 @@ import { Sons } from '../systems/Sons.js';
 import { Story } from '../systems/Story.js';
 import { Ergene } from '../systems/Ergene.js';
 import { Moon } from '../systems/Moon.js';
+import '../systems/LowSteps.js';
+import { Lower } from '../systems/Lower.js';
 import '../entities/moonFoes.js';
 import { registerMirrors } from '../entities/storyFoes.js';
 import { Land } from '../systems/Land.js';
@@ -194,6 +196,7 @@ export class Game {
     this.story = new Story(this); // Bölüm V: Boş Taht ve ara görevler
     this.ergene = new Ergene(this); // Bölüm VI: Demir Dağ
     this.moon = new Moon(this); // Bölüm VII: Ay'ı Yutan
+    this.lower = new Lower(this); // Bölüm VIII: Yerin Altındaki Yer
     this.land = new Land(this); // Toprağın Sahipleri: bölge iyeleri, koruyucular, kayıt taşları
     this.lore = new Lore(this); // Destan Defteri'nin söylenceleri
     this.gods = new Gods(this); // Gök Sofrası: konuşma, gönül, saçı, ant ve göğün katları
@@ -391,7 +394,7 @@ export class Game {
       this.evo.reset();
       part(() => this.player.load(s.player));
       for (const k of PARTS) part(() => this[k].load(s[k]));
-      part(() => { this.story.reset(); this.ergene.reset(); this.moon.reset(); this.side.applyRewards(); });
+      part(() => { this.lower.reset(); this.story.reset(); this.ergene.reset(); this.moon.reset(); this.side.applyRewards(); });
       this.cam.yaw = this.player.facing;
     }
     this.threat.told = null;
@@ -540,7 +543,7 @@ export class Game {
 
   onPlayerDeath() {
     this.save(); // ceza işlendi: oyunu kapatıp açmak onu geri almaz, kahraman obada uyanır
-    this.gods.on('die'); if (this.land.cur) this.land.fell = this.land.cur; const haven = this.gods.below ? this.gods.haven() : this.moon.below ? this.moon.haven() : this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
+    this.gods.on('die'); if (this.land.cur) this.land.fell = this.land.cur; const haven = this.gods.below ? this.gods.haven() : this.moon.below ? this.moon.haven() : this.lower.on ? this.lower.haven() : this.descent.run || this.passage.inside || this.arena.run || this.evo.run ? null : this.land.haven(); // yakında iye taşı varsa orada da kalkılır
     this.ui.showDeath(true, () => {
       this.rise(null);
     }, haven && { ...haven, go: () => this.rise(haven.p) });
@@ -549,7 +552,7 @@ export class Game {
 
   /** Yeniden ayağa kalkış: obada ya da (p verilirse) iye taşının yanında. */
   rise(p) {
-    const P = this.player; this.ui.showDeath(false); P.respawn();
+    const P = this.player; this.ui.showDeath(false); if (!p) this.lower.up(); P.respawn();
     if (p) { const q = this.land.clear(p.x + 1.6, p.z + 3.4, 0.7); P.pos.set(q.x, q.y, q.z); P.facing = Math.atan2(p.x - q.x, p.z - q.z); P.iframes = 2; }
     this.land.fell = null;
     for (const e of this.enemies) if (!e.dead && e.engaged) e.setState('return');
@@ -660,7 +663,9 @@ export class Game {
     if (this.hitStop > 0) { this.hitStop -= rawDt; dt = rawDt * 0.08; }
     const cine = this.bossFight.cine; // boss giriş sahnesi: dünya durur, yalnız boss canlanır
 
-    if (this.evo.scene.on) { // dönüşüm sahnesi: dünya durur
+    if (this.lower.flight?.on) { // Kara Kuş'un sırtında: dünya durur, yalnız kuş uçar (V61)
+      this.particles.update(dt); this.lower.flight.update(dt);
+    } else if (this.evo.scene.on) { // dönüşüm sahnesi: dünya durur
       this.particles.update(dt);
       this.evo.scene.update(rawDt);
     } else if (cine) {
@@ -684,8 +689,8 @@ export class Game {
       const n = this.nearestNpc();
       this.ui.prompt(!this.ui.dialogOpen && n && !this.touch ? `E — ${n.name} ile konuş` : null);
       this.descent.update(rawDt);
-      if (!this.descent.run) this.passage.update(rawDt);
-      const top = !this.descent.run && !this.passage.deep; // yeraltında ve mağaranın derininde bozkırın olayları bekler
+      if (!this.descent.run && !this.lower.on) this.passage.update(rawDt);
+      const top = !this.descent.run && !this.passage.deep && !this.lower.on; // yeraltında ve mağaranın derininde bozkırın olayları bekler
       if (top) this.chapter.update(rawDt);
       if (!cine) this.bossFight.update(rawDt);
       if (top) {
@@ -701,7 +706,8 @@ export class Game {
       this.safe('baskın', () => this.prologue.update(rawDt));
       this.finale.update(rawDt);
       this.safe('oğullar', () => this.sons.update(rawDt));
-      this.safe('hikâye', () => { this.ergene.update(rawDt); this.moon.update(rawDt); this.story.update(rawDt); });
+      this.safe('hikâye', () => { this.ergene.update(rawDt); this.moon.update(rawDt); this.story.update(rawDt); this.lower.update(rawDt); });
+      if (this.lower.on) this.safe('haber', () => this.quests.update(rawDt)); // aşağıda da kuzgun haber taşır
       this.safe('toprak', () => this.land.update(rawDt));
       this.safe('sofra', () => this.gods.update(rawDt));
       if (top) this.safe('harita', () => this.atlas.update(rawDt));
@@ -727,7 +733,8 @@ export class Game {
       const fd = this.player.pos.distanceTo(this.world.firePos), pp = this.player.pos;
       const FW = PLACES.falls, LK = PLACES.lake, df = Math.hypot(pp.x - FW.x, pp.z - FW.z), dl = Math.max(0, Math.hypot(pp.x - LK.x, pp.z - LK.z) - LK.r), wt = df < 70 ? FW : LK, wd = Math.hypot(wt.x - pp.x, wt.z - pp.z) || 1;
       const water = { near: Math.max(0, 1 - dl / 22), falls: Math.max(0, 1 - df / 75) ** 2, pan: wd < 6 ? 0 : (-Math.cos(this.cam.yaw) * (wt.x - pp.x) + Math.sin(this.cam.yaw) * (wt.z - pp.z)) / wd };
-      this.safe('ortam', () => this.music.ambience(rawDt, { day: this.world.daylight ?? 1, storm: this.world.storm || 0, camp: Math.max(0, 1 - Math.max(0, fd - 10) / 32), fire: fd < 12 ? 1 - fd / 12 : 0, water }));
+      const alt = this.lower.on;
+      this.safe('ortam', () => this.music.ambience(rawDt, { day: alt ? 0.5 : this.world.daylight ?? 1, storm: alt ? 0 : this.world.storm || 0, camp: Math.max(0, 1 - Math.max(0, fd - 10) / 32), fire: fd < 12 ? 1 - fd / 12 : 0, water: alt ? this.lower.water : water }));
     }
     if (this.sfx.ctx) {
       // Çarpışma: yakında saldırıya geçmiş sıradan düşman varsa (birkaç sn sonra sakinleşir)
@@ -738,7 +745,7 @@ export class Game {
         if (this.enemies.some((e) => !e.dead && !e.def.boss && e.engaged && e.pos.distanceToSquared(P.pos) < 400)) this.fightT = 5;
       }
       this.speech.update();
-      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || this.land.champ || this.gods.champ || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
+      this.safe('müzik', () => this.music.update(this.state !== 'play' ? 'explore' : this.bossFight.active || this.land.champ || this.gods.champ || cine ? 'boss' : this.descent.run ? 'under' : this.fightT > 0 || this.arena.run || this.arena.mem.run || this.evo.run ? 'fight' : this.lower.on || (this.world.daylight ?? 1) < 0.3 ? 'night' : this.player.pos.lengthSq() < 900 ? 'camp' : 'explore'));
     }
     // Uzak kamerada ince detay parçasını (KutDetail) çizme: üçgen tasarrufu, gecikmeli geçiş
     const pcm = this.player.cm;
@@ -755,11 +762,11 @@ export class Game {
     // Arazi: oyuncunun ayak altı temas gölgesi
     this.world.terrain.userData.actor?.value.set(this.player.pos.x, this.player.pos.z, this.state === 'title' ? 0 : 1);
     this.world.trampleR = this.player.riding ? 1.9 : 1.1;
-    this.world.under = this.descent.realm.on || this.passage.k > 0;
+    this.world.under = this.descent.realm.on || this.passage.k > 0 || this.lower.on;
     this.world.update(rawDt, this.time, this.cam.target, this.camera.position);
-    this.descent.realm.light(); this.passage.light(rawDt);
+    this.descent.realm.light(); this.passage.light(rawDt); this.lower.light(rawDt);
     // Mağarada ve yeraltında yağmur, bulut gölgesi ve güneş pusu olmaz; renk düzeltmesi yere ve saate göre seçilir
-    { const cave = this.passage.k || 0, realm = this.descent.realm.on ? this.descent.realm.F : null, open = realm ? 0 : 1 - cave;
+    { const cave = this.passage.k || 0, realm = this.descent.realm.on ? this.descent.realm.F : this.lower.on ? this.lower.F : null, open = realm ? 0 : 1 - cave;
       SH.kutAir.value.x *= open; SH.kutAir.value.y *= open; SH.kutSun.value.w *= open; updateLook(this.world, this.player.pos, rawDt, cave, realm); }
     if (this.state !== 'title' && this.state !== 'select') this.ui.update(rawDt, this.camera);
     // Uzaktaki düşmanları bu kare çizme (sisin içinde zaten seçilmiyorlar; her biri onlarca parça)
@@ -988,6 +995,7 @@ export class Game {
     if (this.bossFight.camera(this.camera, dt)) return;
     if (this.evo.scene.camera(this.camera)) return;
     if (this.passage.camera(this.camera)) return;
+    if (this.lower.camera(this.camera, dt)) return;
     if (this.state === 'play') {
       c.yaw -= inp.dx * 0.0026 * this.controls.look;
       c.pitch = clamp(c.pitch + inp.dy * 0.002, -0.25, 1.2);

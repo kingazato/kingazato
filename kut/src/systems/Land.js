@@ -66,7 +66,7 @@ export class Land extends Story {
   // ------------------------------------------------------------------ akış
   update(dt) {
     const g = this.game, P = g.player; this.held = null;
-    if (g.descent.run || g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { if (this.cur) this.leave(); return this.show(null, 0); }
+    if (g.descent.run || g.passage.inside || g.lower?.on || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) { if (this.cur) this.leave(); return this.show(null, 0); }
     if ((this.scanT = (this.scanT || 0) - dt) <= 0) { this.scanT = 0.5; this.scan(); }
     for (const id in this.stones) this.stones[id].tick(dt);
     if (this.ghostM) this.shimmer(dt);

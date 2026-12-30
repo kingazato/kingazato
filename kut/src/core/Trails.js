@@ -29,7 +29,7 @@ export class Trails {
       T = this.list.find((t) => !t.key); if (!T) return;
       T.key = blade; T.S.length = 0;
       T.mesh = new THREE.Mesh(T.geo, this.g.particles.takeMat(this.g.particles.slashMats, color, glow, true));
-      T.mesh.frustumCulled = false; this.g.scene.add(T.mesh);
+      T.mesh.frustumCulled = false; T.mesh.userData.hep = true; this.g.scene.add(T.mesh); // hep: yeraltında ve alt bozkırda da çizilir
     }
     blade.bone.updateWorldMatrix(true, false);
     a.copy(blade.base).applyMatrix4(blade.bone.matrixWorld); b.copy(blade.tip).applyMatrix4(blade.bone.matrixWorld).lerp(a, 1 - reach); // iz namlunun biraz ötesine uzanır: vuruşun menzili okunur

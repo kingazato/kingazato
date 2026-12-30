@@ -187,8 +187,8 @@ function buildBird(f, on) {
   }
 }
 
-function makeBird() {
-  const { root, B } = rigged('karakus', BIRD, buildBird, 2, 2);
+export function makeBird() {
+  const { root, B } = rigged('karakus', BIRD, buildBird, 2, 2); root.userData.B = B;
   let h = 1.75, dive = 0, fold = 0, T = 0;
   root.userData.act = (ph, sp, w, hit, e) => {
     const st = e?.state, m = e?.move, dv = m?.dive ? 1 : 0, sc = e?.scale || 1;

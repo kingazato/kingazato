@@ -1,3 +1,4 @@
+import { wind } from '../world/wind.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
@@ -19,7 +20,7 @@ import { sons } from '../world/sons.js';
  * Aynı anda yalnız etkin adımın sahnesi durur; oyuncu düşer ya da uzaklaşırsa kalkar, dönünce kurulur.
  */
 const V = new THREE.Vector3(), TAU = Math.PI * 2;
-const FAR = { dusen: 400, isik: 400, ses: 120, ayna: 110, chase: 160, fly: 160, follow: 90, escort: 400, souls: 400, race: 400, track: 400, watch: 120, seek: 120 };
+const FAR = { dusen: 400, isik: 400, ses: 120, ayna: 110, chase: 160, fly: 160, follow: 90, escort: 400, souls: 400, race: 400, track: 400, kazan: 60, kuslar: 70, ucus: 9999, demirev: 60, watch: 120, seek: 120 };
 export const glow = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
 const wayOf = (dx, dz) => ['kuzeye', 'kuzeydoğuya', 'doğuya', 'güneydoğuya', 'güneye', 'güneybatıya', 'batıya', 'kuzeybatıya'][Math.round((Math.atan2(dx, -dz) / TAU) * 8 + 8) % 8];
 const TONES = [392, 494, 587, 784], CHIME = [0xff8a5a, 0xffd36a, 0x7ed8a0, 0x7ab8ff];
@@ -46,7 +47,7 @@ export class Story extends Field {
   man(id) { const n = this.npc(id); return n && { x: n.pos.x, y: n.pos.y, z: n.pos.z, r: 4 }; }
   goal(q) {
     if (!q?.steps) return null;
-    const st = this.st(q.id), S = this.list(q)[Math.min(q.count - 1, st.progress)], i = st.sub || 0;
+    const st = this.st(q.id), S = this.list(q)[Math.min(q.count - 1, st.progress)], i = st.sub || 0, G = this.game.lower?.gate(S); if (G) return G; // adım öteki dünyadaysa önce yarık ya da kök
     if (this.live && this.key === q.id + st.progress) return Object.assign(this.live, { r: 6 });
     if (S.npc) return this.man(S.npc);
     if (S.t === 'below') return this.man('kapici');
@@ -59,14 +60,14 @@ export class Story extends Field {
 
   // ------------------------------------------------------------------ akış
   reset() { this.wipe(); this.key = null; this.sync(true); }
-  wipe() { this.drop('s'); if (this.foes.c?.length) this.clearFoes('c'); if (this.game.moon && !this.game.moon.below) this.game.moon.onRing = null; this.now = ''; this.live = null; this.pin = null; if (this.game.ergene) this.game.ergene.busy = false; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
+  wipe() { this.drop('s'); wind.uBos.value.z = 0; if (this.foes.c?.length) this.clearFoes('c'); if (this.game.moon && !this.game.moon.below) this.game.moon.onRing = null; this.now = ''; this.live = null; this.pin = null; if (this.game.ergene) this.game.ergene.busy = false; this.hk = null; this.held = null; this.seen = null; if (this.game.raven) this.game.raven.lead = null; this.show(null, 0); }
 
   /** Kuzgun ve obadan ayrılan kişiler: hikâyenin o anına göre görünür ya da görünmez. */
   sync(force) {
-    const g = this.game, q = QUESTS.find((x) => this.st(x.id).status !== 'done'), k = q ? q.id + this.st(q.id).status + this.st(q.id).progress : '';
+    const g = this.game, q = QUESTS.find((x) => this.st(x.id).status !== 'done'), k = (g.lower?.on ? 'alt' : '') + (q ? q.id + this.st(q.id).status + this.st(q.id).progress : '');
     if (!force && this.seen === k) return;
     this.seen = k;
-    if (g.raven) g.raven.away = q?.raven === false;
+    if (g.raven) g.raven.away = q?.raven === false || !!g.lower?.on;
     const gone = q?.gone && ['active', 'ready'].includes(this.st(q.id).status) ? q.gone(g) : null;
     for (const n of g.npcs) if (!n.kept && !!n.away !== (n.id === gone)) { n.away = n.id === gone; n.mesh.visible = !n.away; if (n.col) n.col.r = n.away ? -1 : 0.6; }
   }
@@ -81,6 +82,7 @@ export class Story extends Field {
     if (g.passage.inside || g.arena.run || g.arena.mem.run || g.evo.run || g.prologue?.on) return this.show(null, 0);
     if (P.dead) { if (this.site.s) this.wipe(); return this.show(null, 0); }
     let p = this.goal(q), d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
+    if (g.lower?.gate(S)) { if (this.site.s) this.wipe(); this.now = S.low ? 'Obanın dışındaki yarıktan alt bozkıra in' : 'Köke tutun, bozkıra çık'; return this.show(p, d); }
     this.now ||= S.hint;
     if ((d < 62 || this.site.s) && !g.ui.dialogOpen && !g.bossFight.cine && this['s_' + S.t]) {
       if (d > (FAR[S.t] || 90)) { this.wipe(); this.now = S.hint; }
@@ -102,13 +104,13 @@ export class Story extends Field {
 
   /** Konuşma: {ad} kahramanın adıdır; satırlar işlev olabilir. */
   speak(lines, cb) {
-    const g = this.game, ad = g.player.name || 'Alp', L = (typeof lines === 'function' ? lines(g) : lines).map(([w, t]) => [w === '@' ? ad : w, t.replaceAll('{ad}', ad)]);
+    const g = this.game, ad = g.player.name || 'Alp', L = (typeof lines === 'function' ? lines(g) : lines).map(([w, t]) => [w === '@' ? ad : w === '&' ? g.lower.at : w, t.replaceAll('{ad}', ad)]);
     g.ui.openDialog(L, cb);
   }
   /** Karar: seçim görev durumuna yazılır, sonra (varsa) sözü söylenir. */
   ask(A, cb) {
     const g = this.game, q = this.q, st = this.st(q.id), opts = typeof A.opts === 'function' ? A.opts(g) : A.opts;
-    g.ui.choose(A.who === '@' ? g.player.name || 'Alp' : A.who, A.text, opts, (i) => {
+    g.ui.choose(A.who === '@' ? g.player.name || 'Alp' : A.who === '&' ? g.lower.at : A.who, A.text, opts, (i) => {
       st.pick = opts[i].id ?? i; g.sfx.gong?.(); g.feats?.on('choice'); opts[i].give?.(g);
       if (opts[i].say) this.speak(opts[i].say, cb); else cb();
     });
@@ -493,7 +495,7 @@ export class Story extends Field {
   // ------------------------------------------------------------------ küçük eşyalar
   /** Yere konan görev eşyası; dönen işlev her karede çağrılır. */
   prop(root, kind, p) {
-    if (!kind) return null; const own = this.moonProp?.(root, kind, p); if (own !== undefined) return own; // Bölüm VII'nin nesneleri (Moon.js)
+    if (!kind) return null; const own = this.moonProp?.(root, kind, p) ?? this.lowProp?.(root, kind, p); if (own !== undefined) return own; // Bölüm VII'nin nesneleri (Moon.js)
     const G = new THREE.Group(), a = 0.6, x = p.x + Math.sin(a) * 1.5, z = p.z - Math.cos(a) * 1.5; G.position.set(x, heightAt(x, z), z); root.add(G);
     const M = (c, o) => this.mat(c, o), B = (w, h, d2) => new THREE.BoxGeometry(w, h, d2), C = (r, R, h, n = 8) => new THREE.CylinderGeometry(r, R, h, n), S = (r) => new THREE.SphereGeometry(r, 9, 7);
     const put = (geo, m, X = 0, Y = 0, Z = 0, rx = 0, ry = 0, rz = 0) => { const o = this.add(G, geo, m, X, Y, Z); o.rotation.set(rx, ry, rz); return o; };
