@@ -30,8 +30,8 @@ Object.assign(Story.prototype, {
   },
 
   // ------------------------------------------------------------------ yer yarılır
-  s_dusus(dt, S) {
-    const g = this.game, P = g.player; let T = this.site.s; this.dim = true;
+  s_dusus(dt, S, p, d) {
+    const g = this.game, P = g.player; let T = this.site.s; if (!T && (d > 46 || hypot(P.pos.x, P.pos.z) < 26)) { this.now = 'Kuruyan pınarın başına dön'; return; } this.dim = true; // oyun kapatılıp açıldıysa önce pınara dönülür: yer obanın ortasında yarılmaz
     if (!T) { T = this.root('s'); const q = { x: P.pos.x + sin(P.facing) * P.speedNow * 0.7, z: P.pos.z + cos(P.facing) * P.speedNow * 0.7 }; T.q = q; T.r = rift(q.x, q.z, 3.1); T.root.add(T.r.root); g.sfx.slam(); g.sfx.wind?.(); g.ui.banner('Yer yarılıyor!', 'Altı zaten boşmuş', 'kural'); }
     T.t += dt; this.now = 'Yer yarılıyor'; T.r.tick(T.t); const k = min(1, T.t / 2.1); T.r.grow(k * k); wind.uBos.value.set(T.q.x, T.q.z, 2.9 * k * k); g.cam.shake = max(g.cam.shake, 0.18 + 0.4 * k);
     if ((T.pT = (T.pT || 0) - dt) <= 0) { T.pT = 0.07; const a = random() * TAU, r = 3.4 * k; g.particles.burst(put({ x: T.q.x + sin(a) * r, z: T.q.z + cos(a) * r }, 0.2), { count: 2, color: random() < 0.5 ? '#8a7860' : '#5c4f40', speed: 1.6, up: 3.4, gravity: 5, size: 0.24, life: 0.9, spread: 0.6 }); }
@@ -181,14 +181,15 @@ export function coyunTick(St, T, dt) {
   const g = St.game, e = T.e, y = St.pick('q68'), P = g.player; T.life ??= 0; if (e.dead) { St.pin = null; return; } e.cin = max(0, (e.cin || 0) - dt); e.koz = T.bird ? 0 : 1 - 0.28 * T.life; if (T.hp0 !== undefined && e.hp < T.hp0 - 0.5 && !T.bird) e.cin = max(e.cin, 0.35); T.hp0 = e.hp;
   const floor = T.life < 3 ? CAN[T.life] * e.maxHp : 0; e.floorHp = floor; e.stay = T.bird && !T.bird.dead ? 'KULAĞI BOŞ' : null; if (y === 'karinca') e.gnaw = 1.16;
   if (T.bird) {
-    const b = T.bird; T.bt += dt; if (b.dead) { T.bird = null; T.life++; St.pin = null; e.hp = min(e.hp, floor); g.bossFight.stun(e, true); g.cam.shake = 0.6; g.sfx.gong?.(); g.slowMo?.(0.5, 0.35); g.ui.banner(T.life < 3 ? `${T.life}. can gitti` : 'Canı kalmadı!', T.life < 3 ? 'Kulağını yeniden çınlat' : 'Şimdi bitir', 'kural'); return; }
-    const max0 = y === 'kaplan' ? 26 : 19; St.pin = { t: 'Can Kuşu', c: '#ffcf8a', x: b.pos.x, y: b.pos.y, z: b.pos.z, h: 2.6, d: hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) }; St.now = `Can kuşunu düşür · ${max(0, Math.ceil(max0 - T.bt))} nefes sonra kulağa döner`;
-    if (T.bt > max0) { g.particles.burst(b.pos.clone().setY(b.pos.y + 1.6), { count: 24, color: '#ffcf8a', speed: 4, up: 5, gravity: -2, size: 0.14, life: 1, spread: 0.4 }); b.dead = true; b.hp = 0; b.mesh.visible = false; b.stateT = 99; T.bird = null; St.pin = null; e.hp = min(e.maxHp, e.hp + e.maxHp * 0.09); g.ui.toast('Kuş kulağa döndü. Bir daha çınlat', 'warn', 2.8); g.sfx.voice?.('karakus', 'alert', 0.7); }
+    const b = T.bird; T.bt += dt; if (b.dead) { T.bird = null; T.life++; T.kac = 0; T.yara = 1; St.pin = null; e.hp = min(e.hp, floor); g.bossFight.stun(e, true); g.cam.shake = 0.6; g.sfx.gong?.(); g.slowMo?.(0.5, 0.35); g.ui.banner(T.life < 3 ? `${T.life}. can gitti` : 'Canı kalmadı!', T.life < 3 ? 'Kulağını yeniden çınlat' : 'Şimdi bitir', 'kural'); return; }
+    const max0 = (y === 'kaplan' ? 26 : 19) + min(15, 5 * (T.kac || 0)); // kaçan kuş yaralı kalır, bir dahakine daha geç döner
+    St.pin = { t: 'Can Kuşu', c: '#ffcf8a', x: b.pos.x, y: b.pos.y, z: b.pos.z, h: 2.6, d: hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z) }; St.now = `Can kuşunu düşür · ${max(0, Math.ceil(max0 - T.bt))} nefes sonra kulağa döner`;
+    if (T.bt > max0) { g.particles.burst(b.pos.clone().setY(b.pos.y + 1.6), { count: 24, color: '#ffcf8a', speed: 4, up: 5, gravity: -2, size: 0.14, life: 1, spread: 0.4 }); T.kac = (T.kac || 0) + 1; T.yara = min(1, b.hp / b.maxHp + 0.12); b.dead = true; b.hp = 0; b.mesh.visible = false; b.stateT = 99; T.bird = null; St.pin = null; e.hp = min(e.maxHp, e.hp + e.maxHp * 0.09); g.ui.toast('Kuş kulağa döndü. Bir daha çınlat', 'warn', 2.8); g.sfx.voice?.('karakus', 'alert', 0.7); }
     return;
   }
   if (T.life < 3 && e.hp <= floor + 0.5) { // çınladı
     T.bt = 0; e.cin = 2.2; g.sfx.gong?.(); g.sfx.tone?.(311, 2.2, 'sine', 0.25); g.sfx.tone?.(466, 1.8, 'sine', 0.16); g.cam.shake = 0.5; g.bossFight.stun(e, true); g.ui.damageNumber(e.pos.clone().setY(e.pos.y + 2.8 * e.scale), 'ÇINLADI', 'emove', '#ffd28a'); g.particles.soundwave?.(e.pos.clone().setY(e.pos.y + 0.4), 11);
-    const [b] = St.spawn('s', e.pos, ['demirkus'], { r: 3, chase: true, min: 2 }); b.title = '★ Can Kuşu'; b.waveK = [2.1 * (y === 'kaplan' ? 0.62 : 1), 1]; b.rescale(); b.hp = b.maxHp; T.bird = b; g.ui.toast('Kulağından can kuşu fırladı! Düşür', 'quest', 2.6); return;
+    const [b] = St.spawn('s', e.pos, ['demirkus'], { r: 3, chase: true, min: 2 }); b.title = '★ Can Kuşu'; b.waveK = [2.1 * (y === 'kaplan' ? 0.62 : 1), 1]; b.rescale(); b.hp = max(1, b.maxHp * (T.yara || 1)); T.bird = b; g.ui.toast('Kulağından can kuşu fırladı! Düşür', 'quest', 2.6); return;
   }
   St.now = T.life < 3 ? `Kulağını çınlat · kalan can ${3 - T.life}` : 'Canı kalmadı, bitir!';
   if (y === 'ayi') { T.ay = (T.ay ?? 9) - dt; if (T.ay < 0) { const B = (T.ayi ??= St.stand('ayi', { x: P.pos.x - 6, z: P.pos.z + 6 })); if (!T.ak) { T.ak = 0.01; const a = random() * TAU, q = St.clear(e.pos.x + sin(a) * 13, e.pos.z + cos(a) * 13, 1); B.pos.set(q.x, heightAt(q.x, q.z), q.z); B.mesh.visible = true; } T.ak += dt; B.pose = null; const D = hypot(e.pos.x - B.pos.x, e.pos.z - B.pos.z), v = T.hit ? 6 : 9.5, a = T.hit ? T.back : atan2(e.pos.x - B.pos.x, e.pos.z - B.pos.z); B.want = a; B.pos.x += sin(a) * v * dt; B.pos.z += cos(a) * v * dt; B.pos.y = heightAt(B.pos.x, B.pos.z); walk(B, v, dt); if (!T.hit && D < e.radius + 1.5) { T.hit = true; T.back = a + 2.4; if (e.hp > floor + 1) e.takeDamage(e.maxHp * 0.035, a, 2, false, '#ffd28a'); g.bossFight.stun(e, true); g.sfx.slam(); g.cam.shake = 0.35; } if (T.ak > 5.5) { T.ak = 0; T.hit = false; B.mesh.visible = false; T.ay = 15; } } }
