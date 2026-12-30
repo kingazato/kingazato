@@ -11,6 +11,9 @@ const pick = (g, id) => g.quests.state[id]?.pick;
 const Q = (id, title, o) => ({ id, title, giver: 'kam', target: 'adim', label: 'Adım', post: true, ...o, count: o.count ?? o.steps.length });
 export const CALI = [62, -4], KIYI = [44, 58], AYNA = [-34, -34];
 
+/** Divanda dört taş yandıkça Ay Ata'nın söyledikleri (ilki karşılama). */
+export const AYATA_SOZ = ['Sıram yeni ayla başlar. Sonra büyürüm.', 'İncecik döndüm. Üşüyorum ama döndüm.', 'Yarım oldum. Yarısı da iyidir.', 'Bir an bütündüm. Bunu özlemişim.'];
+
 export const MOON_QUESTS = [
   Q('q54', 'Eksilen Ay', {
     xp: 13200, gold: 500, hint: 'Çitin dışında göğe bak', post: false,

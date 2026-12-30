@@ -18,3 +18,7 @@ V59'da listeye rakip tanrıların 156 sözü eklendi (akın, düello, çağrı, 
 Bölüm I-V ve yan işler: `node --import ./kanca.mjs liste_hikaye.mjs <iş>/satirlar.json`, `python kaynak_hikaye.py <iş>` (Toyun, Kerey, Kazan, Basat, Ayşe Ana için örnek sesler), sonrası aynı.
 552 söz üretildi, 440'ı yeni; hepsi `dinle.py` ile yazıya çevrilip karşılaştırıldı (ortalama harf hatası %2'nin altında), tutmayan iki söz başka tohumla yeniden üretildi.
 1,5 MB'ı aşan paket (Kam Bögü) `isle.py` içinde ~1 MB'lık parçalara bölünür: `kam.kses` yalnız başlık, sözler `kam-1.kses` ... `kam-5.kses`. `KIM=kam,temur` yalnız o kişileri paketler.
+
+## Bölüm VII ve az konuşanlar (V60.1)
+`kaynak_moon.py` (Ay Ata, Gün Ana, Yelbeğen) ve `kaynak_yan.py` (Şahmeran, Temir Han, Karaş/Kömür Han, Badış/Uçar Han, Şıngay Han, Elçi, Obalı, Genç, Ata Alp, Erlik Han, İye) örnek sesleri
+yazılı tariflerden kurar. `liste_hikaye.mjs <iş>/satirlar.json <iş>/sessiz.json` ikinci dosyaya sesi olmayan konuşanları yazar: V60.1'de yalnız kahramanın kendi sözleri kaldı.

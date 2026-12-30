@@ -16,7 +16,14 @@ A = {'yigit': dict(beden=.92, yanki=(1.1, .12, 4200), sicak=.35), 'barbar': dict
      'nukuz': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4200), sicak=.15), 'borte': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 7000)),
      # V59.1 · I-V. bölümler ve yan işler: Toyun kapının önündeki boşlukta, Kerey göğe yakın, ötekiler obada konuşur
      'toyun': dict(tavan=.48, beden=1.0, yanki=(.6, .07, 3600), sicak=.2), 'kerey': dict(tavan=.48, beden=1.0, yanki=(.6, .06, 4600), sicak=.15), 'kazan': dict(tavan=.48, beden=1.0, yanki=(.45, .045, 4400), sicak=.2),
-     'basat': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5000), sicak=.15), 'ayse': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5600)), 'demiraga': dict(tavan=.48, beden=.86, yanki=(1.7, .24, 2600), demir=((8.7, 13.9), .30), sicak=.5)}
+     'basat': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5000), sicak=.15), 'ayse': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5600)), 
+     # V60.1 · Bölüm VII: Ay Ata göğün boşluğunda, Gün Ana parlak ve yakın; Yelbeğen iri gövdeli, sesi karnında döner
+     'ayata': dict(tavan=.48, beden=.98, yanki=(1.7, .16, 5200), sicak=.15), 'gunana': dict(tavan=.48, beden=1.0, yanki=(1.1, .09, 8000)), 'yelbegen': dict(tavan=.48, beden=.84, yanki=(1.2, .16, 2400), ikiz=(38, .22, 500), sicak=.5),
+     # V60.1 · az konuşanlar: Şahmeran ve ruhlar taş boşlukta, hanlar kendi salonunda, obalılar açık havada
+     'sahmeran': dict(tavan=.48, beden=1.0, yanki=(1.6, .17, 4200), ikiz=(27, .16, 1600)), 'temirhan': dict(tavan=.48, beden=.97, yanki=(.9, .10, 3400), sicak=.3), 'karas': dict(tavan=.48, beden=.93, yanki=(1.3, .14, 2900), sicak=.4),
+     'badis': dict(tavan=.48, beden=.97, yanki=(1.2, .13, 3600), sicak=.2), 'singay': dict(tavan=.48, beden=1.0, yanki=(1.4, .15, 4200)), 'elci': dict(tavan=.48, beden=1.03, yanki=(.7, .07, 4600)), 'obali': dict(tavan=.48, beden=1.0, yanki=(.4, .04, 5000), sicak=.1),
+     'genc': dict(tavan=.48, beden=1.0, yanki=(.45, .05, 5400)), 'ataalp': dict(tavan=.48, beden=.94, yanki=(1.9, .20, 3400), sicak=.35), 'erlik': dict(tavan=.48, beden=.86, yanki=(1.9, .24, 2300), ikiz=(43, .18, 400), sicak=.5), 'iye': dict(tavan=.48, beden=1.0, yanki=(2.0, .22, 6200)),
+     'demiraga': dict(tavan=.48, beden=.86, yanki=(1.7, .24, 2600), demir=((8.7, 13.9), .30), sicak=.5)}
 rng = np.random.default_rng(57); f = lambda n, kind, fr: butter(n, np.array(fr) / (SR / 2), kind, output='sos')
 def ir(sn, tiz):
     n = int(sn * SR); t = np.arange(n) / SR; w = rng.standard_normal(n) * np.exp(-6.2 * t / sn); w = sosfilt(f(2, 'low', tiz), sosfilt(f(2, 'high', 180), w)); w[:int(.012 * SR)] = 0; return w / np.sqrt(np.sum(w ** 2))

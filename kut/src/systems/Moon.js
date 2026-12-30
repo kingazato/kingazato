@@ -6,7 +6,7 @@ import { column, pool, glow, flare, crater, shard, tail, ray, moonOnWater, moonB
 import { SH } from '../world/look.js';
 import { calgi, swing } from '../entities/calgi.js';
 import { person, walk } from '../entities/storyPeople.js';
-import { MOON_QUESTS, KIYI } from '../data/moonQuests.js';
+import { MOON_QUESTS, KIYI, AYATA_SOZ } from '../data/moonQuests.js';
 import { ENEMY_TYPES } from '../entities/Enemy.js';
 import { loadGltf } from '../entities/CharacterModel.js';
 import { Mason } from '../world/mason.js';
@@ -47,6 +47,8 @@ export class Moon {
     // Hikâyenin saati: yalnız bu bölümün adımı sürerken ve bozkırdayken tutulur
     const want = S?.gok && !g.descent.run && !g.arena.run && !g.evo.run && !g.passage.inside ? S.gok : null, H = (w.hour ??= { k: 0, ...HOUR.gece });
     if (want && (H.k < 0.02 || this.mode === want)) { if (this.mode !== want) { this.mode = want; Object.assign(H, HOUR[want]); } H.k = min(1, H.k + dt * 0.4); } else { H.k = max(0, H.k - dt * 0.4); if (H.k <= 0) this.mode = null; }
+    // V60.1: karanlıkta dövüşülen Gölge ve kaçan Kara Kazan kendi ışığını yere düşürür
+    { const s = g.story.site.s, e = S?.t === 'boss' && S.gok ? s?.e : null, m = S?.t === 'chase' && S.gok ? s?.m : null; if (e && !e.dead && e.pos.distanceTo(g.player.pos) < 40) this.havuz(e.pos.x, e.pos.z, 9, 0.8, [0.7, 0.68, 1.3]); else if (m?.pos && s.go) this.havuz(m.pos.x, m.pos.z, 6.5, 0.75, [1.3, 0.8, 0.42]); }
     // Işık havuzu: adım her karede yerini söyler (havuz), söylemezse söner. Bakış yakınlaşması da öyle (zoom)
     const h = this.hav, p = SH.kutPool.value, c = SH.kutPoolC.value, on = h && g.time - h.at < 0.2 && !g.descent.run && !g.passage.inside; if (on) { p.x = h.x; p.y = h.z; p.z = h.r; if (p.w < 0.01) { c.x = h.c[0]; c.y = h.c[1]; c.z = h.c[2]; } }
     p.w += ((on ? h.k : 0) - p.w) * min(1, dt * (on ? 2.5 : 5)); c.w += ((on ? h.dis || 0 : 0) - c.w) * min(1, dt * 2.5); if (p.w < 0.004 && !on) p.w = c.w = 0; this.zoom = max(0, (this.zoom || 0) - dt * 40);
@@ -255,7 +257,7 @@ const SCENES = {
     start(M, B) {
       const g = M.game, C = M.C, order = [2, 0, 3, 1]; B.i = 0; B.w = 0; B.L = order.map((f, i) => { const a = (i / 4) * TAU + 0.79, x = C.x + sin(a) * 11, z = C.z + cos(a) * 11, G = new THREE.Group(), K = new Mason(x, C.y, z, 70 + i); G.position.set(x, C.y, z); G.rotation.y = a + Math.PI; K.at(0, 0, 0).block(1.9, 0.5, 1.2, '#8f97ac', { p: [0, 0.2, 0], b: 0.1 }).slab(1.5, 3, 0.42, '#b9c2d6', { top: 0.5, taper: 0.12, chip: 0.06, seed: 40 + i, p: [0, 0.4, 0] }); const S = K.build(M.sky.mats); S.traverse((o) => { if (o.isMesh) { o.userData.own = true; o.frustumCulled = false; o.material = o.material; } });
         S.position.set(0, 0, 0); G.add(S); const d = phase(f, 0.56); d.position.set(0, 2.25, 0.232); G.add(d); const hl = new THREE.Mesh(new THREE.TorusGeometry(0.575, 0.055, 8, 44), (B.tasM ??= new THREE.MeshStandardMaterial({ color: 0x9aa6c0, roughness: 0.7, metalness: 0.15 }))); hl.position.set(0, 2.25, 0.215); hl.userData.own = true; G.add(hl); const c = column(0.9, '#cfe0ff', 15, 0); c.position.set(0, 0.1, 0.2); G.add(c); B.root.add(G); return { f, i, x: C.x + sin(a) * 8.6, z: C.z + cos(a) * 8.6, d, c, k: 0 }; });
-      B.m = person('ayata'); B.m.mesh.scale.setScalar(2); B.m.pos.set(C.x, C.y + 2.32, C.z - 24.8); B.m.face = 0; B.m.mesh.traverse((o) => { const r = o.material?.userData?.forge?.rim; if (r) r.value.setRGB(0.26, 0.34, 0.52); }); g.scene.add(B.m.mesh); g.ui.whisper('Ay Ata', 'Sıram yeni ayla başlar. Sonra büyürüm.', '#cfe0ff');
+      B.m = person('ayata'); B.m.mesh.scale.setScalar(2); B.m.pos.set(C.x, C.y + 2.32, C.z - 24.8); B.m.face = 0; B.m.mesh.traverse((o) => { const r = o.material?.userData?.forge?.rim; if (r) r.value.setRGB(0.26, 0.34, 0.52); }); g.scene.add(B.m.mesh); g.ui.whisper('Ay Ata', AYATA_SOZ[0], '#cfe0ff');
     },
     idle(M, B, dt) { const P = M.game.player.pos; walk(B.m, 0, dt, { x: P.x, z: P.z }); for (const s of B.L) { s.v = (s.v ?? 0) + (s.k - (s.v ?? 0)) * min(1, dt * 2.5); s.d.material.uniforms.k.value = s.v; s.c.material.uniforms.k.value = s.v * 1.3; s.c.material.uniforms.t.value = B.t; } const U = M.sky.u.uOrb.value; U.w += (max(0.05, 0.62 - 0.14 * B.i) - U.w) * min(1, dt * 0.8); },
     tick(M, B, dt) {
@@ -268,7 +270,7 @@ const SCENES = {
         if (s.f !== B.i) { for (const x of B.L) x.k = 0; B.i = 0; g.ui.banner('Sıra şaştı', 'Yeni aydan yeniden başla', 'kural'); g.sfx.slam(); g.gods.block = 'faz' + s.i; M.foe('golge'); return; }
         s.k = 1; B.i++; M.heal(0.15); g.sfx.gong?.(); g.sfx.tone?.([392, 494, 587, 784][s.f], 1.4, 'sine', 0.2); g.particles.shockwave(V.set(s.x, M.C.y + 0.2, s.z).clone(), 9, '#cfe0ff'); M.stun(s, 9, 1.6);
         if (B.i >= 4) { for (const e of M.mobs(true)) e.takeDamage(e.hp + 1, 0, 3, true, '#cfe0ff'); g.cam.shake = 0.5; g.ui.banner('Ay Ata doğruldu', 'Dört yüzü de yandı'); M.win(); return ''; }
-        const L = ['İncecik döndüm. Üşüyorum ama döndüm.', 'Yarım oldum. Yarısı da iyidir.', 'Bir an bütündüm. Bunu özlemişim.']; g.ui.whisper('Ay Ata', L[B.i - 1], '#cfe0ff');
+        const L = AYATA_SOZ; g.ui.whisper('Ay Ata', L[B.i], '#cfe0ff');
       }
       const kal = M.mobs().filter((e) => hypot(e.pos.x - S.x, e.pos.z - S.z) < 3.2).length; return `Sıradaki taş: ${FAZ[B.i]} · ${B.i}/4${kal ? ` · dibinde ${kal} gölge` : ''}`;
     },

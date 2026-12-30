@@ -23,7 +23,8 @@ const SKY_FS = `varying vec3 vD; uniform vec3 uTop, uLow, uVein; uniform float u
     c += uVein * pow(s, 6.0) * 1.4 * smoothstep(0.75, 0.15, y);
     // Uzakta yükselen dağ dişleri
     float ridge = 0.1 + 0.13 * n(normalize(d.xz) * 5.0 + 9.0) + 0.05 * n(normalize(d.xz) * 17.0 + 4.0);
-    c = mix(c, uTop * 0.35, smoothstep(ridge + 0.008, ridge - 0.008, y));
+    vec3 dag = uTop * 0.35 + uLow * (0.1 + 0.3 * smoothstep(ridge, -0.05, y)) * (0.7 + 0.5 * n(vec2(a * 9.0, y * 26.0 + 3.0))); // dibinde pus, yüzünde kaya izi
+    c = mix(c, dag, smoothstep(ridge + 0.008, ridge - 0.008, y));
     // Erlik'in gözleri: derinleştikçe açılır
     vec2 e = vec2(abs(sin(a - 3.14159) * 1.0) - 0.17, y - 0.43 - abs(sin(a - 3.14159)) * 0.14);
     float lid = uEye * (0.6 + 0.4 * smoothstep(0.0, 0.12, abs(fract(uT * 0.07) - 0.5)));

@@ -6,7 +6,13 @@ import { IRON_QUESTS } from './ironQuests.js';
  */
 export const VOICED = { 'Kam Bögü': 'kam', 'Demirci Temür': 'temur', 'Kıyan Ana': 'kiyan', 'Nüküz Bey': 'nukuz', 'Börte': 'borte', 'Demir Ağa': 'demiraga', 'Demirin Sesi': 'demiraga',
   // V59.1: I-V. bölümler ve yan işler (tools/ses/liste_hikaye.mjs)
-  'Kapıcı Toyun': 'toyun', Kerey: 'kerey', 'Kazan Bey': 'kazan', Basat: 'basat', 'Ayşe Ana': 'ayse' };
+  'Kapıcı Toyun': 'toyun', Kerey: 'kerey', 'Kazan Bey': 'kazan', Basat: 'basat', 'Ayşe Ana': 'ayse',
+  // V60.1: Bölüm VII'nin üç yeni sesi. Gölgesi ve kazandan gelen ses de Yelbeğen'indir
+  'Ay Ata': 'ayata', 'Gün Ana': 'gunana', 'Yelbeğen': 'yelbegen', 'Yelbeğen\'in Gölgesi': 'yelbegen', 'Kazandaki Ses': 'yelbegen',
+  // V60.1: hikâyede az konuşanlar. Erlik'in oğulları, tahtın gölgesi, bozkırın sesleri ve obanın insanları
+  'Şahmeran': 'sahmeran', 'Suyun Sesi': 'sahmeran', 'Temir Han': 'temirhan', 'Karaş Han': 'karas', 'Kömür Han': 'karas', 'Badış Han': 'badis', 'Uçar Han': 'badis', Mektup: 'badis', 'Şıngay Han': 'singay', 'Elçi': 'elci',
+  'Çoban': 'obali', 'Obalı': 'obali', 'Genç Obalı': 'genc', Alaca: 'genc', Ulak: 'genc', 'Hırsız': 'genc', 'Aykut\'un Ruhu': 'genc', 'Ata Alp': 'ataalp', 'Mezarcının Sesi': 'ataalp',
+  'Erlik Han': 'erlik', 'Tahtın Gölgesi': 'erlik', 'Rüzgâr': 'iye', 'Anı': 'iye', Su: 'iye', 'Od Ana': 'iye', Ses: 'iye', 'Çocuk': 'borte', 'Boş Zırh': 'demiraga' };
 /** Vadide gezerken konuşulunca söyledikleri; kapı açıldıktan sonra `VALLEY_AFTER`. */
 export const VALLEY_IDLE = {
   kiyan: ['Kıyan Ana', ['Dışarının ateşi de bizimki gibi mi çıtırdar?', 'Dağ dinler Alp. Ona kötü söz etme.']],

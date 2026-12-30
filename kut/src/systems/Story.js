@@ -7,6 +7,7 @@ import { QUESTS } from './Quests.js';
 import { person, walk } from '../entities/storyPeople.js';
 import { mirrorType } from '../entities/storyFoes.js';
 import { throne } from '../world/throne.js';
+import { sons } from '../world/sons.js';
 
 /**
  * Hikâye adımları (V54): Bölüm V · Boş Taht ve eski bölümlerin ara görevleri.
@@ -525,7 +526,7 @@ export class Story extends Field {
     P.hp = P.maxHp; P.kut = P.maxKut; P.sta = P.maxSta; P.potions = P.maxPotions;
     const F = { ...FLOORS[6], ...S.sky }; D.arrive(F);
     this.below = { S, F, t: 0, wait: 1.6, w: 0, copies: 0, hall: S.scene === 'yol' ? null : throne(D.realm.x, D.realm.z - 13.2) };
-    if (this.below.hall) g.scene.add(this.below.hall.root);
+    if (this.below.hall) { this.below.sons = sons(D.realm.x, D.realm.z, D.realm.R); g.scene.add(this.below.hall.root, this.below.sons.root); }
     if (S.scene === 'yol') D.realm.placeFires(r.rnd); else D.realm.hideFires();
     const oath = this.pick('q42'); // obanın andacı
     if (S.scene !== 'yol') {
@@ -536,7 +537,7 @@ export class Story extends Field {
   /** Descent.update'ten: yeraltı sahnesinin her karesi. */
   tick(dt, r) {
     const g = this.game, D = g.descent, P = g.player, B = this.below; if (!B || r.state !== 'play') return '';
-    B.t += dt; B.hall?.tick(g.time);
+    B.t += dt; B.hall?.tick(g.time); B.sons?.tick(g.time);
     const left = r.alive.filter((e) => !e.dead).length;
     if (B.S.scene === 'yol') {
       if ((B.wait -= dt) <= 0 && left < 3) { const W = B.S.waves[B.w % B.S.waves.length]; B.w++; B.wait = 7; for (const t of W) D.spawn(t, { a: Math.random() * TAU }); }
@@ -573,7 +574,7 @@ export class Story extends Field {
   /** Descent.leave'den: taht kalkar. */
   closed(why) {
     const B = this.below, g = this.game; this.below = null; if (!B) return;
-    if (B.hall) { B.hall.root.removeFromParent(); B.hall.free(); }
+    if (B.hall) { B.hall.root.removeFromParent(); B.hall.free(); B.sons.root.removeFromParent(); B.sons.free(); }
     for (const k of ['Basat\'ın andı', 'Temür\'ün zırhı']) delete g.player.buffs[k];
     g.player.potions = Math.min(g.player.potions, g.player.maxPotions);
     if (why !== 'zafer') g.ui.toast('Kapı seni geri tükürdü. Kapıcı Toyun\'la yeniden inebilirsin', 'warn', 4.5);
