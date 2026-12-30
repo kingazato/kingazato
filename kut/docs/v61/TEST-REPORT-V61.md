@@ -49,4 +49,4 @@ Eskiden kalan bütün sınamalar ve yenileri koştu: 237 sınamalık ana liste, 
 - Kahramanın kendi sözleri de mırıltı.
 - Alt bozkırın kişilerinin gövdeleri yakından hâlâ oyuncak gibi.
 - Yüksek ayar ormanda ağır. Telefon ısınırsa Orta ayarda kal.
-- Dosya büyüyor: uygulama 48 MB, tek dosya 63 MB.
+- Dosya biraz daha büyüdü: uygulama 46 MB, tek dosya 61 MB.
