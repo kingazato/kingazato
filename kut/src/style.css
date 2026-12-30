@@ -725,4 +725,5 @@ body.paused #kayit-uyari { z-index: 66; }
 .hero-acts button { min-height: 40px; padding: 4px 12px; font-size: 14px; }
 
 /* V61: Kara Kuş'un sırtında yalnız yön kolu kalır */
+body.ucus #hud #toasts { top: auto !important; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); align-items: center; } body.ucus .toast:nth-last-child(n + 3) { display: none; }
 body.ucus #tbtns, body.ucus #tmenu, body.ucus #skills, body.ucus #mapwrap { opacity: 0; pointer-events: none; transition: opacity .4s; }

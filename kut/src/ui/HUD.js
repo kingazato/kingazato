@@ -792,7 +792,7 @@ export class HUD {
     if (!W) { if (el?._on) { el._on = false; el.style.display = 'none'; } return; }
     if (!el) { el = this.goalEl = document.createElement('div'); el.id = 'kuralnok'; el.innerHTML = '<i></i><b></b><small></small>'; this.el.floaters.appendChild(el); }
     if (!el._on) { el._on = true; el.style.display = 'flex'; }
-    const land = g.vw > g.vh, t = g.touch, x0 = t && land ? g.vw * 0.2 : 46, x1 = g.vw - (t && land ? 262 : 46), y0 = (this.bossOn ? this.barB || 120 : 92) + 26, y1 = g.vh - (t ? (land ? 96 : 300) : 90), cx = g.vw / 2, cy = g.vh * 0.5;
+    const land = g.vw > g.vh, t = g.touch, ad = Math.max(0, (W.t?.length || 0) * 3.6 - 20), x0 = (t && land ? g.vw * 0.2 : 46) + ad, x1 = g.vw - (t && land ? 262 : 46) - ad, y0 = (this.bossOn ? this.barB || 120 : 92) + 26, y1 = g.vh - (t ? (land ? 96 : 300) : 90), cx = g.vw / 2, cy = g.vh * 0.5;
     const s = this.project(this.v.set(W.x, W.y + W.h, W.z), camera); let x, y, off = true;
     if (s) { [x, y] = s; off = x < x0 || x > x1 || y < y0 || y > y1; }
     if (off) { // ekran ortasından noktaya doğru, güvenli dikdörtgenin kenarı

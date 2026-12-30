@@ -1045,10 +1045,10 @@ export class Game {
     // V58.1: iri boss dibindeyken kahraman onun bacaklarını örtmesin: kamera yana açılır, boss ortada, kahraman solunda kalır
     const teke = boss?.trial && this.vw > this.vh ? 1 : 0; // V59: tanrıyla teke tekte sırttaki hâle onu örtmesin
     if (teke || P.haleT) { P.haleT = damp(P.haleT || 0, teke, 3, dt); if (P.haleT < 0.01) P.haleT = 0; const H = P.cm?.root.getObjectByName('TanriHale'); if (H) H.material.uniforms.uAr.value = H.userData.arka * (1 - 0.68 * P.haleT); }
-    const bd = tall || teke ? Math.max(1, boss.pos.distanceTo(P.pos)) : 1, side = (tall * clamp((11 - bd) / 4, 0, 1) + teke * clamp((19 - bd) / 5, 0, 1)) * (tall || teke ? clamp((1.1 - Math.abs(angleDiff(Math.atan2(boss.pos.x - P.pos.x, boss.pos.z - P.pos.z), c.yaw))) / 0.5, 0, 1) : 0) * (P.riding ? 0.4 : 1);
+    const yk = !boss && this.vw > this.vh && this.state === 'play' ? this.story.yakin : null, SP = tall || teke ? boss.pos : yk, bd = SP ? Math.max(1, SP.distanceTo(P.pos)) : 1, side = (tall * clamp((11 - bd) / 4, 0, 1) + teke * clamp((19 - bd) / 5, 0, 1) + (yk ? clamp((13 - bd) / 4, 0, 1) : 0)) * (SP ? clamp((1.1 - Math.abs(angleDiff(Math.atan2(SP.x - P.pos.x, SP.z - P.pos.z), c.yaw))) / 0.5, 0, 1) : 0) * (P.riding ? 0.4 : 1);
     c.side = damp(c.side || 0, side, 2.2, dt); if (!side && c.side < 0.004) c.side = 0;
-    c.bd = damp(c.bd || 5, clamp(bd, 3.6, 11), 4, dt); c.wide = damp(c.wide || 1.9, teke ? 1.75 : 1.1 + 0.5 * (tall ? boss.radius : 1.6), 3, dt); const open = c.side * c.wide, turn = Math.asin(Math.min(0.5, open / c.bd)); // open: yana kayma (m), turn: bakış dönüşü
-    const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
+    c.bd = damp(c.bd || 5, clamp(bd, 3.6, 11), 4, dt); c.wide = damp(c.wide || 1.9, teke ? 1.75 : yk ? 1.55 : 1.1 + 0.5 * (tall ? boss.radius : 1.6), 3, dt); const open = c.side * c.wide, turn = Math.asin(Math.min(0.5, open / c.bd)); // open: yana kayma (m), turn: bakış dönüşü
+    const HC = this.gods.champ && !this.gods.champ.dead && this.gods.champ.def.top && this.gods.champ.pos.distanceTo(P.pos) < 24 ? this.gods.champ : boss?.def.top && this.vw > this.vh && boss.pos.distanceTo(P.pos) < 24 ? boss : null; // gök önderi: başı can çubuğunun altında kalacak kadraj (aşağıda)
     c.curDist = damp(c.curDist || dist, dist + tall * 0.8 + (HC ? 1.7 : 0), 3, dt);
     // Dörtnalada görüş açısı genişler: hız hissi
     const fov = (this.camera.aspect < 1 ? 72 : 55) + (P.riding ? 9 * P.ride.rush + 3 * Math.min(1, P.speedNow / 12) : 0) - (this.moon.zoom || 0); // zoom: Ay'a bakarken görüş daralır

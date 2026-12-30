@@ -16,7 +16,7 @@ export class TalkView {
   /** O an konuşan kişi: sözün sahibi yakındaysa o, değilse (kuzgun, kahraman) önceki. */
   speaker() {
     const D = this.g.ui.dialog, who = D?.lines[D.i]?.[0]; if (!D || this.g.bossFight.cine) return null;
-    const P = this.g.player.pos, n = this.g.npcs.find((q) => q.name === who && q.mesh.visible !== false && q.pos.distanceTo(P) < NEAR);
+    const P = this.g.player.pos, ok = (q) => q.name === who && q.mesh.visible !== false && q.pos.distanceTo(P) < NEAR * Math.max(1, this.size(q)); let n = this.g.npcs.find(ok); if (!n && who) for (const k in this.g.story.cast) { const q = this.g.story.cast[k]; if (q.mesh.parent && ok(q)) { n = q; break; } }
     return n || (this.npc && this.k > 0 ? this.npc : null);
   }
 
@@ -39,7 +39,7 @@ export class TalkView {
     if (this.on !== this.cls) { this.cls = this.on; document.body.classList.toggle('sohbet', this.on); }
     if (this.on) this.yaw += angleDiff(this.yaw, this.to) * (1 - Math.exp(-5 * dt));
     if (this.on && !g.player.riding && !g.player.dead) { // çok yakın durulduysa kahraman yarım adım geri çekilir: kılıcı kişiye değmez
-      const p = g.player.pos, dx = p.x - this.npc.pos.x, dz = p.z - this.npc.pos.z, d = Math.hypot(dx, dz) || 1, gap = 2.1 - d;
+      const p = g.player.pos, dx = p.x - this.npc.pos.x, dz = p.z - this.npc.pos.z, d = Math.hypot(dx, dz) || 1, gap = 2.1 * Math.max(1, 0.85 * this.size(this.npc)) - d;
       if (gap > 0.02) { const v = Math.min(gap, 1.7 * dt); g.world.move(p, (dx / d) * v, (dz / d) * v, g.player.radius); }
     }
     if (!this.npc) return;

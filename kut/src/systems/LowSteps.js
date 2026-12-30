@@ -24,8 +24,8 @@ Object.assign(Story.prototype, {
   lowProp(root, kind, p) {
     const g = this.game;
     if (kind === 'pinar' || kind === 'yarik' || kind === 'tostuk' || kind === 'tuzkuyu') return null; // yerinde duruyor (Lower.js, lowland.js)
-    if (kind === 'kirkkazan') { const c = cauldron(), q = this.clear(p.x - 5.6, p.z - 3.4, 3.6); c.scale.setScalar(0.8); c.position.set(q.x, heightAt(q.x, q.z) + 0.1, q.z); root.add(c); const E = c.userData.ears; this.site.s.walls = [g.world.addCollider(q.x, q.z, 3.3)].filter(Boolean); return (t) => { for (let i = 0; i < E.length; i++) { const v = max(0, sin(t * 1.7 - i * 0.7)) ** 6 * 0.8; E[i].m.material.emissive.setRGB(1.5 * v, 0.6 * v, 0.14 * v); } }; }
-    if (kind === 'kildir') { const G = new THREE.Group(), f = fire(0.16); G.position.set(p.x + 0.9, heightAt(p.x + 0.9, p.z - 0.7), p.z - 0.7); G.add(f); root.add(G); let w = 0; return (t, dt) => { if ((w -= dt || 0.016) > 0) return; w = 0.1; g.particles.burst(G.position.clone().setY(G.position.y + 0.5), { count: 1, color: '#c9d6da', speed: 0.12, up: 2.6, gravity: -0.5, size: 0.34, life: 2.4, spread: 0.06 }); }; }
+    if (kind === 'kirkkazan') { const c = cauldron(), q = this.clear(p.x - 5.6, p.z - 3.4, 3.6); c.scale.setScalar(0.8); c.position.set(q.x, min(heightAt(q.x, q.z), heightAt(q.x + 1.4, q.z), heightAt(q.x - 1.4, q.z), heightAt(q.x, q.z + 1.4), heightAt(q.x, q.z - 1.4)) - 0.12, q.z); root.add(c); const E = c.userData.ears; this.site.s.walls = [g.world.addCollider(q.x, q.z, 3.3)].filter(Boolean); return (t) => { for (let i = 0; i < E.length; i++) { const v = max(0, sin(t * 1.7 - i * 0.7)) ** 6 * 0.8; E[i].m.material.emissive.setRGB(1.5 * v, 0.6 * v, 0.14 * v); } }; }
+    if (kind === 'kildir') { const G = new THREE.Group(), f = fire(0.16); G.position.set(p.x + 0.9, heightAt(p.x + 0.9, p.z - 0.7), p.z - 0.7); G.add(f); root.add(G); let w = 0; return (t, dt) => { if ((w -= dt || 0.016) > 0) return; w = 0.045; g.particles.burst(G.position.clone().setY(G.position.y + 0.45), { count: 1, color: random() < 0.5 ? '#6f7f86' : '#86969b', speed: 0.35, up: 2.2, gravity: -0.4, size: 0.2 + 0.12 * random(), life: 1.7, spread: 0.12 }); }; }
     return undefined;
   },
 
@@ -70,7 +70,7 @@ Object.assign(Story.prototype, {
     if ((T.next -= dt) <= 0) { T.look = !T.look; T.next = T.look ? 1.3 + random() * 0.8 : 1.9 + random() * 1.3; if (T.look) { g.sfx.tone?.(150, 0.35, 'sawtooth', 0.09); T.gr = 0.35; } }
     T.gr = max(0, (T.gr || 0) - dt); const v = P.speedNow, move = v > 0.7 || (P.action && P.action.type !== 'idle');
     if (D < 16 && D > 2.4) { if (T.look && !T.gr && move) T.sus += dt * (v > 4.4 ? 1.5 : 0.85); else if (!T.look && v > 5.2) T.sus += dt * 0.55; else T.sus = max(0, T.sus - dt * 0.12); }
-    this.live = { x: m.pos.x, y: m.pos.y, z: m.pos.z }; this.dim = D < 14; this.pin = D < 24 ? { t: T.look ? 'BAKIYOR' : 'Yürü', c: T.look ? '#ff8a5a' : '#9ff0c0', x: m.pos.x, y: m.pos.y, z: m.pos.z, h: 1.9, d: max(3.6, D) } : null;
+    this.live = { x: m.pos.x, y: m.pos.y, z: m.pos.z }; this.kadraj = m.pos; this.dim = D < 14; this.pin = D < 24 ? { t: T.look ? 'BAKIYOR' : 'Yürü', c: T.look ? '#ff8a5a' : '#9ff0c0', x: m.pos.x, y: m.pos.y, z: m.pos.z, h: 1.9, d: max(3.6, D) } : null;
     this.now = T.look ? 'Bakıyor! Kıpırdama' : `Yarasını yalıyor, yavaşça yürü · ${round(D)} adım`; if (T.sus > 0.05) this.now += ` · ürkeklik %${round(min(1, T.sus) * 100)}`;
     if (T.sus >= 1) { T.sus = 0; T.look = false; T.next = 2.6; g.sfx.voice?.('boru', 'attack', 2); g.particles.soundwave?.(put(m.pos, 0.5), 9); g.cam.shake = 0.5; const a = atan2(P.pos.x - m.pos.x, P.pos.z - m.pos.z); this.push = { a, k: 1 }; P.takeDamage(P.maxHp * 0.07, null); g.ui.toast('Ürktü! Bir daha, yavaşça', 'warn', 2.4); }
     if (this.push) { const k = this.push; k.k -= dt * 2.4; g.world.move(P.pos, sin(k.a) * 15 * k.k * dt, cos(k.a) * 15 * k.k * dt, 0.5); if (k.k <= 0) this.push = null; }
@@ -85,7 +85,7 @@ Object.assign(Story.prototype, {
     if (!T.go) { for (const f of T.L) { f.t += dt; lay(f); } this.now = S.hint; if (d > 12) return; T.go = true; g.ui.banner(S.title, S.sub, 'kural'); g.sfx.drum(); return; }
     if (T.made < N && (T.sp -= dt) <= 0) { T.sp = 2.1; T.mk(9.2, random() * TAU); }
     let near = null, burn = 0; for (const f of T.L) { if (f.off) continue; f.t += dt; f.a += f.w * dt; if (f.r > 1.75) f.r -= 0.36 * dt; else burn++; lay(f); const k = hypot(P.pos.x - f.x, P.pos.z - f.z);
-      if (k < (P.riding ? 2 : 1.45) && !P.dead) { f.off = true; f.f.removeFromParent(); T.out++; g.sfx.noise?.(0.35, 2600, 'highpass', 0.16); g.particles.burst(put(f, 0.3), { count: 14, color: '#cdd6d6', speed: 1.4, up: 2.6, gravity: -0.8, size: 0.34, life: 1.1, spread: 0.4 }); continue; }
+      if (k < (P.riding ? 2 : 1.45) && !P.dead) { f.off = true; f.f.removeFromParent(); T.out++; g.sfx.noise?.(0.35, 2600, 'highpass', 0.16); g.particles.burst(put(f, 0.3), { count: 9, color: '#9aa6a6', speed: 0.9, up: 2.2, gravity: -0.6, size: 0.2, life: 0.8, spread: 0.45 }); continue; }
       const score = k * 0.5 + f.r; if (!near || score < near.s) near = { s: score, f, k };
       if ((f.pT = (f.pT || random() * 0.3) - dt) <= 0) { f.pT = 0.34; g.particles.burst(put(f, 0.7), { count: 1, color: '#5a5048', speed: 0.3, up: 1.7, gravity: 0, size: 0.4, life: 1.5, spread: 0.2 }); } }
     T.can = max(0, min(100, T.can + (burn ? -9 * burn : 2) * dt)); const left = T.L.filter((f) => !f.off).length + N - T.made;
@@ -135,7 +135,7 @@ Object.assign(Story.prototype, {
   // ------------------------------------------------------------------ kırk kulaklı kazan
   s_kazan(dt, S, p, d, st) { p = this.yer0(p); d = hypot(this.game.player.pos.x - p.x, this.game.player.pos.z - p.z);
     const g = this.game, P = g.player, L = g.lower.land, C = L.lakeAt, MAX = 78; let T = this.site.s;
-    if (!T) { T = this.root('s'); T.p0 = p; T.y = this.stand('golyutan', p, 1.8); T.c = cauldron(); const y = heightAt(C.x, C.z); T.c.position.set(C.x, y + 0.25, C.z); T.c.rotation.y = 0.4; T.root.add(T.c); T.walls = [g.world.addCollider(C.x, C.z, 3.75)].filter(Boolean); T.n = st.sub || 0; T.left = MAX; T.i = -1; T.ray = column(0.5, '#ffb35a', 12, 0.9); T.ray.visible = false; T.root.add(T.ray); }
+    if (!T) { T = this.root('s'); T.p0 = p; T.y = this.stand('golyutan', p, 1.8); T.c = cauldron(); const y = heightAt(C.x, C.z); T.c.position.set(C.x, y - 0.1, C.z); T.c.rotation.y = 0.4; T.root.add(T.c); T.walls = [g.world.addCollider(C.x, C.z, 3.75)].filter(Boolean); T.n = st.sub || 0; T.left = MAX; T.i = -1; T.ray = column(0.5, '#ffb35a', 12, 0.9); T.ray.visible = false; T.root.add(T.ray); }
     T.t += dt; walk(T.y, 0, dt, C); const E = T.c.userData.ears; for (const e of E) { e.v += ((e === E[T.i] ? 0.6 + 0.4 * sin(T.t * 9) : e.done ? 0.22 : 0) - e.v) * min(1, dt * 7); e.m.material.emissive.setRGB(1.9 * e.v, 0.72 * e.v, 0.16 * e.v); e.m.scale.setScalar(1 + 0.12 * (e === E[T.i] ? e.v : 0)); }
     if (!T.go) { this.now = S.hint; L.drain(1); if (d > 12) return; if (!this.hold('kazan', p, 2.4, 1, dt)) { this.held ??= { p, r: 2.4, k: 0 }; return; } T.go = true; T.left = MAX; T.w = 0; L.drain(0); g.sfx.wind?.(); g.ui.banner(S.title, S.sub, 'kural'); g.cam.shake = 0.3; return; }
     const lv = L.full; if (lv > 0.35 && T.left > MAX - 12) { this.now = 'Göl Yutan içiyor. Su çekiliyor'; this.live = { x: C.x, y: 0, z: C.z }; return; }
@@ -168,7 +168,7 @@ Object.assign(Story.prototype, {
   // ------------------------------------------------------------------ Kara Kuş'un sırtında
   s_ucus(dt, S, p, d) {
     const g = this.game; let T = this.site.s; if (!T) { T = this.root('s'); T.b = g.lower.bird; T.b.stand(p); T.root.add(T.b.root); }
-    T.t += dt; if (g.lower.flight?.on) return; T.b.idle(T.t, dt, g.player.pos); this.now = S.hint; if (d > 16) return;
+    T.t += dt; if (g.lower.flight?.on) return; T.b.idle(T.t, dt, g.player.pos); this.now = S.hint; if (d > 16) return; this.kadraj = T.b.root.position;
     if (g.player.riding && d < 6) { this.now = 'Bineğinden in, kuşa bin'; return; } if (!this.hold('ucus', p, 3, 1.4, dt)) { this.held ??= { p, r: 3, k: 0 }; return; }
     g.ui.banner(S.title, S.sub, 'kural'); g.lower.fly(S, () => { g.lower.up([-25, 36], true); this.end(S); });
   },

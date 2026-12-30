@@ -3,7 +3,7 @@ import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } 
 import { ENEMY_TYPES } from './Enemy.js';
 import { makeKiyan, makeNukuz, makeBorte } from './valleyPeople.js';
 import { makeAyAta, makeGunAna, makeKaraKazan } from './skyPeople.js';
-import { LOW_MAKE, LOW_SCALE } from './lowPeople.js';
+import { LOW_MAKE, LOW_SCALE, LOW_NAME } from './lowPeople.js';
 import { BEAST_MAKE, BEAST_SCALE } from './beastActors.js';
 
 /**
@@ -69,7 +69,7 @@ const SCALE = { ...LOW_SCALE, ...BEAST_SCALE, ayata: 1.16, gunana: 1.16, temir: 
 export function person(kind) {
   const make = MAKE[kind], mesh = new THREE.Group(), body = make(); mesh.add(body); mesh.scale.setScalar(SCALE[kind] || 1);
   mesh.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { kind, mesh, body, parts: body.userData.parts, act: body.userData.act, anim: body.userData.anim, pos: new THREE.Vector3(), face: 0, t: Math.random() * 5, v: 0, want: undefined };
+  return { kind, name: LOW_NAME[kind], mesh, body, parts: body.userData.parts, act: body.userData.act, anim: body.userData.anim, pos: new THREE.Vector3(), face: 0, t: Math.random() * 5, v: 0, want: undefined };
 }
 /** Bir karelik hareket: v hızla yürür; look verilirse durunca oraya bakar; low: korkup eğilir. */
 export function walk(m, v, dt, look = null, low = false) {

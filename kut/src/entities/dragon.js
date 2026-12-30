@@ -15,10 +15,10 @@ function skin() {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec2 dU; void main() { dU = uv;');
     sh.fragmentShader = `varying vec2 dU; ${HASH}\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float a = abs(dU.x - .5) * 2., bel = smoothstep(.70, .80, a); vec2 q = vec2(dU.x * 22., dU.y * 3.1); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 f = fract(q) - vec2(.5, .0), id = vec2(floor(q.x), row);
+      float a = abs(dU.x - .5) * 2., bel = smoothstep(.70, .80, a); vec2 q = vec2(dU.x * 30., dU.y * 7.2); float row = floor(q.y); q.x += mod(row, 2.) * .5; vec2 f = fract(q) - vec2(.5, .0), id = vec2(floor(q.x), row);
       float s = length(vec2(f.x * 1.15, (f.y - .1) * .9)), pul = smoothstep(.72, .30, s), kenar = smoothstep(.50, .62, s) * smoothstep(.78, .66, s), r = dh(id);
-      vec3 sirt = mix(vec3(.030, .105, .088), vec3(.095, .235, .165), pul * (.45 + .75 * r)); sirt += vec3(.34, .20, .07) * kenar * .55; float bant = smoothstep(.35, .75, sin(dU.y * 1.35) * .5 + .5) * smoothstep(.75, .2, a); sirt = mix(sirt, vec3(.21, .075, .045) * (.55 + .9 * pul), bant * .72);
-      float lv = fract(dU.y * 1.9), pl = smoothstep(.0, .12, lv) * smoothstep(1., .75, lv); vec3 kar = mix(vec3(.20, .12, .05), vec3(.60, .44, .22), pl) * (.75 + .35 * dh(vec2(floor(dU.y * 1.9), 3.)));
+      vec3 sirt = mix(vec3(.030, .105, .080), vec3(.115, .290, .190), pul * (.45 + .75 * r)); sirt += vec3(.40, .25, .09) * kenar * .32; float bant = smoothstep(.35, .75, sin(dU.y * 1.35) * .5 + .5) * smoothstep(.75, .2, a); sirt = mix(sirt, vec3(.21, .075, .045) * (.55 + .9 * pul), bant * .72);
+      float lv = fract(dU.y * 1.9), pl = smoothstep(.0, .12, lv) * smoothstep(1., .75, lv); vec3 kar = mix(vec3(.26, .17, .08), vec3(.76, .60, .34), pl) * (.75 + .35 * dh(vec2(floor(dU.y * 1.9), 3.)));
       diffuseColor.rgb = mix(sirt, kar, bel); float dK = mix(pul * .5 + kenar * .3, pl * .4, bel);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness; roughnessFactor = clamp(.72 - .34 * dK - .1 * r, .22, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dFdx(dK), hy = dFdy(dK); vec3 R1 = cross(dy, normal), R2 = cross(normal, dx); float dt = dot(dx, R1); vec3 gr = sign(dt) * (hx * R1 + hy * R2); normal = normalize(abs(dt) * normal - .055 * gr); }');
@@ -27,7 +27,7 @@ function skin() {
 }
 let kit = null;
 const parts = () => {
-  if (kit) return kit; const h = new Forge(), j = new Forge(), k = new Forge(), G = 0x1d4a3c, G2 = 0x2f6a50, K = 0x5a2418, B = 0xc9a765, D = 0xe8dcc0, BR = 0xb07a34, hash = (i) => { const s = sin(i * 127.1) * 43758.5; return s - floor(s); };
+  if (kit) return kit; const h = new Forge(), j = new Forge(), k = new Forge(), G = 0x2f6e58, G2 = 0x479274, K = 0x7a3322, B = 0xc9a765, D = 0xe8dcc0, BR = 0xb07a34, hash = (i) => { const s = sin(i * 127.1) * 43758.5; return s - floor(s); };
   const skull = (f, S) => f.form(G, S, 26, (q, a, n) => { const t = max(0, cos(a)); return [q[0], q[1], q[2], 0.72 + 0.3 * t + 0.14 * sin(a * 9 + n * 2.4)]; });
   // Kafatası: +Z burun. form Y boyunca örer; burada X ekseni çevresinde yatırılmış kesitler patch ile verilir
   const L = [[-0.42, 0.34, 0.33, 0.02], [-0.18, 0.42, 0.40, 0.06], [0.08, 0.46, 0.39, 0.08], [0.34, 0.39, 0.32, 0.06], [0.62, 0.29, 0.235, 0.02], [0.92, 0.245, 0.2, -0.01], [1.14, 0.235, 0.2, 0.0], [1.28, 0.15, 0.13, 0.0], [1.33, 0.01, 0.01, -0.01]];
@@ -53,14 +53,14 @@ const girth = (t) => 0.4 * (0.62 + 0.38 * ss(t, 0.0, 0.16)) * (1 + 0.22 * sin(PI
 
 /** Sırt yüzgeci: kuyruğa doğru kavislenen ince bıçak; dibi koyu, ucu boynuz rengi, ortasında kaburgalar. */
 function finGeo() {
-  const V = 9, U = 12, P = [], C = [], I = [], a = new THREE.Color('#16281f'), b = new THREE.Color('#7a3a1e'), d = new THREE.Color('#d8b878'), c = new THREE.Color();
+  const V = 9, U = 12, P = [], C = [], I = [], a = new THREE.Color('#2f5a45'), b = new THREE.Color('#94502a'), d = new THREE.Color('#d8b878'), c = new THREE.Color();
   for (let j = 0; j <= V; j++) { const h = j / V, w = 0.27 * (1 - h) ** 0.62, z0 = -0.40 * h ** 1.7, th = 0.055 * (1 - h) ** 0.8; for (let i = 0; i <= U; i++) { const an = (i / U) * TAU, q = cos(an), rib = 1 + 0.35 * sin(q * 9) * (1 - h); P.push(sin(an) * th * rib * (1 - 0.55 * q * q), -0.08 + 0.62 * h - 0.05 * abs(q) * h, z0 + q * w * (q < 0 ? 1.15 : 0.8)); c.copy(a).lerp(b, min(1, h * 1.5)).lerp(d, max(0, h * 1.9 - 0.95)).multiplyScalar(0.8 + 0.3 * abs(sin(q * 9))); C.push(c.r, c.g, c.b); if (j < V && i < U) { const o = j * (U + 1) + i; I.push(o, o + U + 1, o + 1, o + 1, o + U + 1, o + U + 2); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
 export function makeDragon() {
   const K = parts(), root = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group(), N = ROWS * (SEG + 1), P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), U = new Float32Array(N * 2), I = [];
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i <= SEG; i++) { const o = j * (SEG + 1) + i; U[o * 2] = i / SEG; U[o * 2 + 1] = (j / SUB) * STEP; if (j < ROWS - 1 && i < SEG) I.push(o, o + 1, o + SEG + 1, o + 1, o + SEG + 2, o + SEG + 1); }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i <= SEG; i++) { const o = j * (SEG + 1) + i; U[o * 2] = i / SEG; U[o * 2 + 1] = (j / SUB) * STEP; if (j < ROWS - 1 && i < SEG) I.push(o, o + SEG + 1, o + 1, o + 1, o + SEG + 1, o + SEG + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
   const body = new THREE.Mesh(g, skin()); body.castShadow = body.receiveShadow = true; body.frustumCulled = false; body.userData.own = true; root.add(body);
   // Sırt dikenleri: tek örnekli ağ
@@ -75,7 +75,7 @@ export function makeDragon() {
     if (!init || Q[0].distanceTo(pos) > 14) { init = true; for (let i = 0; i < J; i++) Q[i].set(pos.x - sin(f) * i * STEP * k, 0, pos.z - cos(f) * i * STEP * k); }
     // İz: ilk eklem gövdenin durduğu yer; ötekiler bir öncekini sabit aralıkla izler, yanlara süzülür
     Q[0].set(pos.x, 0, pos.z); const L = STEP * k; for (let i = 1; i < J; i++) { const a = Q[i - 1], b = Q[i]; if (sweep > 0.02) { const X = b.x - pos.x, Z = b.z - pos.z, r = 5.4 * dt * sweep * min(1, i / 9), c = cos(r), s = sin(r); b.x = pos.x + X * c + Z * s; b.z = pos.z - X * s + Z * c; } let X = b.x - a.x, Z = b.z - a.z, d = hypot(X, Z) || 1e-3; if (i > 1) { const p = Q[i - 2], X0 = a.x - p.x, Z0 = a.z - p.z, d0 = hypot(X0, Z0) || 1, wv = 0.055 * sin(i * 0.62 - t * (1.5 + spd * 0.7)); X = X / d + (X0 / d0) * 0.10 + (Z0 / d0) * wv; Z = Z / d + (Z0 / d0) * 0.10 - (X0 / d0) * wv; d = hypot(X, Z) || 1; } b.x = a.x + (X / d) * L; b.z = a.z + (Z / d) * L; }
-    for (let i = 0; i < J; i++) { const tt = i / (J - 1), r = girth(tt) * k; Q[i].y = heightAt(Q[i].x, Q[i].z) + r * 0.82 + 0.10 * k * max(0, sin(i * 0.5 - t * 1.6)) * (1 - tt); }
+    for (let i = 0; i < J; i++) { const tt = i / (J - 1), r = girth(tt) * k; Q[i].y = heightAt(Q[i].x, Q[i].z) + r * 0.95 + 0.16 * k * (1 - 0.6 * tt) + 0.10 * k * max(0, sin(i * 0.5 - t * 1.6)) * (1 - tt); }
     // Boyun eğrisi: ilk altı eklem kalkar
     const sf = sin(f), cf = cos(f), NB = 7; for (let i = 0; i < NB; i++) { const u = 1 - i / NB, s = u * u * (3 - 2 * u); Q[i].x += sf * reach * k * (s * 1.15 - 0.35 * sin(u * PI)) ; Q[i].z += cf * reach * k * (s * 1.15 - 0.35 * sin(u * PI)); Q[i].y += lift * k * s * 0.95; }
     const inv = 1 / k, c = cos(-f), s = sin(-f), loc = (v, o) => { const X = v.x - pos.x, Z = v.z - pos.z; return o.set((X * c + Z * s) * inv, (v.y - pos.y) * inv, (-X * s + Z * c) * inv); };

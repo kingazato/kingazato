@@ -60,7 +60,7 @@ export const LOWER_QUESTS = [
       { t: 'kapan', kind: 'karinca', low: true, at: yer('karinca'), hint: 'Dumanın çıktığı yere koş', title: 'Ateş çemberi', sub: 'Alevlerin üstüne bas, yuvaya varmadan söndür', say: [
         [SEN, 'Yuva kurtuldu. Biri elime bir şey bıraktı: ince bir bacak.'],
         [AT, 'Kopmuş, acımıyor. Karınca kırk kişi taşır da bir teşekkürü bölüşemez. Al işte.'] ] },
-      { t: 'look', low: true, at: yer('obak', 0, 3), hold: 2, prop: 'tostuk', hint: 'Ortadaki yazılı taşa bak', say: [
+      { t: 'look', low: true, at: yer('obak', -3.9, -3.4), hold: 2, prop: 'tostuk', hint: 'Ortadaki yazılı taşa bak', say: [
         [SEN, 'Taşta yazı var: "Er Töştük buraya düştü. Yedi canlıyı yendi. Çıktı." Altında dört küçük taş.'],
         [AT, 'Çalkuyruk\'u bilirim. Onun atıydı. Yukarıda suskun, aşağıda çenesi durmazmış. Bize benzer.'],
         [SEN, 'Küllerin altı hâlâ sıcak. Biri bu ateşi besliyor.'] ] },

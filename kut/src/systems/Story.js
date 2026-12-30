@@ -88,7 +88,7 @@ export class Story extends Field {
       if (d > (FAR[S.t] || 90)) { this.wipe(); this.now = S.hint; }
       else { this['s_' + S.t](dt, S, p, d, st); if (this.key === key && this.step === S) { p = this.goal(q); d = Math.hypot(P.pos.x - p.x, P.pos.z - p.z); } else p = null; }
     }
-    this.show(p && !this.dim ? p : null, d); this.dim = false;
+    this.show(p && !this.dim ? p : null, d); this.dim = false; this.yakin = this.kadraj || null; this.kadraj = null; // kadraj: adımın gösterdiği kişi ya da hayvan (kamera omza kayar)
   }
 
   /** Adım bitti: sayaç Quests.onKill'den ilerler (kayıt, bildirim ve teslim oradan). */

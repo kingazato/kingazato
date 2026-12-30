@@ -74,11 +74,11 @@ export function makeGolYutan() {
 /** Kök Döö Han: boynuzlu gök demiri miğfer, pullu zırh, kaplan postu. */
 export function makeKokDoo() {
   return makeForgedNpc({
-    face: 'temur', robe: 0x274a66, trims: [0xa9d3e8, 0x16283a], sleeve: 0x33607f, hand: 0x6f97b0, legs: [0x1b3040, 0x0f1b26, 0xa9d3e8], noButtons: true, collar: 0x16283a,
+    face: 'temur', robe: 0x274a66, trims: [0xa9d3e8, 0x16283a], sleeve: 0x33607f, hand: 0x9aa59f, legs: [0x1b3040, 0x0f1b26, 0xa9d3e8], noButtons: true, collar: 0x16283a,
     hat: (a) => {
-      a.m = 0.75; a.form(0x4c86a6, [[1.71, 0.135, 0.138, -0.01], [1.78, 0.136, 0.138, -0.012], [1.87, 0.108, 0.11, -0.015], [1.95, 0.05, 0.052, -0.02], [2.02, 0.004, 0.004, -0.02]], 24); a.ring(0xd9eef8, 1.72, 0.138, 0.141, -0.01, 0.015); a.gem(0x8ff0ff, 0, 1.79, 0.135, 0.026, 0.036, 0.012);
+      a.m = 0.75; a.form(0x4c86a6, [[1.735, 0.135, 0.138, -0.012], [1.78, 0.136, 0.138, -0.012], [1.87, 0.108, 0.11, -0.015], [1.95, 0.05, 0.052, -0.02], [2.02, 0.004, 0.004, -0.02]], 24); a.ring(0xd9eef8, 1.742, 0.138, 0.141, -0.012, 0.014); a.gem(0x8ff0ff, 0, 1.79, 0.135, 0.026, 0.036, 0.012);
       for (const k of S2) a.tube(0xd8dfe2, [[k * 0.12, 1.79, 0], [k * 0.24, 1.82, 0.01], [k * 0.32, 1.95, 0.05], [k * 0.27, 2.1, 0.1]], (t) => 0.04 * (1 - 0.9 * t) + 0.003, 9, 14); a.m = 0.04;
-      for (let q = -3; q <= 3; q++) a.tube(q % 2 ? 0x9fc6d8 : 0x6f9db4, [[q * 0.022, 1.61, 0.11 - abs(q) * 0.006], [q * 0.035, 1.5, 0.17 - abs(q) * 0.006], [q * 0.028, 1.36 - 0.03 * cos(q), 0.19]], (t) => 0.021 * (1 - 0.7 * t), 6, 8); // mavi kır sakal
+      a.form(0x8fa3ab, [[1.33, 0.012, 0.014, 0.165], [1.4, 0.045, 0.034, 0.155], [1.5, 0.078, 0.052, 0.128], [1.58, 0.092, 0.06, 0.09], [1.63, 0.088, 0.05, 0.062]], 20, (q, d, n) => { const k = 1 + 0.10 * sin(d * 9 + n * 0.7); return [q[0] * k, q[1], q[2] + 0.006 * sin(d * 13), 0.75 + 0.35 * sin(d * 9 + n) ** 2]; }); for (let q = -4; q <= 4; q++) a.tube(q % 2 ? 0xb9c8cd : 0x74868f, [[q * 0.019, 1.6, 0.128 - abs(q) * 0.008], [q * 0.021, 1.49, 0.178 - abs(q) * 0.008], [q * 0.012, 1.36 + 0.012 * abs(q), 0.18 - abs(q) * 0.003]], (t) => 0.0125 * (1 - 0.6 * t), 5, 8); for (const k of S2) a.tube(0xb9c8cd, [[k * 0.008, 1.632, 0.128], [k * 0.05, 1.622, 0.122], [k * 0.088, 1.575, 0.1]], (t) => 0.015 * (1 - 0.75 * t), 6, 7); // kır sakal ve bıyık
     },
     body: (s) => {
       s.m = 0.75; for (let y = 0; y < 6; y++) for (let x = -4; x <= 4; x++) s.egg((x + y) % 2 ? 0x6fa6c4 : 0x3d718f, x * 0.05 + (y % 2) * 0.025, 1.1 + y * 0.06, 0.18 + 0.014 * cos(x * 0.45) - abs(x) * 0.011, 0.03, 0.036, 0.013, 0, 6, 4);
@@ -91,16 +91,17 @@ export function makeKokDoo() {
 /** Kül Ayım: sivri gelin başlığı, omuza inen ince tül, kül rengi ipek. */
 export function makeKulAyim() {
   return makeForgedNpc({
-    face: 'ana', robe: 0xb9c3cc, trims: [0xe6cf9a, 0x5a86a0], sleeve: 0xcad3da, hand: 0xe0b394, noButtons: true, collar: 0xe6cf9a,
+    face: 'ana', robe: 0x8796a6, trims: [0xe6cf9a, 0x2c4a63], sleeve: 0xa9b6c1, hand: 0xe0b394, noButtons: true, collar: 0x243e55,
     hat: (a) => {
       a.egg(0x1c1612, 0, 1.735, -0.03, 0.123, 0.124, 0.121, 0, 14, 9); for (const k of S2) a.tube(0x1c1612, [[k * 0.105, 1.7, 0.0], [k * 0.135, 1.52, 0.07], [k * 0.13, 1.26, 0.14], [k * 0.12, 1.02, 0.18]], (t) => 0.025 - 0.011 * t, 7, 12);
       a.form(0xf2ece0, [[1.755, 0.134, 0.13, -0.02], [1.83, 0.122, 0.118, -0.024], [1.98, 0.074, 0.072, -0.032], [2.14, 0.03, 0.03, -0.04], [2.18, 0.004, 0.004, -0.04]], 22); a.m = 0.6; a.ring(0xe6cf9a, 1.765, 0.136, 0.132, -0.02, 0.013); a.ring(0xe6cf9a, 1.9, 0.103, 0.1, -0.027, 0.008); a.egg(0x8fe0ff, 0, 2.2, -0.04, 0.02, 0.026, 0.02, 0, 9, 7); a.gem(0x8fe0ff, 0, 1.835, 0.098, 0.022, 0.03, 0.01);
       for (let q = -4; q <= 4; q++) a.tube(0xe6cf9a, [[q * 0.026, 1.752, 0.112 - abs(q) * 0.006], [q * 0.027, 1.735, 0.118 - abs(q) * 0.006]], 0.0045, 5, 2); a.m = 0.04;
       a.form(0xdfe8ee, [[1.0, 0.24, 0.05, -0.24], [1.4, 0.2, 0.05, -0.2], [1.7, 0.13, 0.05, -0.12], [1.95, 0.07, 0.04, -0.06]], 18, (q, d) => (cos(d) > 0 ? (q[2] -= 0.02) : 0, q));
     },
-    body: (s) => { for (let q = -5; q <= 5; q++) s.egg(q % 2 ? 0x8fe0ff : 0xe6cf9a, 0.155 * sin(q * 0.22), 1.42 - 0.055 * cos(q * 0.32), 0.125 * cos(q * 0.22) + 0.045, 0.014, 0.016, 0.009, 0, 7, 5); s.form(0x5a86a0, [[0.9, 0.232, 0.192], [1.1, 0.208, 0.172], [1.25, 0.23, 0.175], [1.4, 0.284, 0.186]], 24); for (let y = 0; y < 5; y++) s.gem(y % 2 ? 0x8fe0ff : 0xe6cf9a, 0, 1.36 - y * 0.075, 0.186, 0.02, 0.026, 0.009); for (let q = 0; q < 16; q++) { const a = (q / 16) * TAU; s.gem(q % 2 ? 0xe6cf9a : 0x5a86a0, 0.325 * sin(a), 0.34, 0.27 * cos(a), 0.022, 0.034, 0.008); } },
+    body: (s) => { for (let q = -5; q <= 5; q++) s.egg(q % 2 ? 0x8fe0ff : 0xe6cf9a, 0.155 * sin(q * 0.22), 1.42 - 0.055 * cos(q * 0.32), 0.125 * cos(q * 0.22) + 0.045, 0.014, 0.016, 0.009, 0, 7, 5); s.form(0x2c4a63, [[0.9, 0.232, 0.192], [1.1, 0.208, 0.172], [1.25, 0.23, 0.178], [1.4, 0.284, 0.19], [1.47, 0.22, 0.158], [1.515, 0.12, 0.112]], 24); for (const k of S2) for (let q = 0; q < 4; q++) s.egg(0xd6dde2, k * (0.05 + q * 0.012), 1.33 - q * 0.052, 0.196 - q * 0.004, 0.017, 0.021, 0.007, 0, 8, 5); for (let y = 0; y < 5; y++) s.gem(y % 2 ? 0x8fe0ff : 0xe6cf9a, 0, 1.36 - y * 0.075, 0.186, 0.02, 0.026, 0.009); for (let q = 0; q < 16; q++) { const a = (q / 16) * TAU; s.gem(q % 2 ? 0xe6cf9a : 0x5a86a0, 0.325 * sin(a), 0.34, 0.27 * cos(a), 0.022, 0.034, 0.008); } },
   });
 }
 
 export const LOW_MAKE = { celmoguz: makeCelmoguz, kosan: makeKosan, duyan: makeDuyan, goren: makeGoren, golyutan: makeGolYutan, kokdoo: makeKokDoo, kulayim: makeKulAyim };
+export const LOW_NAME = { celmoguz: 'Kocakarı', kosan: 'Koşan', duyan: 'Duyan', goren: 'Gören', golyutan: 'Göl Yutan', kokdoo: 'Kök Döö Han', kulayim: 'Kül Ayım' }; // konuşma kadrajı kişiyi adıyla bulur
 export const LOW_SCALE = { celmoguz: 1.06, kosan: 1.08, duyan: 0.98, goren: 1.04, golyutan: 1.14, kokdoo: 1.75, kulayim: 1.02 };
