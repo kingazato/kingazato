@@ -259,7 +259,8 @@ const SCENES = {
     },
     idle(M, B, dt) { const P = M.game.player.pos; walk(B.m, 0, dt, { x: P.x, z: P.z }); for (const s of B.L) { s.v = (s.v ?? 0) + (s.k - (s.v ?? 0)) * min(1, dt * 2.5); s.d.material.uniforms.k.value = s.v; s.c.material.uniforms.k.value = s.v * 1.3; s.c.material.uniforms.t.value = B.t; } const U = M.sky.u.uOrb.value; U.w += (max(0.05, 0.62 - 0.14 * B.i) - U.w) * min(1, dt * 0.8); },
     tick(M, B, dt) {
-      const g = M.game; this.idle(M, B, dt); const n = [2, 3, 3, 4][B.i] || 0; if (B.stg !== B.i) { B.stg = B.i; B.p0 = B.pi ?? -1; } if ((B.pi ?? -1) - B.p0 < n + 3) M.press(B, B.i < 2 ? ['golge', 'abasi'] : ['golge', 'abasi', 'karakus', 'golge'], n, 6, dt); // her taşın gölgesi sayılıdır: tükenince taş boşalır const S = B.L.find((s) => s.f === B.i);
+      const g = M.game; this.idle(M, B, dt); const n = [2, 3, 3, 4][B.i] || 0; if (B.stg !== B.i) { B.stg = B.i; B.p0 = B.pi ?? -1; } if ((B.pi ?? -1) - B.p0 < n + 3) M.press(B, B.i < 2 ? ['golge', 'abasi'] : ['golge', 'abasi', 'karakus', 'golge'], n, 6, dt); // her taşın gölgesi sayılıdır: tükenince taş boşalır
+      const S = B.L.find((s) => s.f === B.i);
       M.live = { x: S.x, y: M.C.y, z: S.z, h: 3.2, t: FAZ[B.i] };
       for (const s of B.L) {
         if (s.k) continue; const busy = M.mobs().some((e) => hypot(e.pos.x - s.x, e.pos.z - s.z) < 3.2), near = hypot(g.player.pos.x - s.x, g.player.pos.z - s.z) < 2; if (busy && near) { M.hold('faz' + s.i, { x: 1e6, z: 0 }, 1, 9, dt); if (g.time - (B.bT ?? -9) > 3) { B.bT = g.time; M.toast('Taşın dibinde gölge var, yanmıyor', 'warn'); } continue; }

@@ -20,19 +20,26 @@ Oyunun eklediği: Demir Dağ eriyince yer sarsılır, çalının kökü kopar. D
 
 ## Ay gerçekten eksiliyor
 Bölüm ilerledikçe gökteki Ay'dan yedi ağızlık parçalar eksilir, tutulan yeri bakır rengine döner, gece kararır. Bölüm bitince Ay yerine gelir.
+Tam tutulmada ufuk da bakıra döner, yıldızlar çoğalır. Güneş ve Ay artık ekranın kenarında yumurta gibi uzamıyor.
 
 ## Yelbeğen
 Yedi başlı, kendi modeli olan yeni bir dev. Karnında Ay parlar, elinde kökünden sökülmüş çalı, sırtında kara kazan var.
-- Karnı kapalıyken az yara alır.
+- Karnı kapalıyken az yara alır; kapalı ve açık karın uzaktan ayırt edilir.
 - Ağzını açınca seni içine çeker. O sırada bir sese (kazan, davul, çan) vurursan lokması boğazında kalır: karnı açılır, bir başı uyur.
 - Yedi başı da uyuyunca karnı bir daha kapanmaz.
 - Canı yarıya inince Ay Ata yetişir, yaralarını kapatır.
 
 ## Yeni yüzler
-Ay Ata, Gün Ana, ayaklanan Kara Kazan.
+Ay Ata, Gün Ana, ayaklanan Kara Kazan ve gövdesini devin karaltısından alan Yelbeğen'in Gölgesi. Ay Ata'nın geniş yenli kaftanı ve alnında hilali, elinde değneği var.
 
 ## Destan Defteri
 Dört yeni kart: Yelbeğen, Ay Tutulunca, Ay Ata, Gün Ana. Söylencede ne var, bizim eklediğimiz ne, ayrı yazılı.
+
+## Yeni sahneler
+- Göl'de Ay suda yuvarlak ve dalgalı görünür.
+- Beş ses gerçek çalgılara benziyor: güneş resimli davul, asılı demirler, çan, kazan.
+- Ay ışığı, aynaların parıltısı ve kopan kök yere ışık düşürür.
+- Altıncı Kat'ta her taşın gölgesi sayılıdır, kaç gölge kaldığı yazıda görünür.
 
 ## Öbür düzelmeler
 - Kalkan altındaki düşmanın çevresindeki mor halka düz bir şerit gibiydi, kenarları yumuşadı. Bütün oyunda geçerli.
