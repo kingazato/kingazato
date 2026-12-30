@@ -36,6 +36,15 @@ Bölümün varlıkları için yeni kartlar. Söylencede ne var, bizim eklediğim
 
 ## Öbür düzelmeler
 - Alt bozkırda doğan düşman artık suyun içinde ya da gölün öte yakasında kalmaz.
+- Yaklaştığın kişi ya da hayvan artık kahramanın arkasında kalmaz: kamera omza kayar. Alt bozkırdakilerle konuşurken kamera yüzlerine döner.
+- İri bossların başı can çubuğunun altında kalmaz.
+- Can kuşu kulağa kaçarsa yaralı kalır ve bir sonrakinde daha geç döner; dövüş uzayıp gitmez.
+
+## Teslimden önce yakalanan hatalar
+- Uçuşta ölüp yeniden binince kuş görünmüyordu.
+- Ejderhanın gövdesi içi dışına dönük çiziliyor, saydam görünüyordu.
+- Uçuştan sonra pınarın başında beklemek oyuncuyu yeniden aşağı düşürüyordu.
+- Yer yarılırken oyunu kapatıp açınca yer obanın ortasında yarılıyordu. Artık önce pınara dönülür.
 
 ## Hemen denemek için
 Kut-Hikaye-Deneme dosyasında **Bölüm VIII · Yerin Altındaki Yer** seçeneği bölümün başını açar.
