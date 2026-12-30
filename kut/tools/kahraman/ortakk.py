@@ -1,0 +1,71 @@
+"""Kahraman modellerinin ortak araçları: beden + kumaş hesabı + sert parçalar (../onder/arac.py)."""
+import os, sys, hashlib, numpy as np
+from insan import insan, SUIKAST, YIGIT, KEM, Rd
+from arac import *
+from kumas import ucg, vnor, bol, yumusat, kes, kenar, aktar, disari, seyrek
+import subprocess, pickle, time
+def hesapla(isler,par=3):
+    """isler: {ad:(V,F,pin,carp,ayar)} -> {ad:V'}; her iş ayrı süreçte (kumas.py), sonuç girdinin özetiyle saklanır"""
+    O={}; L=[]; D=os.environ['CIKTI']+'/sim'; os.makedirs(D,exist_ok=True)
+    for ad,(V,F,pin,carp,kw) in isler.items():
+        h=hashlib.sha1(); [h.update(np.round(np.ascontiguousarray(x),5).tobytes()) for x in (V,F,pin)]; [h.update(np.round(a,5).tobytes()) for a,_ in carp]; h.update(repr(sorted(kw.items())).encode()); y=f"{D}/{ad}_{h.hexdigest()[:12]}"; O[ad]=y+'.npy'
+        if not os.path.exists(y+'.npy'): pickle.dump((np.asarray(V,float),np.asarray(F),np.asarray(pin,float),carp,dict(kw,ad=ad)),open(y+'.pkl','wb')); L.append((len(V)*kw.get('kare',45),y))
+    L.sort(key=lambda a:-a[0]); C=[]
+    while L or C:
+        while L and len(C)<par: y=L.pop(0)[1]; C.append((subprocess.Popen([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'kumas.py'),y]),y))
+        time.sleep(.2); C=[c for c in C if c[0].poll() is None]
+    return {k:np.load(y) for k,y in O.items()}
+def dilimle(V,F,s,*X): # s>0 kalır; kesik kenar tam s=0 çizgisinde
+    F=ucg(F); s=np.where(np.abs(s)<1e-7,1e-7,s); g=s[F]>0; n=g.sum(1); X=[np.asarray(x,float) for x in X]; T=[F[n==3]]; E=[]; 
+    kn=lambda i,j:E.append(np.stack([i,j],1)) or len(E)-1; par=[]
+    for r in range(3):
+        a,b,c=F[:,r],F[:,(r+1)%3],F[:,(r+2)%3]; m=(n==1)&g[:,r]; par.append(('1',a[m],b[m],c[m])); m=(n==2)&~g[:,r]; par.append(('2',a[m],b[m],c[m]))
+    ek=[]; 
+    for t,a,b,c in par: ek+=[np.stack([a,b],1),np.stack([a,c],1)]
+    ek=np.concatenate(ek) if ek else np.zeros((0,2),int); ks=np.sort(ek,1); U,ix=np.unique(ks,axis=0,return_inverse=True); ix=ix.ravel()+len(V); q=s[U[:,0]]/(s[U[:,0]]-s[U[:,1]]); ara=lambda A:A[U[:,0]]+(A[U[:,1]]-A[U[:,0]])*(q if A.ndim==1 else q[:,None]); p=0
+    for t,a,b,c in par:
+        m=len(a); i1,i2=ix[p:p+m],ix[p+m:p+2*m]; p+=2*m
+        if t=='1': T.append(np.stack([a,i1,i2],1))
+        else: T+= [np.stack([i1,b,c],1),np.stack([i1,c,i2],1)]
+    F2=np.concatenate(T); V2=np.concatenate([V,ara(V)]); X2=[np.concatenate([x,ara(x)]) for x in X]; i=np.unique(F2); r=np.full(len(V2),-1); r[i]=np.arange(len(i)); return (V2[i],r[F2],*[x[i] for x in X2])
+def halkalar(F): # açık kenar halkaları, sıralı köşe dizileri
+    F=ucg(F); E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); s={(a,b) for a,b in E.tolist()}; nx={a:b for a,b in s if (b,a) not in s}; O=[]
+    while nx:
+        a,b=nx.popitem(); L=[a]
+        while b!=L[0]: 
+            L.append(b); b=nx.pop(b,None)
+            if b is None: break
+        O.append(np.array(L))
+    return sorted(O,key=len,reverse=True)
+def esit(P,n,kapali=True): # eşit aralıklı yeniden örnekleme
+    Q=np.concatenate([P,P[:1]]) if kapali else P; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; u=np.linspace(0,L[-1],n+1 if kapali else n); return np.stack([np.interp(u,L,Q[:,i]) for i in range(3)],1)
+def biye(P,r,n,seg=6,kapali=True,yum=2): # kenar biyesi (tüp)
+    Q=esit(P,n,kapali)
+    if yum: from scipy.ndimage import gaussian_filter1d as g; Q[:-1 if kapali else None]=g(Q[:-1] if kapali else Q,yum,axis=0,mode='wrap' if kapali else 'nearest'); 
+    if kapali: Q[-1]=Q[0]
+    T=nrm(np.roll(Q[:-1],-1,0)-np.roll(Q[:-1],1,0)) if kapali else nrm(np.gradient(Q,axis=0)); T=np.concatenate([T,T[:1]]) if kapali else T; return tup(Q,r,seg,None,kapak=not kapali,T=T,b0=nrm(np.cross(T[0],(0.3,1,.2))))
+def kenaroz(V,F,ornek=None): # A=(kenara uzaklık m, kenar boyunca m)
+    L=halkalar(F) if ornek is None else ornek; P=[];S=[]
+    for l in L: q=V[l] if ornek is None else l; P.append(q); S.append(np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))])
+    P,S=np.concatenate(P),np.concatenate(S); d,i=cKDTree(P).query(V); return np.stack([d,S[i]],1)
+def dortlu(nv,nu): I=np.arange(nv*nu).reshape(nv,nu); return np.stack([I[:-1,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(),I[1:,:-1].ravel()],1)
+def ince_izgara(X,nv,nu,kv,ku): # hesaplanmış ızgaradan kaba ağ: (V,F,satır,sütun oranı)
+    X=X.reshape(nv,nu,3); a=np.unique(np.r_[np.arange(0,nv,kv),nv-1]); b=np.unique(np.r_[np.arange(0,nu,ku),nu-1]); return X[np.ix_(a,b)],a/(nv-1),b/(nu-1)
+class Isin: # eksenden dışa yüzey: beden/giysi çevresine kemer, kayış, kuşak sarmak için
+    def __init__(s,parca): L=[];M=[];n=0; [ (L.append(v),M.append(ucg(f)+sum(len(x) for x in L[:-1]))) for v,f in parca]; s.T=agac(np.concatenate(L),np.concatenate(M))
+    def r(s,th,y,z0=0.,x0=0.,son=.15,uz=.30): # en dış yüzey: dışarıdan eksene
+        th,y=np.broadcast_arrays(np.asarray(th,float),np.asarray(y,float)); o=np.empty(th.size)
+        for i,(t,h) in enumerate(zip(th.ravel(),y.ravel())): d=Vector((sin(t),0,cos(t))); k=s.T.ray_cast(Vector((x0,h,z0))+d*uz,-d,uz); o[i]=uz-k[3] if k[0] is not None else son
+        return o.reshape(th.shape)
+def sar(I,yol,en,kal,pay,n=48,z0=0.,ic=False,yum=2.): # yol: (açı,y) noktaları; yüzeye oturan kayış
+    from scipy.ndimage import gaussian_filter1d as g
+    P=np.array(yol,float); t=np.linspace(0,1,len(P)); from scipy.interpolate import PchipInterpolator as C; u=np.linspace(0,1,n+1); th,y=C(t,P[:,0])(u),C(t,P[:,1])(u); r=g(I.r(th,y,z0),yum,mode='nearest')+pay; Q=np.stack([sin(th)*r,y,z0+cos(th)*r],1)
+    T=nrm(np.gradient(Q,axis=0)); e=.012; yu=g(I.r(th,y+e,z0)-I.r(th,y-e,z0),yum,mode='nearest')/(2*e); N=np.stack([sin(th),-yu,cos(th)],1); N=nrm(N-T*(N*T).sum(1,keepdims=True)); B=np.cross(N,T); return Q,T,N,B,serit(Q,N,B,en,kal)
+def serit(Q,N,B,en,kal,kub=.18): # kayış kesiti: üst yüz bombeli, dört yüzü kapalı. A=(kenara uzaklık, boy)
+    m=len(Q); en=np.broadcast_to(en,(m,)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; pr=[(-1,-.0),(-1,.7),(-.8,1),(0,1+kub),(.8,1),(1,.7),(1,0),(-1,0)]; X=np.stack([Q+B*(en/2*a)[:,None]+N*(kal*b) for a,b in pr],1); A=np.stack([np.stack([en/2*(1-min(1,abs(a))),L],1) for a,b in pr],1); return izgara(X,A)
+def toka(o,T,N,B,g,h,r=.004,dil=True): # dikdörtgen toka: g kayış boyunca, h enine
+    q=[(-g,-h),(g,-h),(g,h),(-g,h),(-g,-h)]; k=[]
+    for a,b in zip(q[:-1],q[1:]): k.append(tup(np.array([o+T*a[0]+B*a[1],o+T*b[0]+B*b[1]])+N*r,[r,r],6,2))
+    if dil: k.append(tup(np.array([o-T*g*1.0+N*r*1.2,o+T*g*1.15+N*r*2.0]),[r*.75,r*.55],6,2))
+    return birlestir(k)
+def percinler(P,N,r,n=8): return percin(np.asarray(P),np.asarray(N),r,n)

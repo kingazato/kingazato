@@ -1,12 +1,16 @@
 """pisir.py <ad> [--hizli]: parçaları tek dokuda toplar, malzemeleri hesaplar (renk, kabartma, pürüz, metal, ışıma), paket.mjs için ham dosya yazar."""
 from arac import *; from malzeme import MAL; import arac, xatlas, cv2, json, time; from scipy import ndimage as ndi
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-ad=sys.argv[1]; HIZ='--hizli' in sys.argv; T=1024; SS=1 if HIZ else 2; R_=T*SS; t0=time.time(); say=lambda *a:print(ad,*a,round(time.time()-t0,1),flush=True)
+ad=sys.argv[1]; HIZ='--hizli' in sys.argv; T=int(os.environ.get('DOKU',1024)); SS=1 if HIZ or T>1024 else 2; R_=T*SS; t0=time.time(); say=lambda *a:print(ad,*a,round(time.time()-t0,1),flush=True)
 O=f"{os.environ['CIKTI']}/{ad}"; os.makedirs(O,exist_ok=True); D_=pickle.load(open(f"{os.environ['CIKTI']}/{ad}.pkl",'rb')); PR,K=D_['PR'],D_['K']; SR=[k[0] for k in K]
 AYNA=v3(-1,1,1); AV=[];AF=[];n=0
 for p in PR:
     for m in ([1,-1] if p['ikiz'] else [1]): v=p['V']*(AYNA if m<0 else 1); AV.append(v); AF.append((p['F'] if m>0 else p['F'][:,::-1])+n); n+=len(v)
-HT=agac(np.concatenate(AV),np.concatenate(AF)); D=yonler(48); top=0
+HT=agac(np.concatenate(AV),np.concatenate(AF)); D=yonler(48); top=0; HG=HT
+if any(p['mp'].get('golgesiz') for p in PR): # gölge payına girmeyen parçalar (tek yanda olan omuzluk gibi)
+    k=[i for i,q in enumerate([p for p in PR for _ in range(2 if p['ikiz'] else 1)]) if not q['mp'].get('golgesiz')]; n=0; bf=[]
+    for i in k: b0=sum(len(a) for a in AV[:i]); bf.append(AF[i]-b0+n); n+=len(AV[i])
+    HG=agac(np.concatenate([AV[i] for i in k]),np.concatenate(bf))
 def kaynak(V): k=np.round(V/1e-5).astype(np.int64); _,w=np.unique(k,axis=0,return_inverse=True); return w.ravel()
 @njit(cache=True)
 def _bag(F,n): # bağlı parçalar
@@ -45,10 +49,14 @@ def disb(V,F,N): # dışbükeylik (kenar aşınması): komşuya göre çıkınt�
     w=kaynak(V); m=w.max()+1; s=np.zeros(m); c=np.zeros(m); M_=np.zeros((m,3)); np.add.at(M_,w,N); N=nrm(M_)[w]
     for a,b in ((0,1),(1,2),(2,0),(1,0),(2,1),(0,2)): i,j=F[:,a],F[:,b]; d=V[i]-V[j]; l=np.maximum(np.linalg.norm(d,axis=1),1e-6); np.add.at(s,w[i],(d*N[i]).sum(1)/l); np.add.at(c,w[i],1)
     return np.clip((s/np.maximum(c,1))[w]-.17,-.2,1)
+def ince(p,P,Nn): # ince ağın (kumaş hesabı) normalini kaba ağa taşır
+    d,i=p['ha'].query(P,k=4,workers=4); w=1/(d+2e-4)**2; m=nrm((p['hi'][1][i]*w[...,None]).sum(1)); s=np.sign((m*Nn).sum(1,keepdims=True)); return np.where(abs((m*Nn).sum(1,keepdims=True))>.15,m*s,Nn)
+from scipy.spatial import cKDTree
 at=xatlas.Atlas()
 for i,p in enumerate(PR):
     v,f,a,n_,vi=normalle(p['V'],p['F'],p['A'],p['aci'])
     if p['sdf'] is not None and not p['mp'].get('ham'): HM=p['sdf'][0]; e=.003; m_=nrm(np.stack([arac._nokta(v+np.eye(3)[q]*e,HM)-arac._nokta(v-np.eye(3)[q]*e,HM) for q in range(3)],1)); n_=np.where((m_*n_).sum(1,keepdims=True)>.3,m_,n_)
+    if p.get('hi') is not None: p['ha']=cKDTree(p['hi'][0]); n_=ince(p,v,n_)
     p.update(v=v,f=f,a=a,n=n_,db=disb(v,f,n_)); p['j'],p['w']=agr([(k,np.asarray(w)[vi]) for k,w in p['W']]); at.add_mesh(((v+[i*3,0,0])*p['yog']).astype('f4'),f.astype('u4'),n_.astype('f4'))
 co=xatlas.ChartOptions(); co.max_iterations=2; co.max_cost=3.0; po=xatlas.PackOptions(); po.resolution=T; po.padding=3; po.bilinear=True; po.bruteForce=False; at.generate(co,po); say('uv',at.width,at.height,'doluluk',round(float(np.ravel(at.utilization)[0]),2),'sayfa',at.atlas_count)
 Vv=[];Ff=[];Uu=[];Nn=[];Aa=[];Dd=[];Jj=[];Ww=[];PI=[];AYR=[];n=0
@@ -64,7 +72,7 @@ def ao(P,Nr,uz=.38):
         nd=DA@Nr[i]; o=Vector(P[i]+Nr[i]*.005); s=w=0.
         for d,k in zip(DA,nd):
             if k<=.05: continue
-            h=HT.ray_cast(o,Vector(d),uz); w+=k; s+=k*(1. if h[0] is None else (h[3]/uz)**.8*.9)
+            h=HG.ray_cast(o,Vector(d),uz); w+=k; s+=k*(1. if h[0] is None else (h[3]/uz)**.8*.9)
         r[q]=s/max(w,1e-6)
     return r[inv.ravel()]
 AO=ao(V,N); say('köşe',len(V),'üçgen',len(F),'ao')
@@ -88,6 +96,7 @@ for i,p in enumerate(PR):
     if p['sdf'] is not None and not p['mp'].get('ham'):
         M,nb=p['sdf']; e=.002; g=np.stack([arac._nokta(c['P']+np.eye(3)[q]*e,M)-arac._nokta(c['P']-np.eye(3)[q]*e,M) for q in range(3)],1); g=nrm(g); ok=(g*c['N']).sum(1)>.35; c['N']=np.where(ok[:,None],g,c['N']); NH[m]=c['N']; G=arac._grup(c['P'],M,5,nb); w=np.exp(-(G-G.min(1,keepdims=True))/p['mp'].get('dt',.008)); c['dil']=w/w.sum(1,keepdims=True)
     elif p['sdf'] is not None: G=arac._grup(c['P'],p['sdf'][0],5,p['sdf'][1]); w=np.exp(-(G-G.min(1,keepdims=True))/p['mp'].get('dt',.008)); c['dil']=w/w.sum(1,keepdims=True)
+    elif p.get('hi') is not None: c['N']=ince(p,c['P'],c['N']); NH[m]=c['N']
     q=MAL[p['mat']](c); C[m],H[m],RO[m],ME[m]=q[:4]
     if len(q)>4: EM[m]=q[4]
 say('görünüş')

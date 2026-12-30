@@ -62,3 +62,6 @@ MAL={k:v for k,v in list(globals().items()) if callable(v) and k in ('celik','al
 def mal(f): MAL[f.__name__]=f; return f
 try: import ozel # önderlere özgü malzemeler
 except ImportError as e: print('özel malzeme yok',e)
+import os
+if os.environ.get('EKBOYA'): # başka klasörün malzemeleri (kahramanlar)
+    import sys, importlib; sys.path.insert(0,os.path.dirname(os.environ['EKBOYA'])); importlib.import_module(os.path.basename(os.environ['EKBOYA']))
