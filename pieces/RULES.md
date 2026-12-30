@@ -4,3 +4,5 @@ Boat: 61% stayed, +1 sub, losses at 4-8 s and in the last 4 s. Last Light: 43.5%
 2. Seconds 4-8: something new happens every ~1.5 s. No sitting and talking.
 3. Closing text: 2 seconds at most, then loop into the opening.
 4. Keep the sacrifice: the orange scarf gives something up. Do not repeat the same ending.
+5. EGO is royal blue with a crown and dark glasses, always smug, never angry (red and angry belongs to ANGER).
+6. FEAR must not survive every time. Change who loses from video to video.
