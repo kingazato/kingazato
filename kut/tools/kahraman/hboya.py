@@ -144,7 +144,7 @@ def _ince(ad,pu=.10,kis=1.): # deri: göz göz kırışık, gözenek, mat yüz
         m=MAL[ad](c); P=c['P']; ck,_=hucre(P+.012*(fbm(P,40)[:,None]-.5),62,3); ck2,_=hucre(P,150,4); g=fbm(P,320); k1=np.clip(1-ck*3.2,0,1); k2=np.clip(1-ck2*3.,0,1); a=np.clip(c['Ao'],0,1); col=m[0]*(1-.34*k1-.16*k2)[:,None]; col=mix(col,col*np.array([1.10,.92,.90]),sm(fbm(P,15),.5,.7)); col=col*(.62+.38*sm(a,.25,.85))[:,None]
         return (col,m[1]-k1*.0021*kis-k2*.0008*kis+(g-.5)*.0007,np.clip(m[2]+pu+.10*(g-.5)-.06*k1,.3,.95),m[3])+tuple(m[4:])
     return f
-MAL['devderi2']=_ince('devderi'); MAL['coyunderi2']=_ince('coyunderi')
+MAL['devderi2']=_ince('devderi'); MAL['coyunderi2']=_ince('coyunderi'); MAL['tepeince']=_ince('coyunderi',.12,.75)
 @mal
 def cukurgoz(c): # çukurda yanan göz: akı kararmış, ince halka kor, dik yarık bebek
     P=c['P']; n=c['n']; q=np.zeros((n,3)); en=np.full(n,9.)
@@ -152,3 +152,8 @@ def cukurgoz(c): # çukurda yanan göz: akı kararmış, ince halka kor, dik yar
     x,y=q[:,0]/.0130,q[:,1]/.0100; r=np.hypot(x,y); a,b=hx(c.get('ic','#ffc04a')),hx(c.get('dis','#c4480c')); ir=sm(r,.78,.60); beb=np.exp(-((x/.20)**2+(y/.62)**2)**2); col=mix(dolu(n,c.get('ak','#2c1a12')),mix(dolu(n,'#000000')+b,a,sm(r,.62,.22)),ir); col=mix(col,hx('#050302'),np.clip(beb,0,1)); g=c.get('guc',1.1)*ir*(1-np.clip(beb,0,1))*(.45+.55*sm(r,.62,.25)); return col,np.zeros(n),np.full(n,.16),np.zeros(n),mix(dolu(n,'#000000')+b,a,sm(r,.62,.22))*g[:,None]
 @mal
 def dovme2(c): m=MAL['dovme'](c); P=c['P']; f=fbm(P,20); col=m[0]*(.60+.30*f)[:,None]; w=asinma(c,1.3); col=mix(col,hx('#aeb3ba'),np.clip(w-.35,0,1)*.7); return (col,m[1],np.clip(m[2]+.10,.2,.95),m[3])+tuple(m[4:]) # daha isli dövme demir
+@mal
+def tepederi(c): m=MAL['tepeince'](c); P=c['P']; f=fbm(P,5); col=m[0]*mix(np.tile(np.array([.92,.70,.58]),(c['n'],1)),np.array([1.14,.88,.74]),f); y=np.exp(-((np.mod(fbm(P*np.array([1,.5,1]),9)*3,1)-.5)/.05)**2)*sm(fbm(P+3,6),.55,.7); col=mix(col,hx('#5a1d14'),y*.55); return (col,m[1]-y*.0016,m[2],m[3])+tuple(m[4:]) # kızıl kahve dev derisi, eski yara izleri
+@mal
+def tas(c): # yosunlu balbal taşı
+    P=c['P']; n=c['n']; f,g,k=fbm(P,8),fbm(P,46),fbm(P,210); ck,_=hucre(P+.02*(fbm(P,20)[:,None]-.5),16,5); ca=np.clip(1-ck*7,0,1)*sm(fbm(P,7),.48,.6); w=np.clip(c['db']*4,0,1); col=mix(dolu(n,'#3d3b39'),hx('#8d8a84'),.12+.8*f+.3*(k-.5)); col=mix(col,hx('#b9b5ac'),w*.5); col=mix(col,hx('#16120f'),np.clip(ca*.8+np.clip(.62-c['Ao'],0,1)*1.3,0,1)); y=sm(fbm(P+5,12)+.25*np.clip(c['N'][:,1],0,1),.60,.74); col=mix(col,mix(dolu(n,'#3a4322'),hx('#7f8046'),k),y*.75); kan=sm(fbm(P*np.array([1,.35,1])+9,13),.60,.70)*c.get('kan',0.); col=mix(col,hx('#3b0d0a'),kan*.85); return col,(g-.5)*.0055+(k-.5)*.0018-ca*.005+y*.0014,np.clip(.84+.1*(k-.5)-.35*kan,.3,.95),np.zeros(n)

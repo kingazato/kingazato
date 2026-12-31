@@ -4,7 +4,7 @@ from bey import *
 HED=[('macrodetails/asian-male-young',.5),('macrodetails/caucasian-male-young',.5),('macrodetails/universal-male-young-maxmuscle-averageweight',.95),('macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions',.7),('torso/torso-vshape-incr',.45),('torso/torso-scale-horiz-incr',.45),('torso/torso-scale-depth-incr',.25),('measure/measure-shoulder-dist-incr',.55),('armslegs/upperlegs-height-incr',.30),('armslegs/lowerlegs-height-incr',.30)]
 K=Bey('temir2',HED,1.80,61); M=K.M; V,F,N=K.V,K.F,K.N; rs=K.rs; GY=K.GY
 GRI=dict(renk='#3a4048',renk2='#14171c'); GRIK=dict(renk='#2a2f37',renk2='#0e1014'); KIZ=dict(renk='#6a2416',renk2='#240a06'); DER=dict(renk='#3a261b',renk2='#130b07'); DEM=dict(taban='celik',renk='#7d8591',kt='bronz'); DEK=dict(taban='celik',renk='#59606b',kt='bronz')
-K.k_pant(buyut=.10,buk=.25); K.k_kol(.012,.62,.12); K.k_konc(.40,.09,.12)
+K.k_pant(y0=.35,buyut=.10,buk=.25); K.k_kol(.012,.62,.12); K.k_konc(.40,.09,.12)
 y1=lambda u:.004*sin(u*8+.3)
 K.k_etek('altL',.05,pi+.05,1.045,lambda u:.60+.02*np.cos(u*pi)+y1(u),60,86,.24,.008,.010,4.2,sur=5.); K.k_etek('altR',-.05,-pi-.05,1.045,lambda u:.60+.02*np.cos(u*pi)+y1(u+.3),60,86,.24,.008,.010,3.8,1.,sur=5.)
 K.k_etek('on',-.24,.24,1.05,lambda u:.66+.07*(1-np.abs(u*2-1)),26,80,.20,.034,.002,1.2)

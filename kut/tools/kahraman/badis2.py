@@ -4,7 +4,7 @@ from bey import *
 HED=[('macrodetails/asian-male-young',.6),('macrodetails/caucasian-male-young',.4),('macrodetails/universal-male-young-maxmuscle-averageweight',.80),('macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions',.7),('torso/torso-vshape-incr',.60),('torso/torso-scale-horiz-incr',.25),('measure/measure-shoulder-dist-incr',.45),('armslegs/upperlegs-height-incr',.45),('armslegs/lowerlegs-height-incr',.45)]+[(f'armslegs/{q}-lowerarm-muscle-incr',.6) for q in 'lr']+[(f'armslegs/{q}-upperarm-muscle-incr',.6) for q in 'lr']
 K=Bey('badis2',HED,1.80,91); M=K.M; V,F,N=K.V,K.F,K.N; rs=K.rs; GY=K.GY
 DER=dict(renk='#5b3c26',renk2='#1f120a'); DERK=dict(renk='#3a271b',renk2='#130b07'); KUM=dict(renk='#5a4a34',renk2='#241b11'); KUMK=dict(renk='#33291e',renk2='#120d08'); ZD=dict(taban='deri',kt='bronz',**DER); ZDK=dict(taban='deri',kt='bronz',**DERK); BR=dict(taban='bronz',kt='altin'); POST=dict(dip='#2a1c12',renk='#6e5236',uc='#c9ab7c',kok=.25,tel=16.); POSTZ=dict(dip='#2a1c12',renk='#4a3523',uc='#7a5c3c',kok=0.,tel=16.); KEM=dict(renk='#c2ab82',dip='#54402b')
-K.k_pant(buyut=.12,buk=.28); K.k_kol(.012,.90,.13,gev=.004); K.k_konc(.40,.09,.12)
+K.k_pant(y0=.35,buyut=.12,buk=.28); K.k_kol(.012,.90,.13,gev=.004); K.k_konc(.40,.09,.12)
 y1=lambda u:.020*sin(u*19+.3)+.016*sin(u*43+1.)
 K.k_etek('altL',.30,pi-.10,1.045,lambda u:.62+.10*u+y1(u),52,78,.24,.006,.012,4.2,sur=5.); K.k_etek('altR',-.30,-pi+.10,1.045,lambda u:.62+.10*u+y1(u+.4),52,78,.24,.006,.012,3.9,1.,sur=5.)
 K.k_etek('on',-.26,.26,1.05,lambda u:.54+.10*(1-np.abs(u*2-1))+y1(u)*.8,26,66,.19,.022,.003,1.2)

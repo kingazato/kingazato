@@ -26,6 +26,12 @@ class Dev:
         p=s.p(ad); T=cKDTree(p['V']); return lambda P:(lambda i:[(k,w[i]) for k,w in p['W']])(T.query(P)[1])
     def post(s,ad,kay,m,pay,n,boy,gen,yon,mat,zmat,W=None,**k): # gövde parçasının üstüne kürk örtü
         p=s.p(kay); v,f=yumusat(p['V'],p['F'],3),p['F']; v=v+vnor(v,f)*pay; b=kes(v,f,m(v))[:2]; Kisi.kurk(s.k,ad,*b,n,boy,gen,W or s.yakin(kay),yon,mat=mat,zmat=zmat,**k)
+    def disa(s,adlar,govde='beden',pay=.018,y0=-9,y1=9): # asılı parçayı gövdenin dışında tut (eksenden dışa ışın)
+        g=s.p(govde); kw=sum([w for k,w in g['W'] if k[:5] in('Upper','Forea','Hand.')],np.zeros(len(g['V']))); I=Isin([(g['V'],g['F'][kw[g['F']].max(1)<.35])])
+        def it(V):
+            V=V.copy(); m=(V[:,1]>y0)&(V[:,1]<y1); th=np.arctan2(V[m,0],V[m,2]); r=np.hypot(V[m,0],V[m,2]); R=I.r(th,V[m,1],son=0.,uz=.85)+pay; k=np.where(np.isfinite(R),np.maximum(R/np.maximum(r,1e-6),1.),1.); V[m]*=np.stack([k,np.ones(len(k)),k],1); return V
+        for q in s.M.PR:
+            if any(q['ad'].startswith(a) for a in adlar): q['V']=it(q['V']); q['hi']=q['hi'] and (it(q['hi'][0]),q['hi'][1])
     def goz(s,k=.80,geri=.004,kapak=None,ust=.30,alt=-.62,eg=.32,parca='goz'): # gözü küçült, göz kapağı ekle: iri ışıklı gözün oyuncak hâlini alır
         for p in [q for q in s.M.PR if q['ad'].startswith(parca) and 'gz' in q['mp']]:
             V=p['V']; L=[]; ke=[(q_,float(np.mean(w_))) for q_,w_ in p['W']]
@@ -37,3 +43,26 @@ class Dev:
             p['V']=V; kp=birlestir([(a,b,np.zeros((len(a),2))) for a,b,*_ in L]); s.M.ekle('kapak_'+p['ad'],kp,kapak or 'kemik',ke,aci=180,yog=1.6,kes=False,ikiz=p['ikiz'],dil=0)
     def bitir(s,o,goz): d=f"{os.environ['CIKTI']}/{s.M.ad}"; os.makedirs(d,exist_ok=True); json.dump(dict(o=list(map(float,o)),goz=list(map(float,goz))),open(d+'/bilek.json','w')); s.M.kaydet()
 def yay_(a0,a1,n,r,y,ez=1.,z=0.): a=np.linspace(a0,a1,n); return np.stack([sin(a)*r,np.broadcast_to(y,a.shape),cos(a)*r*ez+z],1),np.stack([sin(a),0*a,cos(a)/ez],1)
+def orgu_(M,ad,pts,r,n,tur,W,mat='halat',**k): # iki kollu halat / saç örgüsü
+    Q,Tg,_=egri(np.asarray(pts,float),n); L=[]; rr=np.interp(np.linspace(0,1,len(Q)),np.linspace(0,1,np.size(r)),np.atleast_1d(r))
+    for f in (0,pi): u=np.linspace(0,1,len(Q))*tur*TAU+f; B=nrm(np.cross(Tg,v3(.02,1,.01))); N_=np.cross(B,Tg); L.append(tup(Q+(B*cos(u)[:,None]+N_*sin(u)[:,None])*(rr*.55)[:,None],rr*.72,6,None,b0=(0,1,0)))
+    return M.ekle(ad,birlestir(L),mat,W,kes=False,aci=70,**{**dict(yog=.8),**k})
+def kelle_(M,ad,p,R,s,W,n=420,mat='kemik',**k): # insan kafatası (yerel +z yüz), alt çene ve dişler dahil
+    H=Heykel(.01); T=lambda q:np.asarray(p,float)+np.asarray(R)@(np.asarray(q,float)*s); b=W if isinstance(W,str) else W[0][0]; E=lambda c,r,op=1,kk=.016,by=0:H._ek(0,T(c),R,np.asarray(r,float)*s,b,kk*s,op,0,by)
+    E((0,.028,-.012),(.066,.066,.080)); E((0,-.030,.034),(.042,.040,.038)); [E((x*.040,-.006,.050),(.020,.014,.022)) for x in (1,-1)]; E((0,-.074,.036),(.036,.014,.032)); [E((x*.040,-.060,.004),(.012,.026,.018)) for x in (1,-1)]
+    [E((x*.025,.004,.068),(.0185,.0170,.026),-1,.005,1) for x in (1,-1)]; E((0,-.022,.078),(.008,.013,.016),-1,.004,1); E((0,-.058,.072),(.030,.0035,.022),-1,.003,1); [E((x,-.058,.074),(.0022,.014,.012),-1,.002,1) for x in (-.021,-.0105,0,.0105,.021)]
+    return M.heykel(ad,H,n,mat,hh=max(.0042,.0042*s),yog=1.3,dt=.004,**{**dict(koyu='#4a3826',renk='#cdbb95'),**k})
+def omuzkat(a,b,i,s=1,g=1.,ac=1.22,t0=-.10,ad=.17,bo=.27,r0=.165,kub=.0): # kalın kol üstüne bindirmeli levha (sol; s=-1 sağ)
+    a,b=np.asarray(a,float),np.asarray(b,float); d=nrm(b-a); R=yoneR(d,(0,0,1)); LN=np.linalg.norm(b-a)
+    def f(u,v): t=t0+ad*i+bo*v; an=(u-.5)*pi*ac; r=g*(r0+.045*sin(np.clip((i+.7)/3.2,0,1)*pi)+.026*v-.010*i); r=r*(np.sqrt(np.clip(1-((1-v)*kub)**2.4,.03,1)) if i==0 else 1.); q=a+d*(t*LN)[...,None]+R[:,1]*(sin(an)*r*1.04)[...,None]+R[:,0]*(cos(an)*r)[...,None]; return q[...,0]*s,q[...,1],q[...,2]
+    return f
+def omuzluk(D,a,b,n,s,mats,W,kal=.012,by=.0085,bm='bronz',tepe=None,**k): # n katlı omuzluk; tepe: [(u,v,kat,boy,r)] dikenler
+    e='.L' if s>0 else '.R'
+    for i in range(n): D.k.levhalar=None; Kisi.levhalar(D.k,'omuz%s%d_'%(e[1],i),[(omuzkat(a,b,i,s,**k),22,7,kal)],'zirhli',W(i,e),yog=1.3,aci=60,biye_=(by,bm,30),**mats[min(i,len(mats)-1)])
+    if tepe:
+        L=[]
+        for u,v,i,bo,r in tepe: f=omuzkat(a,b,i,s,**k); p=v3(*[float(x) for x in f(np.float64(u),np.float64(v))]); q=v3(*[float(x) for x in f(np.float64(u+.03),np.float64(v))])-p; w=v3(*[float(x) for x in f(np.float64(u),np.float64(v+.05))])-p; n_=nrm(np.cross(q,w)); n_=n_*np.sign(n_@(p-np.asarray(b)*v3(s,1,1))); L.append(tup(np.array([p-n_*.02,p+n_*bo*.4+v3(0,bo*.05,0),p+n_*bo*.75+v3(0,bo*.25,0),p+n_*bo*.92+v3(0,bo*.55,0)]),np.interp(np.linspace(0,1,14),[0,.25,1],[r,r*.85,.003]),9,14))
+        D.M.ekle('omuzdis'+e[1],birlestir(L),'devdis',W(0,e),kes=False,aci=60,yog=1.)
+def agdan(yol,H,i=0,kay=(0,0,0),don_=None): # coz.mjs çıktısı: eski modelin ağı, ağırlığı, kemikleri; boyu H metre olur, ayak y=0
+    o=json.load(open(yol))[i]; P=np.array(o['P']).reshape(-1,3); y0,y1=P[:,1].min(),P[:,1].max(); s=H/(y1-y0); f=lambda p:(np.asarray(p,float)-[0,y0,0])*s+kay; F=np.array(o['I']).reshape(-1,3); J_=np.array(o['J']).reshape(-1,4); W=np.array(o['W'],float).reshape(-1,4); W/=W.sum(1,keepdims=True)
+    B=[dict(ad=b['name'],ust=b['parent'],a=f(b['head']),y=np.array(b['y'])/max(np.linalg.norm(b['y']),1e-9)) for b in o['bones']]; w=np.zeros((len(P),len(B))); [np.add.at(w,(np.arange(len(P)),J_[:,k]),W[:,k]) for k in range(4)]; return f(P),F,w,B,np.array(o['N']).reshape(-1,3)
