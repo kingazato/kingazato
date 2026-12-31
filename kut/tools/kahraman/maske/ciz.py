@@ -76,7 +76,14 @@ def disli(): # çark
     dai(m,0,0,.50,.50,0,0); dai(m,0,0,.24,.24,sim=0); dai(m,0,0,.11,.11,0,0)
     for i in range(5): a=i/5*2*np.pi; c,s=np.cos(a),np.sin(a); cok(m,[(q*c+r*s,-q*s+r*c) for q,r in ((-.05,.18),(-.05,.56),(.05,.56),(.05,.18))],sim=0)
     return m
-H=[ayi(),geyik(),teke(),kocboynuzu(),dallar(),boga(),alev(),ors(),kartal(),yilan(),hilal(),pence(),ikiz(),tekgoz(),tug(),kar(),disli()]; H=[cv2.resize(cv2.GaussianBlur(q,(0,0),1.6),(384,384),interpolation=cv2.INTER_AREA) for q in H]; cv2.imwrite(B+'/tamga.png',np.concatenate(H,1))
+def igne(): # ay üstünde dikili iğne, gözünden geçen iki kıvrım ip, altında üç damla
+    m=tuval(); dai(m,0,.02,.62,.62,sim=0); dai(m,0,.24,.56,.56,0,0); cok(m,[(-.075,.60),(-.055,-.45),(0,-.98),(.055,-.45),(.075,.60),(.045,.80),(0,.88),(-.045,.80)],sim=0); dai(m,0,.62,.030,.13,0,0)
+    cizgi(m,[(.03,.62),(.22,.78),(.44,.66),(.42,.42),(.26,.42),(.30,.56)],[.030,.034,.034,.030,.026,.012]); [cok(m,[(x,-.62-.10*(x<.3)),(x+.055,-.80-.10*(x<.3)),(x,-.88-.10*(x<.3)),(x-.055,-.80-.10*(x<.3))]) for x in (.24,.46)]; return m
+def kelle(): # çatlak kafatası
+    m=tuval(); dai(m,0,.20,.60,.62,sim=0); cok(m,[(-.36,-.20),(-.34,-.62),(-.20,-.80),(.20,-.80),(.34,-.62),(.36,-.20)],sim=0); dai(m,.25,.05,.17,.19,0,1,-14); cok(m,[(0,-.14),(.085,-.34),(0,-.29)],0); [cok(m,[(x-.016,-.50),(x+.016,-.50),(x+.016,-.86),(x-.016,-.86)],0) for x in (0,.115,.230)]; cizgi(m,[(.10,.84),(.04,.66),(.14,.52),(.07,.36)],[.006,.018,.014,.004],0,0); return m
+def kurt(): # önden kurt başı
+    m=tuval(); cok(m,[(0,.42),(.20,.50),(.46,.96),(.62,.42),(.86,.06),(.62,.02),(.66,-.22),(.44,-.20),(.30,-.52),(.16,-.90),(0,-.96)]); cok(m,[(.13,.10),(.42,.28),(.36,.08),(.20,.02)],0); cok(m,[(.38,.58),(.46,.78),(.52,.50)],0); cok(m,[(0,-.60),(.13,-.60),(.07,-.76),(0,-.80)],0); cizgi(m,[(.05,.30),(.09,.0),(.13,-.40)],[.004,.016,.006],0); return m
+H=[ayi(),geyik(),teke(),kocboynuzu(),dallar(),boga(),alev(),ors(),kartal(),yilan(),hilal(),pence(),ikiz(),tekgoz(),tug(),kar(),disli(),igne(),kelle(),kurt()]; H=[cv2.resize(cv2.GaussianBlur(q,(0,0),1.6),(384,384),interpolation=cv2.INTER_AREA) for q in H]; cv2.imwrite(B+'/tamga.png',np.concatenate(H,1))
 if len(sys.argv)<2: sys.exit() # yazı tipi verilmezse yalnız tamgalar
 f=ImageFont.truetype(sys.argv[1],150); im=Image.new('L',(2400,220)); d=ImageDraw.Draw(im); x=30
 for w in ('𐱅𐰭𐰼𐰃','𐰴𐰆𐱃','𐰋𐰭𐰇','𐱅𐰇𐰼𐰚'): # tengri, kut, bengü, türk (sağdan sola yazılır)

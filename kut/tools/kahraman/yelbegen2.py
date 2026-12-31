@@ -3,7 +3,7 @@ sırtında hilal damgalı yırtık kefen, bileğinde kopuk pranga. Renkler eski 
 from dev import *; from golgebas import maske
 D=ac('yelbegen','yelbegen2',deg=[("def bas(H,o,R,s,kemik):","from golgebas import bas\ndef bas_eski(H,o,R,s,kemik):"),("hh=.0055,t=.02,dt=.006","hh=.0050,t=.02,dt=.005"),("(22,.150,1.02),(18,.128,.96),(12,.09,.98)","(15,.128,1.00),(11,.09,.98)"),("'bogaz0',b,'isik'","'bogaz0',b,'golgedil'"),("'bogaz'+k,bo,'isik'","'bogaz'+k,bo,'golgedil'")])
 M=D.M; G=D.G; J=M.J; rs=D.rs; KE=dict(renk='#a69db6',dip='#2a2236',uc='#ece7f4',ce=.50); GU=dict(koyu='#26252f',orta='#6a6878',acik='#d8d6e6')
-D.sil('sirtdiken','kaburga','iman')
+D.sil('sirtdiken','kaburga','iman','pelerin')
 # --- kemik maskeler ve boynuzlar
 HD=[('0','Head',v3(0,1.93,.170),don(4),1.42,False,.0052,1500)]+[(k,'Bas'+k+'.L',v3(*c),don(*r),s,True,.0046,850) for k,a,b,c,s,r in G['BO']]
 for k,ke,o,R,s,ik,hh,n in HD:

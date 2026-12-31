@@ -1,0 +1,39 @@
+"""Köz Nöbetçisi, yeni görünüş denemesi: ocağı bekleyen köz kızı. Yırtık kızıl kukuletayı delen iki eğri boynuz, altında közü soluyan demir ağızlık, çatlaklarından ateş sızan kömürleşmiş ten,
+kara pul korse, uzun yırtık kızıl kuşaklar, dikenli kolluk ve ağzı kızgın iki eğri bıçak. Renkler eski modelinki (kızıl, kömür karası, köz). Özgün tasarım; simge alev."""
+from dusman import *; from insan import AYCA
+HED=[q for q in AYCA if 'incr' not in q[0] or 'legs' in q[0]]+[('armslegs/upperlegs-height-incr',.20),('armslegs/lowerlegs-height-incr',.20),('expression/units/caucasian/eyebrows-left-down',.8),('expression/units/caucasian/eyebrows-right-down',.8),('chin/chin-triangle',.4)]+[(f'cheek/{q}-cheek-bones-incr',.7) for q in 'lr']
+K=Bey('kor2',HED,1.79,331); M=K.M; V,F,N=K.V,K.F,K.N; rs=K.rs; GY=K.GY; D=Dev(M,{},331)
+KIZ=dict(renk='#7a1a16',renk2='#220605'); KIZK=dict(renk='#4a100f',renk2='#140403'); KARA=dict(renk='#221d1c',renk2='#0a0707'); DER=dict(renk='#2e201b',renk2='#0e0705'); KC=dict(catr=('#e23a08','#ffc45a')); DEM=dict(taban='kara',renk='#3a3536',kt='bronz'); ZD=dict(taban='deri',kt='bronz',**DER); TEN='#4a3a36'
+K.k_pant(.006,y0=.40,buyut=.03,buk=.2); K.k_kol(.010,.60,.08); K.k_konc(.50,.09,.08)
+y1=lambda u:.030*sin(u*13+.3)+.022*sin(u*31+1.)
+K.k_etek('on',-.30,.30,1.05,lambda u:.72+.10*(1-np.abs(u*2-1))+y1(u),28,90,.20,.022,.004,1.4); K.k_etek('arka',pi-.75,pi+.75,1.045,lambda u:.82+.06*np.cos(u*7)+y1(u),44,96,.24,.012,.012,2.6,sur=5.)
+K.k_etek('yanL',.62,2.0,1.045,lambda u:.36+.10*np.sin(u*pi)+y1(u)*.7,34,50,.18,.008,.008,2.2); K.k_etek('yanR',-.62,-2.0,1.045,lambda u:.46+.12*np.sin(u*pi)+y1(u+.4)*.7,34,60,.18,.008,.008,2.0,1.)
+K.pelkemik(); K.k_pelerin('pelerin',1.12,ac=(.60,.03))
+if __name__=='__main__':
+    H=K.hesap(); K.ickabuk('yelek',.010); K.ark=.20; K.diz=1.10; K.disari('on',('yanL','yanR'),.012)
+    # --- baş: kömür ten, köz göz, demir ağızlık, boynuz delmiş kukuleta
+    K.bas(2600,2.4,TEN,.0,.5,-.004,goz=('#3a0a04','#ff8a2a')); q=M.PR[-2]; q['mat']='yuz'; q['mp'].update(yas=.2,cat=(.30,1.4,62.),**KC); K.gozkor(('#ff4a0c','#ffd98a'),1.7)
+    K.ismaske(.0085,y0=GY-.132,y1=GY-.034,goz=(.0001,.0001),agiz=False,biyik=False,kas=False,tur='kara',kt='bronz',renk='#3a3536',yog=2.3); L=[];L2=[]
+    for i in range(-4,5): x=i*.0098; y=GY-.080+.010*(abs(i)/4.)**1.5; h_=.021-.0022*abs(i); L.append(tup(np.array([K.maskz(x*1.04,y+h_,-.0004),K.maskz(x,y,.0008),K.maskz(x*.94,y-h_,-.0004)]),[.0006,.0030,.0006],6,8))
+    M.ekle('agizkor',birlestir(L),'kor','Head',aci=180,yog=2.,kes=False,renkler=('#e03a06','#ffd070'),guc=1.7); M.ekle('agizdis',birlestir([diken(K.maskz(s*.050,GY-.062,.002),v3(s*.55,-.75,.45),.036,.0065,n=5,egr=v3(s*-.006,-.004,.006)) for s in (1,-1)]+[diken(K.maskz(s*.043,GY-.094,.002),v3(s*.50,-.75,.45),.028,.0058,n=5) for s in (1,-1)]),'bronz','Head',aci=60,yog=1.7,**zem)
+    kukuleta(K,mat='dokuma',ac=.098,ust=.142,alt=.176,on=.108,tepe=(0,.020,-.200),kiv=.007,kenar=(.0046,'bronz',{}),yirtik=.012,**KIZ)
+    P=np.array([(.052,GY+.092,.070),(.072,GY+.150,.090),(.098,GY+.225,.070),(.108,GY+.300,.010),(.094,GY+.350,-.070)]); q=egriboynuz(P,[.0225,.0215,.0175,.0115,.0010],26,10); M.ekle('boynuz',q[:3],'boynuzsu','Head',ikiz=True,aci=180,yog=1.6,boyu=q[3],dip='#120b0a',renk='#2c2220',uc='#8a5a3a',halka=210.,hal=1.4,kes=False); T_=egri(P,26); M.ekle('boynuzhalka',birlestir([tasi(halka3(r_,.0072,14,.12),yoneR(T_[1][i],(0,0,1))@don(90),T_[0][i]) for i,r_ in ((8,.0235),(11,.0220))]),'bronz','Head',ikiz=True,yog=1.5,kes=False)
+    # --- gövde: pul korse, demir yaka, yırtık kısa örtü
+    K.kol(1000,.85,**KARA); K.gogus(.018,1.045,1.470,1700,.004,20,.028,biye_=('bronz',.0034),kb=(.002,.0052),dg=(.0105,.0270),am=('alev',0,1.300,.070),hale=1.1,al=.0022,cat=(.22,1.8,20.),**KC,**DEM); K.kumas('yelek',1000,('Hips','Chest','UpperArm.L','UpperArm.R'),mat='dokuma',yog=.7,**KARA); GI=Isin([(K.GG[0],ucgen(K.GG[1]))]); K.bogazlik(1.448,1.572,(.128,.120),(.082,.088),.006,.028,on=.030,biye_=('bronz',.0034),pr=(.013,.034),**ZD)
+    omuzortu(K,D,'omuzortu',([0,.4,.9,1.57,2.4,pi,3.9,4.71,5.4,5.9,TAU],[.085,.10,.15,.19,.22,.24,.22,.17,.13,.10,.085]),.030,1500,kesik=((1.0,.34,.10),(1.9,.46,.12),(4.4,.40,.12),(5.3,.42,.10)),tirtik=1.25,**KIZ)
+    K.omuz(3,'zirhli',yan=1,ikiz=True,biye_=('bronz',.0032),yog=1.3,kal=.0048,nu=20,nv=7,mats=[dict(kb=(0,.007),dg=(.010,.025),cat=(.20,1.7,24.),**KC,**DEM),dict(kb=(0,.005),pr=(.011,.028),**ZD)],g_=1.10,t0=.02,ad_=.140,bo=.26,ac=1.22,yu=.044,kub=.85,uc=.070); fo=K.omuzyap(0,1.10,.02,.140,.26,.071,1.22,.070,.044,.85); K.omuzdiken(fo,[(.50,.45,.130,.0165,1.3),(.27,.60,.080,.0135,.9),(.73,.60,.080,.0135,.9)],'karacelik')
+    K.pelerindis(GI,.012); K.pelerin('pelerin2',2000,kesik=((-.40,.56,.050),(-.22,.74,.056),(-.02,.50,.040),(.16,.80,.060),(.34,.56,.045)),amb='alev',ay=.36,am=.125,iplik='#c08a4a',camr='#120605',yan=.9,**KIZ)
+    # --- bel: kat kat yırtık kuşak
+    for a in ('yanL','yanR'): K.etk(a,'zirhli',4,3,A2=True,yog=1.2,taban='deri',yon=1 if a[-1]=='L' else 0,kb=(.004,.0085),dg=(.014,.032),kt='bronz',**DER)
+    K.etk('arka','dokuma',5,3,yog=.95,bant=(.008,.030,'#a8783c'),toz=(.05,.30),kes=False,**KIZK); K.etk('on','pelerin2',5,2,A2=True,yog=1.35,boy=.82,gen=(.135,.180),amb='alev',ay=.42,am=.085,iplik='#c08a4a',camr='#120605',yan=.8,**KIZ)
+    ET=[(H[q],ucgen(K.IS[q][1])) for q in ('yanL','yanR','on','arka')]; KB=Isin([K.ag('yelek'),(K.GG[0],ucgen(K.GG[1])),K.belv,*ET]); ks=K.kusak(KB,1.010,.090,kat=3.,**KIZK); KI=Isin([ks]+ET); wt=lambda P:K.etekw(P,1.); K.yaprak('tas',KI,.50,1.50,1.028,(.100,.105),biye_=('bronz',.0028),mats=[dict(kb=(0,.005),dg=(.008,.021),cat=(.18,1.6,24.),**KC,**DEM),dict(kb=(0,.005),pr=(.012,.028),**ZD)],uc=.036,W=wt,pay=.007)
+    Q,T,N_,B_=K.kemer(Isin([ks]),1.052,.050,.0078,.004,mat='zirhli',taban='deri',kb=(.004,.0085),dg=(.011,.025),kt='bronz',**DER); K.disk('toka',Q[28]+N_[28]*.012,N_[28],.050,'zirhli','Hips','bronz',yog=2.6,taban='kara',renk='#1c1614',amb=('alev',0,0,.82),hale=1.05,kt='bronz',al=.0022); KE=Isin([ks]+ET); belkafa(K,D,KE,((-.72,.985,.58),),renk='#8a7a62',dip='#2c2018')
+    q=np.linspace(0,1,9)
+    for s,(a0,a1) in ((1,(.34,1.30)),(-1,(-.34,-1.30))): th=a0+(a1-a0)*q; y=1.040-.085*4*q*(1-q); r=np.array([KE.r([t],[yy])[0] for t,yy in zip(th,y)])+.036; M.ekle('zincir%d'%s,zincir(np.stack([sin(th)*r,y,cos(th)*r],1),.0105,20),'soguk',[('Hips',.75),('Thigh.L' if s>0 else 'Thigh.R',.25)],aci=60,yog=.9,kes=False)
+    # --- kol, bacak
+    K.kolluk('zirhli',.14,.92,.009,1.02,yog=1.4,biye_=(.0034,'bronz'),kb=(.003,.006),dg=(.012,.028),cat=(.24,1.8,24.),**KC,**DEM); fk=lambda t,an:(K.ony(np.array([t]),np.array([an]),K.fr(np.array([t]),1.,np.array([an]))+.008)[0]); M.ekle('kolludiken',birlestir([diken(fk(t,0.)-nrm(-K.av)*.004,nrm(-K.av-K.db*.75),bo,.0105,yassi=.5,b0=K.Rk[:,0]) for t,bo in ((.22,.075),(.42,.062),(.62,.050))]),'karacelik','Forearm.L',ikiz=True,aci=50,yog=1.3,**zem); K.el(1500,.0010,1.2,**DER); K.eldiven('kara','bronz',renk='#3a3536')
+    K.pant(**KARA); K.konc(aomin=.42,**DER); K.dizlik('zirhli',uc='bronz',k=.98,kb=(.002,.005),pr=(.011,.024),**DEM); K.baldirlik('zirhli',biye_=('bronz',),kb=(.003,.006),dg=(.012,.028),cat=(.16,1.7,24.),**KC,**DEM); K.ayak(**DER); K.ayakbant(((.030,.25),(.088,.0)),.018,burun=('zirhli',dict(kb=(.002,.005),pr=(.012,.022),**DEM)),toka_='bronz',**DER)
+    # --- ikiz eğri bıçak: ağzı kızgın
+    for el in ('R','L'):
+        K.hangi=el; K.kabza(-.12,.075,.0140,'#2a1512','#0b0504',.022,'bronz'); K.balcak(.082,.070,.0115,.040,'bronz',.015); yr=K.kilic(.082,.66,.036,.0080,.30,egri_=.190,oluk=.28,tur='kara',kt='bronz',cat=(.34,2.0,20.),renk='#3c3736',yog=1.9,n=30,en_=lambda t:1.+.34*np.exp(-((t-.72)/.16)**2),**KC); K.yazit(yr,.08,.58,.018,.0060,isi=('#e23a0a','#ffc468'),guc=1.7,kt='bronz'); K.silah('ucdiken',diken((-.032,0,.110),(-1,0,.45),.055,.0100,egr=(0,0,.026),yassi=.42,b0=(0,1,0)),'bronz',aci=40,yog=1.4)
+    K.hangi='R'; K.bitir()

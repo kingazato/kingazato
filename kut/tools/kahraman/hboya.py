@@ -1,6 +1,6 @@
 """İkinci takım malzemeler: çıplak ten, yaşlı yüz, savaş boyası, düğüm bordürü, tamgalı levha, ışıyan yazı, kilim, ahşap, kristal."""
 import numpy as np, os, cv2, malzeme as Z; from malzeme import *; from malzeme import mal, MAL; from scipy.ndimage import map_coordinates as mc
-TAU=2*np.pi; pi=np.pi; B_=os.path.dirname(os.path.abspath(__file__)); bz=lambda x,m,s:np.exp(-((x-m)/s)**2); _TM=cv2.imread(B_+'/maske/tamga.png',0).astype('f4')/255; _YZ=cv2.imread(B_+'/maske/yazi.png',0).astype('f4')/255; TAM=dict(ayi=0,geyik=1,teke=2,koc=3,dal=4,boga=5,alev=6,ors=7,kartal=8,yilan=9,hilal=10,pence=11,ikiz=12,tekgoz=13,tug=14,kar=15,disli=16)
+TAU=2*np.pi; pi=np.pi; B_=os.path.dirname(os.path.abspath(__file__)); bz=lambda x,m,s:np.exp(-((x-m)/s)**2); _TM=cv2.imread(B_+'/maske/tamga.png',0).astype('f4')/255; _YZ=cv2.imread(B_+'/maske/yazi.png',0).astype('f4')/255; TAM=dict(ayi=0,geyik=1,teke=2,koc=3,dal=4,boga=5,alev=6,ors=7,kartal=8,yilan=9,hilal=10,pence=11,ikiz=12,tekgoz=13,tug=14,kar=15,disli=16,igne=17,kelle=18,kurt=19)
 def tamga_(ad,x,y): # x,y -1..1 → pay
     k=TAM[ad]; q=np.where((np.abs(x)<1)&(np.abs(y)<1),1.,0.); return mc(_TM[:,k*384:(k+1)*384],[(1-np.clip(y,-1,1))*191.5,(np.clip(x,-1,1)+1)*191.5],order=1,mode='nearest')*q
 def yazi_(u,v): return mc(_YZ,[np.clip(v,0,1)*95,np.mod(u,_YZ.shape[1]/96.)*96],order=1,mode='wrap')*((v>0)&(v<1)) # u,v harf boyu biriminde
@@ -293,3 +293,32 @@ def golge2(c): # katılaşmış karanlık: ince pullu kara deri, kabaran damar; 
     return col,np.clip(d,0,.34)*.0040+(g-.5)*.0014-d3*.0016-w*.0014,np.clip(.42+.25*(g-.5)+.25*de,.22,.92),np.full(n,.05),e
 @mal
 def golgedil(c): P=c['P']; n=c['n']; f=fbm(P,30); col=mix(dolu(n,'#2b1450'),hx('#7a4fd0'),f); return col,(fbm(P,90)-.5)*.001,np.full(n,.30),np.zeros(n),mix(dolu(n,'#4a1f9a'),hx('#b48cff'),f)*.45 # mor ışıyan ejder dili
+@mal
+def yutpaderi2(c): # derin su yılanı gövdesi: koyu, ıslak, üst üste binen pullar; karnı sararmış levha, arası yosun ve çamur
+    m=list(MAL['yutpaderi'](c)); P=c['P']; n=c['n']; f,g,k=fbm(P,6),fbm(P,60),fbm(P,190); lum=m[0].mean(1,keepdims=True); col=(m[0]*.72+lum*.28)*(.50+.55*f)[:,None]; ys=sm(fbm(P+4,8)+.25*(g-.5),.54,.68); col=mix(col,mix(dolu(n,'#1b2413'),hx('#4d5a2c'),k),ys*.62); col=mix(col,hx('#050807'),np.clip(.68-c['Ao'],0,1)*1.2); col=mix(col,hx('#7fa79c'),np.clip(c['db']*3,0,1)*.30)
+    return col,m[1]*1.05+(k-.5)*.0007*ys,np.clip(m[2]*.85+.35*ys+.10*(g-.5),.12,.95),m[3],m[4]*.28
+@mal
+def yutpabas2(c): # baş ve kol derisi: buruşuk, damarlı, siğilli; dişeti ve ağız içi çürük et
+    P=c['P']; n=c['n']; N=c['N']; f,g,k=fbm(P,8),fbm(P,60),fbm(P,240); d=c.get('dil'); ag=np.clip(d[:,1],0,1) if np.ndim(d)>1 and d.shape[1]>1 else 0*f; ag=np.maximum(ag,np.max([sm(np.linalg.norm(((P-np.asarray(o))@np.asarray(R))/np.asarray(r),axis=1),1.14,1.05) for o,R,r in c['agz']],0)) if c.get('agz') else ag; Q=P+.012*(fbm(P,30)[:,None]-.5); ck,hr=hucre(Q*np.array([1,1,.8]),44,6); c2,_=hucre(Q,15,3); c3,h3=hucre(P,24,11); pl=sm(ck,.02,.18); kr=sm(c2,.06,.0); si=sm(c3,.0,1.)*0+np.clip(.30-c3,0,1)*2.2*(h3>.72); db=np.clip(c['db']*3,-.4,1)
+    sirt=sm(N[:,1]+.5*(f-.5),-.05,.50); alt=sm(-N[:,1]+.4*(f-.5),.30,.75); col=mix(dolu(n,'#17494a'),hx('#0a1f26'),sirt); col=mix(col,hx('#9a8c66'),alt*.80); col=col*(.55+.42*pl+.40*(f-.5)+.2*(hr-.5))[:,None]; col=mix(col,hx('#6fa596'),np.clip(db,0,1)*.38); col=mix(col,hx('#33402a'),sm(fbm(P+6,7),.55,.68)*.50); dm=np.clip(1-np.abs(fbm(P*np.array([1,.7,1]),13)-.5)*16,0,1)**2; col=mix(col,hx('#5a2430'),dm*.35*(1-ag)); col=mix(col,hx('#03070a'),np.clip(kr*.6+np.clip(.68-c['Ao'],0,1)*1.2,0,1)*(1-ag)); col=mix(col,hx('#a59a72'),np.clip(si,0,1)*.45*(1-ag))
+    ic=mix(dolu(n,'#2a0808'),hx('#8a2f2a'),np.clip(f*1.1+.3*(g-.5)-np.clip(.7-c['Ao'],0,1)*1.3,0,1)); col=mix(col,ic,ag); return col,pl*.0024*(1-ag)-kr*.0030+(g-.5)*.0022+(k-.5)*.0007+np.clip(si,0,1)*.0030,np.clip(.42-.14*pl+.20*(g-.5)-.20*ag+.2*kr,.10,.9),np.full(n,.04)
+@mal
+def zar2(c): # yırtık yüzgeç zarı: dipte lacivert, uçta çürük turuncu, kan damarları
+    m=list(MAL['zar'](c)); P=c['P']; b=np.clip(c['b'],0,1); f,g=fbm(P,14),fbm(P,60); col=m[0]*np.array([.62,.50,.46]); col=mix(col,hx('#120d0c'),sm(f+.3*(g-.5),.50,.68)*.65); lk=sm(hucre(P,26,5)[0],.16,.05)*sm(b,.35,.8); col=mix(col,hx('#07090a'),lk*.8); m[0]=col; m[1]=m[1]*1.6; m[4]=m[4]*.40; return tuple(m)
+MAL['yutpadiken2']=lambda c:(lambda m:(m[0]*np.array([.70,.62,.55]),*m[1:]))(MAL['yutpadiken'](c))
+@mal
+def fener(c): P=c['P']; n=c['n']; f=fbm(P,34); col=mix(dolu(n,c.get('dis','#0fae98')),hx(c.get('ic','#dffff2')),np.clip(f*1.5-.2,0,1)); return col*.7,0*f,np.full(n,.25),np.zeros(n),col*c.get('guc',1.2)
+@mal
+def mercan(c): P=c['P']; n=c['n']; f,g=fbm(P,20),fbm(P,130); d,_=hucre(P,110,3); col=mix(dolu(n,c.get('dip','#2c0f0c')),hx(c.get('renk','#743024')),np.clip(.1+.9*f+.4*np.clip(c['db']*4,0,1),0,1)); col=mix(col,hx('#0a0606'),np.clip(.66-c['Ao'],0,1)); return col,-sm(d,.20,.05)*.0012+(g-.5)*.001,np.full(n,.82),np.zeros(n)
+@mal
+def yosun_(c): P=c['P']; n=c['n']; f,g=fbm(P,16),fbm(P,120); col=mix(dolu(n,'#10180c'),hx('#46542a'),np.clip(.1+.9*f+.3*(g-.5),0,1)); return col,(g-.5)*.001,np.full(n,.38),np.zeros(n) # ıslak deniz yosunu
+@mal
+def alyuz(c): # Al Karısı'nın yüzü: ölü beyazı ten, göz çevresinde sürme ve aşağı akmış kara yaş, dudaktan çeneye inen kızıl çizgi, morarmış damarlar
+    m=list(MAL['yuz'](c)); P=c['P']; n=c['n']; gx,gy,gz=c['yz']['goz']; x,y,z=np.abs(P[:,0]),P[:,1],P[:,2]; f,g=fbm(P,26),fbm(P,110); on=sm(z,gz-.050,gz-.012); d=np.hypot((x-gx)/.0235,(y-gy+.001)/.0165); s=sm(d+.35*(f-.5),1.35,.70); 
+    for x0,l,w in ((-.006,.070,.0030),(.003,.098,.0036),(.011,.052,.0026)): u=np.clip((gy-.008-y)/l,0,1); s=np.maximum(s,sm(np.abs(x-gx-x0-.0030*sin(y*170+x0*900)),w*(1-.55*u),w*.35)*(y<gy-.004)*sm(u+.12*(g-.5),1.,.80)*.92)
+    col=m[0]; dm=np.clip(1-np.abs(fbm(P*np.array([1.,.7,1.]),34)-.5)*20,0,1)**2; col=mix(col,hx('#4a3550'),dm*.34); col=mix(col,mix(dolu(n,'#0b0304'),hx('#2c070a'),g),s*on*.94); ay=c['yz']['agiz'][0]; q=sm(np.abs(P[:,0]),.0062,.0040)*sm(y,ay+.004,ay-.004)*sm(y,ay-.048,ay-.040)*on; q=np.maximum(q,sm(np.abs(y-gy-.043),.0042,.0026)*sm(x,.0062,.0040)*on); q=np.maximum(q,sm(np.hypot(x,y-gy-.055),.0052,.0034)*on); col=mix(col,hx('#5c0a10')*(.7+.5*g)[:,None],q*.92); dd=sm(np.hypot(x/.027,(y-ay)/.0085),1.05,.75)*on; col=mix(col,hx('#26070b'),dd*.80); m[0]=col; m[2]=np.clip(m[2]-.18*s*on-.10*dd,.18,.95); return tuple(m)
+@mal
+def olu_el(c): # solgun el: parmaklara doğru kararan deri, kabarık damar
+    m=list(MAL['cilt'](c)); P=c['P']; X=np.stack([np.abs(P[:,0]),P[:,1],P[:,2]],1); t=(X-np.asarray(c['bil']))@np.asarray(c['yon']); f=fbm(P,40); k=sm(t+.035*(f-.5),.030,.125); m[0]=mix(m[0],mix(dolu(c['n'],'#120608'),hx('#3a1318'),f),k*.93); m[2]=m[2]-.12*k; return tuple(m)
+@mal
+def kiziliplik(c): P=c['P']; n=c['n']; f,g=fbm(P,20),np.abs(sin(P[:,1]*2600+P[:,0]*2600)); col=mix(dolu(n,'#3a0608'),hx('#a5181c'),np.clip(.15+.8*f+.25*(g-.5),0,1)); return col,(g-.5)*.0004,np.full(n,.82),np.zeros(n)
