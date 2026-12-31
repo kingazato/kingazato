@@ -4,7 +4,7 @@ from giysi import *
 HED=[('macrodetails/caucasian-male-young',.65),('macrodetails/asian-male-young',.35),('macrodetails/universal-male-young-maxmuscle-maxweight',.42),('macrodetails/universal-male-young-maxmuscle-averageweight',.58),('head/head-square',.45),('head/head-age-incr',.12),('nose/nose-scale-horiz-incr',.30),('nose/nose-hump-incr',.25),('armslegs/upperlegs-height-incr',.10),('expression/units/caucasian/eyebrows-left-down',.40),('expression/units/caucasian/eyebrows-right-down',.40)]+[(f'cheek/{q}-cheek-bones-incr',.35) for q in 'lr']
 K=Kisi('demir2',HED,1.78,31); M=K.M; V,F,N=K.V,K.F,K.N; rs=K.rs; GY=K.GY
 MAV=dict(renk='#23406e',renk2='#0b1730'); MAVK=dict(renk='#1a2f52',renk2='#080f20'); KAH=dict(renk='#5a3520',renk2='#1e0f07'); KOY=dict(renk='#33221a',renk2='#110a06'); KIZ=dict(renk='#7a2a1e',renk2='#280b07'); KARA=dict(dip='#0c0908',renk='#1d1613',uc='#3a2d24',tel=34.); KUR=dict(dip='#8a7a60',renk='#b9a888',uc='#ece2cb',kok=.2,tel=16.); KURZ=dict(dip='#8a7a60',renk='#93836a',uc='#c9bb9d',kok=0.,tel=16.); TEN='#b07f5c'; CEL=dict(taban='celik',kt='pirinc')
-K.k_pant(buyut=.12,buk=.28); K.k_kol(.010,.27,.12); K.k_govde('yelek',.020,1.0,1.525,.055,.012,1.065,8); K.k_konc(.40,.09,.14)
+K.k_pant(buyut=.12,buk=.28); K.k_kol(.010,.27,.12); K.k_govde('yelek',.020,1.0,1.525,.055,.012,1.065,8,koltuk=1.30); K.k_konc(.40,.09,.14)
 y1=lambda u:.004*sin(u*8+.3)
 K.k_etek('altL',.06,pi+.08,1.045,lambda u:.45+.02*np.cos(u*pi),54,72,.24,.006,.012,4.6,sur=5.); K.k_etek('altR',-.06,-pi-.08,1.045,lambda u:.45+.02*np.cos(u*pi),54,72,.24,.006,.012,4.2,1.,sur=5.)
 K.k_etek('on',-.33,.33,1.05,lambda u:.46+.09*(1-np.abs(u*2-1)),30,58,.23,.026,.002,1.2)
@@ -79,6 +79,7 @@ if __name__=='__main__':
     K.kolluk('zirhli',.18,.90,.008,1.,yog=1.6,biye_=(.0040,'altin'),taban='celik',kb=(.003,.006),dg=(.012,.026),pr=None,kt='altin') 
     K.kolbant('kollukbant',(.40,.66),.018,.0100,mat='kosele',**KOY)
     # --- bacak: dolama, dizlik, kürklü çizme
+    K.bil=(.066,.122)
     K.pant(**MAVK); K.konc(aomin=.42,**KAH); K.dizlik('zirhli',kb=(.002,.005),pr=(.011,.024),**CEL); K.baldirlik('zirhli',**{**CEL,'kb':(.003,.006),'dg':(.012,.028),'pr':None})
     K.bacakbant('cizmebant',((.170,.004),(.300,-.004)),.022,**KOY); K.ayak(**KAH); K.ayakbant(((.030,.25),(.088,.0)),.020,burun=('zirhli',dict(kb=(.002,.005),pr=(.012,.022),**CEL)),**KOY)
     # --- çekiç

@@ -8,12 +8,12 @@ import { applyStrike } from './strikes.js';
  *  - Sarsıntı: darbe yönüne göre gövde ve baş yaylanır. Bosslar da sarsılır ama saldırısı bozulmaz.
  * Yönler karakterin kendi uzayında: x = sol, y = yukarı, z = ön. blade: silahın (namlu/sap) bakacağı yön.
  */
-const AXE = { arms: { R: [[-0.42, -0.62, 0.66], [0.28, 0.42, 0.86]], L: [[0.5, -0.55, 0.66], [-0.3, 0.55, 0.78]] }, blade: { R: [0.88, 0.42, 0.2] }, chest: [0.1, 0.12, 0], head: [0.06, 0, 0] };
+const AXE = { arms: { R: [[-0.42, -0.7, 0.5], [0.2, 0.16, 0.95]], L: [[0.5, -0.55, 0.66], [-0.3, 0.4, 0.86]] }, blade: { R: [0.95, 0.1, 0.24] }, chest: [0.1, 0.12, 0], head: [0.06, 0, 0] };
 const KNIVES = { arms: { R: [[-0.5, -0.5, 0.7], [0.42, 0.62, 0.66]], L: [[0.5, -0.5, 0.7], [-0.42, 0.62, 0.66]] }, blade: { R: [0.62, 0.72, 0.3], L: [-0.62, 0.72, 0.3] }, chest: [0.14, 0, 0], head: [0.1, 0, 0] };
 export const GUARDS = {
   yigit: { arms: { L: [[0.42, -0.42, 0.8], [-0.62, 0.42, 0.66]], R: [[-0.72, -0.62, -0.3], [-0.25, 0.1, 0.95]] }, blade: { R: [0.1, 0.45, 0.9] }, chest: [0.12, -0.3, 0], head: [0.04, 0.24, 0] },
   barbar: AXE, demir: AXE, suikast: KNIVES, ayca: KNIVES,
-  saman: { arms: { R: [[-0.62, -0.45, 0.62], [0.05, 0.3, 0.95]], L: [[0.62, -0.45, 0.62], [-0.12, 0.42, 0.9]] }, blade: { R: [0.9, 0.42, 0.1] }, chest: [0.08, 0, 0], head: [0.04, 0, 0] },
+  saman: { arms: { R: [[-0.5, -0.72, 0.48], [0.1, 0.16, 0.96]], L: [[0.62, -0.45, 0.62], [-0.12, 0.42, 0.9]] }, blade: { R: [0.94, 0.16, 0.2] }, chest: [0.08, 0, 0], head: [0.04, 0, 0] },
 };
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), Q = new THREE.Quaternion(), QR = new THREE.Quaternion(), QP = new THREE.Quaternion();

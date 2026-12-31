@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { GOVDE } from '../data/govde.js';
+import { solve } from './gait.js';
+import { aim } from './gestures.js';
 
 /**
- * V62 · Yiğit, Suikastçı ve Ayça'nın yeni gövdeleri (tools/kahraman). Eli, bileği, çizmesi, maskesi, pelerini ve silahı modelin
+ * V62 (Yiğit, Suikastçı, Ayça) ve V63 (Barbar, Şaman, Demir) · altı kahramanın gövdeleri (tools/kahraman). Eli, bileği, çizmesi, maskesi, pelerini ve silahı modelin
  * kendisindedir; eski gövdelerin sonradan takılan parçaları (hands, feet, face, heroGear pelerini) bunlarda kullanılmaz.
  * Burada: (1) silah gövdeden ayrılıp elin kemiğine takılır; iz, blok ve vuruş öbür kahramanlardaki gibi çalışır, (2) her duruşta el
  * önkolun doğrultusunda kalır; namluyu istenen yere önkol ekseninde dönme götürür, bilek yana kırılmaz, (3) etek, kuşak,
- * pelerin ve örgü hıza yaylanarak uyar, binekte sağrıya serilir, (4) göz kırpma, (5) tabanın yere basması için ayak ölçüleri.
+ * pelerin ve örgü hıza yaylanarak uyar, binekte sağrıya serilir, (4) göz kırpma, (5) tabanın yere basması için ayak ölçüleri,
+ * (6) balta ve çekiçte sol el de sapı tutar (ikiEl).
  */
 const { min, abs, sin, atan2, PI } = Math, SIDES = ['L', 'R'];
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp;
@@ -37,7 +40,17 @@ const KUMAS = {
     PelerinUc: { k: 0.018, y: 0.5, a: [-0.12, 0.24], s: 32, d: 5.5, f: 0.035, at: [0.02, 0] },
     Orgu: { k: 0.03, y: 0.8, a: [-0.12, 0.18], s: 60, d: 6, f: 0.02, at: [0, 0] },
   },
+  barbar: {},
+  saman: {},
+  demir: {
+    Cape: { k: 0.05, y: 0.5, a: [-0.12, 0.55], s: 60, d: 9, f: 0.012, at: [0.1, 0] },
+    CapeMid: { k: 0.06, y: 0.5, a: [-0.1, 0.6], s: 44, d: 7, f: 0.022, at: [0.95, 0] },
+    CapeHem: { k: 0.05, y: 0.6, a: [-0.12, 0.5], s: 32, d: 5.5, f: 0.035, at: [-0.2, 0] },
+  },
 };
+
+/** İki elli silahta sol elin sağ avuca uzaklığı, sap boyunca (m): [en az, tercih, en çok, blokta] */
+const IKI = { barbar: [0.2, 0.31, 0.5, 0.46], demir: [0.19, 0.28, 0.33, 0.33] };
 
 // ---------------------------------------------------------------- kurulum
 const silahlar = new WeakMap(); // gövde geometrisi -> el başına ayrılmış silahlar (bir kez)
@@ -85,7 +98,10 @@ export function initGovde(cm, malzeme) {
   for (const s of SIDES) {
     const k = s === 'R' ? -1 : 1, hand = B['Hand' + s], fore = B['Forearm' + s], H0 = qw(hand), F0 = qw(fore), q = new THREE.Quaternion(D.q[0], k * D.q[1], k * D.q[2], D.q[3]);
     G.s[s] = { hand, fore, F0i: F0.clone().invert(), duz: q.multiply(H0), f: ayna(D.f, k).normalize(), b: ayna(D.b, k).normalize(), n: ayna(D.n, k).normalize().applyQuaternion(H0.clone().invert()), th: null, k: 0 };
+    const e = G.s[s]; e.fh = e.f.clone().applyQuaternion(e.duz.clone().invert()); // el uzayında önkolun geliş yönü
+    e.o = V.copy(ayna(D.o, k)).applyMatrix4(cm.model.matrixWorld).sub(W.setFromMatrixPosition(hand.matrixWorld)).divideScalar(cm.root.getWorldScale(P).x).applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()).clone(); // el uzayında avuç
   }
+  if (IKI[cm.heroKind]) G.iki = { L: IKI[cm.heroKind], k: 0, s: IKI[cm.heroKind][1], bin: 0 };
   for (const [ad, c] of Object.entries(KUMAS[cm.heroKind])) { const b = B[ad]; if (b) G.kumas.push({ b, c, x: 0, z: 0, vx: 0, vz: 0, ph: G.kumas.length * 1.7 }); }
   return G;
 }
@@ -109,15 +125,66 @@ function olcAyak(cm) { const G = cm.govde; G.ayak = {}; for (const s of SIDES) G
 // ---------------------------------------------------------------- her kare
 const QF = new THREE.Quaternion(), QH = new THREE.Quaternion(), QD = new THREE.Quaternion(), QA = new THREE.Quaternion(), QP = new THREE.Quaternion(), F = new THREE.Vector3(), P = new THREE.Vector3(), R = new THREE.Vector3(), D0 = new THREE.Vector3(), X = new THREE.Vector3(), E = new THREE.Euler();
 
+const C = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(), EL = new THREE.Vector3(), T = new THREE.Vector3(), Z = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M2 = new THREE.Matrix4(), smooth = THREE.MathUtils.smoothstep;
+/** Sol elin sapta tutacağı yer C'ye yazılır; kolun boyu yetmiyorsa omza yaklaşan yer seçilir. O: sağ avuç, Y: sapın uca bakan yönü. */
+function sapYeri(cm, O, sc, reach, dt) {
+  const I = cm.govde.iki, [a, p, b, blok] = I.L; let s = p + (blok - p) * (cm.guardK || 0);
+  if (T.copy(O).addScaledVector(Y, s * sc).distanceTo(S) > reach * 1.02) s = clamp(V.subVectors(S, O).dot(Y) / sc, a, b);
+  I.s += (s - I.s) * (1 - Math.exp(-12 * dt)); return C.copy(O).addScaledVector(Y, I.s * sc);
+}
+/** Balta ve çekiç, duzBilek'ten önce: sol kol sapa yetişmiyorsa silah (sağ kolla birlikte) sola gelir. */
+function sapYaklas(cm, dt) {
+  const I = cm.govde.iki, b = cm.govde.bones, e = cm.govde.s.R, bos = cm.pose || cm.gesture || cm.drink || cm.fall || cm.freeHand || cm.oneShot?.hold;
+  I.k += ((bos ? 0 : 1) - I.k) * (1 - Math.exp(-14 * Math.max(dt, 0))); if (I.k < 0.02) I.k = 0; else if (I.k > 0.985) I.k = 1;
+  if (!I.k) return;
+  cm.root.updateWorldMatrix(true, true); const sc = (I.sc = cm.root.getWorldScale(V).x);
+  e.hand.getWorldQuaternion(QH); Y.copy(e.n).applyQuaternion(QH).normalize(); EL.setFromMatrixPosition(e.hand.matrixWorld); const O = R.copy(e.o).multiplyScalar(sc).applyQuaternion(QH).add(EL);
+  S.setFromMatrixPosition(b.UpperArmL.matrixWorld); const reach = (I.r = S.distanceTo(T.setFromMatrixPosition(b.ForearmL.matrixWorld)) + T.distanceTo(V.setFromMatrixPosition(b.HandL.matrixWorld)));
+  sapYeri(cm, O, sc, reach, dt); const d0 = C.distanceTo(S), r = reach * 0.97; if (d0 <= r) return;
+  P.subVectors(S, C); P.y *= P.y < 0 ? 0.12 : 1; P.normalize(); // yukarıdaysa yatay gelir: sap yüzün önüne inmez
+  X.subVectors(C, S); const q = X.dot(P), gap = min(0.34 * sc, -q - Math.sqrt(Math.max(0, q * q - d0 * d0 + r * r))) * I.k * (1 - smooth(d0, reach * 1.5, reach * 1.75)); if (gap < 0.004 * sc) return;
+  X.setFromMatrixPosition(b.UpperArmR.matrixWorld); T.setFromMatrixPosition(e.fore.matrixWorld).sub(X); const x = T.x, y = T.y, z = T.z;
+  solve(cm, b.UpperArmR, e.fore, e.hand, T.copy(EL).addScaledVector(P, gap), 1, x, y, z); e.fore.updateWorldMatrix(false, false);
+  e.fore.getWorldQuaternion(QF).invert(); cm.posed.push([e.hand, e.hand.quaternion.clone()]); e.hand.quaternion.copy(QF).multiply(QH); e.hand.updateWorldMatrix(false, true); // silahın yönü değişmez
+}
+/** duzBilek'ten sonra: sol el sapı kavrar. Yumruk sapın eksenine oturur, bilek en çok ~30° kırılır. */
+function ikiEl(cm, dt) {
+  const G = cm.govde, I = G.iki, b = G.bones, e = G.s.L, h = cm.weaponHolders?.[0]; if (!I.k || !h) return;
+  h.updateWorldMatrix(true, false); const sc = I.sc, O = R.setFromMatrixPosition(h.matrixWorld); Y.setFromMatrixColumn(h.matrixWorld, 1).normalize();
+  b.UpperArmL.updateWorldMatrix(true, false); S.setFromMatrixPosition(b.UpperArmL.matrixWorld); sapYeri(cm, O, sc, I.r, 0);
+  const k = I.k * (1 - smooth(C.distanceTo(S), I.r * 1.06, I.r * 1.3)); if (k < 0.01) return;
+  cm.root.getWorldQuaternion(QF); const up = smooth((C.y - S.y) / sc, 0, 0.3), x = V.set(0.75 + up * 0.25, up * 0.95 - 0.75, up * 0.6 - 0.15).applyQuaternion(QF).x, y = V.y, z = V.z;
+  e.hand.getWorldQuaternion(QH); EL.setFromMatrixPosition(e.fore.matrixWorld);
+  for (let i = 0; i < 3; i++) {
+    F.subVectors(C, EL).normalize(); // önkolun yönü
+    X.copy(F).addScaledVector(Y, -F.dot(Y)); if (X.lengthSq() < 1e-6) break; X.normalize();
+    P.copy(e.fh).addScaledVector(e.n, -e.fh.dot(e.n)).normalize(); // el uzayındaki karşılığı
+    QA.setFromRotationMatrix(M2.makeBasis(X, Y, Z.crossVectors(X, Y))).multiply(Q1.setFromRotationMatrix(M2.makeBasis(P, e.n, Z.crossVectors(P, e.n))).invert());
+    D0.copy(e.fh).applyQuaternion(QA); const a = D0.angleTo(F); if (a > 1e-3) QA.premultiply(Q1.setFromUnitVectors(D0, F).slerp(QD.identity(), 0.55 * (1 - Math.exp(-a / 0.55)) / a)); // bilek
+    T.copy(e.o).multiplyScalar(-sc).applyQuaternion(QA).add(C); solve(cm, b.UpperArmL, e.fore, e.hand, W.copy(T), k, x, y, z);
+    e.fore.updateWorldMatrix(false, false); EL.setFromMatrixPosition(e.fore.matrixWorld);
+  }
+  QH.slerp(QA, k); // dirsekten bileğe dönmenin bir bölümünü önkol üstlenir
+  e.fore.getWorldQuaternion(QF); QP.copy(QF).multiply(e.F0i).multiply(e.duz); QP.premultiply(Q1.setFromUnitVectors(V.copy(e.fh).applyQuaternion(QP), D0.copy(e.fh).applyQuaternion(QH))).invert(); // düz elden istenen ele: önkol ekseninde kalan dönme
+  QD.copy(QH).multiply(QP); const th = 2 * atan2(V.set(QD.x, QD.y, QD.z).dot(D0), QD.w), t = th - 2 * PI * Math.round(th / (2 * PI));
+  F.subVectors(W.setFromMatrixPosition(e.hand.matrixWorld), EL).normalize(); cm.posed.push([e.fore, e.fore.quaternion.clone()], [e.hand, e.hand.quaternion.clone()]);
+  e.fore.parent.getWorldQuaternion(QP).invert(); QA.setFromAxisAngle(F, t * 0.45 * k); e.fore.quaternion.copy(QP).multiply(QA).multiply(QF); e.fore.updateWorldMatrix(false, false);
+  e.fore.getWorldQuaternion(QF).invert(); e.hand.quaternion.copy(QF).multiply(QH); e.hand.updateWorldMatrix(false, true);
+}
+
 /** Bütün duruşlardan sonra: el önkolun doğrultusunda kalır. serbest: vuruş ve blokta izin verilen küçük yan bükülme (rad). */
 export function duzBilek(cm, dt) {
   const G = cm.govde; if (!G) return; cm.posed ??= [];
+  if (G.iki) { // binekte balta ve çekiç sağ elde dik taşınır: aşağı sarkarsa hayvanın boynundan geçer
+    sapYaklas(cm, dt); const I = G.iki, b = G.bones, k = (I.bin = damp(I.bin, cm.pose && !cm.oneShot ? 1 : 0, 9, min(dt, 0.1))) * (cm.pose ? 1 : 0);
+    if (k > 0.01) { cm.root.updateWorldMatrix(true, true); aim(cm, b.UpperArmR, b.ForearmR, [-0.52, -0.8, 0.22], k); aim(cm, b.ForearmR, b.HandR, [-0.05, 0.16, 0.96], k); I.yon = W.set(-0.3, 0.88, 0.36).normalize().applyQuaternion(cm.root.getWorldQuaternion(QP)).clone(); I.yk = k; } else I.yk = 0;
+  }
   const zor = (cm.strike ? cm.strike.k : 0) > 0.02 || cm.guardK > 0.02, L = zor ? 1.75 : 1.5, serbest = zor ? 0.4 : 0.16;
   for (const s of SIDES) {
     const e = G.s[s]; if (cm.pose && s === 'L') { cm.posed.push([e.hand, e.hand.quaternion.clone()]); e.hand.quaternion.copy(e.F0i).multiply(e.duz); e.th = null; continue; } // sol el dizginde (reins.js kolu sonra götürür): bilek önkolla düz
     e.fore.updateWorldMatrix(true, false); e.hand.updateWorldMatrix(false, false);
     e.fore.getWorldQuaternion(QF); e.hand.getWorldQuaternion(QH); QD.copy(QF).multiply(e.F0i); // önkolun dinlenmeden beri dönmesi
-    F.copy(e.f).applyQuaternion(QD).normalize(); P.copy(e.b).applyQuaternion(QD); D0.copy(e.n).applyQuaternion(QH); // düz bilekte namlu, istenen namlu
+    F.copy(e.f).applyQuaternion(QD).normalize(); P.copy(e.b).applyQuaternion(QD); D0.copy(e.n).applyQuaternion(QH); if (s === 'R' && G.iki?.yk) D0.lerp(G.iki.yon, G.iki.yk).normalize(); // düz bilekte namlu, istenen namlu
     X.copy(P); P.addScaledVector(F, -P.dot(F)); R.copy(D0).addScaledVector(F, -D0.dot(F)); const k = min(1, R.length() / 0.4);
     let th = atan2(V.crossVectors(P, R).dot(F), P.dot(R)); if (e.th !== null) th += 2 * PI * Math.round((e.th - th) / (2 * PI));
     th = L * Math.tanh(th / L) * k; e.th = e.th === null || dt > 0.2 ? th : damp(e.th, th, 32, dt); th = e.th;
@@ -128,6 +195,7 @@ export function duzBilek(cm, dt) {
     const a = X.angleTo(D0); if (a > 1e-3) { V.crossVectors(X, D0).normalize(); QA.setFromAxisAngle(V, serbest * (1 - Math.exp(-a / serbest))); QH.premultiply(QA); }
     e.fore.updateWorldMatrix(false, false); e.fore.getWorldQuaternion(QF).invert(); e.hand.quaternion.copy(QF).multiply(QH); e.hand.updateWorldMatrix(false, true);
   }
+  if (G.iki) ikiEl(cm, dt);
 }
 
 /** Kumaş: klipteki salınımın üstüne, gövdenin hızından doğan yaylı savrulma. Binekte arka parçalar sağrıya serilir. */
@@ -176,7 +244,7 @@ export function govdeYuz(sh, cm) {
   sh.fragmentShader = `uniform float kutKapak; uniform vec3 kutGoz3; uniform vec2 kutTen; varying vec3 vDn; varying vec2 vOn; float kYz=0., kGoz=0., kBas=0., kGo=1.;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { vec2 q=vec2(abs(vDn.x),vDn.y)-kutGoz3.xy; float on=step(kutGoz3.z-.012,vDn.z)*smoothstep(.0,.2,vOn.x), yb=on*(1.-smoothstep(.85,1.,length((vDn.xy-vec2(0.,kutGoz3.y-.028))/vec2(.078,.098))));
-  kBas=yb; kYz=yb${ay ? '*(1.-smoothstep(.75,1.,length(q/vec2(.021,.0115))))' : ''}; kGo=mix(1.,${{ suikast: 'mix(.22,.86,smoothstep(.030,-.075,q.y))', yigit: 'mix(.45,1.,smoothstep(.030,-.012,q.y))', ayca: 'mix(.35,1.,smoothstep(.055,-.045,q.y))' }[cm.heroKind]},yb);
+  kBas=yb; kYz=yb${ay ? '*(1.-smoothstep(.75,1.,length(q/vec2(.021,.0115))))' : ''}; kGo=mix(1.,${{ suikast: 'mix(.22,.86,smoothstep(.030,-.075,q.y))', yigit: 'mix(.45,1.,smoothstep(.030,-.012,q.y))', ayca: 'mix(.35,1.,smoothstep(.055,-.045,q.y))', barbar: 'mix(.7,1.,smoothstep(.03,-.012,q.y))', saman: 'mix(.55,1.,smoothstep(.03,-.012,q.y))', demir: 'mix(.45,1.,smoothstep(.030,-.012,q.y))' }[cm.heroKind]},yb);
   vec2 e=q/vec2(.0150,.0072); kGoz=on*(1.-smoothstep(.72,1.02,dot(e,e)));
   if(kutKapak>.02&&on>0.){ float ic=1.-smoothstep(.95,1.35,e.x*e.x+e.y*e.y*.6), k=mix(1.75,-.62+.35*e.x*e.x,kutKapak), al=e.y-k; // kapak yukarıdan iner; rengi gözün altındaki ten
    vec3 t=textureLod(map,kutTen,3.).rgb*(.74+.14*smoothstep(1.4,.2,abs(e.y-.3))); float a=ic*max(smoothstep(-.14,.14,al),smoothstep(.85,.95,kutKapak));

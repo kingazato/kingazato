@@ -201,8 +201,12 @@ class Kisi:
         a=np.linspace(0,TAU*n,int(n*13)+1); L=[]
         for y in ((1,-1) if cap else (1,)): t=ust+(alt-ust)*(a/a[-1]); an=a*y; rr=r(t,an)+kal*.4+(.0012*sin(a*n+1)); c=np.stack([merkez(q) for q in t]); q=c+R[:,0]*(sin(an)*rr)[:,None]+R[:,1]*(cos(an)*rr)[:,None]; nn=nrm(q-c); T=nrm(np.gradient(q,axis=0)); L.append(serit(q,nn,np.cross(nn,T),en,kal))
         g=birlestir(L); s.M.ekle(ad,g,mat,W(g[0]) if callable(W) else W,ikiz=ikiz,aci=60,yog=yog,**mp)
+    def bilek(s,P): b=getattr(s,'bil',(.085,.150)); return 1-ss(P[:,1],*b) # ayak bileği: çizme konçu ile ayağı aynı payla bükülür (araları açılmaz)
+    def belbagla(s,ad,y0=1.06,y1=1.16): # yeleğin alt kenarı kuşağın içinde kalır: kalçaya bağlanır
+        for p in s.M.PR:
+            if p['ad'].startswith(ad): h=1-ss(p['V'][:,1],y0,y1); W={}; [W.__setitem__(k,W.get(k,0)+w*(1-h)) for k,w in p['W']]; W['Hips']=W.get('Hips',0)+h; p['W']=list(W.items())
     def konc(s,mat='kosele',yog=.95,**mp): 
-        G,sv,su=ince_izgara(halkala(s.H['konc'].reshape(*s.KON,3)).reshape(-1,3),s.KON[0],s.KON[1]+1,3,3); g=izgara(G); w=ss(g[0][:,1],.16,.09)*.6; s.M.ekle('konc',(g[0],g[1],np.stack([np.repeat(1-sv,len(su))*.38+.02,np.tile(su,len(sv))*.4],1)),mat,[('Shin.L',1-w),('Foot.L',w)],aci=180,ikiz=True,hi=s.hin('konc'),yog=yog,**{**dict(kenar=0,toz=(.02,.42),tozg=.6),**mp})
+        G,sv,su=ince_izgara(halkala(s.H['konc'].reshape(*s.KON,3)).reshape(-1,3),s.KON[0],s.KON[1]+1,3,3); g=izgara(G); w=s.bilek(g[0]); s.M.ekle('konc',(g[0],g[1],np.stack([np.repeat(1-sv,len(su))*.38+.02,np.tile(su,len(sv))*.4],1)),mat,[('Shin.L',1-w),('Foot.L',w)],aci=180,ikiz=True,hi=s.hin('konc'),yog=yog,**{**dict(kenar=0,toz=(.02,.42),tozg=.6),**mp})
     def koncyuz(s): return Isin([(s.H['konc'],ucgen(s.IS['konc'][1]))])
     def bacakbant(s,ad,yler,en=.020,kal=.0036,pay=.0025,mat='kosele',toka_='pirinc',ta=1.15,uz=None,**mp): # çizme kayışları
         KZ=uz or s.koncyuz(); L=[];Lt=[]
@@ -211,7 +215,7 @@ class Kisi:
     def ayak(s,mat='kosele',n=850,burun=0.,taban='#2a1a12',yog=1.,**mp): # burun: ucu yukarı kıvrık (m)
         fp=s.fp; Hy=Heykel(.02); Hy.el(fp(0,.062,-.020),(.043,.060,.050),'Foot.L').ko(fp(0,.088,.005),fp(.002,.046,.115),.046,.036,'Foot.L',1.08,1.).ko(fp(.002,.040,.100),fp(-.004,.036+burun*.3,.174),.041,.028,'Foot.L',1.18,.92,k=.02).ko(fp(0,.12,-.004),fp(0,.075,-.002),.046,.046,'Foot.L')
         if burun: Hy.ko(fp(-.004,.036+burun*.3,.170),fp(-.006,.040+burun,.215),.022,.008,'Foot.L',k=.02)
-        Hy.ku(fp(0,-.03,.05),(.09,.0335,.2),'Foot.L',(0,10,0),r=.002,k=.004,op=-1); s.M.heykel('ayak',Hy,n,mat,ikiz=True,hh=.006,yog=yog,**{**dict(kenar=0,ham=1,toz=(.0,.16),tozg=.55),**mp}); tb=[]
+        Hy.ku(fp(0,-.03,.05),(.09,.0335,.2),'Foot.L',(0,10,0),r=.002,k=.004,op=-1); p=s.M.heykel('ayak',Hy,n,mat,ikiz=True,hh=.006,yog=yog,**{**dict(kenar=0,ham=1,aomin=.42,toz=(.0,.16),tozg=.55),**mp}); w=s.bilek(p['V']); p['W']=[('Foot.L',w),('Shin.L',1-w)]; tb=[]
         for t in np.linspace(0,1,41)[:-1]: a_=t*TAU; z=.070+.127*cos(a_); x=(.0485+.0085*np.clip((z-.02)/.12,0,1)-.010*np.exp(-((z-.045)/.030)**2))*sin(a_); tb.append(fp(x,0,z+.002))
         tb=np.array(tb+[tb[0]]); u_=np.stack([tb*[1,0,1]+v3(0,y,0)+(tb-tb[:-1].mean(0))*k_ for y,k_ in ((.004,-.99),(.001,.0),(.006,.035),(.018,.045),(.021,.0))]); s.M.ekle('taban',izgara(u_,np.stack(np.broadcast_arrays(np.full((5,1),.02),np.linspace(0,.6,41)[None]),-1)),'kosele','Foot.L',ikiz=True,aci=45,kenar=0,renk=taban,renk2='#0d0806',toz=(0,.1),tozg=.6)
     def ayakbant(s,yer=((.045,.0),(.100,.0)),en=.018,burun=None,mat='kosele',toka_='pirinc',**mp): # ayak üstü kayışları ve burun kaplaması
@@ -249,4 +253,4 @@ class Kisi:
     def pelkemik(s,y=(1.47,1.08,.62,.16),z=(-.15,-.20,-.27,-.34)): M=s.M; M.kemik('Cape','Chest',(0,y[0],z[0]),(0,y[1],z[1])); M.kemik('CapeMid','Cape',(0,y[1],z[1]),(0,y[2],z[2])); M.kemik('CapeHem','CapeMid',(0,y[2],z[2]),(0,y[3],z[3]))
     # ---------------------------------------------------------------- silah
     def silah(s,ad,g,mat,el='R',grup=1,**mp): E=s.E; g=tasi(g,E['RD'],E['o']); s.M.ekle(ad,ayna(g) if el=='R' else g,mat,'Hand.'+el,grup=grup,**{**zem,**mp}) # yerel eksen: x yan, y el sırtına, z namlu
-    def bitir(s,sap=22.): bilek(s.ad,s.E,sap,goz=s.EY); s.M.kaydet()
+    def bitir(s,sap=22.): s.belbagla('yelek'); bilek(s.ad,s.E,sap,goz=s.EY); s.M.kaydet()

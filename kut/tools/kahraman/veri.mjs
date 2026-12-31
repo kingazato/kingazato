@@ -1,7 +1,7 @@
 // veri.mjs: yeni kahraman gövdelerinin kod tarafında gereken ölçüleri (tutuş, düz bilek, göz, ayak) → src/data/govde.js. Çalıştır: CIKTI=… node veri.mjs
 import fs from 'fs';
 const D = process.env.CIKTI, A = JSON.parse(fs.readFileSync(new URL('./ayar.json', import.meta.url))), r = (v) => v.map((x) => +x.toFixed(4)), out = [];
-for (const [ad, id] of [['yigit2', 'yigit'], ['suikast2', 'suikast'], ['ayca2', 'ayca']]) {
+for (const [ad, id] of [['yigit2', 'yigit'], ['suikast2', 'suikast'], ['ayca2', 'ayca'], ['barbar2', 'barbar'], ['saman2', 'saman'], ['demir2', 'demir']]) {
   const B = JSON.parse(fs.readFileSync(`${D}/${ad}/bilek.json`)), P = JSON.parse(fs.readFileSync(`${D}/${ad}/pack.json`)), al = (n, T) => { const b = fs.readFileSync(`${D}/${ad}/${n}_0.bin`); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   const v = al('v', Float32Array), j = al('j', Uint8Array), w = al('w', Float32Array), f = P.bones.findIndex((b) => b.name === 'Foot.L'), F = P.bones[f].head; let z0 = 9, z1 = -9;
   for (let i = 0; i < v.length / 3; i++) { let q = 0; for (let k = 0; k < 4; k++) if (j[i * 4 + k] === f) q += w[i * 4 + k]; if (q > 0.5 && v[i * 3 + 1] < 0.03) { z0 = Math.min(z0, v[i * 3 + 2]); z1 = Math.max(z1, v[i * 3 + 2]); } }

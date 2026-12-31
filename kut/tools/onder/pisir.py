@@ -26,7 +26,7 @@ def _bag(F,n): # bağlı parçalar
                 if u[j]!=m: u[j]=m; d+=1
         if d==0: break
     return u
-cev=0
+cev=0; icn=0; ICGOR=float(os.environ.get('ICGOR','.10'))
 for p in PR:
     c=p['V'][p['F']].mean(1); fn=nrm(np.cross(p['V'][p['F'][:,1]]-p['V'][p['F'][:,0]],p['V'][p['F'][:,2]]-p['V'][p['F'][:,0]])); g=np.zeros((len(c),2),int); w=kaynak(p['V'])
     for i in range(len(c)):
@@ -40,10 +40,16 @@ for p in PR:
             m=k==q
             if (g[m,1]*e[m]).sum()>(g[m,0]*e[m]).sum()*1.02: p['F'][m]=p['F'][m][:,::-1]; g[m]=g[m][:,::-1]; cev+=1
     if not p['kes']: continue
+    ic=np.zeros(len(c),bool); az=g[:,0]<ICGOR*len(D)*.5
+    if p['sdf'] is None: # kalın levhanın bedene bakan karanlık iç yüzü: görünmez, uzak hâlde (core/Lod.js) dışa taşıp siyah leke yapıyordu; dış yüz iki yanlı çizildiği için yeri boş kalmaz
+        fn=nrm(np.cross(p['V'][p['F'][:,1]]-p['V'][p['F'][:,0]],p['V'][p['F'][:,2]]-p['V'][p['F'][:,0]]))
+        for i in np.where(az)[0]:
+            h=HT.ray_cast(Vector(c[i]-fn[i]*.0004),Vector(-fn[i]),.010); ic[i]=h[0] is not None and h[2]!=-1 and abs(np.dot(h[1],fn[i]))>.6 and abs(h[3])>.0005
     g=(g[:,0]>0)|((g[:,1]>0)&(p['sdf'] is None))
     for _ in range(2): vm=np.zeros(w.max()+1,bool); vm[w[p['F'][g]].ravel()]=1; g=vm[w[p['F']]].any(1)
+    icn+=(g&ic).sum(); g&=~ic
     top+=(~g).sum(); p['F']=p['F'][g]
-say('atılan görünmez üçgen',top,'çevrilen parça',cev)
+say('atılan görünmez üçgen',top,'levha iç yüzü',icn,'çevrilen parça',cev)
 yok=[p['ad'] for p in PR if not len(p['F'])]; PR=[p for p in PR if len(p['F'])]; yok and say('hiç görünmeyen parça atıldı:',*yok)
 def agr(W):
     n=len(W[0][1]); M=np.zeros((n,len(SR)),'f4')
@@ -127,7 +133,7 @@ gr=sorted({p['grup'] for p in PR}); ALTP=json.loads(os.environ.get('ALT') or '{}
 for i,p in enumerate(PR):
     s,l=p['uvn']; f=F[PI==i]-s; X=GV[p['grup']]
     for m in ([1,-1] if p['ikiz'] else [1]):
-        X[0].append(V[s:s+l]*(AYNA if m<0 else 1)); X[1].append(N[s:s+l]*(AYNA if m<0 else 1)); X[2].append(U[s:s+l]); X[3].append(J[s:s+l] if m>0 else ayR[J[s:s+l]]); X[4].append(W[s:s+l]); a_=ALTP.get(p['ad'],0); X[7].append(np.full(l,255,'u1') if a_<0 else (127*a_*np.clip((V[s:s+l,1]-.47)/.09,0,1)).astype('u1') if a_ else np.zeros(l,'u1')); X[5].append((f if m>0 else f[:,::-1])+X[6]); X[6]+=l
+        X[0].append(V[s:s+l]*(AYNA if m<0 else 1)); X[1].append(N[s:s+l]*(AYNA if m<0 else 1)); X[2].append(U[s:s+l]); X[3].append(J[s:s+l] if m>0 else ayR[J[s:s+l]]); X[4].append(W[s:s+l]); a_=ALTP.get(p['ad'],0); a_,ay_=a_ if isinstance(a_,list) else (a_,.47); X[7].append(np.full(l,255,'u1') if a_<0 else (127*a_*np.clip((V[s:s+l,1]-ay_)/.09,0,1)).astype('u1') if a_ else np.zeros(l,'u1')); X[5].append((f if m>0 else f[:,::-1])+X[6]); X[6]+=l
 for g in gr:
     X=GV[g]
     for k,ar,ty in zip(('v','n','uv','j','w','i'),X[:6],('f4','f4','f4','u1','f4','u4')): np.concatenate(ar).astype(ty).tofile(f'{O}/{k}_{g}.bin')

@@ -310,7 +310,7 @@
   },
   "alt": {
    "pant": 1.0,
-   "dizlik": 1.0,
+   "dizlik": 0.45,
    "cizmekurk": 0.6,
    "cizmekurkz": 0.6,
    "on": 0.3,
@@ -356,7 +356,18 @@
   },
   "alt": {
    "pant": 1.0,
-   "konc": 0.6
+   "konc": [
+    0.8,
+    0.27
+   ],
+   "cizmebant": [
+    0.8,
+    0.27
+   ],
+   "cizmebantt": [
+    0.8,
+    0.27
+   ]
   },
   "kolL": {
    "Idle": [
@@ -431,8 +442,14 @@
   },
   "alt": {
    "pant": 1.0,
-   "dizlik": 1.0,
-   "on": 0.3
+   "dizlik": 0.45,
+   "on": 0.3,
+   "konc": [
+    0.35,
+    0.1
+   ],
+   "pelerin": -1,
+   "dizuc": 0.45
   },
   "dalga": {}
  },
