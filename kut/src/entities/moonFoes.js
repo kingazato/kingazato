@@ -11,7 +11,7 @@ import { BEASTS } from '../data/bestiary.js';
 const TAU = Math.PI * 2, K = ENEMY_TYPES.karashan, A = ENEMY_TYPES.demiraga, make = ENEMY_TYPES.abasi.make;
 const slam = (R, o) => ({ anim: 'heavy', windup: 1.15, strike: 0.22, recover: 1.1, mult: 1.3, range: R, arc: TAU, wave: R, ring: R, ...o });
 ENEMY_TYPES.yutgolge = {
-  ...K, name: 'Yelbeğen\'in Gölgesi', make, model: MODELS.yutan, equip: undefined, look: undefined, weapons: [], tek: true, scale: 2.3, radius: 1.45, top: undefined, own: true, hp: 1240, dmg: 27, speed: 2.1, run: 5.2, range: 4.6, xp: 1600, fx: '#a88cff', blood: '#6a4aa8', memK: [0.8, 0.95],
+  ...K, name: 'Yelbeğen\'in Gölgesi', make, model: MODELS.yutan, equip: undefined, look: undefined, tek: true, scale: 2.3, radius: 1.45, top: undefined, own: true, hp: 1240, dmg: 27, speed: 2.1, run: 5.2, range: 4.6, xp: 1600, fx: '#a88cff', blood: '#6a4aa8', memK: [0.8, 0.95],
   patterns: [
     { name: 'Yedi Pençe', moves: ['cut', 'back', 'son'], w: 3 },
     { name: 'Gölge Yürüyüşü', moves: ['rush', 'back'], min: 5, max: 18, cd: 5, w: 3 },
@@ -24,7 +24,7 @@ BOSS_LORE.yutgolge = { title: 'Kırıntının Peşinde', sub: 'Aslı gökte, aç
 BEASTS.yutgolge = { name: 'Yelbeğen\'in Gölgesi', where: 'Bozkır, Bölüm VII', boss: true, lore: 'Yedi başlı devin yere düşen gölgesi. Ay\'dan dökülen kırıntıyı toplar, götürecek ağzı yoktur.', weak: 'Yedi oku yana koşarak savuştur, pençeleri bitince üstüne git.' };
 
 ENEMY_TYPES.yutan = {
-  ...A, name: 'Yelbeğen', make, model: MODELS.yutan || MODELS.yelbegen, scale: 2.7, radius: 1.75, hp: 800, dmg: 28, speed: 1.6, run: 4, range: 5.6, xp: 2200, fx: '#ffb46a', blood: '#6a4aa8', memK: [0.75, 0.95], top: undefined, own: true,
+  ...A, name: 'Yelbeğen', make, model: MODELS.yutan, scale: 2.7, radius: 1.75, hp: 800, dmg: 28, speed: 1.6, run: 4, range: 5.6, xp: 2200, fx: '#ffb46a', blood: '#6a4aa8', memK: [0.75, 0.95], top: undefined, own: true,
   moves: { ...A.moves, slam: slam(6.8), ors: slam(8.6, { windup: 1.5, mult: 1.45 }) },
   patterns: [
     { name: 'Çalı Süpürgesi', moves: ['cut', 'back'], w: 3 },

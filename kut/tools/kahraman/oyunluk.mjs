@@ -8,6 +8,7 @@ const [ad, out, J = '{}'] = process.argv.slice(2);
 const OZEL = {
   engerek2: { sil: (p) => p.n < 2000 && p.k.size === 1 && p.k.has('Kangal') && Math.hypot(p.a[0] + p.b[0], p.a[2] + p.b[2]) / 2 > 0.96 && p.b[1] < 0.66 || p.b[1] < 0.06 && p.n < 300 }, // çevresindeki hazine yürürken onunla kayardı
   okcu2: { kiris: true },
+  badis2: { kiris: true },
   karakam2: { asa: true },
 };
 const X = { err: 0.003, color: 1024, normal: 1024, orm: 512, q: 84, birlik: true, ...OZEL[ad], ...JSON.parse(J) }, O = `${process.env.CIKTI}/${ad}`, D = await io.read(`${O}/${ad}.glb`), R = D.getRoot(); let a0 = 0, a1 = 0; await D.transform(dequantize());

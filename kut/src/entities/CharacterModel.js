@@ -1,4 +1,3 @@
-import { forgedMaterial } from '../world/forge.js';
 import { indexed } from '../world/weld.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
@@ -10,7 +9,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { WEAPON_BUILDERS } from '../world/weapons.js';
 import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
@@ -115,23 +113,6 @@ function findClip(clips, role, explicit) {
   for (const re of ROLE_PATTERNS[role] || []) {
     const c = clips.find((k) => re.test(k.name.replace(/^.*\|/, '')));
     if (c) return c;
-  }
-  return null;
-}
-
-function findBone(root, side) {
-  const s = side === 'R' ? 'r' : 'l';
-  const S = side === 'R' ? 'right' : 'left';
-  const tests = [
-    new RegExp(`(^|[^a-z])hand[._-]?${s}$`, 'i'),
-    new RegExp(`${S}_?hand$`, 'i'),
-    new RegExp(`hand[._-]?${s}([^a-z]|$)`, 'i'),
-    new RegExp(`${S}.*hand`, 'i'),
-  ];
-  let found = null;
-  for (const re of tests) {
-    root.traverse((o) => { if (!found && o.isBone && re.test(o.name)) found = o; });
-    if (found) return found;
   }
   return null;
 }
@@ -259,7 +240,6 @@ export class CharacterModel {
     const trim = def.model.trim?.[tier - 1];
     if (trim) for (const m of cm.mats) if (m.name === 'brass') m.color.set(trim);
     if (trim && cm.metalTrim) { const c = new THREE.Color(trim); cm.metalTrim.value.set(c.r, c.g, c.b, tier === 3 ? 0.62 : 0.5); }
-    await cm.attachWeapons(def.weapons || []);
     initGait(cm); if (cm.govde) initGovdeAyak(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
     if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
@@ -346,7 +326,6 @@ export class CharacterModel {
         if (src.name === 'KutBoss') this.mats.push(bossMaterial(m, this));
         else if (src.name === 'KutKahraman') { this.din = { value: new THREE.Vector4() }; this.kaynak = src; this.mats.push(bossMaterial(m, this, 'govde')); }
         else if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
-        if (src.name === 'SteppeIron') { forgedMaterial(m); this.giantTrim = o; } // V23: Tepegöz'ün dövme süsleri
         seen.set(src, m);
         const slot = def.model.tint?.[src.name];
         if (slot?.startsWith('#')) { m.color.set(slot); if (m.isMeshStandardMaterial) { m.roughness = 0.62; m.metalness = 0; } }
@@ -508,79 +487,6 @@ export class CharacterModel {
 
   applyLook(look = {}) {
     for (const { m, slot } of this.tintMats) if (look[slot]) m.color.set(look[slot]);
-  }
-
-  /**
-   * Eldeki tutuşu parmak kemiklerinden hesaplar (kemiğin kendi koordinatlarında):
-   * sap, serçe parmaktan işaret parmağına uzanan boğum çizgisi boyuncadır.
-   */
-  gripFrame(bone) {
-    const find = (re) => {
-      let f = null;
-      bone.traverse((o) => { if (!f && o !== bone && o.isBone && re.test(o.name)) f = o; });
-      return f;
-    };
-    const idx = find(/index[^a-z]*(0?1|_1)\b|index1/i), pky = find(/pinky[^a-z]*(0?1|_1)\b|pinky1|little/i), mid = find(/middle[^a-z]*(0?1|_1)\b|middle1/i);
-    if (!idx || !pky || !mid) return null;
-    this.model.updateMatrixWorld(true);
-    const local = (o) => bone.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
-    const pi = local(idx), pp = local(pky), pm = local(mid);
-    const along = pi.clone().sub(pp).normalize(); // sapın yönü (bıçak başparmak tarafından çıkar)
-    const fingers = pm.clone().sub(along.clone().multiplyScalar(pm.dot(along))).normalize(); // parmaklara doğru
-    const palm = new THREE.Vector3().crossVectors(fingers, along).normalize();
-    const center = pi.clone().add(pp).multiplyScalar(0.5);
-    return { along, fingers, palm, center };
-  }
-
-  async attachWeapons(list) {
-    for (const w of list) {
-      const bone = findBone(this.model, w.hand);
-      if (!bone) continue;
-      const mesh = w.build ? WEAPON_BUILDERS[w.build]() : (await loadGltf(w.url)).scene.clone(true);
-      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.name === 'KutForged') forgedMaterial(o.material); if (o.material.emissive && o.material.emissive.getHex() === 0) this.mats.push(o.material); } });
-      // Silahın kendi ölçüleri: uzun ekseni +Y, sapı altta varsayılır
-      const b = new THREE.Box3().setFromObject(mesh);
-      const size = b.getSize(new THREE.Vector3());
-      const len = Math.max(size.x, size.y, size.z);
-      this.model.updateMatrixWorld(true);
-      const wScale = bone.getWorldScale(new THREE.Vector3()).x || 1;
-      const k = w.length / len / wScale; // dünya metresi -> kemik birimi
-      mesh.scale.setScalar(k);
-      if (w.shield) mesh.position.set(-(b.min.x + b.max.x) / 2 * k, -(b.min.y + b.max.y) / 2 * k, -(b.min.z + b.max.z) / 2 * k);
-      else mesh.position.set(-(w.handleX ?? (b.min.x + b.max.x) / 2) * k, -(b.min.y + (w.grip ?? 0.1) * size.y) * k, -(b.min.z + b.max.z) / 2 * k);
-      const holder = new THREE.Group();
-      holder.add(mesh);
-      holder.userData.shield = !!w.shield;
-      const f = w.aim ? null : this.gripFrame(bone);
-      if (f && !w.rot) {
-        const m = new THREE.Matrix4();
-        if (w.shield) {
-          // Kalkan yüzü elin sırtına bakar
-          const out = f.palm.clone().multiplyScalar(w.hand === 'L' ? -1 : 1);
-          const y = f.along.clone(), x = new THREE.Vector3().crossVectors(y, out);
-          m.makeBasis(x, y, out);
-          holder.position.copy(f.center).multiplyScalar(0.5).addScaledVector(out, 0.07 / wScale);
-        } else {
-          const y = f.along, x = f.fingers, z = new THREE.Vector3().crossVectors(x, y);
-          m.makeBasis(x, y, z);
-          holder.position.copy(f.center).addScaledVector(f.fingers, 0.012 / wScale).addScaledVector(f.palm, (w.hand === 'L' ? 1 : -1) * 0.02 / wScale);
-        }
-        holder.quaternion.setFromRotationMatrix(m);
-      } else if (w.aim) {
-        // Adım 30: silahın bakacağı yön ve tutuş yeri, dinlenme duruşunda dünya eksenlerinde verilir
-        const inv = bone.getWorldQuaternion(new THREE.Quaternion()).invert(), Y = new THREE.Vector3(...w.aim).normalize(), X = new THREE.Vector3(...(w.edge || [0, 1, 0]));
-        X.addScaledVector(Y, -X.dot(Y)).normalize();
-        holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y))).premultiply(inv);
-        holder.position.set(...w.at).divideScalar(wScale).applyQuaternion(inv);
-      } else {
-        // Parmak kemiği olmayan iskeletler (ör. Meshy): sınıf tanımındaki rot/pos ya da varsayılan
-        holder.rotation.set(...(w.rot || (w.shield ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0])));
-        holder.position.set(...(w.pos || [0, 0.08, 0]).map((v) => v / wScale));
-      }
-      if (w.spin) holder.rotateY(w.spin);
-      bone.add(holder);
-      (this.weaponHolders ||= []).push(holder);
-    }
   }
 
   has(role) { return !!this.actions[role]; }

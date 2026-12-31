@@ -8,7 +8,6 @@
 // model.tint  : malzeme adı -> görünüş yuvası ('main'/'accent': oyuncunun seçtiği renk) ya da sabit renk ('#rrggbb')
 // outfit      : kodla yapılmış kıyafet (world/outfits.js); renk yuvaları kıyafetin malzemelerinde
 // model.clips : (isteğe bağlı) rol -> animasyon adı. Verilmezse adlardan otomatik bulunur.
-// weapons     : el kemiğine takılan silah modelleri (modelin kendi silahı varsa boş bırak).
 //               length: metre, grip: sapın tutulduğu yer (0 alt uç, 1 üst uç), spin: sap ekseninde
 //               döndürme (radyan). Parmak kemiği olmayan iskeletlerde rot/pos ile elle ayarlanır.
 // skill.anim  : yetenek sırasında oynayacak animasyon rolü (cast, heavy, attack...)
@@ -77,20 +76,10 @@ export const MODELS = {
   saman: { ...ownModel('saman', 1.95, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true), scale: 1 },
   ayca: armorModel('ayca', 1.8, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   demir: armorModel('demir', 2.07, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),
-  okcu: ownModel('okcu', 1.92, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
-  nobetci: ownModel('nobetci', 1.95, { attack: 'KesikSag', jab: 'KesikSol', thrust: 'Hucum', heavy: 'TepeDarbe', cast: 'TepeDarbe', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   // İlk Abası ve Albastı modelleri dosyada durur ama oyuna paketlenmez (yerlerine abasi3 / albasti3)
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
   albasti: ownModel('albasti', 1.95, { cast: 'Wail' }),
-  // Adım 30: kendi gövdesi ve kendi boss animasyonları olan modeller
-  erlik: bossModel('erlik', 2.4),
-  basbug: bossModel('basbug', 2.2),
-  gulyabani: bossModel('gulyabani', 2.6, { attack: 'PenceSag', jab: 'PenceSol', cast: 'Cagir' }),
-  sahmeran: bossModel('sahmeran', 2.2, { cast: 'Buyu', attack: 'SahPence', jab: 'KesikSol', thrust: 'SahPence', heavy: 'SahCagir', intro: 'SahCagir', death: 'Yikil' }),
-  kor: ownModel('kor', 1.88, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
-  kirici: bossModel('kirici', 2.12, { cast: 'Cagir' }),
   // V64: normal düşmanların yeni gövdeleri (tools/kahraman; silah modelin içindedir). Ölçüleri metredir (scale), boy ayıklama küresi içindir.
-  // Yukarıdaki eski okcu, nobetci, kor ve kirici gövdelerini Badış Han, Temir Han ve Kömür Han kullanır
   okcu2: { ...ownModel('okcu2', 2.1, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }), scale: 1 },
   nobetci2: { ...ownModel('nobetci2', 2.1, SAVURAN), scale: 1 },
   kor2: { ...ownModel('kor2', 2.1, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }), scale: 0.97 },
@@ -99,17 +88,27 @@ export const MODELS = {
   albasti3: { ...ownModel('albasti3', 2, SUZULEN), scale: 1.02 },
   karakam2: { ...ownModel('karakam2', 2.2, { attack: 'Invoke', jab: 'Punch', thrust: 'Punch', heavy: 'Roar', cast: 'Invoke', sprint: 'Run', drink: 'Idle' }), scale: 1 },
   golge2: { ...ownModel('golge2', 2, SUZULEN), scale: 1.1 },
-  // Göğün altı önderi (V57.1, tools/onder): boylar modelin kendi ölçüsüdür (tuğ, baca ve boynuz dahil)
-  tugbeyi: ownModel('tugbeyi', 2.58, { ...SAVURAN, cast: 'TepeDarbe' }),
-  pasbey: ownModel('pasbey', 2.14, { ...SAVURAN, cast: 'TepeDarbe' }),
-  buzkarasi: ownModel('buzkarasi', 2.19, PENCELI),
-  yutpa: ownModel('yutpa', 2.1, { ...PENCELI, attack: 'PenceSag' }),
-  yelbegen: ownModel('yelbegen', 2.69, { ...SUZULEN, cast: 'Cagir' }),
-  alkarisi: ownModel('alkarisi', 1.88, SUZULEN),
-  demiraga: ownModel('demiraga', 2.36, { ...SAVURAN, cast: 'TepeDarbe' }), // V58.1: eriyen kapının zırhı
-  yutan: ownModel('yutan', 2.55, { ...SAVURAN, cast: 'Cagir' }), // V60: Yelbeğen, karnında Ay
-  coyun: ownModel('coyun', 2.4, { ...SAVURAN, cast: 'Cagir' }), // V61: Çoyun Kulak, kulağı dökme demirden
-  tepegoz: ownModel('tepegoz', 2.0, { heavy: 'Smash', cast: 'Signal' }),
+  // V65: bossların ve bölge önderlerinin yeni gövdeleri (tools/kahraman; silah modelin içindedir). Ölçek, başın oyundaki yüksekliği eskisiyle aynı kalsın diyedir
+  tepegoz: { ...ownModel('tepegoz2', 2.9, { ...SAVURAN, cast: 'Cagir', intro: 'Cagir' }), scale: 0.86 },
+  gulyabani: { ...bossModel('gulyabani2', 2.9, { attack: 'PenceSag', jab: 'PenceSol', cast: 'Cagir' }), scale: 1 },
+  sahmeran: { ...bossModel('sahmeran2', 2.6, { cast: 'Buyu', attack: 'SahPence', jab: 'KesikSol', thrust: 'SahPence', heavy: 'SahCagir', intro: 'SahCagir', death: 'Yikil' }), scale: 0.93 },
+  basbug: { ...bossModel('basbug2', 2.1), scale: 0.96 },
+  erlik: { ...bossModel('erlik2', 2.4), scale: 1.06 },
+  komurhan: { ...bossModel('komur2', 2.2), scale: 1.035 },
+  temirhan: { ...ownModel('temir2', 2.2, SAVURAN), scale: 0.95 },
+  karashan: { ...bossModel('karas2', 2.4), scale: 1.06 },
+  badishan: { ...ownModel('badis2', 2.4, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }), scale: 0.92 },
+  singayhan: { ...bossModel('singay2', 2.4), scale: 1.04 },
+  demiraga: { ...ownModel('demiraga2', 2.6, SAVURAN), scale: 0.9 },
+  yutan: { ...ownModel('yutan2', 2.6, { ...SAVURAN, cast: 'Cagir' }), scale: 0.88 }, // Yelbeğen, karnında Ay
+  coyun: { ...ownModel('coyun2', 2.5, { ...SAVURAN, cast: 'Cagir' }), scale: 0.9 }, // Çoyun Kulak, kulağı dökme demirden
+  // Göğün altı önderi
+  tugbeyi: { ...ownModel('tugbeyi2', 2.9, SAVURAN), scale: 0.975 },
+  pasbey: { ...ownModel('pasbey2', 2.5, SAVURAN), scale: 0.92 },
+  buzkarasi: { ...ownModel('buzkarasi2', 2.5, PENCELI), scale: 0.96 },
+  yutpa: { ...ownModel('yutpa2', 2.4, { ...PENCELI, attack: 'PenceSag' }), scale: 1 },
+  yelbegen: { ...ownModel('yelbegen2', 2.8, { ...SUZULEN, cast: 'Cagir' }), scale: 1.02 },
+  alkarisi: { ...ownModel('alkarisi2', 2.1, SUZULEN), scale: 1 },
   // Suikastçının bineği: kurt ruhu
   tengrik: { url: 'models/tengrik.glb', scale: 1.2066, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },
 };
@@ -140,7 +139,6 @@ export const CLASSES = {
       { name: 'Alp Hamlesi', anim: 'thrust', dur: 0.82, hitStart: 0.42, hitEnd: 0.52, mult: 2.2, range: 3.6, arc: Math.PI * 2, sta: 14, kb: 9, lunge: 7,
         lungeAt: [0.05, 0.42], jump: 1.1, wave: 3.4, finisher: true, fx: { a0: -0.15, a1: 0.15, r: 2.6, w: 2.2, tilt: Math.PI / 2 } },
     ],
-    weapons: [], // kılıç ve kalkan modelin kendi parçası
     skill: { type: 'dash', name: 'Kalkan Hücumu', short: 'Hücum', desc: 'Kalkanıyla ileri atılır, yolundakileri savurur.',
       cost: 30, cooldown: 6, radius: 2.6, mult: 2.2, kb: 11, dur: 0.6, fireAt: 0.1, range: 6.5, color: '#ffd98a', anim: 'jab' },
     look: { main: '#2c4f86', accent: '#c9a03a' },
@@ -170,7 +168,6 @@ export const CLASSES = {
       { name: 'Yer Yaran', anim: 'heavy', dur: 0.92, hitStart: 0.5, hitEnd: 0.6, mult: 2.6, range: 4.3, arc: Math.PI * 2, sta: 16, kb: 11, lunge: 5,
         lungeAt: [0.08, 0.5], jump: 1.4, wave: 4.6, finisher: true, fx: { a0: -0.2, a1: 0.2, r: 3, w: 2.6, tilt: Math.PI / 2 } },
     ],
-    weapons: [], // balta modelin kendi parçası (govde.js)
     skill: { type: 'quake', name: 'Yer Sarsıntısı', short: 'Sarsıntı', desc: 'Baltasını yere vurur, çevresine şok dalgası yayar.',
       cost: 35, cooldown: 7, radius: 5.5, mult: 2.8, kb: 9, dur: 0.85, fireAt: 0.45, color: '#ffbf6a', anim: 'heavy' },
     look: { main: '#8a1f1f', accent: '#3a2a1a' },
@@ -202,7 +199,6 @@ export const CLASSES = {
       { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.78, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
         yaw: [0, Math.PI * 4], finisher: true, fx: { a0: 0, a1: Math.PI * 2, r: 2.1, w: 0.8, dur: 0.3, reveal: 0.1 } },
     ],
-    weapons: [], // hançerler modelin kendi parçası (govde.js)
     skill: { type: 'dash', name: 'Gölge Adımı', short: 'Gölge', desc: 'Gölge gibi ileri süzülür, değdiği herkese vurur; bu sırada dokunulmazdır.',
       cost: 30, cooldown: 5, radius: 2.4, mult: 2.6, kb: 4, dur: 0.6, fireAt: 0.12, range: 9, color: '#9a7ac8', anim: 'attack' },
     look: { main: '#1f1f24', accent: '#7a1f1f' },
@@ -231,7 +227,6 @@ export const CLASSES = {
         wave: 3.8 },
       { name: 'Ruh Yelpazesi', anim: 'cast', dur: 0.72, hitStart: 0.28, hitEnd: 0.4, mult: 0.65, sta: 7, kb: 4, bolts: 5, spread: 0.2, finisher: true },
     ],
-    weapons: [], // asa modelin kendi parçası (govde.js)
     skill: { type: 'lightning', name: 'Tengri Şimşeği', short: 'Şimşek', desc: 'Uzaktaki düşmanların üstüne gökten yıldırımlar indirir.',
       cost: 35, cooldown: 6, radius: 6, mult: 4, kb: 6, dist: 7, dur: 0.75, fireAt: 0.38, color: '#9fd0ff', anim: 'cast' },
     look: { main: '#5a3d26', accent: '#2f6a6a' },
@@ -248,7 +243,6 @@ export const CLASSES = {
     desc: 'Hilal biçiminde yedi hançer fırlatır. Uzaktan zehirler, yakında çift bıçak kullanır.',
     stats: { ...S.stats, hp: 92, kut: 93, crit: 0.19, speed: 7.3, dmg: 11 },
     model: MODELS.ayca,
-    weapons: [], // hançerler modelin kendi parçası (govde.js)
     skill: {
       ...S.extra[1], unlock: 1, name: 'Hilal Yağmuru', short: 'Hilal', desc: 'Yedi hançeri yay biçiminde fırlatır. Zehir dört saniye sürer.',
       count: 7, spread: 0.125, mult: 0.73, range: 21, cost: 26, cooldown: 6, color: '#ff91c2',
@@ -264,7 +258,6 @@ export const CLASSES = {
     desc: 'Sıçrayarak savunmayı yarar. Ağır zırhıyla ön safta kalır.',
     stats: { ...B.stats, hp: 168, kut: 72, dmg: 17, speed: 5.6, atkSpeed: 1.15 },
     model: MODELS.demir,
-    weapons: [], // çekiç modelin kendi parçası (govde.js)
     skill: {
       ...B.extra[1], unlock: 1, name: 'Dağ Kıran', short: 'Sıçra', desc: 'İleri sıçrar ve inişte çekiciyle taşları yararak çevresindekileri savurur.',
       range: 8, cost: 29, cooldown: 7, mult: 2.35, color: '#87ffdc',

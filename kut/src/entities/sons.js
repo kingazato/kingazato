@@ -1,12 +1,12 @@
-import * as THREE from 'three';
 import { TAU } from '../world/forge.js';
 import { BEASTS } from '../data/bestiary.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
 import { rigged, tuft } from './steppeFoes.js';
-import { makeBird } from './skirmishers.js';
+import { makeKus } from './skirmishers.js';
 import { makeEskiAtli } from './rider.js';
+import { makeAtli } from './karaatli.js';
 import './underworld.js';
 import './erlik.js';
 
@@ -16,11 +16,9 @@ import './erlik.js';
  *  - Temir Han (Demir Kale): kalkanı önden gelen hafif vuruşu keser; ağır vuruş kalkanı 5 saniye açar.
  *  - Uçar Han (Ak Çağlayan): dev karakuş; canı azaldıkça kuşlarını çağırır, kuşlar yaşadıkça hasarın yarısı işler.
  *  - Karaş Han (Tepegöz İni): önce atının üstünde (karasatli), düşünce yaya (karashan).
- * Gövdeler oyundaki modellerdir; boy, renk, silah, hareket ve kalıplar bu dosyadadır.
+ * Gövdeleri V65'te yenilendi (tools/kahraman: komur2, temir2, ucar2, karas2); boy, hareket ve kalıplar bu dosyadadır.
  */
-const { sin, cos, PI } = Math;
-/** Model renkleri kopyaya özeldir: aynı modelin öbür düşmanları etkilenmez. */
-const tint = (c) => (cm) => { const k = new THREE.Color(c); for (const m of cm.mats) if (m.color) m.color.multiply(k); };
+const { sin, cos } = Math;
 
 const cut = (o) => ({ anim: 'attack', windup: 0.75, strike: 0.2, recover: 0.35, mult: 0.9, range: 4, arc: 2.3, lunge: 4, fx: { a0: -1.4, a1: 1.4, r: 2, w: 0.75 }, ...o });
 const back = (o) => cut({ anim: 'jab', windup: 0.42, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.75 }, ...o });
@@ -29,9 +27,7 @@ const B = { boss: true, respawn: Infinity, aggro: 34, windup: 0.8, strike: 0.22,
 
 ENEMY_TYPES.komurhan = {
   ...ENEMY_TYPES.kirici, ...B, name: 'Kömür Han', scale: 1.95, radius: 1.2, hp: 900, dmg: 24, speed: 1.6, run: 4.3, range: 4, xp: 520, fx: '#ff7a2a', blood: '#ff8a35', pool: '#ff6a1e', memK: [0.85, 0.95],
-  equip: tint('#8a6a62'),
-  model: MODELS.kirici, pelerin: false, // V64: kendi gövdesi gelene dek eski Kül Kırıcı gövdesi
-  weapons: [{ build: 'kulBalta', hand: 'R', length: 1.55, grip: 0.22, handleX: 0, aim: [0, -0.2, 1], at: [-0.01, -0.13, 0.03] }],
+  model: MODELS.komurhan, pelerin: false,
   moves: {
     cut: cut({}), back: back({}), slam: slam(5.4),
     rush: { anim: 'thrust', windup: 0.95, strike: 0.5, recover: 0.9, mult: 1.1, range: 3, arc: 2.2, lunge: 14, armor: true, trail: '#ff7a2a' },
@@ -47,9 +43,7 @@ ENEMY_TYPES.komurhan = {
 };
 ENEMY_TYPES.temirhan = {
   ...ENEMY_TYPES.nobetci, ...B, name: 'Temir Han', scale: 1.85, radius: 1.1, hp: 860, dmg: 24, speed: 1.6, run: 4.2, range: 4, turn: undefined, xp: 560, fx: '#ffd08a', memK: [0.8, 0.95],
-  equip: tint('#b9c2d2'), model: MODELS.nobetci, pelerin: false,
-  weapons: [{ build: 'korKilic', hand: 'R', length: 1.22, grip: 0.1, handleX: 0, aim: [-0.1, -0.2, 1], edge: [0, 1, 0], at: [0, -0.07, 0.03] },
-    { build: 'korKalkan', shield: true, hand: 'L', length: 0.86, aim: [-0.4, 0.85, 0], edge: [0.25, 0.12, -0.88], at: [0.09, 0.02, 0.05] }],
+  model: MODELS.temirhan, pelerin: true,
   moves: {
     cut: cut({ anim: 'attack' }), back: back({}), slam: slam(5.6),
     bash: { anim: 'thrust', windup: 0.85, strike: 0.42, recover: 1.1, mult: 1.15, range: 2.8, arc: 2, lunge: 13, bash: true, armor: true, trail: '#8a7a5a' },
@@ -65,7 +59,7 @@ ENEMY_TYPES.temirhan = {
   ],
 };
 ENEMY_TYPES.ucarhan = {
-  ...ENEMY_TYPES.karakus, ...B, name: 'Uçar Han', make: makeBird, scale: 2.7, radius: 1.3, hp: 760, dmg: 22, speed: 3.2, run: 7.6, range: 4, pack: 0, skirmish: 1.5, wheel: 3, turn: undefined, xp: 540, fx: '#9fd8ff', memK: [0.95, 1],
+  ...ENEMY_TYPES.karakus, ...B, name: 'Uçar Han', make: makeKus('models/ucar2.glb', 1.3), scale: 2.7, radius: 1.3, hp: 760, dmg: 22, speed: 3.2, run: 7.6, range: 4, pack: 0, skirmish: 1.5, wheel: 3, turn: undefined, xp: 540, fx: '#9fd8ff', memK: [0.95, 1],
   moves: {
     peck: cut({ windup: 0.55, dive: true, lunge: 5, mult: 0.75, fx: { a0: -0.5, a1: 0.5, r: 1.6, w: 0.5, tilt: 1.4 } }),
     dive: { windup: 0.9, strike: 0.55, recover: 1.2, mult: 1.2, range: 3, arc: 2.4, lunge: 22, dive: true, armor: true, trail: '#9fd8ff' },
@@ -81,7 +75,7 @@ ENEMY_TYPES.ucarhan = {
   ],
 };
 ENEMY_TYPES.karasatli = {
-  ...ENEMY_TYPES.suvari, ...B, name: 'Karaş Han', make: makeEskiAtli, scale: 1.55, radius: 1.2, hp: 620, dmg: 25, range: 4.4, pack: 0, run: 10.5, turn: undefined, xp: 300, fx: '#a98bff', next: 'karashan',
+  ...ENEMY_TYPES.suvari, ...B, name: 'Karaş Han', make: () => makeAtli(makeEskiAtli, 'models/karas2.glb'), scale: 1.55, radius: 1.2, hp: 620, dmg: 25, range: 4.4, pack: 0, run: 10.5, turn: undefined, xp: 300, fx: '#a98bff', next: 'karashan',
   moves: {
     thrust: cut({ windup: 0.6, arc: 1.2, range: 4.6, lunge: 3, mult: 0.85, fx: { a0: -0.12, a1: 0.12, r: 2.8, w: 1.5 } }),
     sweep: back({ windup: 0.7, arc: 2.7, range: 4.7, recover: 0.6 }),
@@ -97,8 +91,7 @@ ENEMY_TYPES.karasatli = {
 };
 ENEMY_TYPES.karashan = {
   ...ENEMY_TYPES.erlik, ...B, name: 'Karaş Han', scale: 1.62, radius: 1.1, hp: 980, dmg: 26, speed: 2, run: 5.4, range: 4, xp: 900, fx: '#b79cff', blood: '#7a4aff', memK: [0.8, 1],
-  equip: tint('#8f86c8'),
-  weapons: [{ build: 'korKilic', hand: 'R', length: 1.7, grip: 0.1, handleX: 0, aim: [-0.12, -0.18, 1], at: [-0.02, -0.12, 0.05] }],
+  model: MODELS.karashan, pelerin: true,
   moves: {
     cut: cut({ windup: 0.62, pose: 'cut' }), back: back({ windup: 0.36, pose: 'back' }), son: cut({ windup: 0.5, pose: 'cut', arc: 3, mult: 1, recover: 0.8 }),
     slam: slam(5.8, { pose: 'slam', jump: 0.3 }), genis: slam(8, { pose: 'slam', windup: 1.4, mult: 1.45 }),

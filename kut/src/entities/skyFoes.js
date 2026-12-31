@@ -6,7 +6,7 @@ import { MODELS } from '../data/classes.js';
  * bozkırdaki kardeşinden gelir. `tek`: aynı anda en çok bir tane olur; dövüş bitince dokuları bellekten silinir.
  */
 const make = ENEMY_TYPES.abasi.make; // model hiç yüklenemezse görünen yalın gövde
-const T = (type, base, name, o = {}) => { ENEMY_TYPES[type] = { ...ENEMY_TYPES[base], make, equip: undefined, look: undefined, name, model: MODELS[type], weapons: [], tek: true, scale: 1, ...o }; }; // top: yüzün üstü (tuğ ve boynuz hariç), kamera buna göre kadraj kurar
+const T = (type, base, name, o = {}) => { ENEMY_TYPES[type] = { ...ENEMY_TYPES[base], make, equip: undefined, look: undefined, name, model: MODELS[type], tek: true, scale: 1, ...o }; }; // top: yüzün üstü (tuğ ve boynuz hariç), kamera buna göre kadraj kurar
 T('tugbeyi', 'nobetci', 'Kızıl Tuğbeyi', { top: 2.12, fx: '#ff5a3a', blood: '#c2331f' });
 T('pasbey', 'nobetci', 'Pas Bey', { top: 2.1, fx: '#ff9a4a', blood: '#ff8a35' });
 T('buzkarasi', 'abasi', 'Buz Karası', { top: 1.95, fx: '#8fdcff', blood: '#bfe6ff' });

@@ -38,10 +38,10 @@ const DUR = {
   sars: { ...OTUR, Hips: { e: [-8, 0, 0] }, Chest: { e: [-24, 12, 0] }, Head: { e: [-14, 10, 0] }, UpperArmR: [-0.72, -0.62, 0.1], ForearmR: [-0.5, 0.2, 0.84], HandR: [-0.4, 0.9, 0.1] },
 };
 const AD = Object.keys(DUR), BQ = [0.12006, 0.13878, 0.01499, 0.9829], BB = [-0.0913, 0.1392, 0.98605], ALT = { UpperArm: 'Forearm', Forearm: 'Hand', Thigh: 'Shin', Shin: 'Foot', Cape: 'CapeMid', CapeMid: 'CapeHem' };
-let duruslar = null;
+const cozulmus = new Map();
 /** Yazılı duruşları kemiklerin yerel dönmelerine çevirir (bir kez). Üst kemikten alta doğru yürür. */
 function coz(sm) {
-  if (duruslar) return duruslar;
+  if (cozulmus.has(sm.geometry)) return cozulmus.get(sm.geometry);
   const V = (a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), L = sm.skeleton.bones, R = {}, out = {};
   L.forEach((b, i) => { const p = V([0, 0, 0]), q = Q(), s = V([1, 1, 1]); sm.skeleton.boneInverses[i].clone().invert().decompose(p, q, s); R[b.name] = { p, q, u: b.parent?.isBone ? b.parent.name : null }; });
   for (const ad of AD) {
@@ -57,14 +57,14 @@ function coz(sm) {
       r.D = D; r.w = D.clone().multiply(r.q); o.push(u ? u.w.clone().invert().multiply(r.w) : r.w.clone());
     }
   }
-  return (duruslar = out);
+  cozulmus.set(sm.geometry, out); return out;
 }
 
-export function makeAtli(yedek) {
+export function makeAtli(yedek, binici = 'models/atli2.glb') {
   const { root, B, list } = iskelet(AT), sele = new THREE.Group(), K = {}, W = Object.fromEntries(AD.map((a) => [a, a === 'bekle' ? 1 : 0])), M = root.matrixWorld.elements;
-  sele.position.set(0, 0.7 - 1.26, -0.07); B.Back.add(sele); let bin = null; // binicinin kemikleri, duruşların sırasıyla
+  sele.position.set(0, 0.7 - 1.26, -0.07); B.Back.add(sele); let bin = null, D = null, otur = 0; // binicinin kemikleri, duruşların sırasıyla; otur: kalçanın eyere göre yüksekliği
   giydir(root, 'models/karaat2.glb', B, {}, { isik: 1.5, yaricap: 2.4, merkez: [0, 1.4, 0.1], yedek });
-  giydir(root, 'models/atli2.glb', K, {}, { isik: 1.3, yaricap: 2.6, merkez: [0, 2, 0.2], kok: sele, hazir: (sm) => { coz(sm); bin = sm.skeleton.bones.map((b) => K[b.name]); } });
+  giydir(root, binici, K, {}, { isik: 1.3, yaricap: 2.6, merkez: [0, 2, 0.2], kok: sele, hazir: (sm) => { D = coz(sm); bin = sm.skeleton.bones.map((b) => K[b.name]); otur = 1.107 - K.Hips.position.y; } });
   const S = { at: 0, cyc: Math.random(), run: 0, rear: 0, c: 0, y: [0, 0, 0, 0], look: 0, seed: Math.random() * 9, tx: 0, tv: 0, yaw: 0, vur: 0 };
 
   root.userData.act = (ph, sp0, w, hit, e) => {
@@ -102,7 +102,7 @@ export function makeAtli(yedek) {
     const ger = st === 'windup' && !kargi && !m?.wave, vur = st === 'strike' && !kargi, genis = m?.arc > 2; if (vur && !m?.wave) S.vur = 0.22; else S.vur = max(0, S.vur - dt);
     const Hd = { hucum: S.c, saha: m?.wave && (ger || st === 'windup') ? 1 : 0, gerDurt: ger && !genis ? 1 : 0, gerSav: ger && genis ? 1 : 0, durt: S.vur > 0 && !genis ? 1 : 0, sav: S.vur > 0 && genis ? 1 : 0, sars: hurt }; let top = 0;
     for (const a of AD) { if (a === 'bekle') continue; const h = Hd[a] || 0, hiz = a === 'durt' || a === 'sav' ? 24 : a === 'hucum' ? 40 : 9; W[a] += (h - W[a]) * (1 - Math.exp(-hiz * dt)); top += W[a]; }
-    const n = top > 1 ? 1 / top : 1; W.bekle = max(0, 1 - top); const D = duruslar;
+    const n = top > 1 ? 1 / top : 1; W.bekle = max(0, 1 - top);
     for (let i = 0; i < bin.length; i++) {
       const q0 = D.bekle[i], b = bin[i], kum = b.name.startsWith('Cape'); let x = 0, y = 0, z = 0, q = 0;
       for (const a of AD) { let g = a === 'bekle' ? W.bekle : W[a] * n; if (kum) g = a === 'bekle' ? 1 - R : a === 'hucum' ? R : 0; if (g < 0.002) continue; const u = D[a][i], sg = u.dot(q0) < 0 ? -g : g; x += u.x * sg; y += u.y * sg; z += u.z * sg; q += u.w * sg; }
@@ -110,7 +110,7 @@ export function makeAtli(yedek) {
     }
     if (K.Chest) { K.Chest.rotateX(-bp * 0.55 * (1 - rr) + 0.03 * k * sin(gal * (R > 0.5 ? 1 : 2) - 0.6) + 0.012 * nefes); K.Head.rotateY(S.look * 0.7); }
     if (K.Cape) { K.Cape.rotateX(0.05 * sin(T * 2.1) + 0.05 * R * sin(T * 8)); K.CapeMid.rotateX(0.07 * sin(T * 2.1 - 0.8) + 0.09 * R * sin(T * 8 - 1)); K.CapeHem.rotateX(0.09 * sin(T * 2.1 - 1.6) + 0.13 * R * sin(T * 8 - 2)); }
-    sele.position.y = 0.7 - 1.26 + (R * 0.03 * cos(gal) + (1 - R) * k * 0.008 * sin(gal * 2));
+    sele.position.y = 0.7 - 1.26 + otur + (R * 0.03 * cos(gal) + (1 - R) * k * 0.008 * sin(gal * 2));
   };
   root.userData.act(0, 0, 0, 0);
   return root;

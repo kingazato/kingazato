@@ -34,7 +34,7 @@ suikast.glb, barbar.glb, saman.glb (yeni gövdeler)
             - Hareketler: aynı adlı eski modellerden uyarlandı (oyun sahibinin modelleri).
               Eski dosyalar silinmedi: src/assets/models-eski/ (pakete girmez).
 ayca.glb    - yan ve arka yüz dokusu yeniden boyandı.
-Silahlar (kurt baltası, kurt hançerleri, kam asası): kodla üretiliyor (src/world/weapons.js).
+Silahlar: gövdelerin parçasıdır, tools/kahraman içinde kodla yontulur (eski src/world/weapons.js V65'te kaldırıldı).
 maske.glb   - Ayça'nın mor maskesi: biçimi, deseni ve dokusu kendi betiğimizle üretildi (tools/model-uretim/maske.py); hazır model ya da görsel kullanılmadı.
 V61 (bu proje için kodla yontuldu; hazır model, fotoğraf ya da yapay zekâ görseli kullanılmadı):
 coyun.glb   - Çoyun Kulak: gövde, dökme demir kulak, balyoz ve dokuları (tools/onder/coyun.py, devbas.py).
@@ -53,3 +53,9 @@ abasi3, albasti3, boru2, karakam2, nobetci2, okcu2, atli2, karaat2, karakus2, ko
             - İnsan biçimli olanların beden temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, kürk, tüy, doku, tamga: tools/kahraman/. Oyun boyuna indiren: tools/kahraman/oyunluk.mjs.
             - İnsan biçimlilerin yürüme, koşma, düşme hareketleri eski düşman ve kahraman dosyalarından uyarlandı (kökleri oyun sahibinin modelleri).
               Kurt, kuş, yılan ve atın hareketi oyunun içinde kodla hesaplanır.
+V65 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ görseli kullanılmadı):
+tepegoz2, gulyabani2, sahmeran2, basbug2, erlik2, komur2, temir2, ucar2, karas2, badis2, singay2, demiraga2, yutan2, coyun2, ejder2 (.glb: bosslar)
+tugbeyi2, pasbey2, buzkarasi2, yelbegen2, yutpa2, alkarisi2 (.glb: bölge önderleri)
+            - İnsan biçimli olanların beden temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, kürk, doku, tamga: tools/kahraman/.
+            - Hareketler eski aynı adlı boss dosyalarından uyarlandı (kökleri oyun sahibinin modelleri). Eski dosyalar tools/kahraman/kaynak klasöründe, pakete girmez.
+              Uçar Han, Karaş Han'ın atı ve Ağacın Ejderhası'nın hareketi oyunun içinde kodla hesaplanır.

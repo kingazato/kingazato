@@ -49,6 +49,8 @@ const uzak = (cm) => { const g = cm.kam; return g && yer(cm.root, A).distanceToS
 /** Silahın ucu, el kemiğinin kendi uzayında (silah gövdenin parçasıdır). Vuruşta namlunun ardında kalan iz bununla çizilir (core/Trails.js). */
 const UC = {
   nobetci2: { R: [-0.92, 0.52, -0.07] }, kor2: { R: [-0.67, 0.4, -0.34], L: [0.67, 0.43, -0.31] }, kirici2: { R: [-1.06, 0.58, -0.05] },
+  tepegoz2: { R: [-1.33, 0.7, 0.44] }, basbug2: { R: [-1.2, 0.74, -0.44] }, erlik2: { R: [-1.45, 0.7, -0.29] }, komur2: { R: [-1.11, 0.63, -0.06] }, temir2: { R: [-1.22, 0.64, -0.04] }, karas2: { R: [-1.43, 0.72, -0.49] },
+  singay2: { R: [-0.8, 0.46, -0.33], L: [0.8, 0.46, -0.33] }, demiraga2: { R: [-1.37, 0.64, 0.36] }, yutan2: { R: [-1.28, 0.59, 0.46] }, coyun2: { R: [-1.1, 0.54, 0.38] }, tugbeyi2: { R: [-1.06, 0.81, -0.25] },
 };
 export function namlular(cm, url) {
   const U = UC[url.match(/(\w+)\.glb/)?.[1]]; if (!U) return; const b = kemikler(cm);

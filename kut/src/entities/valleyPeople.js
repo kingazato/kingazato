@@ -3,7 +3,6 @@ import { ENEMY_TYPES } from './Enemy.js';
 import { BEASTS } from '../data/bestiary.js';
 import { MODELS } from '../data/classes.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
-import * as THREE from 'three';
 import './sons.js';
 
 /**
@@ -62,7 +61,7 @@ export function makeBorte() {
 
 const slam = (R, o) => ({ anim: 'heavy', windup: 1.15, strike: 0.22, recover: 1.1, mult: 1.3, range: R, arc: TAU, wave: R, ring: R, ...o }), T0 = ENEMY_TYPES.temirhan;
 ENEMY_TYPES.demiraga = {
-  ...T0, name: 'Demir Ağa', make: ENEMY_TYPES.abasi.make, model: MODELS.demiraga, weapons: [], look: undefined, equip: undefined, tek: true, scale: 2.32, radius: 1.55, hp: 1180, dmg: 27, speed: 1.7, run: 4.4, range: 5.5, xp: 1500, fx: '#ff8a3a', blood: '#ff8a35', memK: [0.8, 0.95],
+  ...T0, name: 'Demir Ağa', make: ENEMY_TYPES.abasi.make, model: MODELS.demiraga, look: undefined, equip: undefined, tek: true, scale: 2.32, radius: 1.55, hp: 1180, dmg: 27, speed: 1.7, run: 4.4, range: 5.5, xp: 1500, fx: '#ff8a3a', blood: '#ff8a35', memK: [0.8, 0.95],
   moves: { ...T0.moves, slam: slam(6.6), ors: slam(8.4, { windup: 1.45, mult: 1.45 }), akin: { anim: 'thrust', windup: 0.95, strike: 0.46, recover: 1.2, mult: 1.15, range: 3.2, arc: 2, lunge: 16, bash: true, armor: true, trail: '#ff8a3a' }, damla: { anim: 'heavy', windup: 1, strike: 0.2, recover: 0.8, mult: 0.85, rock: { n: 4, radius: 2.3, time: 1.15, spread: 5 } } },
   patterns: [
     { name: 'Çifte Yalman', moves: ['cut', 'back'], w: 3 },

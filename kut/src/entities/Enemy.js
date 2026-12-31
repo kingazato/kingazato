@@ -57,8 +57,8 @@ export const ENEMY_TYPES = {
     ],
   },
   tepegoz: {
-    name: 'Tepegöz', make: makeTepegoz, model: MODELS.tepegoz,
-    weapons: [{ build: 'gurz', hand: 'R', length: 1.25, grip: 0.12, handleX: 0 }], hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
+    name: 'Tepegöz', make: makeTepegoz, model: MODELS.tepegoz, pelerin: true,
+    hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
     windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180, fx: '#ff7a3a',
     boss: true, slamRadius: 7,
     moves: {
@@ -907,8 +907,6 @@ export class Enemy {
 
   animateModel(dt) {
     const cm = this.cm, d = this.def, m = this.mesh;
-    // V23: Tepegöz'ün dövme süsleri yalnız yakında çizilir
-    if (cm.giantTrim) cm.giantTrim.visible = this.pos.distanceToSquared(this.game.camera.position) < 45 * 45;
     m.position.copy(this.pos);
     m.rotation.y = this.facing;
     if (this.animState !== this.state) {

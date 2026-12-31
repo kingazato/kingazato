@@ -3,7 +3,6 @@ import { ENEMY_TYPES } from './Enemy.js';
 import { BEASTS } from '../data/bestiary.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
 import { CLASSES, MODELS } from '../data/classes.js';
-import { equipBow } from './bow.js';
 import { trialType } from './godFoes.js';
 import './sons.js';
 
@@ -22,7 +21,7 @@ const arrow = (o, b) => ({ anim: 'attack', windup: 0.85, strike: 0.2, recover: 0
 
 ENEMY_TYPES.badishan = {
   ...ENEMY_TYPES.okcu, ...B, name: 'Badış Han', scale: 1.75, radius: 1, hp: 820, dmg: 24, speed: 2.1, run: 5.6, range: 21, keep: [7, 16], noBlink: false, xp: 760, fx: '#ffb86a', blood: '#a8481f', memK: [0.85, 0.95],
-  model: MODELS.okcu, pelerin: false, equip: (cm) => { equipBow(cm); tint('#b08a72')(cm); },
+  model: MODELS.badishan, pelerin: true,
   moves: {
     ok: arrow({}), hizli: arrow({ windup: 0.5, recover: 0.3, mult: 0.5 }, { n: 1, speed: 26 }), yelpaze: arrow({ windup: 1.05, recover: 0.8 }, { n: 9, spread: 0.13, speed: 18 }),
     yagmur: { anim: 'attack', windup: 1, strike: 0.2, recover: 0.7, mult: 0.9, rock: { n: 5, radius: 2.1, time: 1.1, spread: 5 } },
@@ -41,8 +40,7 @@ ENEMY_TYPES.badishan = {
 const E = ENEMY_TYPES.erlik;
 ENEMY_TYPES.singayhan = {
   ...E, ...B, name: 'Şıngay Han', scale: 1.7, radius: 1.1, hp: 1080, dmg: 22.5, speed: 2.1, run: 5.6, range: 4, xp: 1100, fx: '#8dffb0', blood: '#2aa86a', next: undefined, memK: [0.8, 0.95],
-  equip: tint('#a8e0b8'),
-  weapons: [{ build: 'kozHancer', hand: 'R', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.03] }, { build: 'kozHancer', hand: 'L', length: 1.15, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.03] }],
+  model: MODELS.singayhan, pelerin: true,
   moves: {
     sag: cut({ pose: 'cut', windup: 0.55, recover: 0.24, mult: 0.5 }), sol: cut({ pose: 'back', anim: 'jab', windup: 0.4, recover: 0.24, mult: 0.5, fx: { a0: 1.4, a1: -1.4, r: 2, w: 0.7 } }), son: cut({ pose: 'cut', windup: 0.55, arc: 3, mult: 0.95, recover: 1.15 }),
     slam: slam(5.8, { pose: 'slam', jump: 0.3 }), gecis: { pose: 'cut', anim: 'thrust', windup: 0.6, strike: 0.36, recover: 0.4, mult: 0.8, range: 3.2, arc: 2.5, lunge: 23, trail: '#8dffb0' },

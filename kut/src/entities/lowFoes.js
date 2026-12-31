@@ -19,7 +19,7 @@ export const makeIron = makeKus('models/demirkus2.glb');
 ENEMY_TYPES.demirkus = { ...B, name: 'Demir Kuş', make: makeIron, hp: 58, dmg: 14, scale: 1.28, xp: 60, blood: '#cfd8e0', fx: '#ffb870', respawn: Infinity };
 
 ENEMY_TYPES.coyun = {
-  ...A, name: 'Çoyun Kulak', top: 2.3, model: MODELS.coyun || MODELS.demiraga, scale: 2.5, radius: 1.6, hp: 1420, dmg: 29, speed: 1.8, run: 4.6, range: 5.6, xp: 2400, fx: '#ffa24a', blood: '#ff9a3a', memK: [0.8, 0.95], tav: undefined,
+  ...A, name: 'Çoyun Kulak', top: 2.3, model: MODELS.coyun, scale: 2.5, radius: 1.6, hp: 1420, dmg: 29, speed: 1.8, run: 4.6, range: 5.6, xp: 2400, fx: '#ffa24a', blood: '#ff9a3a', memK: [0.8, 0.95], tav: undefined,
   moves: { ...A.moves, slam: slam(6.8), ors: slam(8.8, { windup: 1.4, mult: 1.45 }), damla: { anim: 'heavy', windup: 1, strike: 0.2, recover: 0.8, mult: 0.85, rock: { n: 5, radius: 2.3, time: 1.1, spread: 5.5 } } },
   patterns: [
     { name: 'Çekiç ve Örs', moves: ['cut', 'back', 'ors'], w: 3, cd: 6 },

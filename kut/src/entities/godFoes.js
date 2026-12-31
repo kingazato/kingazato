@@ -90,7 +90,7 @@ export function registerGods() {
   for (const [cls, F] of Object.entries(FIGHT)) {
     const C = CLASSES[cls], I = GOD_INFO[cls], G = GODS[cls], type = trialType(cls);
     ENEMY_TYPES[type] = { // model, silah ve renk kahramanın kendisinden; tier/god: son kademenin zırhı ve tanrı hâli
-      ...ENEMY_TYPES.basbug, name: G.name, model: C.model, outfit: C.outfit, weapons: C.weapons, look: C.look, tier: 3, god: 3, hp: 1900, dmg: 33, speed: 1.9, run: F.run || 4.9, aggro: 40, range: 3.7, windup: 0.8, strike: 0.22, recover: 1,
+      ...ENEMY_TYPES.basbug, pelerin: false, name: G.name, model: C.model, outfit: C.outfit, look: C.look, tier: 3, god: 3, hp: 1900, dmg: 33, speed: 1.9, run: F.run || 4.9, aggro: 40, range: 3.7, windup: 0.8, strike: 0.22, recover: 1,
       xp: 1500, radius: 0.95, scale: 1.5, blood: I.renk, respawn: Infinity, fx: I.renk, boss: true, memK: undefined, slamRadius: 6, moves: F.moves, patterns: F.patterns, hero: cls,
     };
     BOSS_LORE[type] = { title: G.title, sub: I.sub, hazard: 'rock', tint: I.renk, summon: F.summon, pitch: PITCH[cls], wave: I.renk, waveName: WAVE[cls] };
