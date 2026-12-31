@@ -45,7 +45,7 @@ export class Trails {
       for (const w of findBlades(P.cm)) this.add(w, col, big ? 2.2 : A.type === 'heavy' ? 1.8 : 1.3, P.cls === 'saman' ? 1 : w.tip.distanceTo(w.base) < 0.4 ? 1.9 : 1.4);
     }
     for (const e of g.enemies) {
-      if (!e.cm?.weaponHolders || e.dead || !(e.state === 'strike' || (e.state === 'windup' && e.windupDur - e.stateT < 0.1)) || e.pos.distanceToSquared(P.pos) > 500 || e.move?.bolt) continue;
+      if (!(e.cm?.weaponHolders || e.cm?.blades?.length) || e.dead || !(e.state === 'strike' || (e.state === 'windup' && e.windupDur - e.stateT < 0.1)) || e.pos.distanceToSquared(P.pos) > 500 || e.move?.bolt) continue;
       for (const w of findBlades(e.cm)) this.add(w, e.def.fx || '#ff9a6a', 1.3);
     }
     for (const T of this.list) {

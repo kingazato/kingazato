@@ -10,7 +10,7 @@ import { MODELS } from '../data/classes.js';
 import { dressBoss } from '../world/bossLooks.js';
 import { jolt } from './combatPose.js';
 import { startFall } from './acts.js';
-import { tut } from './dusmanTutus.js';
+import { tut, namlular } from './dusmanTutus.js';
 import { driveStrike, strikeFor } from './strikes.js';
 import { effAtk } from '../systems/Threat.js';
 
@@ -138,6 +138,7 @@ export class Enemy {
         if (this.pooled && this.def.hero) return cm.dispose(); // model gelmeden sınav bitti
         this.body.removeFromParent(); this.body.traverse((o) => o.geometry?.dispose());
         if (cm.model.userData.yay || cm.model.userData.asa || this.def.pelerin) tut(cm, this); // V64: gerilen yay, dik asa, savrulan pelerin (dusmanTutus.js)
+        namlular(cm, this.def.model.url);
         this.def.equip?.(cm, this); // Adım 31: gerilen yay gibi modele bağlı donanım (model sahneye konmadan, yalın ölçüde)
         this.cm = cm;
         this.body = cm.root;

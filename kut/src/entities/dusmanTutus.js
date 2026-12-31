@@ -46,6 +46,15 @@ function pelerin(cm, b, dt) {
 const YAKIN = 48 * 48;
 const uzak = (cm) => { const g = cm.kam; return g && yer(cm.root, A).distanceToSquared(g.position) > YAKIN; };
 
+/** Silahın ucu, el kemiğinin kendi uzayında (silah gövdenin parçasıdır). Vuruşta namlunun ardında kalan iz bununla çizilir (core/Trails.js). */
+const UC = {
+  nobetci2: { R: [-0.92, 0.52, -0.07] }, kor2: { R: [-0.67, 0.4, -0.34], L: [0.67, 0.43, -0.31] }, kirici2: { R: [-1.06, 0.58, -0.05] },
+};
+export function namlular(cm, url) {
+  const U = UC[url.match(/(\w+)\.glb/)?.[1]]; if (!U) return; const b = kemikler(cm);
+  cm.blades = Object.entries(U).filter(([s]) => b['Hand' + s]).map(([s, u]) => ({ bone: b['Hand' + s], side: s, hand: b['Hand' + s], base: V(u).multiplyScalar(0.34), tip: V(u) }));
+}
+
 export function tut(cm, e) {
   const b = kemikler(cm), veri = cm.model.userData, pel = pelerin(cm, b), yay = veri.yay && yayli(cm, b, veri.yay), asa = veri.asa && asali(cm, b, veri.asa); cm.kam = e?.game?.camera; cm.tutus = { st: 'idle', w: 0 };
   cm.after = (dt) => { if (!(dt >= 0)) return; cm.posed ??= []; const h = min(dt, 0.05), u = uzak(cm); if (!u) { cm.root.updateWorldMatrix(true, true); pel(h); } if (cm.fall) return; yay?.(h, u); asa?.(h, u); };
