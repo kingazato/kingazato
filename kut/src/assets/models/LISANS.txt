@@ -39,3 +39,7 @@ maske.glb   - Ayça'nın mor maskesi: biçimi, deseni ve dokusu kendi betiğimiz
 V61 (bu proje için kodla yontuldu; hazır model, fotoğraf ya da yapay zekâ görseli kullanılmadı):
 coyun.glb   - Çoyun Kulak: gövde, dökme demir kulak, balyoz ve dokuları (tools/onder/coyun.py, devbas.py).
 kaplan.glb  - Yaralı kaplan: gövde ve doku (tools/yontu/t_kaplan.py). İskeleti ve yürüyüşü tengrik.glb'den gelir; o dosya oyun sahibinindir.
+V62 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ görseli kullanılmadı):
+yigit.glb, suikast.glb, ayca.glb (yeni gövdeler; Ayça'nın maskesi gövdenin parçasıdır, maske.glb kaldırıldı)
+            - Beden ve yüz biçiminin temeli: MakeHuman temel insan ağı ve biçim hedefleri, CC0 1.0. Giysi, zırh, silah, doku, tamga: tools/kahraman/.
+            - Hareketler aynı adlı eski dosyalardan (tools/kahraman/kaynak, pakete girmez).

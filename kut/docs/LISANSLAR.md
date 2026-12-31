@@ -2,18 +2,15 @@
 
 | Varlık | Kaynak | Lisans | Yayın notu |
 |---|---|---|---|
-| erlik, basbug, gulyabani, kor, kirici, abasi2, albasti2, ayca, demir, okcu, nobetci, **suikast, barbar, saman (yeni, Adım 32)** (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
+| erlik, basbug, gulyabani, kor, kirici, abasi2, albasti2, demir, okcu, nobetci, **barbar, saman (yeni, Adım 32)** (GLB + dokuları) | Bu proje için üretildi (`tools/model-uretim`) | Kavram görselleri SDXL 1.0 (CreativeML Open RAIL++-M) ve SDXL-Lightning (OpenRAIL++) ile | Ticari kullanıma izin veren, kullanım kısıtlı lisanslar. Yapay zekâ destekli görselin telif durumu ülkeye göre değişir: **yayından önce hukukçuya sorulmalı** |
 | **sahmeran (V56, baştan yapıldı)**: yüz, kol ve el biçiminin temeli | MakeHuman topluluğunun temel insan ağı ve biçim hedefleri (`base.obj`, `targets`; github.com/makehumancommunity/makehuman, sürüm a8bc2d54) | **CC0 1.0** (LICENSE.md C bölümü, LICENSE.ASSETS.md). Programın AGPL kodu kullanılmadı, yalnız varlıkları okundu | Ticari kullanım serbest, ad anma zorunluluğu yok |
 | **sahmeran (V56)**: zırh, taç, saç, yelpaze, yedi yılan, kuyruk, bütün dokular | Bu proje için kodla üretildi (`tools/model-uretim/sahmeran`) | Dış kaynak yok; yapay zekâ görseli kullanılmadı (eski modelinki kullanılıyordu, kaldırıldı) | Sorun yok |
 | sahmeran'ın Hit, Run, Walk hareketleri | Oyun sahibinin abasi.glb dosyasından uyarlandı | Belge elimde yok | **Doğrulanmadı** (öteki bosslarla aynı) |
-| yigit, abasi, albasti, tepegoz | Oyun sahibinin verdiği dosyalar | Belge elimde yok | **Doğrulanmadı.** Bu modellerin hangi araçla üretildiğine ve ticari hakkına dair belgeyi sizin saklamanız gerekir |
-| ayca ve demir modellerinin hareketleri | Oyun sahibinin suikast.glb ve barbar.glb dosyalarından uyarlandı | Belge elimde yok | **Doğrulanmadı.** Hareketlerin hakkı o iki dosyanınkine bağlı |
+| tepegoz (oyunda); eski yigit, abasi, albasti (artık yayın paketinde değil) | Oyun sahibinin verdiği dosyalar | Belge elimde yok | **Doğrulanmadı.** Bu modellerin hangi araçla üretildiğine ve ticari hakkına dair belgeyi sizin saklamanız gerekir |
+| ayca, demir ve yigit modellerinin hareketleri | Oyun sahibinin suikast.glb, barbar.glb ve yigit.glb dosyalarından uyarlandı | Belge elimde yok | **Doğrulanmadı.** Hareketlerin hakkı o dosyalarınkine bağlı |
 | Yeni suikast, barbar ve saman modellerinin hareketleri | Oyun sahibinin aynı adlı eski GLB dosyalarından uyarlandı (`src/assets/models-eski`, oyuna girmez) | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
 | okcu ve nobetci modellerinin yürüme, koşma, düşme hareketleri | Oyun sahibinin abasi.glb dosyasından uyarlandı | Belge elimde yok | **Doğrulanmadı**, üsttekiyle aynı |
-| Kahramanların elleri ve bileklikleri (`src/data/hands.js`) | Bu proje için kodla üretildi (`tools/eller/uret.py`) | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
-| Suikastçı ve Ayça'nın dirsek, kol kumaşı ve kollukları (`src/entities/elbows.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
-| Suikastçı ve Ayça'nın çizmeleri (`src/entities/feet.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
-| Suikastçı ve Ayça'nın bilek sargıları (`src/entities/wrists.js`) | Bu proje için kodla üretildi | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
+| Barbar, Demir ve Şaman'ın elleri ve bileklikleri (`src/data/hands.js`) | Bu proje için kodla üretildi (`tools/eller/uret.py`) | Dış kaynak yok; yapay zekâ modeli kullanılmadı | Sorun yok |
 | Zümrüt Engerek, pelerinler, yay, ok, sadak, kahraman takıları, ay hançerleri, dağ çekici, kor kılıç ve kalkan | Kodla üretiliyor (Adım 31) | Projeye ait | Serbest |
 | Kaya, mağara, oyma taş ve zemin dokuları (`src/assets/doku/*.webp`) | Bu proje için kodla üretildi (`tools/model-uretim/doku.py`, Adım 32) | Projeye ait | Serbest |
 | Mağara, anıtlar, dikili taşlar, yeraltı manzarası, kavak, eğrelti, kütük, mantar, kurt baltası, kurt hançerleri, kam asası | Kodla üretiliyor (Adım 32) | Projeye ait | Serbest |
@@ -34,7 +31,7 @@
 | V56: Kara Börü (kurt) modeli, kemikleri ve kürk dokusu (`src/assets/kurt/kurt.bin`, `kurt.webp`) | Bu proje için kodla üretildi (`tools/kurt`: gövde matematiksel yontuyla, kürk teller hâlinde dokunarak) | Projeye ait | Serbest; hazır model, fotoğraf ya da yapay zekâ görseli kullanılmadı |
 | V56: Kuzgun, yer işaretleri, büyü topları, ganimet kesesi, kımız tulumu, duman ve toz (`src/entities/ravenBody.js`, `groundMark.js`, `Projectiles.js`, `src/systems/Loot.js`, `src/core/Particles.js`) | Bu proje için kodla üretildi (oyun açılırken kurulur) | Projeye ait | Serbest; hazır model ya da görsel kullanılmadı |
 | Su dalgası (`src/world/lake.js`), çağlayan (`src/world/falls.js`); ışık, renk ve efekt gölgelendiricileri | Kodla üretiliyor (`src/core/Post.js`, `src/world/look.js`) | Projeye ait | Serbest |
-| Ayça'nın yüz maskesi (`maske.glb`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
+| Ayça'nın yüz maskesi (V62'den beri gövdenin parçası; `tools/kahraman/maske`) | Bu proje için kodla üretildi (`tools/model-uretim/maske.py`) | Projeye ait | Serbest |
 | V50: kafesler, kara direkler, damgalı taşlar, çoban | Kodla çizildi (`src/systems/Trials.js`, `src/world/monuments.js`, `src/entities/person.js`) | Projeye ait | Dışarıdan yeni model, doku ya da ses eklenmedi |
 | Tanrı binekleri: Kızıl Buğra, Evren, Kara Barak, Gök Maralı, Gümüş Yeleli Kısrak, Gök Öküz (`src/assets/models/{bugra,evren,barak,maral,kisrak,okuz}.glb`) | Bu proje için kodla yontuldu (`tools/yontu/`); yapay zekâ modeli ve dış dosya kullanılmadı | Projeye ait | Yürüyüşleri bugünkü bineklerin iskeletinden gelir; o dosyaların belgesi yukarıdaki gibi eksik |
 | Göktürk harfleri (`godTools.js`; silah yazısı, hâle, halka, bengü taşlar) | Noto Sans Old Turkic, Noto Project Authors | SIL OFL 1.1 | On sekiz harfin çizgisi alındı; yazı tipi dosyası oyuna girmiyor. V57: Z harfinin kolları eğik ve kaydırılmış biçimde yeniden çizildi, küçükken başka bir işarete benzemesin diye |
@@ -52,9 +49,11 @@
 | V60.1: taht salonunda dokuz oğlun oturakları ve sancaklar (`src/world/sons.js`) | Bu proje için kodla çizildi | Projeye ait | Dışarıdan model ya da doku eklenmedi |
 | V61: alt bozkır (taş gök, billurlar, dünya ağacı, mavi otağ, demir ev, göl, tuz düzlüğü, dökümhane), Çoyun Kulak (`src/assets/models/coyun.glb`), ağacın ejderhası, demir kuşlar, Kara Kuş, Celmoguz, Maamıtlar, Kök Döö, Kül Ayım, uçuş sahnesi | Bu proje için kodla yapıldı (`tools/onder/coyun.py`, Blender bpy; `src/world/{lowland,lowProps}.js`, `src/entities/{dragon,lowFoes,lowPeople,beastActors}.js`, `src/systems/Flight.js`); var olan kaya, ağaç ve insan kitleri kullanıldı | Dış model, doku ya da ses yok | Ticari kullanım serbest |
 | V61: yaralı kaplan (`src/assets/models/kaplan.glb`) | Gövdesi ve dokusu bu proje için kodla yontuldu (`tools/yontu/t_kaplan.py`); **iskelet ve yürüyüş** oyun sahibinin tengrik dosyasından | Gövde projeye ait; hareketler için belge elimde yok | Hareketler **doğrulanmadı**, tengrik ile aynı durum |
+| **V62: Yiğit, Suikastçı ve Ayça'nın yeni gövdeleri** (`src/assets/models/{yigit,suikast,ayca}.glb`): yüz, el, giysi, zırh, silah, dokular ve tamgalar | Bu proje için kodla yontuldu ve boyandı (`tools/kahraman/`). Yalnız beden ve yüz biçiminin temeli MakeHuman'ın hazır insan ağı (CC0 1.0). Hareketler eski aynı adlı dosyalardan | Gövde ve dokular projeye ait. Fotoğraf, yapay zekâ görseli ya da hazır giysi kullanılmadı. Görünüş türün geleneğinden esinlenir; başka bir oyunun amblemi, adı, modeli ya da dokusu yoktur | Gövde ve doku serbest; hareketler için belge elimde yok, **doğrulanmadı** |
 
 ## Ticari hak denetimi (25 Aralık 2026)
 Satışı yasak olduğu bilinen model **bulunmadı**.
+- **V62 güncellemesi:** Yiğit'in eski modeli ve kaplamaları (yüz, zırh, kalkan resimleri) oyundan çıktı; Suikastçı ve Ayça'nın yapay zekâ kavram görselinden gelen gövdeleri de çıktı. Oyun sahibinin dosyalarından tam olarak yalnız **tepegoz** kaldı. İskelet ve hareketler duruyor.
 - **V59.1 güncellemesi:** oyun sahibinin dosyalarından yalnız **yigit ve tepegoz** tam olarak kaldı. tengrik, bozat, akgeyik ve bozayi'nin gövdesi ve kaplaması yenilendi (iskelet ve hareketleri duruyor); karayele, akyel ve bozkir oyundan çıktı. Alttaki satırlar 25 Aralık'taki durumu anlatır.
 - O gün yayın paketinde 25 model vardı.
 - **16'sı bu projede üretildi** (üstteki satırlar ve maske).
