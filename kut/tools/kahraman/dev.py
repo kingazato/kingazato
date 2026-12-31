@@ -66,3 +66,15 @@ def omuzluk(D,a,b,n,s,mats,W,kal=.012,by=.0085,bm='bronz',tepe=None,**k): # n ka
 def agdan(yol,H,i=0,kay=(0,0,0),don_=None): # coz.mjs çıktısı: eski modelin ağı, ağırlığı, kemikleri; boyu H metre olur, ayak y=0
     o=json.load(open(yol))[i]; P=np.array(o['P']).reshape(-1,3); y0,y1=P[:,1].min(),P[:,1].max(); s=H/(y1-y0); f=lambda p:(np.asarray(p,float)-[0,y0,0])*s+kay; F=np.array(o['I']).reshape(-1,3); J_=np.array(o['J']).reshape(-1,4); W=np.array(o['W'],float).reshape(-1,4); W/=W.sum(1,keepdims=True)
     B=[dict(ad=b['name'],ust=b['parent'],a=f(b['head']),y=np.array(b['y'])/max(np.linalg.norm(b['y']),1e-9)) for b in o['bones']]; w=np.zeros((len(P),len(B))); [np.add.at(w,(np.arange(len(P)),J_[:,k]),W[:,k]) for k in range(4)]; return f(P),F,w,B,np.array(o['N']).reshape(-1,3)
+def kabuk(V,F,c,pay,te,ee,sig=2.2,uz=1.3,nt=120,ne=70): # gövdeyi merkezden dışa ışınla saran kumaş kabuğu: (ne,nt,3) ızgara, açılar te=(t0,t1) ee=(üst,alt) derece
+    from mathutils import Vector; from scipy.ndimage import gaussian_filter as gf, maximum_filter as mf
+    T=agac(V,F); th=np.radians(np.linspace(*te,nt)); el=np.radians(np.linspace(*ee,ne)); c=np.asarray(c,float); d=np.stack([np.sin(th)[None]*np.cos(el)[:,None],np.broadcast_to(np.sin(el)[:,None],(ne,nt)),np.cos(th)[None]*np.cos(el)[:,None]],-1); r=np.zeros((ne,nt))
+    for i in range(ne):
+        for j in range(nt): q=Vector(d[i,j]); k=T.ray_cast(Vector(c)+q*uz,-q,uz); r[i,j]=uz-k[3] if k[0] is not None else .02
+    md=['nearest','wrap' if abs(te[1]-te[0])>359 else 'nearest']; r=np.maximum(gf(mf(r,(5,5),mode=md),sig,mode=md),0)+pay; return c+d*r[...,None],np.degrees(th),np.degrees(el)
+def kumas(D,ad,X,q,n,W,mat='pelerin2',kapali=True,Ar=None,yog=1.1,boy=1.,gen=(.5,.5),**mp): # ızgaradan (nv,nu,3) q>0 kalan kumaş parçası; Ar (enine, boyuna) metre
+    nv,nu=X.shape[:2]; V=X.reshape(-1,3); i=np.arange(nu*nv).reshape(nv,nu); f=np.concatenate([np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:]],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,3)]); f=f[np.linalg.norm(np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]),axis=1)>1e-9]; Nn=vnor(V,f); c=V.mean(0)
+    if (Nn*(V-c)).sum()<0: f=f[:,::-1]; Nn=-Nn
+    if Ar is None: v,u=np.mgrid[0:1:nv*1j,-.5:.5:nu*1j]; Ar=np.stack([u*gen[0]*2,v*boy],-1)
+    Ar=np.asarray(Ar).reshape(-1,2); P,f_,Np,A2=dilimle(V,f,np.asarray(q,float).ravel(),Nn,np.c_[Ar,0*Ar[:,0]]); a,b=seyrek(P,f_,n); dd,ii=cKDTree(P).query(a,k=3); wq=1/np.maximum(dd,1e-6); wq/=wq.sum(1,keepdims=True); Aa=(A2[ii]*wq[...,None]).sum(1)[:,:2]
+    return D.M.ekle(ad,(a,b,Aa),mat,W(a) if callable(W) else W,aci=180,hi=(P,nrm(Np)),yog=yog,kes=False,boy=boy,gen=gen,**mp)
