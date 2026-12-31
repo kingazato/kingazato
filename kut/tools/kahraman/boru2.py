@@ -32,7 +32,7 @@ J=Heykel(.02); A=lambda p,q_,r1,r2,**k:C(Al(p),Al(q_),r1,r2,b='Jaw',h=J,**k); A(
 for x in (1,-1): A((x*.032,-.046,.015),(x*.0155,-.048,.262),.024,.0140,sx=1.,sy=.85,k=.012)
 A((0,-.078,.03),(0,-.070,.20),.022,.014,k=.02); JA=(Al((0,-.034,.170)),Ra,v3(.0215,.0185,.112)); E(JA[0],JA[2],.006,-1,Ra,b='Jaw',h=J); M.heykel('cene',J,2000,'kurtbas',hh=.0042,dt=.004,yog=1.7,cz=(o,R,s),agz=JA,cene=1,**KUR)
 # --- dişler, diş eti, dil, salya
-U=[];AL=[]; di=lambda L,p,d,b,r,RR=np.eye(3),eg=(0,0,-.10):L.append(diken(T_(p),R@RR@np.asarray(d,float),b*s,r*s,egr=(R@RR@v3(*eg))*s*b*.5,yassi=.8,n=7,seg=6))
+U=[];AL=[]; di=lambda L,p,d,b,r,RR=np.eye(3),eg=(0,0,-.10):(lambda q:L.append(diken(T_(p),R@RR@(np.asarray(d,float)+[.16*(q-.5),0,.30*(rs.rand()-.5)]),b*s*(.72+.5*q),r*s*(.80+.2*q),egr=(R@RR@v3(*eg))*s*b*.5,yassi=.8,n=7,seg=6)))(rs.rand())
 for x in (1,-1):
     di(U,(x*.0245,-.024,.272),(x*.10,-1,.10),.058,.0088); [di(U,(x*(.0055+.0085*i),-.026,.300-.005*i),(0,-1,.1),.019+.004*i,.0048) for i in range(2)]; [di(U,(x*(.0305+.0024*i),-.026-.001*i,.240-.0195*i),(x*.05,-1,0),(.024,.026,.028,.036,.030,.022,.018,.014)[i],.0100+.0012*(i>2)) for i in range(8)]
     di(AL,Al((x*.0195,-.046,.250)),(x*.12,1,.06),.050,.0080,Ra); [di(AL,Al((x*(.0045+.0070*i),-.046,.268-.004*i)),(0,1,.12),.015,.0042,Ra) for i in range(2)]; [di(AL,Al((x*(.0230+.0024*i),-.042+.001*i,.224-.0200*i)),(x*.05,1,0),(.022,.024,.026,.032,.024,.018,.014)[i],.0095,Ra) for i in range(7)]
@@ -41,7 +41,7 @@ for x in (1,-1): DE.append(tup(np.array([T_(q) for q in ((x*.006,-.020,.300),(x*
 M.ekle('diseti',birlestir(DE),'boynuzsu','Head',kes=False,aci=180,yog=1.2,dip='#3a1214',renk='#5a2226',uc='#6e2c2e',boyu=.3); DE=[]
 for x in (1,-1): DE.append(tup(np.array([T_(Al(q)) for q in ((x*.005,-.050,.270),(x*.0190,-.050,.250),(x*.0235,-.047,.215),(x*.034,-.044,.130),(x*.040,-.044,.070))]),[.0070,.0095,.0090,.0090,.007],8,14))
 M.ekle('disetialt',birlestir(DE),'boynuzsu','Jaw',kes=False,aci=180,yog=1.2,dip='#3a1214',renk='#5a2226',uc='#6e2c2e',boyu=.3)
-DS=dict(dip='#8a6c40',renk='#d6c59a',uc='#f6eed8',boyu=.016); M.ekle('disust',birlestir(U),'boynuzsu','Head',kes=False,aci=80,yog=1.7,**DS); M.ekle('disalt',birlestir(AL),'boynuzsu','Jaw',kes=False,aci=80,yog=1.7,**DS)
+DS=dict(dip='#6b4f2c',renk='#c9b88e',uc='#f2e9d2',boyu=.024); M.ekle('disust',birlestir(U),'boynuzsu','Head',kes=False,aci=80,yog=1.7,**DS); M.ekle('disalt',birlestir(AL),'boynuzsu','Jaw',kes=False,aci=80,yog=1.7,**DS)
 P=np.array([T_(Al(q)) for q in ((0,-.040,.06),(0,-.030,.14),(.003,-.026,.215),(.012,-.036,.270),(.020,-.066,.292),(.022,-.090,.292))]); M.ekle('dil',tup(egri(P,14)[0],np.interp(np.linspace(0,1,14),[0,.5,.8,1],[.022,.024,.021,.008])*s,12,None,rb=np.interp(np.linspace(0,1,14),[0,1],[.007,.004])*s,b0=R[:,0]),'boynuzsu','Jaw',kes=False,aci=180,yog=1.4,dip='#4a1216',renk='#8f3a40',uc='#a85a5c',boyu=.3)
 L=[]
 for x,z,b in ((.021,.262,.050),(-.024,.225,.036),(-.017,.268,.062)): p=T_(Al((x,-.050,z))); L.append(tup(np.array([p+v3(0,.012,0),p-v3(0,b*.4,0),p-v3(0,b,0)]),[.0032,.0014,.0026],6,5))
@@ -65,7 +65,7 @@ def kurk(ad,H_,n,boy,gen,mat,yog,maske=None,bas=False,m=3,sark=.25,kab=.34,gom=.
     if bas: ns=T_((0,.012,.34)); hh_=nrm(P_-ns); d=hh_+v3(0,-.10,-.1)
     else: d=w('Body','Chest','Rump')*v3(0,-.40,-1.)+w('Neck')*v3(0,-.72,-.70)+w(*[q for q in Wt if q[:2] in('On','Ar')])*v3(0,-1.,-.18)+w('Tail1')*v3(0,-.72,-.70)+w('Tail2','Tail3')*v3(0,-1.,-.12)
     d=nrm(d+rs.randn(n,3)*.16); d=nrm(d-Nn*(d*Nn).sum(1)[:,None]); bb=boy(P_)*(.75+.5*rs.rand(n)); L=[]
-    for k in range(n): L.append(tel(P_[k]-Nn[k]*gom,nrm(d[k]+Nn[k]*kab*(.7+.6*rs.rand())),Nn[k],bb[k],gen*(.7+.6*rs.rand())*(.5+.5*bb[k]/bb.mean()),sark*rs.rand(),m,eg*bb[k]))
+    for k in range(n): L.append(tel(P_[k]-Nn[k]*gom,nrm(d[k]+Nn[k]*kab*(.7+.6*rs.rand())),Nn[k],bb[k],gen*(.7+.6*rs.rand())*(np.clip(bb[k]/bb.mean(),.30,1.3) if bas else .5+.5*bb[k]/bb.mean()),sark*rs.rand(),m,eg*bb[k]))
     g=birlestir(L); mm=[len(q[0]) for q in L]; return M.ekle(ad,g,mat,[(k,np.repeat(v,mm)) for k,v in Wt.items()],kes=False,aci=180,yog=yog,**mp)
 sirt=lambda P:np.clip((P[:,1]-.90)/.16,0,1); def_=dict(dip='#060507',renk='#1d1a1f',uc='#5a5054',tel=26.)
 def bo(P): yel=np.exp(-((P[:,2]-.42)/.24)**2)*np.clip((P[:,1]-.80)/.20,0,1); kr=np.clip((-P[:,2]-.58)/.10,0,1); al=np.clip((.62-P[:,1])/.12,0,1)*(1-kr); return np.where(al>.5,.040,.075)+.085*yel+.030*sirt(P)*(1-yel)+.075*kr
@@ -74,9 +74,9 @@ kurk('kurkgovde',X,4600,bo,.0125,'kil',.80,mk,**def_);
 yer=lambda c:(c-o)@R/s
 def bm(c):
     q=yer(c); ax=np.abs(q[:,0]); g_=np.min([np.linalg.norm(q-v3(x*.050,.043,.112),axis=1) for x in (1,-1)],0); du=np.interp(q[:,2],LD[0],LD[1]); pn=np.min([np.linalg.norm(q-v3(*p0)-np.clip(((q-v3(*p0))@(v3(*p1)-v3(*p0)))/((v3(*p1)-v3(*p0))@(v3(*p1)-v3(*p0))),0,1)[:,None]*(v3(*p1)-v3(*p0)),axis=1) for p0,p1,_ in PENCE],0)
-    return (q[:,2]<.288)*(g_>.0225)*(pn>.0085)*((q[:,1]>du+.009)|(q[:,2]<.035))*(1.+1.2*(q[:,2]>.10))
+    return (q[:,2]<.288)*(g_>.0225)*(pn>.0085)*((q[:,1]>du+.009)|(q[:,2]<.035))*(1.+2.6*(q[:,2]>.10))
 def bb(P): q=yer(P); ya=np.exp(-(((np.abs(q[:,0])-.080)/.030)**2+((q[:,1]+.04)/.06)**2))*np.clip((.06-q[:,2])/.06,0,1); return np.interp(q[:,2],[-.10,-.02,.05,.12,.20,.28],[.110,.075,.048,.030,.022,.016])+.055*ya
-kurk('kurkbas',H,2500,bb,.0062,'kil',1.05,bm,True,3,.0,.26,gom=.0008,eg=-.06,**{**def_,'renk':'#2a262b','uc':'#8a7e7c'}); kurk('kurkcene',J,420,lambda P:np.interp(yer(P)[:,2],[0,.10,.24],[.060,.036,.014]),.0060,'kil',1.0,lambda c:((c-pv@R.T*s-o)@(R@Ra)[:,1]<-.022*s)*(yer(c)[:,2]<.24),True,3,.05,.26,gom=.0008,eg=-.05,**{**def_,'uc':'#7a6e6c'})
+kurk('kurkbas',H,3300,bb,.0062,'kil',1.05,bm,True,3,.0,.26,gom=.0008,eg=-.06,**{**def_,'renk':'#2a262b','uc':'#8a7e7c'}); kurk('kurkcene',J,420,lambda P:np.interp(yer(P)[:,2],[0,.10,.24],[.060,.036,.014]),.0060,'kil',1.0,lambda c:((c-pv@R.T*s-o)@(R@Ra)[:,1]<-.022*s)*(yer(c)[:,2]<.24),True,3,.05,.26,gom=.0008,eg=-.05,**{**def_,'uc':'#7a6e6c'})
 L=[]
 for x,yr in ((1,1.),(-1,.62)):
     for j in range(46):
