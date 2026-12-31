@@ -1,7 +1,7 @@
 import { TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
-import { rigged, loft, tuft, hash } from './steppeFoes.js';
+import { rigged, loft, hash } from './steppeFoes.js';
 import { giydir, iskelet } from './hayvanGovde.js';
 
 /**
@@ -9,130 +9,8 @@ import { giydir, iskelet } from './hayvanGovde.js';
  *  - Kara Okçu (okcu): uzak durur, nişan çizgisi çizip ok atar. Çizgiden çekil ya da oku vurup geri gönder.
  *  - Karakuş (karakus): Erlik'in demir gagalı kuşu; tepende döner, dalar, yere inince kısa süre açık kalır.
  */
-const { sin, cos, PI, max, abs, min } = Math;
+const { sin, cos, max, abs, min } = Math;
 const lerp = (a, b, k) => a + (b - a) * k;
-
-// ------------------------------------------------------------------ Kara Okçu
-const COAT = 0x3c3f36, COAT2 = 0x2c2f29, TRIM = 0x8c5a2b, FURC = 0x5b4a3c, FURL = 0x8a765f, LEATH = 0x4a2f1e, BRASS = 0xb0803c, WOOD = 0x5d3a20, HORN = 0x2a211c, STR = 0xd8cdb4, MASK = 0x5e1c1a, EYE = 0xffb03a, BOOT = 0x2b1e18;
-const ARCHER = [
-  ['hip', -1, 0, 0.98, 0], ['chest', 0, 0, 0.08, 0], ['head', 1, 0, 0.6, 0.02],
-  ['ar', 1, -0.27, 0.42, 0], ['ar2', 3, -0.02, -0.3, 0], ['al', 1, 0.27, 0.42, 0], ['al2', 5, 0.02, -0.3, 0],
-  ['ll', 0, 0.12, -0.05, 0], ['ll2', 7, 0.01, -0.45, 0.01], ['rl', 0, -0.12, -0.05, 0], ['rl2', 9, -0.01, -0.45, 0.01],
-  ['nock', 6, 0, -0.2, 0], ['skirt', 0, 0, 0.04, 0],
-];
-
-function buildArcher(f, on) {
-  on('skirt'); // kaftan eteği: önden açık, kenarı işlemeli
-  f.m = 0.03;
-  f.patch(COAT, 34, 9, (u, v) => {
-    const a = 0.22 + u * (TAU - 0.44), r = 0.2 + 0.15 * v + 0.018 * v * sin(a * 9);
-    return [r * sin(a), 0.02 - 0.56 * v - 0.03 * v * cos(a), r * 0.86 * cos(a), 0.66 + 0.24 * sin(a * 9 + 1) * v + 0.12 * (1 - v), v > 0.88 || u < 0.035 || u > 0.965 ? TRIM : COAT];
-  }, false);
-  on('hip');
-  f.form(COAT2, [[-0.16, 0.19, 0.16], [0, 0.205, 0.165], [0.12, 0.19, 0.15]], 20);
-  f.m = 0.08;
-  f.ring(LEATH, 0.06, 0.212, 0.172, 0, 0.03, 0, 24);
-  f.m = 0.75; f.egg(BRASS, 0, 0.06, 0.185, 0.045, 0.036, 0.018, 0, 12, 5);
-  // Sadak: sağ kalçada, oklar tüylü
-  f.m = 0.06;
-  f.tube(LEATH, [[-0.25, 0.1, -0.02], [-0.28, -0.12, -0.08], [-0.3, -0.36, -0.15]], (t) => 0.075 - 0.02 * t, 12, 6, 0.75);
-  f.m = 0.7; f.ring(BRASS, 0, 0, 0, 0, 0.0001, 0, 3); f.tube(BRASS, Array.from({ length: 13 }, (_, i) => [-0.25 + 0.076 * cos(i * TAU / 12), 0.1, -0.02 + 0.057 * sin(i * TAU / 12)]), 0.009, 5, 18);
-  f.m = 0.03;
-  for (let i = 0; i < 7; i++) {
-    const x = -0.25 + 0.045 * cos(i * 2.4) * sqrtk(i), z = -0.02 + 0.034 * sin(i * 2.4) * sqrtk(i), h = 0.2 + 0.04 * hash(i, 2);
-    f.tube(WOOD, [[x, 0.08, z], [x + 0.02, h + 0.06, z + 0.02]], 0.0045, 4, 2);
-    for (const s of [0, 1, 2]) f.patch([0xb9b0a0, 0x8a1f1a, 0x2a2622][i % 3], 2, 3, (u, v) => { const a = s * 2.1, w = 0.02 * u * sin(PI * min(1, v + 0.15)); return [x + 0.018 + w * cos(a), h - 0.03 + 0.085 * v, z + 0.018 + w * sin(a), 0.8 + 0.3 * u]; }, false);
-  }
-  on('chest');
-  f.m = 0.03;
-  f.form(COAT, [[0, 0.195, 0.15], [0.16, 0.215, 0.162], [0.34, 0.24, 0.17], [0.44, 0.2, 0.145], [0.52, 0.085, 0.09]], 24, (q, a, n) => [q[0], q[1], q[2], 0.72 + 0.2 * cos(a) + 0.07 * sin(q[0] * 44 + a * 2)]);
-  // Çapraz yaka ve göğüs kayışı
-  f.tube(TRIM, [[0.11, 0.49, 0.11], [0.03, 0.34, 0.172], [-0.09, 0.18, 0.158], [-0.17, 0.04, 0.115]], 0.016, 6, 14, 0.5);
-  f.m = 0.07; f.tube(LEATH, [[-0.18, 0.46, 0.08], [-0.03, 0.29, 0.178], [0.13, 0.11, 0.14], [0.19, 0.0, 0.06]], 0.02, 6, 14, 0.45);
-  f.m = 0.72; for (const [x, y, z] of [[-0.1, 0.375, 0.156], [0.04, 0.215, 0.176], [0.145, 0.085, 0.138]]) f.egg(BRASS, x, y, z, 0.018, 0.018, 0.012, 0, 8, 4);
-  f.m = 0.02; // kürk yaka
-  for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU + hash(i) * 0.1; tuft(f, i % 2 ? FURC : FURL, 0.135 * sin(a), 0.485 + 0.02 * hash(i), 0.115 * cos(a), 0.15 * sin(a), -0.035, 0.12 * cos(a), 0.044, i % 3 ? FURL : FURC); }
-  on('head');
-  f.m = 0.02;
-  f.form(0x9a7458, [[-0.13, 0.05, 0.06], [-0.06, 0.08, 0.092], [0.05, 0.09, 0.1], [0.14, 0.076, 0.086]], 18, (q, a) => [q[0], q[1], q[2], 0.55 + 0.4 * max(0, cos(a))]);
-  // Yüzü örten kızıl atkı
-  f.patch(MASK, 28, 6, (u, v) => { const a = u * TAU, r = 0.098 + 0.02 * v + 0.004 * sin(a * 6 + v * 7); return [r * sin(a), 0.002 - 0.15 * v + 0.012 * cos(a), (r + 0.012 * max(0, cos(a))) * cos(a) + 0.004, 0.75 + 0.22 * sin(v * 13 + a * 2)]; });
-  for (let i = 0; i < 2; i++) f.tube(MASK, [[0.03 - 0.06 * i, -0.06, -0.12], [0.05 - 0.1 * i, -0.2, -0.2], [0.03 - 0.1 * i, -0.36, -0.24]], (t) => 0.028 - 0.01 * t, 5, 7, 0.35);
-  f.m = 1; for (const s of [-1, 1]) f.egg(EYE, s * 0.034, 0.03, 0.095, 0.014, 0.0075, 0.008, s * 0.3, 8, 4);
-  f.m = 0.02; for (const s of [-1, 1]) f.tube(0x1c1512, [[s * 0.012, 0.045, 0.104], [s * 0.04, 0.053, 0.097], [s * 0.066, 0.043, 0.077]], 0.006, 4, 5);
-  // Kalpak: deri tepe, kürk siper, kara tüy
-  f.form(LEATH, [[0.07, 0.108, 0.118], [0.15, 0.1, 0.11], [0.22, 0.066, 0.074], [0.265, 0.02, 0.022], [0.28, 0.004, 0.004]], 18, (q, a) => [q[0], q[1], q[2], 0.7 + 0.25 * abs(cos(2 * a))]);
-  for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; tuft(f, i % 2 ? FURC : FURL, 0.1 * sin(a), 0.075 + 0.015 * hash(i, 7), 0.11 * cos(a), 0.05 * sin(a), 0.07, 0.05 * cos(a), 0.036, i % 3 ? FURL : 0xa8927a); }
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) tuft(f, FURC, s * 0.1, 0.05 - i * 0.03, -0.02 + 0.01 * i, s * 0.025, -0.07, 0.012, 0.034, FURL); // kulaklık
-  for (let i = 0; i < 2; i++) f.patch(0x17161c, 3, 7, (u, v) => { const w = 0.03 * sin(PI * min(1, v * 0.92 + 0.08)); return [0.07 + 0.03 * i + (u - 0.5) * w, 0.19 + 0.27 * v, -0.04 - 0.17 * v * v - 0.03 * i, 0.5 + 0.5 * abs(u - 0.5) * 2, v > 0.75 ? 0x8a1f1a : 0x17161c]; }, false);
-  for (const [u, l, s] of [['ar', 'ar2', -1], ['al', 'al2', 1]]) {
-    on(u);
-    f.m = 0.03;
-    f.egg(COAT, s * -0.012, 0.012, 0, 0.088, 0.075, 0.084, 0, 14, 8); // yuvarlak omuz
-    f.tube(COAT, [[0, 0.005, 0], [s * 0.018, -0.14, 0], [s * 0.022, -0.31, 0]], (t) => 0.078 - 0.014 * t + 0.004 * sin(t * 26), 12, 8);
-    on(l);
-    f.tube(COAT2, [[0, 0.02, 0], [0, -0.13, 0], [0, -0.25, 0]], (t) => 0.06 - 0.018 * t, 10, 5);
-    f.m = 0.07; f.form(LEATH, [[-0.25, 0.042, 0.042], [-0.14, 0.052, 0.052], [-0.06, 0.058, 0.058]], 12); // bilek deri siperi
-    f.m = 0.6; f.ring(BRASS, -0.075, 0.056, 0.056, 0, 0.006, 0, 12); f.ring(BRASS, -0.235, 0.044, 0.044, 0, 0.006, 0, 12);
-    f.m = 0.03; f.egg(0x8a6549, 0, -0.295, 0, 0.034, 0.045, 0.04, 0, 9, 6);
-  }
-  on('al2'); // kompozit yay: kol boyunca ileri bakan gövde, uçlar ters kıvrık
-  f.m = 0.08;
-  f.tube(WOOD, [[-0.62, -0.17, 0], [-0.56, -0.24, 0], [-0.36, -0.345, 0], [-0.12, -0.325, 0], [0, -0.305, 0], [0.12, -0.325, 0], [0.36, -0.345, 0], [0.56, -0.24, 0], [0.62, -0.17, 0]], (t) => 0.021 - 0.011 * abs(2 * t - 1), 7, 34);
-  f.tube(HORN, [[-0.4, -0.352, 0], [-0.2, -0.348, 0], [-0.08, -0.33, 0]], 0.014, 5, 6); f.tube(HORN, [[0.4, -0.352, 0], [0.2, -0.348, 0], [0.08, -0.33, 0]], 0.014, 5, 6);
-  f.tube(MASK, [[-0.06, -0.308, 0], [0, -0.305, 0], [0.06, -0.308, 0]], 0.026, 8, 4);
-  f.m = 0.6; for (const s of [-1, 1]) f.egg(BRASS, s * 0.62, -0.17, 0, 0.016, 0.016, 0.014, 0, 7, 4);
-  // Kiriş: ucu yaya, ortası gez kemiğine bağlı
-  f.m = 0.03;
-  for (const s of [-1, 1]) {
-    const v0 = f.bone.length;
-    f.patch(STR, 4, 1, (u, v) => { const a = u * TAU; return v < 0.5 ? [s * 0.615, -0.17 + 0.005 * cos(a), 0.005 * sin(a), 1] : [0, 0.005 * cos(a), 0.005 * sin(a), 1]; });
-    on('nock'); for (let i = v0 + 4; i < f.bone.length; i++) f.bone[i] = f.j; on('al2');
-  }
-  on('nock'); // gezdeki ok
-  f.tube(0xb08a5a, [[0, 0.02, 0], [0, -0.45, 0], [0, -0.88, 0]], 0.008, 5, 4);
-  f.m = 0.7; f.form(0xaab0b8, [[-0.98, 0.001, 0.001], [-0.92, 0.018, 0.007], [-0.87, 0.006, 0.006]], 6);
-  f.m = 0.02; for (const s of [0, 1, 2]) f.patch(0x8a1f1a, 2, 3, (u, v) => { const a = s * 2.1, w = 0.026 * u * sin(PI * min(1, v + 0.15)); return [w * cos(a), -0.02 - 0.12 * v, w * sin(a), 0.8 + 0.3 * u]; }, false);
-  for (const [u, l, s] of [['ll', 'll2', 1], ['rl', 'rl2', -1]]) {
-    on(u);
-    f.m = 0.03; f.tube(COAT2, [[0, 0.04, 0], [s * 0.01, -0.2, 0.01], [s * 0.01, -0.46, 0.01]], (t) => 0.105 - 0.03 * t, 12, 6);
-    on(l);
-    f.tube(BOOT, [[0, 0.03, 0], [0, -0.2, -0.008], [0, -0.42, 0]], (t) => 0.08 - 0.018 * t, 11, 7);
-    f.m = 0.05; f.ring(TRIM, 0.02, 0.083, 0.083, 0, 0.012, 0, 12);
-    for (let i = 0; i < 3; i++) f.ring(LEATH, -0.12 - i * 0.09, 0.078 - i * 0.005, 0.078 - i * 0.005, 0, 0.007, 0, 12);
-    f.egg(BOOT, 0, -0.435, 0.05, 0.058, 0.048, 0.125, 0, 12, 6);
-    f.tube(BOOT, [[0, -0.425, 0.14], [0, -0.42, 0.185], [0, -0.385, 0.2]], (t) => 0.026 * (1 - 0.7 * t), 6, 4);
-  }
-}
-const sqrtk = (i) => Math.sqrt((i + 0.4) / 6);
-
-function makeArcher() {
-  const { root, B } = rigged('okcu', ARCHER, buildArcher, 1.9, 2);
-  let dr = 0, aim = 0;
-  root.userData.act = (ph, sp, w, hit, e) => {
-    const st = e?.state, k = min(1, sp / 4), p = ph * 4.4, sw = sin(p) * k * 0.66, drawing = st === 'windup' ? 1 : 0, hurt = st === 'hurt' ? 1 : 0;
-    aim = lerp(aim, st === 'windup' || st === 'strike' || st === 'chain' ? 1 : e?.engaged ? 0.35 : 0, 0.2);
-    dr = drawing ? min(1, w * 1.35) : lerp(dr, 0, 0.7);
-    B.nock.position.y = -0.2 + 0.86 * dr;
-    B.nock.scale.setScalar(drawing ? 1 : 0.001); // ok yalnız yay gerilirken görünür
-    B.hip.position.y = 0.98 + 0.03 * abs(cos(p)) * k - 0.05 * aim - 0.07 * hurt;
-    B.hip.rotation.y = -0.45 * aim; B.hip.rotation.x = 0.07 * k;
-    B.ll.rotation.x = -sw - 0.22 * aim; B.rl.rotation.x = sw + 0.2 * aim; B.ll.rotation.z = 0.08 * aim; B.rl.rotation.z = -0.1 * aim;
-    B.ll2.rotation.x = 0.16 * aim + max(0, sin(p + 1.2)) * k * 0.95; B.rl2.rotation.x = 0.12 * aim + max(0, -sin(p + 1.2)) * k * 0.95;
-    B.skirt.rotation.x = 0.16 * k + 0.03 * sin(ph * 1.5); B.skirt.rotation.z = 0.05 * sin(p) * k;
-    B.chest.rotation.set(0.04 * sin(ph * 1.6) - 0.3 * hurt, -0.8 * aim, 0);
-    B.head.rotation.set(0.04 + 0.2 * hurt, 1.2 * aim + (1 - aim) * 0.45 * sin(ph * 0.55), 0);
-    // Yay kolu hedefe uzanır, sağ el kirişi yanağa çeker
-    const A = max(0, (aim - 0.35) / 0.65);
-    B.al.rotation.set(0.35 * sw * (1 - aim) - 0.25 * (1 - A), 0, lerp(0.16, 1.5, A));
-    B.al2.rotation.set(lerp(-0.35, 0, A), lerp(PI / 2, 0, A), 0);
-    B.ar.rotation.set(lerp(-0.35 * sw - 0.1, -0.35, A), 0, lerp(-0.14, lerp(0.5, -1.3, dr), A));
-    B.ar2.rotation.set(lerp(-0.35, lerp(-1.1, -2.45, dr), A), 0, 0);
-    void hit;
-  };
-  root.userData.act(0, 0, 0, 0);
-  return root;
-}
 
 // ------------------------------------------------------------------ Karakuş
 const PL = 0x1d1c26, PL2 = 0x2f2c3a, SHEEN = 0x3b4a66, BEAK = 0x8b9099, CLAW = 0x54504a, FIRE = 0xff4a22, RED = 0x7a1a18;
@@ -225,7 +103,7 @@ function ucur(root, B) {
 // ------------------------------------------------------------------ tanımlar
 Object.assign(ENEMY_TYPES, {
   okcu: {
-    name: 'Kara Okçu', make: makeArcher, model: MODELS.okcu2, pelerin: true, hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
+    name: 'Kara Okçu', make: ENEMY_TYPES.abasi.make, model: MODELS.okcu2, pelerin: true, hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
     windup: 1, strike: 0.2, recover: 0.8, xp: 60, radius: 0.55, scale: 1.06, blood: '#7a1f1a', respawn: 50, fx: '#ffcf8a', voice: 'grunt',
     moves: {
       shot: { anim: 'attack', windup: 1.05, strike: 0.2, recover: 0.55, mult: 1, bolt: { n: 1, speed: 25, size: 0.12, homing: 0, arrow: true } },

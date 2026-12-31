@@ -173,7 +173,7 @@ export class Enemy {
     this.rocks.length = 0;
   }
   /** Ekran kartındaki kemik dokularını bırakır (ağ, doku ve programlar türün bütün düşmanlarıyla ortaktır, silinmez). */
-  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } if (this.def.tek && this.cm) { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.cm.mats.forEach((m) => m.dispose?.()); dropGltf(this.def.model.url); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
+  dispose() { if (this.def.hero) { this.cm?.dispose(); return; } if (this.def.tek && this.cm) { this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.cm.mats.forEach((m) => m.dispose?.()); dropGltf(this.def.model.url); return; } this.mesh.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.isMesh && !o.ortak && (!this.def.model || !this.cm)) o.geometry.dispose(); }); /* modeli hiç gelmemişse sahnedeki yedek gövde yalnız onundur */ this.ring?.geometry.dispose(); this.wardRing?.geometry.dispose(); }
   /** Havuzdan (pool.js) yeniden sahneye: yeni doğmuş gibi. */
   recycle(x, z) {
     Object.assign(this, { tav: undefined, champ: false, dusk: false, stay: null, gnaw: 0, floorHp: 0, fake: false, thief: false, wardK: 0, pooled: false, summoned: true, arena: false, descent: false, waveK: null, ward: null, faults: 0, lag: 0, lastHitT: 0, blockT: -9, fling: null, tiltJ: null, tell: false, slam: false, hitDone: 0, attackCount: 0, glideV: 0, respawnT: Infinity });

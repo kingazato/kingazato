@@ -16,7 +16,7 @@ export function giydir(root, url, B, es, { yaricap = 1.6, merkez = [0, 0.8, 0], 
       const b = new THREE.Bone(); b.name = ad; b.position.copy(k.position); b.quaternion.copy(k.quaternion); (B[es[k.parent.name] ?? k.parent.name] || kok).add(b); return (B[ad] = b); // kodun oynatmadığı kemik (kuşun pençesi)
     });
     const m = sm.material.clone(); m.color.multiplyScalar(isik); const mesh = new THREE.SkinnedMesh(sm.geometry, m); S.mats.push(bossMaterial(m, S)); m.name = 'KutBoss';
-    mesh.name = sm.name; mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(...merkez), yaricap); // küre kökün uzayındadır
+    mesh.name = sm.name; mesh.ortak = true; mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(...merkez), yaricap); // küre kökün uzayındadır
     mesh.bind(new THREE.Skeleton(ks, sm.skeleton.boneInverses), new THREE.Matrix4()); root.add(mesh); S.mesh = mesh; hazir?.(sm);
   }).catch((err) => {
     console.warn('Düşman gövdesi yüklenemedi, eski gövde kalıyor:', url, err); if (S.iptal || !yedek) return;
