@@ -31,9 +31,14 @@ function el(cm, Fo, H, q) {
 
 /** Pelerin: yürürken geriye savrulur, dururken hafifçe dalgalanır. */
 function pelerin(cm, b, dt) {
-  const L = [b.Cape, b.CapeMid, b.CapeHem].filter(Boolean); if (!L.length) return () => {};
-  const S = { x: 0, v: 0, t: Math.random() * 9 };
+  const L = [b.Cape, b.CapeMid, b.CapeHem, b.Ortu1, b.Ortu2].filter(Boolean); if (!L.length) return () => {};
+  const S = { x: 0, v: 0, t: Math.random() * 9 }, dik = L.map((k) => k.quaternion.clone());
   return (h) => {
+    if (cm.fall) { // yere düşünce havada dikilmez: her boğum kalçaya doğru sırta serilir, son boğum öncekinin yönünde kalır
+      const w = sat(cm.fall.t / 0.6); yer(b.Chest, A); yer(b.Hips, B); D.subVectors(B, A).normalize(); D.y += 0.10; D.normalize();
+      L.forEach((k, i) => { const u = L[i + 1]; if (u) { k.updateWorldMatrix(false, true); X.subVectors(yer(u, B), yer(k, A)).normalize(); don(cm, k, QA.identity().slerp(QB.setFromUnitVectors(X, D), w)); } else { sakla(cm, k); k.quaternion.slerp(dik[i], w); k.updateWorldMatrix(false, true); } });
+      return;
+    }
     const sp = cm.move?.v || 0; S.t += h; const hedef = min(0.62, sp * 0.12); for (let i = 0; i < 2; i++) { S.v += ((hedef - S.x) * 42 - S.v * 7) * h * 0.5; S.x += S.v * h * 0.5; }
     cm.root.getWorldQuaternion(QA); X.set(1, 0, 0).applyQuaternion(QA); L.forEach((k, i) => don(cm, k, QB.setFromAxisAngle(X, S.x * (0.5 + 0.12 * i) + (0.02 + 0.02 * i) * sin(S.t * 2.1 - i * 0.8) + sat(sp / 4) * 0.05 * (i + 1) * sin(S.t * 8 - i))));
   };
@@ -43,7 +48,7 @@ const uzak = (cm) => { const g = cm.kam; return g && yer(cm.root, A).distanceToS
 
 export function tut(cm, e) {
   const b = kemikler(cm), veri = cm.model.userData, pel = pelerin(cm, b), yay = veri.yay && yayli(cm, b, veri.yay), asa = veri.asa && asali(cm, b, veri.asa); cm.kam = e?.game?.camera; cm.tutus = { st: 'idle', w: 0 };
-  cm.after = (dt) => { if (!(dt >= 0) || cm.fall) return; cm.posed ??= []; const h = min(dt, 0.05), u = uzak(cm); if (!u) { cm.root.updateWorldMatrix(true, true); pel(h); } yay?.(h, u); asa?.(h, u); };
+  cm.after = (dt) => { if (!(dt >= 0)) return; cm.posed ??= []; const h = min(dt, 0.05), u = uzak(cm); if (!u) { cm.root.updateWorldMatrix(true, true); pel(h); } if (cm.fall) return; yay?.(h, u); asa?.(h, u); };
   cm.gear = (en) => { const T = cm.tutus; T.st = en.dead ? 'dead' : en.state; T.w = en.state === 'windup' ? min(1, en.stateT / (en.windupDur || 1)) : en.state === 'strike' ? min(1, en.stateT / 0.12) : 0; T.on = en.engaged; };
 }
 
