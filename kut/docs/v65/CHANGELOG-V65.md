@@ -32,6 +32,8 @@ Kızıl Tuğbeyi, Pas Bey, Buz Karası, Yelbeğen'in Gölgesi, Yutpa ve Al Karı
 - Yelbeğen'in karnındaki Ay, Demir Ağa'nın ocağı ve Çoyun'un kulağı eskisi gibi dövüşün durumuna göre yanıp sönüyor.
 - Bossların kenar ışığı kısıldı: yeni zırhların ve kumaşların asıl rengi görünsün diye.
 - Bütün boss dövüşlerinde kamera, bossun başını can çubuğunun altında tutuyor (önceden yalnız önderlerde ve son bölümlerin bosslarındaydı).
+- Uçar Han'ın, atlı Karaş Han'ın ve ejderhanın giriş sahnesinde kamera artık yüzlerini gösteriyor.
+- Gece, yeraltı ve alt bozkır gibi loş yerlerde düşmanlar kapkara kalmıyor; renkleri ve ayrıntısı seçiliyor.
 - Ejderha ölünce boynu yere iniyor. Eskiden bütün gövde dikiliyordu.
 
 ## Kaldırılanlar

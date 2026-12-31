@@ -35,6 +35,7 @@ BEASTS.demirkus = { name: 'Demir Kuş', where: 'Tuzlukuyu, Bölüm VIII', lore: 
 
 const bite = (o) => ({ anim: 'attack', windup: 0.75, strike: 0.26, recover: 0.95, mult: 1.05, range: 4.6, arc: 1.5, lunge: 7, isir: true, trail: '#d9ff9a', ...o });
 ENEMY_TYPES.celejder = {
+  giris: { y: 1.25, yan: -1.3, uz: 2.3 },
   ...A, name: 'Ağacın Ejderhası', top: 3.3, make: makeDragon, model: null, tav: undefined, scale: 1.55, radius: 1.5, hp: 1500, dmg: 29, speed: 2.6, run: 6.2, range: 4.8, xp: 2600, fx: '#b8ff6a', blood: '#6aa83a', memK: [0.8, 0.95], tek: true, own: true, voice: 'growl',
   moves: {
     isir: bite(), sok: bite({ windup: 0.5, recover: 0.6, mult: 0.8 }), uzan: bite({ windup: 0.95, strike: 0.4, lunge: 17, recover: 1.25, mult: 1.2, bash: true, armor: true, range: 3.4 }),

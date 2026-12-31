@@ -59,6 +59,7 @@ ENEMY_TYPES.temirhan = {
   ],
 };
 ENEMY_TYPES.ucarhan = {
+  giris: { y: 0.95, uz: 1.25 },
   ...ENEMY_TYPES.karakus, ...B, name: 'Uçar Han', make: makeKus('models/ucar2.glb', 1.3), scale: 2.7, radius: 1.3, hp: 760, dmg: 22, speed: 3.2, run: 7.6, range: 4, pack: 0, skirmish: 1.5, wheel: 3, turn: undefined, xp: 540, fx: '#9fd8ff', memK: [0.95, 1],
   moves: {
     peck: cut({ windup: 0.55, dive: true, lunge: 5, mult: 0.75, fx: { a0: -0.5, a1: 0.5, r: 1.6, w: 0.5, tilt: 1.4 } }),
@@ -75,6 +76,7 @@ ENEMY_TYPES.ucarhan = {
   ],
 };
 ENEMY_TYPES.karasatli = {
+  giris: { y: 1.95, yan: 2.4, uz: 1.15 },
   ...ENEMY_TYPES.suvari, ...B, name: 'Karaş Han', make: () => makeAtli(makeEskiAtli, 'models/karas2.glb'), top: 2.65, scale: 1.55, radius: 1.2, hp: 620, dmg: 25, range: 4.4, pack: 0, run: 10.5, turn: undefined, xp: 300, fx: '#a98bff', next: 'karashan',
   moves: {
     thrust: cut({ windup: 0.6, arc: 1.2, range: 4.6, lunge: 3, mult: 0.85, fx: { a0: -0.12, a1: 0.12, r: 2.8, w: 1.5 } }),

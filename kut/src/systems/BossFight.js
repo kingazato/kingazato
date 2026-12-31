@@ -364,11 +364,12 @@ export class BossFight {
     const { e, t, T } = this.cine, k = Math.min(1, t / T), s = e.scale;
     const ease = 1 - (1 - k) ** 2;
     const fx = Math.sin(e.facing), fz = Math.cos(e.facing);
-    const side = 0.9 - 0.6 * ease, dist = (3.6 - 1.2 * ease) * Math.max(1, s * 0.85);
+    // def.giris: bakılan yükseklik (y), yana kayma (yan), uzaklık katı (uz); binici, kuş gövde ve ejderha için
+    const { y: hy = 1.55, yan = 0, uz = 1 } = e.def.giris || {}, side = 0.9 - 0.6 * ease + yan, dist = (3.6 - 1.2 * ease) * Math.max(1, s * 0.85) * uz;
     const x = e.pos.x + fx * dist + fz * side * s, z = e.pos.z + fz * dist - fx * side * s;
     const y = Math.max(heightAt(x, z) + 0.6, e.pos.y + (0.5 + 0.35 * ease) * s);
     camera.position.set(x, y, z);
-    camera.lookAt(e.pos.x, e.pos.y + (1.55 + 0.15 * ease) * s, e.pos.z);
+    camera.lookAt(e.pos.x, e.pos.y + (hy + 0.15 * ease) * s, e.pos.z);
     return true;
   }
 }
