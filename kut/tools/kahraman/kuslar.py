@@ -81,3 +81,22 @@ class Kus(Dev):
         for i in range(n): u=i/n; a=(i*2.399)%TAU; zz=z[0]+(z[1]-z[0])*u; c=v3(0,np.interp(zz,[.30,.51,.60],[.09,.225,.265]),zz); r=np.interp(zz,[.30,.51,.58],[.115,.076,.062]); q=v3(sin(a),cos(a)*.95,cos(a)*-.45); p=c+q*r; d=nrm(v3(sin(a)*.50,-.32+.35*cos(a),-1.)*1.); L.append(tuy(p,d,np.cross(d,nrm(q)),boy*(1.1-.4*u)*(1+.2*rs.randn()*.5),gen,-.12 if cos(a)>-.2 else .05,.3,5,1.,rs,.15))
         s.M.ekle('yele',birlestir(L),'telek',[('Neck',.8),('Body',.2)],kes=False,aci=180,yog=.9,boy=boy,**ren)
     def tepelik(s,n,boy,ren): L=[tuy(v3((i-(n-1)/2)*.012,.322-.0016*abs(i-(n-1)/2)**1.6,.555-.006*abs(i-(n-1)/2)),v3((i-(n-1)/2)*.09,.55,-.8),(1,0,0),boy*(1-.07*abs(i-(n-1)/2)),.0145,-.18,.3,6,1.,s.rs,.1) for i in range(n)]; s.M.ekle('tepelik',birlestir(L),'telek','Head',kes=False,aci=180,yog=1.1,boy=boy,**ren)
+def gogusluk(K,ad,pay,sinir,mat,n,by,yog,c0=v3(0,-.02,.10),z0=.02,**k): # göğse oturan dövme levha; sinir(v,yo)>0 içerisi, yo(v,d): merkezden bakış yönü
+    M=K.M; b=K.p('beden'); V,F=yumusat(b['V'],b['F'],6),b['F']; N=vnor(V,F); m=(b['V'][:,2]>z0)&(b['V'][:,1]>-.30); yo=lambda v,d:nrm(v-c0)@nrm(v3(*d)); v,f,_=kes(V+N*pay,F,m); v,f=bol(v,f); v=yumusat(v,f,3); v,f=dilimle(v,f,sinir(v,yo)); hn=vnor(v,f); a_,b_=seyrek(v,f,n); M.ekle(ad,kalin((a_,b_,kenaroz(a_,b_)),.008),mat,'Body',aci=70,hi=(v,hn),yog=yog,**k)
+    if by: L=[biye(v[np.r_[q,q[:1]]],by[1],90,6,True,yum=2) for q in halkalar(f) if len(q)>20]; M.ekle(ad+'b',birlestir(L),by[0],'Body',aci=180,yog=1.,kes=False)
+    return v,f
+kanatr=lambda x:np.interp(x,[.08,.3,.68,1.28,1.74],[.112,.096,.080,.064,.036]) # kanat kolunun zırhlı yarıçapı
+def kanatzirh(K,X,en,mats,by=None,mat='zirhli',yog=1.15): # kanat ön kenarında bindirmeli pullar
+    for i,x0 in enumerate(X):
+        def f(u,v,x0=x0,i=i): x=x0+en*(1-.03*i)*v; r=kanatr(x)+.012*(1-v)+.004; an=(u-.5)*2.7-.05; return x*1.,.100+r*sin(an)*.86,K.kz(x)-.020+r*cos(an)*.92
+        Kisi.levhalar(K.k,'kanatz%d_'%i,[(f,10,3,.006)],mat,lambda j,x0=x0:[(k,float(w[0])) for k,w in kanatw(np.array([float(x0)+.06]))],ikiz=True,yog=yog,aci=60,biye_=by,**mats[i%len(mats)])
+def kanatdiken(K,D_,mat='gumus',ad='kanatdiken',**mp): # D_: (x, boy, r) ön kenar dikenleri
+    L=[diken(v3(x,.10+kanatr(x)*.35,K.kz(x)-.02+kanatr(x)*.9),(.25,.45,1.),b,r,egr=v3(.02,.05,-.03),yassi=.6,n=6) for x,b,r in D_]; K.M.ekle(ad,birlestir(L),mat,[(k,np.concatenate([np.full(len(q[0]),float(kanatw(np.array([x[0]]))[j][1][0])) for q,x in zip(L,D_)])) for j,k in enumerate(('Wing1.L','Wing2.L','Wing3.L'))],ikiz=True,kes=False,aci=60,yog=1.,**mp)
+def pranga(K,sg,n_,zin=dict(koyu='#14161a',orta='#3a4048',acik='#a3adb8')):
+    e='.L' if sg>0 else '.R'; c=v3(sg*.139,-.50,-.050); K.M.ekle('pranga'+e[1],birlestir([tasi(torna([(.040,-.028),(.050,-.030),(.056,-.018),(.056,.018),(.050,.030),(.040,.028)],20),don(12),c)]),'soguk','Foot'+e,kes=False,aci=50,yog=1.2); p=c+v3(sg*.045,0,-.035); K.M.ekle('prangaz'+e[1],zincir(egri(np.array([p,p+v3(sg*.012,-.018*n_,-.02),p+v3(sg*.010,-.034*n_,-.05)]),30)[0],.030,n_,.36),'celik','Foot'+e,kes=False,aci=60,yog=.8,**zin)
+def saplanan(K,L_,renk=('#c9bda2','#6a4030')): # gövdeye saplı oklar: (x,z,yön,boy)
+    A=[];B=[]
+    for x,z,d,l in L_:
+        p=v3(x,.12,z); d=nrm(v3(*d)); q=p+d*l; A.append(tup(np.array([p,p+d*l*.5,q]),[.0075,.0072,.0070],6,4)); s_=nrm(np.cross(d,v3(.3,.2,1)))
+        for a in (0,120,240): w=don(0,0,0); t=nrm(s_*cos(np.radians(a))+np.cross(d,s_)*sin(np.radians(a))); B.append(kalin((np.array([q-d*.115,q-d*.10+t*.030,q-d*.010+t*.036,q]),np.array([[0,1,2],[0,2,3]]),np.array([[0,0],[1,.1],[1,.9],[0,1.]])),.0015)[:3])
+    K.M.ekle('okgovde',birlestir(A),'boynuzsu','Body',kes=False,aci=60,yog=.9,dip='#1d1610',renk='#4b392a',uc='#5e4a36',boyu=.6); K.M.ekle('oktuy',birlestir(B),'telek','Body',kes=False,aci=30,yog=1.,dip=renk[1],renk=renk[0],uc=renk[0],boy=.1)

@@ -43,7 +43,6 @@ if __name__=='__main__':
     def kulak(yir): 
         u=np.linspace(0,1,15)[None]; v=np.linspace(-1,1,9)[:,None]; w=np.interp(u,[0,.12,.40,.75,1.],[.020,.034,.032,.018,.001])*(1-.35*np.maximum(np.exp(-((u-yir[0])/.05)**2),np.exp(-((u-yir[1])/.04)**2))*(v>0)); X=np.stack([.070+.165*u+.0*v,-.006+.075*u**1.4+v*w,-.010-.070*u+.018*(1-v*v)*(1-u)-.010*np.abs(v)],-1); X=np.array([[T(p) for p in r] for r in X]); g=izgara(X,np.stack([v*w,np.broadcast_to(u*.16,(9,15))],-1)); return kalin((g[0],g[1],np.zeros((len(g[0]),2))),.0045)
     M.ekle('kulakL',kulak((.45,.72)),'gulderi','Head',aci=180,yog=1.5,kes=False,renk='#5a4238',koyu='#120d0b'); M.ekle('kulakR',ayna(kulak((.30,.62))),'gulderi','Head',aci=180,yog=1.5,kes=False,renk='#5a4238',koyu='#120d0b')
-    M.ekle('kulakhalka',birlestir([tasi(halka3(.0125,.0030,12,.05),R@don(0,20,0),T((.112+.030*i,-.032+.013*i,-.050-.021*i))) for i in range(3)]),'bronz','Head',aci=60,yog=1.4,kes=False)
     L=[]
     for i in range(80): a=pi+(i/79-.5)*2.6+rs.randn()*.05; b=.45+.75*rs.rand(); p=T((sin(a)*cos(b)*.066,.052+sin(b)*.066,-.026+cos(a)*cos(b)*.088)); L.append(tel(p,nrm(R@v3(sin(a)*.5,.05-.4*rs.rand(),cos(a)*.9)),nrm(p-T((0,.05,-.026))),.16+.16*rs.rand(),.0125,.10,4,egr=-.020))
     M.ekle('yele',birlestir(L),'kil',[('Head',.8),('Chest',.2)],kes=False,aci=180,yog=.8,golgesiz=1,dip='#060404',renk='#17110e',uc='#3f342b',tel=9.)

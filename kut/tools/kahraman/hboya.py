@@ -122,7 +122,7 @@ def pelerin2(c): # a: enine (m, 0 orta), b: boyuna (m, 0 üst): yün pelerin, tu
     if c.get('amb'): e=np.clip(tamga_(c['amb'],a/c['am'],(c['ay']-b)/c['am'])*1.,0,1)*(.60+.40*sm(fbm(P,24),.32,.52)); col=mix(col,hx(c.get('iplik','#c79a58')),e*.72); h=h+e*.0005
     d=w-np.abs(a); s=sm(d,.044,.041)*sm(d,.010,.013); k=dugum(b/.0155,(d-.0265)/.0130); k=k[0] if isinstance(k,tuple) else k; pay=np.clip(s*np.clip(k,0,1)+np.exp(-((d-.0435)/.0016)**4)+np.exp(-((d-.0105)/.0016)**4),0,1); col=mix(col,r2*.5,s*.6); col=mix(col,hx(c.get('iplik','#c79a58')),pay*.88); h=h+pay*.0009; pu=pu-.30*pay; me=me+.35*pay
     cm=sm(u+.10*(fbm(P,11)-.5),.72,1.04); col=mix(col,hx(c.get('camr','#33241a')),cm*.62); col=mix(col,col*.55,np.clip(.72-c['Ao'],0,1)); m=(col,h,pu,me*(1-cm))
-    if c.get('yan'): k=fbm(P,26)*.6+fbm(P,70)*.4; q=sm(u+.42*(k-.5),.93,1.0)*c['yan']; e=sm(k,.44,.62)*q; L=mix(dolu(n,'#b8240a'),hx('#ffb347'),np.clip(e*1.6-.7,0,1)); m=(mix(mix(col,hx('#0d0908'),q*.9),L,e*.9),h,pu,m[3]*(1-q),L*e[:,None])
+    if c.get('yan'): k=fbm(P,26)*.6+fbm(P,70)*.4; q=sm(u+.42*(k-.5),.93,1.0)*c['yan']; e=sm(k,.44,.62)*q; L=mix(dolu(n,c.get('yan1','#b8240a')),hx(c.get('yan2','#ffb347')),np.clip(e*1.6-.7,0,1)); m=(mix(mix(col,hx('#0d0908'),q*.9),L,e*.9),h,pu,m[3]*(1-q),L*e[:,None])
     return m
 @mal
 def kor(c): # kızgın taş/göz: ortası sarı, kenarı kızıl

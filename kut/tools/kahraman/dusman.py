@@ -44,3 +44,34 @@ def tuydemet(o,d,n,boy,w,rs,yay=.25,kiv=.10): # sallanan tüy demeti (kart tüyl
     L=[]; d=nrm(np.asarray(d,float)); x=nrm(np.cross(d,v3(.3,.2,1.))); 
     for i in range(n): e=nrm(d+x*yay*((i+.5)/n*2-1)+rs.randn(3)*.05); nn=nrm(np.cross(e,x)+rs.randn(3)*.2); y=np.cross(nn,e); b=boy*(.75+.35*rs.rand()); u=np.linspace(0,1,7); P=np.asarray(o,float)+e*(b*u)[:,None]+nn*(kiv*b*u**2)[:,None]; en=w*np.interp(u,[0,.12,.45,.85,1.],[.12,.70,1.,.70,.04]); L.append(serit(P,np.tile(nn,(7,1)),np.tile(y,(7,1)),en,.0016))
     return birlestir(L)
+def ew_(P): y=P[:,1]; e1=ss(y,1.00,.74); e2=ss(y,.58,.30); return [('Hips',1-e1),('Etek1',e1*(1-e2)),('Etek2',e1*e2)] # yerden süzülen etek
+def kadinbeden(ad,HED,tohum,sik=.26): # kollu kadın bedeni (alkarisi2 gibi sıkı bel)
+    from insan import insan; import hashlib; insan(ad+'_'+hashlib.md5(repr((HED,1.80)).encode()).hexdigest()[:8],HED,1.80,sik=sik); return Bey(ad,HED,1.80,tohum)
+def ruhkemik(K,sac=True): # etek, saç ve yen kemikleri
+    M=K.M; M.kemik('Etek1','Hips',(0,.94,0),(0,.50,0)); M.kemik('Etek2','Etek1',(0,.50,0),(0,.04,0)); sac and M.kemik('Sac1','Head',(0,1.62,-.10),(0,1.10,-.20)); sac and M.kemik('Sac2','Sac1',(0,1.10,-.20),(0,.35,-.26)); M.kemik('Yen.L','Forearm.L',(K.EL+K.WR)/2,(K.EL+K.WR)/2+v3(.03,-.34,-.05),1)
+def bacaksiz(K): # bacak kemiklerini kaldır, ağırlığı kalçaya ver
+    M=K.M; BC={k for k,*_ in M.K if k.split('.')[0] in ('Thigh','Shin','Foot')}; M.K[:]=[k for k in M.K if k[0] not in BC]
+    for q in M.PR:
+        if any(k in BC for k,_ in q['W']): q['W']=[('Hips' if k in BC else k,w) for k,w in q['W']]
+def yirtikyen(K,D,kes_=((pi*.80,.30,.16),(pi*1.05,.42,.18),(pi*1.28,.26,.14),(pi*.55,.20,.12),(pi*1.6,.22,.12)),kat=1.,ad='yen',mat='pelerin2',n=1700,**mp): # geniş yırtık yen, iki yana
+    sh,el,ha=K.SH,K.EL,K.WR; k_=np.array([0,.14,.32,.55,.80,1.]); ax=np.array([sh+(el-sh)*.52,sh+(el-sh)*.80,el,el+(ha-el)*.36,el+(ha-el)*.66,el+(ha-el)*.90]); nv,nu=40,60; v,u=np.mgrid[0:1:nv*1j,0:1:nu*1j]; al=u*TAU; c=np.stack([np.interp(v,k_,ax[:,i]) for i in range(3)],-1); d=nrm(ha-sh); R=yoneR(d,(0,1,0)); r=np.interp(v,k_,[.060,.066,.074,.090,.125,.160])*(1+(kat-1)*v)*(1+.07*sin(al*7+v*2)*ss(v,.2,1)); sg=kat*np.maximum(-cos(al),0)**1.4*np.interp(v,k_,[0,0,.015,.09,.26,.46]); X=c+R[:,0]*(sin(al)*r)[...,None]+R[:,1]*(cos(al)*r)[...,None]+v3(-.02,-1,-.10)*sg[...,None]+R[:,0]*(sin(al*6)*.012*sg*4)[...,None]
+    q=1.-v-.05-.055*np.abs(sin(al*5.5))-.035*np.abs(sin(al*13+1))
+    for a0,h_,wd in kes_: kk=(v-(1-h_))/h_; q=np.minimum(q,np.where(kk>0,(np.abs(al-a0-.05*sin(v*22))-wd*np.maximum(kk,0)**1.3)*.16,.2))
+    wy=lambda P:(lambda t,s_:[('UpperArm.L',1-t),('Forearm.L',t*(1-s_)),('Yen.L',t*s_)])(ss((P-el)@d,-.05,.05),ss((el+((P-el)@d)[:,None]*d-P)[:,1],.10,.36)); kumas(D,ad,X,q,n,wy,mat=mat,yog=1.05,gen=(9.,9.),**mp); K.M.PR[-1]['ikiz']=True; return X,R,ax,k_
+def pencel(K,ten,boy=(.092,.068),mat='boynuzsu',egr=.036,elmat='olu_el',damar=1.5,kel=None,**mp): # uzun tırnaklı ölü eli, iki yana; mp: tırnak malzemesi
+    M=K.M; V,F=K.V,K.F; m=(K.wo('Hand.L','Forearm.L')>.5)&((V-K.WR)@K.db>-.055)&(V[:,0]>.3); v,f_,_=kes(V,F,m); hv,hf=bol(v,f_); hn=vnor(hv,hf); a,b=seyrek(v,f_,1600); M.ekle('el',(a,b,np.c_[np.full(len(a),-9.),np.zeros(len(a))]),elmat,K.bw(a,('Forearm.L','Hand.L')),aci=180,ikiz=True,hi=(hv,hn),yog=1.5,renk=ten,damar=damar,eklem=K.eklemler(),bil=tuple(K.WR),yon=tuple(K.db),omuz=tuple(K.SH),dirsek=tuple(K.EL),**(kel or {})); L=[]
+    for i,(p,nr,d) in enumerate(K.tirnaklar().reshape(-1,3,3)): d=nrm(d); nr=nrm(nr); o=p-d*.004-nr*.006; b_=boy[0] if i else boy[1]; L.append(boynuz([o-d*.018,o+d*.012,o+d*b_*.5-nr*.008,o+d*b_-nr*egr],[.0094,.0090,.0060,.0005],7,9)[:3])
+    M.ekle('pence',birlestir(L),mat,'Hand.L',ikiz=True,kes=False,aci=180,yog=1.5,**(dict(boyu=.12,dip='#1a120e',renk='#2c211a',uc='#9a8258',halka=60.,hal=.4) if mat=='boynuzsu' and not mp else mp))
+def yosunlar(rs,NOK,b0=.14,b1=.20,g=.015): # ıslak yosun şeritleri
+    L=[]
+    for o in NOK: d=v3(rs.randn()*.10,-1,rs.randn()*.10); s=nrm(v3(rs.randn(),0,rs.randn())); u=np.linspace(0,1,8); b=b0+b1*rs.rand(); P=np.asarray(o)+d*(b*u)[:,None]+s*(.016*sin(u*7+rs.rand()*6)*u)[:,None]; L.append(serit(P,np.tile(np.cross(s,v3(0,1,0)),(8,1)),np.tile(s,(8,1)),g*(1-.7*u),.0016))
+    return birlestir(L)
+def daldal(rs,o,d,b,r,kat=3): # çatallı kuru dal
+    d=nrm(np.asarray(d,float)); P=[np.asarray(o,float)]; 
+    for i in range(5): d=nrm(d+rs.randn(3)*.24+v3(0,.05,0)); P.append(P[-1]+d*b/5)
+    L=[tup(np.array(P),r*np.linspace(1,.14,6),6,12)[:3]]
+    if kat>1:
+        for i in (1,2,3,4): e=nrm(nrm(P[i+1]-P[i])*.6+nrm(rs.randn(3)+v3(0,.4,0))*.85); L.append(daldal(rs,P[i],e,b*(.55-.07*i),r*(.62-.08*i),kat-1 if i<3 else 1))
+    return birlestir(L)
+def mum(o,b,r=.014): # erimiş mum ve alevi -> (mum, alev)
+    o=np.asarray(o,float); g=tasi(torna([(.0001,0),(r*1.7,0),(r*1.45,b*.12),(r*1.02,b*.30),(r,b*.85),(r*.92,b),(r*.55,b*.97),(.0001,b*.96)],10),None,o); return g,tasi(torna([(.0001,0),(r*.45,.006),(r*.50,.016),(r*.28,.034),(.0001,.052)],8),None,o+v3(0,b+.004,0))
