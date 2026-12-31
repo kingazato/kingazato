@@ -5,7 +5,6 @@ import * as THREE from 'three';
 // ve yakın planda deri, aşınma, lif dokusu veren gölgelendirici eki.
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler();
-const IDENT = new THREE.Quaternion();
 
 /** Sınıf başına [nefes hızı, gövde salınımı, baş salınımı] */
 export const LIFE_PROFILE = {
@@ -21,66 +20,6 @@ const FACE_Y = { yigit: 1.6872 };
 /** Hareketleri başka kahramandan aktarılanlar vuruş salınımını da ondan alır */
 const MOVES_LIKE = { ayca: 'suikast', demir: 'barbar' };
 const STRIDE = { barbar: 1.13, saman: 0.68, suikast: 1.04, yigit: 0.91, ayca: 0.98, demir: 1.08 };
-
-/**
- * İki elle tutulan silah (Barbar baltası, Şaman asası): silah kemiğini sağ ele kaydırır,
- * baltada sapı sol ele doğru en fazla ~14° döndürür. Her kare animasyondan sonra uygulanır,
- * bir sonraki karede animasyondan önce geri alınır.
- */
-export class GripFix {
-  constructor(skeleton, axe) {
-    this.axe = axe;
-    const bones = skeleton.bones;
-    this.weapon = bones.find((b) => b.name === (axe ? 'Axe' : 'Staff'));
-    this.base = new THREE.Vector3();
-    this.rotation = new THREE.Quaternion();
-    this.parentInverse = new THREE.Matrix4();
-    this.delta = new THREE.Quaternion();
-    this.axis = new THREE.Vector3();
-    this.wanted = new THREE.Vector3();
-    this.shift = new THREE.Vector3();
-    // Kemiğin bağlanma pozundaki bir noktayı, kemiğin şimdiki yerine göre silahın ebeveyn uzayında verir
-    const point = (bone, x, y, z) => {
-      const local = new THREE.Vector3(x, y, z).applyMatrix4(skeleton.boneInverses[bones.indexOf(bone)]), out = new THREE.Vector3();
-      return () => out.copy(local).applyMatrix4(bone.matrixWorld).applyMatrix4(this.parentInverse);
-    };
-    this.right = point(bones.find((b) => b.name === 'HandR'), -0.78, 1.42, 0);
-    this.left = point(bones.find((b) => b.name === 'HandL'), 0.78, 1.42, 0);
-    this.a = axe ? point(this.weapon, -0.44, 1.17, 0.36) : point(this.weapon, -0.46, 0, 0.27);
-    this.b = axe ? point(this.weapon, 0.75, 1.17, 0.36) : point(this.weapon, -0.46, 1.75, 0.27);
-    this.ok = !!(this.weapon && bones.find((b) => b.name === 'HandR'));
-  }
-  restore() {
-    if (this.changed) {
-      this.weapon.position.copy(this.base);
-      this.weapon.quaternion.copy(this.rotation);
-      this.changed = false;
-    }
-  }
-  apply() {
-    const w = this.weapon;
-    this.rotation.copy(w.quaternion);
-    this.base.copy(w.position);
-    this.changed = true;
-    this.parentInverse.copy(w.parent.matrixWorld).invert();
-    const hand = this.right(), a = this.a();
-    const axis = this.axis.subVectors(this.b(), a).normalize();
-    if (this.axe) {
-      const want = this.wanted.subVectors(this.left(), hand).normalize();
-      if (axis.dot(want) < 0) want.negate();
-      this.delta.setFromUnitVectors(axis, want);
-      const ang = this.delta.angleTo(IDENT);
-      if (ang > 0.24) this.delta.slerp(IDENT, 1 - 0.24 / ang);
-      w.quaternion.premultiply(this.delta);
-      axis.applyQuaternion(this.delta);
-      a.sub(w.position).applyQuaternion(this.delta).add(w.position);
-    }
-    const s = this.shift.subVectors(hand, a);
-    s.addScaledVector(axis, -axis.dot(s)).clampLength(0, 0.045);
-    w.position.add(s);
-    w.updateMatrixWorld(true);
-  }
-}
 
 /** Saç, püskül ve kumaş lifleri: dönüşe ve koşuya gecikmeli, yaylı tepki (gölgelendiriciye gider). */
 export class Fiber {
@@ -251,25 +190,6 @@ export function initLife(cm, def) {
   cm.lifeProfile = LIFE_PROFILE[kind];
   cm.focus = { value: new THREE.Vector2(0, FACE_Y[kind] || 0) };
   if (cm.lifeProfile) cm.fiber = new Fiber();
-}
-
-/** KutDetail ağı: gölge atmaz, uzakta çizim aralığı kısaltılabilsin diye kendi geometri kabını alır. */
-export function prepareDetailMesh(cm, mesh) {
-  mesh.castShadow = false;
-  const far = mesh.geometry.userData.kutFar;
-  if (!far) return;
-  cm.trimMesh = mesh; mesh.userData.noLod = true; // kendi uzak dizini var (trimRange)
-  cm.trimRange = far;
-  if ((cm.heroKind === 'barbar' || cm.heroKind === 'saman') && mesh.skeleton) {
-    const g = new GripFix(mesh.skeleton, cm.heroKind === 'barbar');
-    if (g.ok) cm.grip = g;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setIndex(mesh.geometry.index);
-  for (const [k, v] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(k, v);
-  geo.morphAttributes = mesh.geometry.morphAttributes;
-  geo.morphTargetsRelative = mesh.geometry.morphTargetsRelative;
-  mesh.geometry = geo;
 }
 
 function pose(cm, bone, x, y, z) {

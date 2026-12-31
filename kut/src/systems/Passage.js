@@ -162,7 +162,7 @@ export class Passage {
     const C = this.cave, g = this.g, P = g.player, c = g.cam, T = C.swap(); this.crossed = !this.crossed;
     T.point(P.pos); T.point(c.target); T.point(g.camera.position); if (g.goodPos) g.goodPos.copy(P.pos);
     P.facing += T.angle; P.face1 = P.facing; c.yaw += T.angle; if (c.vyaw !== undefined) c.vyaw += T.angle; if (P.ride && Number.isFinite(P.ride.yaw)) P.ride.yaw += T.angle;
-    P.mesh.position.copy(P.pos); P.mesh.rotation.y = P.facing; P.mesh.updateMatrixWorld(true); P.cm?.cape?.reset?.();
+    P.mesh.position.copy(P.pos); P.mesh.rotation.y = P.facing; P.mesh.updateMatrixWorld(true);
     for (const d of g.loot.drops) if (d.grp && P.pos.distanceTo(d.grp.position) < 60) T.point(d.grp.position);
   }
 

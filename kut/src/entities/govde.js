@@ -5,7 +5,7 @@ import { aim } from './gestures.js';
 
 /**
  * V62 (Yiğit, Suikastçı, Ayça) ve V63 (Barbar, Şaman, Demir) · altı kahramanın gövdeleri (tools/kahraman). Eli, bileği, çizmesi, maskesi, pelerini ve silahı modelin
- * kendisindedir; eski gövdelerin sonradan takılan parçaları (hands, feet, face, heroGear pelerini) bunlarda kullanılmaz.
+ * kendisindedir; sonradan takılan parça yoktur.
  * Burada: (1) silah gövdeden ayrılıp elin kemiğine takılır; iz, blok ve vuruş öbür kahramanlardaki gibi çalışır, (2) her duruşta el
  * önkolun doğrultusunda kalır; namluyu istenen yere önkol ekseninde dönme götürür, bilek yana kırılmaz, (3) etek, kuşak,
  * pelerin ve örgü hıza yaylanarak uyar, binekte sağrıya serilir, (4) göz kırpma, (5) tabanın yere basması için ayak ölçüleri,

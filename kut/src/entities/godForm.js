@@ -124,8 +124,6 @@ export function applyGod(cm, K) {
   const seen = new Set();
   cm.root.traverse((o) => { const m = o.material; if (!o.isMesh || !m?.isMeshStandardMaterial || seen.has(m)) return; seen.add(m);
     const tip = { KutKahraman: 'govde', KutSilah: 'silah', KutKalkan: 'kalkan', KutBoss: 'govde', KutKurk: 'kurk', KutPelerin: 'pelerin', KutForged: c.silahlar.includes(o) ? 'silah' : 'uzuv' }[m.name]; /* uzuv: el */ if (tip) kitBoya(m, U, tip, K, D, '', yeni); });
-  // Kademe zırhının omuzluk, alınlık ve göğüs süsü yerini tanrınınkine bırakır
-  if (K >= 2) for (const b of ['Head', 'Chest', 'UpperArmL', 'UpperArmR']) for (const o of bones[b]?.children || []) if (o.material?.name === 'KutGear') o.visible = false;
   // Parçalar dinlenme duruşunda, model ölçüsünde (metre) verilir; kemiğe o andaki yeriyle bağlanır
   c.tak = (bone, o) => { const b = bones[bone]; if (!b) return null; o.updateMatrix(); o.applyMatrix4(new THREE.Matrix4().copy(b.matrixWorld).invert().multiply((yeni ? cm.model : cm.root).matrixWorld)); b.add(o); own.push(o); return o; };
   c.silaha = (w, o) => { w.add(o); own.push(o); return o; }; // silahın kendi uzayında

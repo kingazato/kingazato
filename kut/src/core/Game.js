@@ -247,7 +247,7 @@ export class Game {
 
   setQuality(level, announce = true) {
     this.quality = level;
-    this.renderer.setQuality(level, this.world.sun); this.player?.cm?.fur?.set(level);
+    this.renderer.setQuality(level, this.world.sun);
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);
     const post = this.renderer.post, a2c = post ? !post.lite : !!this.renderer.r.getContextAttributes()?.antialias; // tek örneklemede kenar yumuşatması yaprağa delik açar (Yüksek'te açılıp Düşük'e geçince tuval tek örneklidir)

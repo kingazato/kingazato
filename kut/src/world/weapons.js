@@ -241,23 +241,6 @@ function kulBalta() {
   return g;
 }
 
-/** Adım 31 · Demir'in dağ çekici: örs biçimli iki yüzlü baş, bakır çerçeve, turkuaz tamga, deri sarımlı sap (tek ağ). */
-function dagCekic() {
-  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, max, PI } = Math;
-  f.m = 0.05; f.tube(0x3a2417, [[0, 0, 0], [0, 0.5, 0], [0, 1.0, 0]], (t) => 0.026 + 0.0025 * sin(t * 90) * (t < 0.55), 12, 60);
-  f.m = 0.75; f.egg(0x9c6a3a, 0, -0.02, 0, 0.042, 0.045, 0.042, 0, 12, 8); for (const y of [0.05, 0.55, 0.72]) f.ring(0xb87b42, y, 0.033, 0.033, 0, 0.008, 0, 14);
-  // Baş: x ekseni boyunca kare kesit, ortası ince, yüzleri geniş
-  const S = [[-0.23, 0.08], [-0.222, 0.096], [-0.17, 0.1], [-0.12, 0.082], [0, 0.074], [0.12, 0.082], [0.17, 0.1], [0.222, 0.096], [0.23, 0.08]];
-  const sq = (x) => Math.sign(x) * abs(x) ** 0.42;
-  f.patch(0x4a5560, 28, S.length - 1, (u, v, i) => { const a = u * 2 * PI, [x, r] = S[i] || S[S.length - 1]; return [x, 0.96 + r * sq(sin(a)), r * sq(cos(a)), 0.7 + 0.3 * abs(sin(2 * a)), abs(x) > 0.21 ? 0x6d7884 : 0x323b45]; });
-  for (const s of [-1, 1]) { f.patch(0x59636e, 28, 3, (u, v) => { const a = u * 2 * PI, r = 0.08 * v; return [s * (0.23 + 0.006 * (1 - v)), 0.96 + r * sq(sin(a)), r * sq(cos(a)), 0.75 + 0.2 * v]; });
-    f.tube(0xb87b42, Array.from({ length: 17 }, (_, k) => { const a = (k / 16) * 2 * PI; return [s * 0.148, 0.96 + 0.095 * sq(sin(a)), 0.095 * sq(cos(a))]; }), 0.011, 7, 48); }
-  f.tube(0xb87b42, [[0, 0.8, 0], [0, 0.87, 0]], 0.05, 12, 3); f.form(0xb87b42, [[1.02, 0.045, 0.045], [1.05, 0.035, 0.035], [1.09, 0.015, 0.015], [1.12, 0.002, 0.002]], 10);
-  f.m = 1; for (const z of [-1, 1]) for (const s of [-1, 1]) f.tube(0x59f0d8, [[s * 0.012, 0.9, z * 0.079], [s * 0.045, 0.96, z * 0.081], [s * 0.012, 1.015, z * 0.079]], 0.0065, 5, 10);
-  f.m = 0.03; for (let i = 0; i < 9; i++) f.tube(i % 2 ? 0x6b4a30 : 0x8b6847, [[0.028 * cos(i * 0.7), 0.74, 0.028 * sin(i * 0.7)], [0.05 * cos(i * 0.7), 0.67, 0.05 * sin(i * 0.7)], [0.045 * cos(i * 0.7), 0.6, 0.045 * sin(i * 0.7)]], (t) => 0.009 * (1 - t) + 0.002, 5, 5);
-  f.mesh(g); void max; return g;
-}
-
 /** Adım 31 · Demir Nöbetçi'nin kor kılıcı: kalın dövme ağız, ortasında yanan damar (tek ağ). */
 function korKilic() {
   const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
@@ -286,38 +269,4 @@ function korKalkan() {
   f.mesh(g); return g;
 }
 
-/** Adım 32 · Barbar'ın koca baltası: iki hilal ağız, kurt dişi oymalı göbek, kürk ve deri sarım (tek ağ). */
-function kurtBalta() {
-  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
-  f.m = 0.05; f.tube(0x4a2e1a, [[0, 0, 0], [0.01, 0.5, 0], [0, 1.24, 0]], (t) => 0.027 + 0.003 * sin(t * 80) * (t < 0.5), 11, 54);
-  f.m = 0.7; f.egg(0x8c9198, 0, -0.02, 0, 0.042, 0.05, 0.042, 0, 12, 8); for (const y of [0.05, 0.56, 0.8]) f.ring(0xb98a4c, y, 0.034, 0.034, 0, 0.008, 0, 14);
-  f.form(0x4d5259, [[0.9, 0.036, 0.036], [0.94, 0.062, 0.056], [1.04, 0.05, 0.046], [1.14, 0.062, 0.056], [1.18, 0.034, 0.034]], 14);
-  for (const s of [-1, 1]) f.patch(0x7a818a, 18, 18, (u, v) => { const a = s * u * 2 * PI, c = cos(a), k = s > 0 ? 1 : 0.82, h = (0.055 + 0.2 * v ** 1.7) * k; return [s * (0.035 + (0.215 * v - 0.075 * v * v * c * c) * k), 1.04 + h * c + 0.012 * v, 0.03 * sin(a) * (1 - 0.94 * v), 0.55 + 0.45 * v, v > 0.86 ? 0xe4e8ec : v > 0.7 ? 0x6b727a : 0x4b5058]; });
-  f.m = 0.8; for (const z of [-1, 1]) { for (const s of [-1, 1]) f.tube(0xc99a52, [[s * 0.06, 0.985, z * 0.03], [s * 0.115, 1.01, z * 0.024], [s * 0.135, 1.045, z * 0.02], [s * 0.115, 1.08, z * 0.024], [s * 0.06, 1.1, z * 0.03]], 0.0055, 6, 14); f.egg(0xc99a52, 0, 1.04, z * 0.046, 0.028, 0.034, 0.014, 0, 10, 7); }
-  f.tube(0x9aa1a9, [[0, 1.17, 0], [0, 1.25, 0], [0, 1.36, 0]], (t) => 0.026 * (1 - t) + 0.001, 8, 6);
-  f.m = 0.02; for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.03; f.tube(i % 3 ? 0x5a4030 : 0x8b6e50, [[r * cos(a), 0.88, r * sin(a)], [0.056 * cos(a), 0.81, 0.056 * sin(a)], [0.05 * cos(a + 0.2), 0.72 + 0.02 * (i % 4), 0.05 * sin(a + 0.2)]], (t) => 0.011 * (1 - t) + 0.001, 5, 5); }
-  for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; f.tube(0xe6dcc4, [[0.05 * cos(a), 0.78, 0.05 * sin(a)], [0.068 * cos(a), 0.72, 0.068 * sin(a)], [0.056 * cos(a), 0.66, 0.056 * sin(a)]], (t) => 0.009 * (1 - t) + 0.0008, 6, 5); }
-  f.mesh(g); void abs; return g;
-}
-
-/** Adım 32 · Kam asası: burgulu ardıç dalı, geyik boynuzu çatal, içinde ışıyan gök taşı, şerit, tüy ve çıngırak (tek ağ). */
-function kamAsasi() {
-  const g = new THREE.Group(), f = new Forge(), { sin, cos, PI } = Math;
-  f.m = 0.02; f.tube(0x5b3d24, Array.from({ length: 9 }, (_, i) => [0.012 * sin(i * 1.4), i * 0.187, 0.01 * cos(i * 1.7)]), (t) => 0.02 + 0.006 * t + 0.0025 * sin(t * 60), 11, 60);
-  f.tube(0x7a5632, Array.from({ length: 30 }, (_, i) => { const t = i / 29, a = t * 15; return [0.026 * cos(a), 0.95 + 0.5 * t, 0.026 * sin(a)]; }), 0.006, 5, 70);
-  f.m = 0.75; for (const y of [0.02, 0.62, 0.92, 1.47]) f.ring(0xc99a4a, y, 0.03, 0.03, 0, 0.009, 0, 14);
-  f.m = 0.04;
-  for (const s of [-1, 1]) { // boynuzlar
-    const P = [[0, 1.47, 0], [s * 0.09, 1.52, 0], [s * 0.135, 1.63, 0.01], [s * 0.1, 1.76, 0], [s * 0.12, 1.88, -0.01]]; f.tube(0xd9c8a4, P, (t) => 0.021 * (1 - t) ** 0.7 + 0.002, 9, 22);
-    f.tube(0xd9c8a4, [[s * 0.128, 1.58, 0], [s * 0.185, 1.62, 0.01], [s * 0.21, 1.7, 0.01]], (t) => 0.012 * (1 - t) + 0.001, 7, 8); f.tube(0xd9c8a4, [[s * 0.112, 1.71, 0], [s * 0.165, 1.77, 0], [s * 0.18, 1.84, 0]], (t) => 0.01 * (1 - t) + 0.001, 7, 8);
-  }
-  f.m = 1; f.gem(0x7fdcff, 0, 1.6, 0, 0.046, 0.068, 0.046);
-  f.m = 0.75; for (let i = 0; i < 3; i++) { const a = i * 2.1; f.tube(0xc99a4a, [[0.02 * cos(a), 1.49, 0.02 * sin(a)], [0.056 * cos(a + 0.4), 1.57, 0.056 * sin(a + 0.4)], [0.04 * cos(a + 0.8), 1.64, 0.04 * sin(a + 0.8)]], (t) => 0.006 * (1 - t) + 0.0015, 6, 9); }
-  f.m = 0; ['', 0xb3372a, 0xe6dcc4, 0x2f6d86, 0xb3372a, 0xe6dcc4, 0x2f6d86].forEach((c, i) => { if (!i) return; const a = i * 1.05, w = 0.017, L = 0.26 + 0.07 * (i % 3); // çaput şeritleri
-    for (const y of [-1, 1]) f.patch(c, 3, 9, (u, v) => { const r = 0.034 + 0.05 * sin(v * 2.6), b = a + 0.25 * sin(v * 5 + i), o = (u - 0.5) * w * 2 * y; return [r * cos(b) - o * sin(b), 1.44 - L * v, r * sin(b) + o * cos(b), 0.95 - 0.25 * v]; }); });
-  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; f.tube(0x2a2622, [[0.034 * cos(a), 1.42, 0.034 * sin(a)], [0.075 * cos(a), 1.33, 0.075 * sin(a)], [0.07 * cos(a), 1.2, 0.07 * sin(a)]], (t) => 0.003 + 0.014 * sin(PI * t) * (1 - 0.4 * t), 5, 9); }
-  f.m = 0.8; for (let i = 0; i < 4; i++) { const a = i * 1.57; f.egg(0xc99a4a, 0.05 * cos(a), 1.41, 0.05 * sin(a), 0.013, 0.016, 0.013, 0, 8, 6); }
-  f.mesh(g); return g;
-}
-
-export const WEAPON_BUILDERS = { kurtBalta, kamAsasi, korKilic, korKalkan, dagCekic, staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };
+export const WEAPON_BUILDERS = { korKilic, korKalkan, staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };

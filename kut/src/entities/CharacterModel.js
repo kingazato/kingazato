@@ -1,11 +1,8 @@
 import { forgedMaterial } from '../world/forge.js';
 import { indexed } from '../world/weld.js';
-import { addFace, faceReady } from './face.js';
-import { addFur } from './fur.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
 import { gaitPhase, gaitPose, initGait } from './gait.js';
-import { holdWeapon, initHands } from './hands.js';
 import { aimFeet } from './feet.js';
 import { applyActs, initFlask } from './acts.js';
 import { duzBilek, govdeMetal, govdeYuz, initGovde, initGovdeAyak, kumasSal } from './govde.js';
@@ -18,7 +15,7 @@ import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
 import { applyGod } from './godForm.js';
-import { initLife, patchHeroMaterial, prepareDetailMesh, updateLife, heroLight } from './heroLife.js';
+import { initLife, patchHeroMaterial, updateLife, heroLight } from './heroLife.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
 
@@ -168,7 +165,7 @@ function gutLight(sh, gut) {
 }
 /** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
 function bossMaterial(m, cm, tur = '') {
-  const hero = !tur && HERO.test(cm.def.model.url), ek = tur ? '-' + tur + cm.heroKind : '';
+  const ek = tur ? '-' + tur + cm.heroKind : '';
   const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = tur === 'silah' ? { value: new THREE.Vector4(1, 1, 1, 0) } : (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
@@ -178,10 +175,10 @@ function bossMaterial(m, cm, tur = '') {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
-    if (hero) { heroLight(sh); addFace(sh, cm); } else if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
+    if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
     if (cm.gut) gutLight(sh, cm.gut);
   };
-  m.customProgramCacheKey = () => (hero ? 'kuthero' : cm.gut ? 'kutgut' : 'kutboss' + ek);
+  m.customProgramCacheKey = () => (cm.gut ? 'kutgut' : 'kutboss' + ek);
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
@@ -252,7 +249,7 @@ async function clipsFor(def, gltf) {
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
   static async create(def, look, tier = 1, god = 0) {
-    const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url)]);
+    const gltf = await loadGltf(def.model.url);
     const clips = await clipsFor(def, gltf);
     const cm = new CharacterModel(gltf, def, clips);
     if (cm.kaynak) initGovde(cm, (ad) => { const m = cm.kaynak.clone(); m.name = ad; cm.mats.push(bossMaterial(m, cm, 'silah')); return m; }); // V62: silah ayrılır, bilek ve kumaş kemikleri tanınır
@@ -263,10 +260,8 @@ export class CharacterModel {
     if (trim) for (const m of cm.mats) if (m.name === 'brass') m.color.set(trim);
     if (trim && cm.metalTrim) { const c = new THREE.Color(trim); cm.metalTrim.value.set(c.r, c.g, c.b, tier === 3 ? 0.62 : 0.5); }
     await cm.attachWeapons(def.weapons || []);
-    def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
-    if (!cm.govde) initHands(cm); initGait(cm); if (cm.govde) initGovdeAyak(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
+    initGait(cm); if (cm.govde) initGovdeAyak(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
-    if (!cm.govde) addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     return cm;
   }
@@ -278,7 +273,6 @@ export class CharacterModel {
   static async warm(cm, game) {
     const r = game?.renderer?.r;
     if (cm.bossGlow && game?.quality === 'low') cm.halveTextures();
-    cm.fur?.set(game?.quality);
     if (!r?.compileAsync) return;
     try {
       await Promise.race([r.compileAsync(cm.root, game.camera, game.scene), new Promise((res) => setTimeout(res, 4000))]);
@@ -346,7 +340,6 @@ export class CharacterModel {
         o.geometry = g;
         (this.mountLOD ??= []).push(g);
       }
-      if (src.name === 'KutDetail') prepareDetailMesh(this, o); // göz kapağı, kaş, saç/püskül ağı
       if (!seen.has(src)) {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
@@ -690,7 +683,6 @@ export class CharacterModel {
       for (let i = this.posed.length - 1; i >= 0; i--) this.posed[i][0].quaternion.copy(this.posed[i][1]); // sondan başa: aynı kemik iki kez eklendiyse ilk hâline döner
       this.posed = null;
     }
-    this.grip?.restore();
     const walks = gaitPhase(this, dt);
     this.mixer.update(dt);
     updateLife(this, dt);
@@ -713,13 +705,11 @@ export class CharacterModel {
     if (this.fiber) this.fiber.update(this.root, dt, this.turn || 0, this.current === this.actions.run || this.current === this.actions.sprint ? 1 : 0);
     if (this.gesture && !this.pose) applyGesture(this, dt);
     if (applyActs(this, dt)); else if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
-    // Binekte (pose) sol el dizgini tutar (reins.js), iki elle kavrama uygulanmaz
-    if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
-    if (this.govde) duzBilek(this, dt); else holdWeapon(this, dt); if (this.feet) aimFeet(this);
+    if (this.govde) duzBilek(this, dt); if (this.feet) aimFeet(this);
     if (this.govde) kumasSal(this, dt);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
-    this.after?.(dt); this.cape?.update(dt); this.fur?.update(dt); this.god?.update(dt);
+    this.after?.(dt); this.god?.update(dt);
   }
 
   /**
@@ -759,7 +749,7 @@ export class CharacterModel {
     this.mixer.stopAllAction();
     this.root.removeFromParent();
     this.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); // kemik dokusu ekran kartında kalmasın
-    this.cape?.mesh.geometry.dispose(); this.fur?.mesh.geometry.dispose(); this.god?.dispose();
+    this.god?.dispose();
     for (const m of this.mats) m.dispose();
   }
 }

@@ -43,3 +43,8 @@ V62 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ gör
 yigit.glb, suikast.glb, ayca.glb (yeni gövdeler; Ayça'nın maskesi gövdenin parçasıdır, maske.glb kaldırıldı)
             - Beden ve yüz biçiminin temeli: MakeHuman temel insan ağı ve biçim hedefleri, CC0 1.0. Giysi, zırh, silah, doku, tamga: tools/kahraman/.
             - Hareketler aynı adlı eski dosyalardan (tools/kahraman/kaynak, pakete girmez).
+V63 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ görseli kullanılmadı):
+barbar.glb, saman.glb, demir.glb (yeni gövdeler; silahları gövde dosyasının içindedir, kodla kurulan eski silahlar kaldırıldı)
+            - Beden ve yüz biçiminin temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, doku, tamga: tools/kahraman/.
+            - Balta ve çekiçteki Göktürk harfleri: Noto Sans Old Turkic, SIL OFL 1.1 (resme basıldı, yazı tipi pakete girmez).
+            - Hareketler aynı adlı eski dosyalardan (tools/kahraman/kaynak, pakete girmez).
