@@ -79,7 +79,7 @@ export function tuft(f, col, x, y, z, dx, dy, dz, w, tip = col) {
 // ------------------------------------------------------------------ tanımlar
 Object.assign(ENEMY_TYPES, {
   boru: {
-    name: 'Kara Börü', make: makeWolf, model: null, hp: 46, dmg: 10, speed: 2.4, run: 8.2, aggro: 20, range: 2, pack: 22, skirmish: 1.15,
+    name: 'Kara Börü', fall: 'side', make: makeWolf, model: null, hp: 46, dmg: 10, speed: 2.4, run: 8.2, aggro: 20, range: 2, pack: 22, skirmish: 1.15,
     windup: 0.45, strike: 0.2, recover: 0.4, xp: 34, radius: 0.55, scale: 1.12, blood: '#7a1f1a', respawn: 45, fx: '#ff7a4a', voice: 'growl',
     moves: {
       bite: { windup: 0.42, strike: 0.2, recover: 0.4, mult: 0.8, range: 2, arc: 1.4, lunge: 4, fx: { a0: -0.6, a1: 0.6, r: 1.2, w: 0.4 } },

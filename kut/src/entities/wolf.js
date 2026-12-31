@@ -3,7 +3,7 @@ import bin from '../assets/kurt/kurt.bin?inline';
 import tex from '../assets/kurt/kurt.webp?inline';
 import { heightAt } from '../world/Terrain.js';
 import { LEAF_MATS } from '../world/foliage.js';
-import { giydir } from './hayvanGovde.js';
+import { giydir, serilsin } from './hayvanGovde.js';
 
 /**
  * V56 · Kara Börü. Gövdesi gerçek kurt oranlarında tek parça bir ağdır (tools/kurt: hacimlerin yumuşak birleşimi, kürk yönünde
@@ -24,6 +24,9 @@ const BONES = [
 /** Yeni gövdenin kemik adları -> buradakiler */
 const ES = { Body: 'body', Chest: 'chest', Rump: 'rump', Neck: 'neck', Head: 'head', Jaw: 'jaw', Ears: 'ears', Tail1: 'tail', Tail2: 'tail2', Tail3: 'tail3' };
 for (const [a, b] of [['On', 'f'], ['Ark', 'b']]) for (const s of ['L', 'R']) for (let i = 1; i < 5; i++) ES[a + i + s] = b + s.toLowerCase() + (i > 1 ? i : '');
+
+/** Yan yatmış kurt: bacaklar gevşek, baş ve kuyruk yere uzanmış (derece). */
+const OLU = { body: [0], chest: [6, 4], rump: [-6, 6], neck: [22, 0, 10], head: [-6, 0, 12], jaw: [16], ears: [-20], fl: [-24, 0, -14], fl2: [30], fl3: [22], fl4: [10], fr: [10, 0, 2], fr2: [16], fr3: [14], fr4: [10], bl: [16, 0, -14], bl2: [-14], bl3: [12], bl4: [6], br: [-12, 0, 2], br2: [6], br3: [8], br4: [6], tail: [34, 0, -14], tail2: [10, 0, -10], tail3: [6] };
 
 let G = null, map = null;
 /** Yakın ve uzak ağ; bare: kürk kartları olmadan yalnız gövde (ruh kurtlar). */
@@ -150,6 +153,7 @@ export function makeWolf(eskiMi = false) {
     const up = 0.78 * R + 0.42 * S.stalk + 0.25 * w + 0.5 * lp - 0.35 * hurt, sway = (0.10 + 0.06 * k) * sin(T * 1.6) + S.tx;
     B.tail.rotation.set(up - pit * 0.5 - flex * 0.6 + 0.05 * k * sin(gal * 2), sway * 0.5, sway * 0.35); B.tail2.rotation.set(up * 0.35 + 0.10 * R * sin(gal - 1), sway * 0.5, sway * 0.5 + 0.05 * sin(T * 1.6 - 0.7)); B.tail3.rotation.set(up * 0.12 - 0.12 * (1 - R) + 0.14 * R * sin(gal - 1.8), sway * 0.4, sway * 0.5 + 0.08 * sin(T * 1.6 - 1.4));
   };
+  serilsin(root, B, OLU, 0.45);
   root.userData.act(0, 0, 0, 0);
   return root;
 }

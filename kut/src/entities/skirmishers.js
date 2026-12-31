@@ -2,7 +2,7 @@ import { TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
 import { rigged, loft, hash } from './steppeFoes.js';
-import { giydir, iskelet } from './hayvanGovde.js';
+import { giydir, iskelet, serilsin } from './hayvanGovde.js';
 
 /**
  * Bozkırın vurkaççıları:
@@ -71,6 +71,8 @@ export function makeBird() { const { root, B } = rigged('karakus', BIRD, buildBi
 const KUS_ES = { Body: 'body', Neck: 'neck', Head: 'head', Jaw: 'jaw', Tail: 'tail', Wing1L: 'wl', Wing2L: 'wl2', Wing3L: 'wl3', Wing1R: 'wr', Wing2R: 'wr2', Wing3R: 'wr3', LegL: 'lg', LegR: 'rg' };
 export const makeKus = (url, isik = 1) => () => { const { root, B } = iskelet(BIRD); giydir(root, url, B, KUS_ES, { isik, yaricap: 2.6, merkez: [0, 1.6, 0], yedek: makeBird }); return ucur(root, B); };
 
+/** Yere düşmüş kuş: kanatlar yarı açık yere serili, boyun yana düşmüş (derece). */
+const KUS_OLU = { body: [8, 0, 10], neck: [30, 24, 0], head: [16, 30, 20], jaw: [16], tail: [-4], wl: [0, 10, -17], wl2: [0, 34, 2], wl3: [0, 30, 4], wr: [0, 14, -3], wr2: [0, -46, -4], wr3: [0, -26, -4], lg: [58], rg: [40] };
 function ucur(root, B) {
   root.userData.B = B;
   let h = 1.75, dive = 0, fold = 0, T = 0;
@@ -96,6 +98,7 @@ function ucur(root, B) {
     B.tail.rotation.x = 0.1 + 0.12 * fl - 0.3 * dive;
     B.lg.rotation.x = B.rg.rotation.x = lerp(0.9, -1.0, max(dive, down * 0.7));
   };
+  serilsin(root, B, KUS_OLU, 0.55, ['body', 0.24]);
   root.userData.act(0, 0, 0, 0);
   return root;
 }

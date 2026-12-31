@@ -337,9 +337,10 @@ export class Enemy {
           }
         }
       } else {
-        if (this.stateT > 0.9) this.mesh.position.y -= dt * 0.7 * this.scale;
+        const yik = this.body.userData.yik; yik?.(this.stateT, this); // V64: kendi yere seriliş duruşu olan hayvanlar
+        if (this.stateT > (yik ? 1.6 : 0.9)) this.mesh.position.y -= dt * 0.7 * this.scale;
         if (this.def.fall === 'side') this.mesh.rotation.z = damp(this.mesh.rotation.z, 1.35, 5, dt); // at yanına devrilir
-        else this.mesh.rotation.x = damp(this.mesh.rotation.x, -1.3, 5, dt);
+        else this.mesh.rotation.x = damp(this.mesh.rotation.x, yik ? 0 : -1.3, 5, dt);
       }
       if (this.stateT > 3) this.mesh.visible = false;
       if (this.respawnT < 1e9 && (this.askT = (this.askT || 0) - dt) <= 0 && this.stateT > 3.2) { // yerine kim, nereye doğacak (seyrek bakılır)
