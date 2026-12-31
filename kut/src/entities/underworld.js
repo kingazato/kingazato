@@ -3,7 +3,7 @@ import { makeYilan } from './hayvanGovde.js';
 import * as THREE from 'three';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
-import { Forge, forgedMaterial, forgedPart, pivot, TAU, vec3 } from '../world/forge.js';
+import { Forge, TAU, vec3 } from '../world/forge.js';
 const { sin, cos, PI } = Math;
 
 let CD = 0xe8d19e;
@@ -49,20 +49,6 @@ function fO(e, t, n, r, i, a) {
     e.tube(t < 2 ? wD : 5587764, [o(n), o(n + 0.012), o(n + 0.023)], a * 0.171 * (1 - n) ** 0.75, 10, 2);
   }
 }
-let pO = [-1, 1];
-let mO = (e) => (t) => 4e-4 + e * (1 - t) ** 0.72;
-let hO = 592921;
-let gO = 2438992;
-let _O = 1778236;
-let vO = 4666724;
-let yO = 0xb67435;
-let bO = 0xffc665;
-let xO = 0xead4a7;
-let SO = 7640493;
-let CO = 6682111;
-let wO = 1215079;
-let TO = 472375;
-let EO = 3730331;
 let dk = ENEMY_TYPES.abasi;
 ((ENEMY_TYPES.kor = {
   ...dk,
@@ -115,7 +101,6 @@ let dk = ENEMY_TYPES.abasi;
       { name: `Kül Savuruşu`, moves: [`claw1`, `claw2`], w: 2 },
     ],
   }));
-let fk = new THREE.MeshBasicMaterial({ color: 7995203 });
 let pk = {
   ...dk.moves.charge,
   windup: 0.74,

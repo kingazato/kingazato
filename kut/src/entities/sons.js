@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Forge, TAU } from '../world/forge.js';
+import { TAU } from '../world/forge.js';
 import { BEASTS } from '../data/bestiary.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
 import { ENEMY_TYPES } from './Enemy.js';

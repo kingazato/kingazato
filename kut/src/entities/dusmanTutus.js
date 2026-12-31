@@ -68,10 +68,10 @@ function yayli(cm, b, K) {
   const alt = V(K.alt), ust = V(K.ust), avuc = V(K.tut), cek = V(K.cek), dinlen = alt.clone().lerp(ust, 0.5), kertik = dinlen.clone(), d = V(), hedef = V(), kut = V();
   // Yayın kendi eksenleri (sol elin uzayında): y yukarı uç, z kirişten avuca doğru (okun yönü)
   const ye = ust.clone().sub(alt).normalize(), ze = avuc.clone().sub(dinlen); ze.addScaledVector(ye, -ze.dot(ye)).normalize(); const yerelI = Q().setFromRotationMatrix(M.makeBasis(d.crossVectors(ye, ze).clone(), ye, ze)).invert();
-  let q = 0, ger = 0;
+  let q = 0;
   return (h, u) => {
     const T = cm.tutus, nis = T.st === 'windup' || T.st === 'strike' || T.st === 'chain', w = T.st === 'windup' ? T.w : 0; q += ((nis ? 1 : 0) - q) * min(1, h * (nis ? 9 : 5)); if (T.st === 'dead') q = 0;
-    const cekis = ease(sat((w - 0.30) / 0.45)); ger = T.st === 'windup' ? cekis : 0; const tutar = w > 0.24;
+    const cekis = ease(sat((w - 0.30) / 0.45)); const tutar = w > 0.24;
     if (!u && q > 0.02) {
       const R = cm.root.getWorldQuaternion(Q()), k = cm.root.getWorldScale(d).x; yer(b.UpperArmL, hedef); X.set(-0.10, 0.02, 1).normalize().applyQuaternion(R); // nişan yönü
       const uzun = (yer(b.UpperArmL, A).distanceTo(yer(b.ForearmL, B)) + B.distanceTo(yer(b.HandL, C))) * 0.97; kut.set(0.55, -0.8, 0).applyQuaternion(R); const nisan = X.clone(); kol(cm, b.UpperArmL, b.ForearmL, b.HandL, hedef.addScaledVector(nisan, uzun).clone(), kut, q);
