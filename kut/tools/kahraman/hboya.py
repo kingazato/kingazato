@@ -48,6 +48,7 @@ def cilt(c):
     for e in c.get('tirnak',()): v=X-e[:3]; u=v@e[6:9]; w=np.cross(e[6:9],e[3:6]); y=v@w; z=v@e[3:6]; q=sm(np.maximum(np.abs(y)/.0052,np.abs(u)/.0066),1.05,.90)*(z>-.0045)*(np.abs(z)<.012); ke=sm(np.maximum(np.abs(y)/.0052,np.abs(u)/.0066),1.35,1.05)*(1-q)*(z>-.0045)*(np.abs(z)<.012); col=mix(col,base*[1.12,.98,.92]+.05,q*.75); col=mix(col,base*.45,ke*.6); r=r-q*.22; h=h+q*.0003-ke*.0004
     ky=c.get('kil',.35); kt=gur(np.c_[a*9,b*14,0*a],6.)*.6+k*.4; km=(a>-5)*sm(b,.34,.44)*sm(np.abs(a),2.7,1.4)*ky; col=mix(col,hx('#1d1511'),np.clip(sm(kt,.60,.80)*km,0,1)*.55)
     for y0,x0,l,eg in c.get('yara',()): d=np.hypot((X[:,1]-y0-eg*(P[:,0]-x0)),0); q=np.exp(-(d/.0022)**2)*sm(np.abs(P[:,0]-x0),l,l*.8)*(P[:,2]>0); col=mix(col,base*[1.18,.88,.82]+.04,q*.8); h=h+q*.0008
+    if 'kul' in c: col=kulle(c,col)
     if 'boya' in c: p=np.clip(BOYA[c['boya']](c,X,f,g,k),0,1); br=hx(c.get('boyar','#7d1518')); as_=sm(f*.5+g*.5+k*.2,.36,.56); p=p*(.40+.60*as_); col=mix(col,mix(dolu(n,br*.62),br*1.12,g),p*.92); r=r+p*.14
     ct,tt=__import__('kboya').govde(c,col) if 'toz' in c else (col,0); return catlak(c,(ct,h,np.clip(r-.06*db-.05*(1-f),.3,.9),np.zeros(n)))
 def _pence(x,y,n=3,ar=.34,w=.085): # üç pençe izi: -1..1 kutuda
@@ -60,7 +61,13 @@ def _boya_barbar(c,X,f,g,k): # sol kolda koç boynuzu ve kuşaklar, göğüste p
     x=np.mod(a/TAU*5+.5,1)*2-1; y=(b-.2165)/.036; o=np.maximum(o,tamga_('koc',x*.52,y*.52)*(np.abs(y)<1.05)); o=o*kol*sol
     s=np.exp(-((b-.02)/.12)**6)*0; q=_pence((a-.35)/.72,(b-.045)/.085,3)*kol*sol; o=np.maximum(o,q); r_=~sol&kol; y=np.minimum.reduce([np.abs(b+wv-t) for t in (.205,.225,.245)]); return np.maximum(o,sm(y,.0050,.0034)*r_)
 def _boya_yok(c,X,f,g,k): return np.zeros(c['n'])
-BOYA=dict(barbar=_boya_barbar,yok=_boya_yok)
+def _boya_cizgi(c,X,f,g,k): # kollarda düzensiz kalın kuşaklar, omuzdan aşağı akan çizgiler
+    a,b=c['a'],c['b']; kol=(a>-5); wv=.010*(g-.5)+.006*sin(a*3+1.); o=np.zeros(c['n'])
+    for y,w in ((.075,.013),(.112,.006),(.215,.016),(.262,.006),(.330,.010)): o=np.maximum(o,sm(np.abs(b+wv-y),w,w*.7))
+    q=np.mod(a/TAU*9+.12*sin(b*40),1)*2-1; return np.maximum(o,sm(np.abs(q),.30,.18)*sm(b,.215,.205)*sm(b,.105,.115)*(g>.35))*kol
+BOYA=dict(barbar=_boya_barbar,yok=_boya_yok,cizgi=_boya_cizgi)
+def kulle(c,col): # tene sinmiş kül ve is: kul = (kül rengi, is rengi, kül payı, is payı)
+    ak,iz,ka,ki=c['kul']; P=c['P']; f=fbm(P+3,7); g=fbm(P,42); k=gur(P,300); q=sm(f*.62+g*.38+(k-.5)*.10,.40,.62); col=mix(col,hx(iz)*(.7+.6*g)[:,None],q*ki*.9); w=sm(fbm(P+11,9)*.55+g*.35+k*.10,.50,.62); col=mix(col,hx(ak)*(.8+.4*k)[:,None],w*ka); return mix(col,hx(iz)*.6,np.clip(.80-c['Ao'],0,1)*.9*ki)
 @mal
 def yuz(c):
     """ten + yaş: alın ve göz kenarı kırışıkları, elmacık gölgesi, yara, yüz boyası. yas 0..1, pence: (x,y,yarıçap) savaş boyası, bant: göz bandı boyası"""
@@ -71,6 +78,7 @@ def yuz(c):
         q=np.maximum(q,bz(x,.0062,.0010)*sm(np.abs(y-gy-.022),.011,.006)*.9); nl=c['yz']['burun'][0]; q=np.maximum(q,bz(x,.0215+.55*np.clip(nl+.004-y,0,.05),.0019)*sm(y,nl-.040,nl-.030)*sm(y,nl+.010,nl+.0)*.8); q=np.maximum(q,bz(y,gy-.0135-.10*(x-gx)+3.*(x-gx)**2*3,.0014)*sm(np.abs(x-gx),.017,.012)*.6); q=q*on*yas; col=mix(col,base*[.52,.40,.36],np.clip(q,0,1)*.62); h=h-q*.0011
         el=np.exp(-(((x-.050)/.013)**2+((y-gy+.045)/.017)**2))*on*yas; col=mix(col,base*[.66,.55,.52],el*.30); lk=sm(gur(P,260),.86,.95)*sm(fbm(P,16),.5,.7); col=mix(col,base*[.62,.46,.38],lk*yas*.5)
     for x0,y0,l,eg in c.get('yara',()): d=np.abs(P[:,0]-x0-eg*(y-y0)); k=np.exp(-(d/.0016)**2)*sm(np.abs(y-y0),l,l*.75)*on; col=mix(col,base*[1.22,.90,.84]+.05,k*.75); h=h-k*.0007
+    if 'kul' in c: col=kulle(c,col)
     br=hx(c.get('boyar','#7d1518')); as_=.45+.55*sm(f*.5+g*.5,.36,.56); p=np.zeros(n)
     if 'pence' in c: x0,y0,R=c['pence']; p=np.maximum(p,_pence((P[:,0]-x0)/R*.95+.35*(y-y0)/R,(y-y0)/R,3)*on)
     if 'bantboya' in c: y0,y1=c['bantboya']; p=np.maximum(p,sm(y+.006*(g-.5),y0,y0+.002)*sm(y+.006*(g-.5),y1,y1-.002)*on)

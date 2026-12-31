@@ -116,6 +116,8 @@ class Model:
         D=np.stack(D,1); w=np.exp(-(D-D.min(1,keepdims=True))/t); w/=w.sum(1,keepdims=True); return [(k,w[:,i]) for i,k in enumerate(ad)]
     def ekle(s,ad,g,mat,W,aci=60,yog=1.,grup=0,kes=True,ikiz=False,h=None,hi=None,**mp):
         V,F,A=(g[0],g[1],g[2] if len(g)>2 else np.zeros((len(g[0]),2))); W=[(W,1.)] if isinstance(W,str) else W; W=[(k,np.broadcast_to(np.asarray(w,float),(len(V),)).copy()) for k,w in W]
+        t=sum(w for _,w in W)<1e-6 # hiçbir kemiğe bağlanmamış köşe kaybolmasın
+        if t.any(): next((w for k,w in W if k=='Chest'),W[0][1])[t]=1.
         s.PR.append(dict(ad=ad,V=np.asarray(V,float),F=np.asarray(F,int),A=np.asarray(A,float),mat=mat,W=W,aci=aci,yog=yog,grup=grup,kes=kes,ikiz=ikiz,sdf=h,hi=hi,mp=mp)); return s.PR[-1]
     def heykel(s,ad,H,n,mat,t=.022,hh=.009,ek=None,aci=180,**k): V,F=H.ag(n,hh,ek); return s.ekle(ad,(V,F),mat,H.agirlik(V,t),aci,h=(H.M,H.nb),**k)
     def kaydet(s):
