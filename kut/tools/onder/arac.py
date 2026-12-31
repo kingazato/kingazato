@@ -72,7 +72,7 @@ class Heykel:
         return s.K.index(b)
     def _ek(s,tip,c,R,par,kemik,k,op,sim,boya):
         q=np.zeros(24); q[0]=tip; q[1]=op; q[2]=max(k if k is not None else s.k,1e-4); q[3]=sim; q[4]=s._kid(kemik); q[23]=s._kid(kemik[:-2]+'.R' if kemik.endswith('.L') else kemik); q[5]=boya; s.nb=max(s.nb,boya+1); q[6:9]=c; q[9:18]=np.asarray(R).T.ravel(); q[18:18+len(par)]=par; s.P.append(q); return s
-    def el(s,c,r,kemik,don_=(0,0,0),k=None,op=1,sim=0,boya=0): r=np.broadcast_to(r,(3,)); return s._ek(0,c,don(*don_),r,kemik,k,op,sim,boya)
+    def el(s,c,r,kemik,don_=(0,0,0),k=None,op=1,sim=0,boya=0,R=None): r=np.broadcast_to(r,(3,)); return s._ek(0,c,don(*don_) if R is None else np.asarray(R)@don(*don_),r,kemik,k,op,sim,boya)
     def ko(s,a,b,r1,r2,kemik,sx=1.,sy=1.,k=None,op=1,sim=0,boya=0,ust=(0,1,0)): a,b=np.asarray(a,float),np.asarray(b,float); return s._ek(1,a,yoneR(b-a,ust),(np.linalg.norm(b-a),r1,r2,sx,sy),kemik,k,op,sim,boya)
     def ku(s,c,h,kemik,don_=(0,0,0),r=.01,k=None,op=1,sim=0,boya=0,R=None): return s._ek(2,c,don(*don_) if R is None else R,(*h,r),kemik,k,op,sim,boya)
     def yol(s,pts,r,kemik,n=8,boya=0,k=None,sim=0,sx=1.,sy=1.,ust=(0,1,0),op=1):

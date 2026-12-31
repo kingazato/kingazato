@@ -263,5 +263,177 @@
    "pelerin": -1,
    "pelerinbiye": -1
   }
+ },
+ "barbar2": {
+  "src": "barbar",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Inspect",
+   "AxeDrop",
+   "AxeSweep",
+   "GroundSplit",
+   "Fury",
+   "Dodge_L",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1,
+  "matName": "KutKahraman",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55,
+   "AxeDrop": 85,
+   "AxeSweep": 85,
+   "GroundSplit": 85,
+   "Fury": 85
+  },
+  "kol": {
+   "Idle": [
+    0.55,
+    0.3,
+    1,
+    0.35
+   ]
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0,
+   "cizmekurk": 0.6,
+   "cizmekurkz": 0.6,
+   "on": 0.3,
+   "arka": 0.3
+  }
+ },
+ "saman2": {
+  "src": "saman",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Inspect",
+   "Cross",
+   "Punch",
+   "Invoke",
+   "Roar",
+   "Dodge_L",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1,
+  "matName": "KutKahraman",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55,
+   "Cross": 85,
+   "Punch": 85,
+   "Invoke": 85,
+   "Roar": 85,
+   "Idle": 95
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "konc": 0.6
+  },
+  "kolL": {
+   "Idle": [
+    0.62,
+    0.3,
+    1.0,
+    0.35
+   ]
+  },
+  "kolR": {
+   "Idle": [
+    0.95,
+    0.4,
+    -0.42,
+    0.82
+   ]
+  },
+  "yon": {
+   "Idle": [
+    0,
+    1,
+    0
+   ]
+  },
+  "egim": {
+   "Idle": 12
+  }
+ },
+ "demir2": {
+  "src": "demir",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Inspect",
+   "AxeDrop",
+   "AxeSweep",
+   "GroundSplit",
+   "Fury",
+   "Dodge_L",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1,
+  "matName": "KutKahraman",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55,
+   "AxeDrop": 85,
+   "AxeSweep": 85,
+   "GroundSplit": 85,
+   "Fury": 85
+  },
+  "kol": {
+   "Idle": [
+    0.55,
+    0.3,
+    1,
+    0.35
+   ]
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0,
+   "on": 0.3
+  },
+  "dalga": {}
  }
 }

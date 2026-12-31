@@ -44,6 +44,7 @@ for p in PR:
     for _ in range(2): vm=np.zeros(w.max()+1,bool); vm[w[p['F'][g]].ravel()]=1; g=vm[w[p['F']]].any(1)
     top+=(~g).sum(); p['F']=p['F'][g]
 say('atılan görünmez üçgen',top,'çevrilen parça',cev)
+yok=[p['ad'] for p in PR if not len(p['F'])]; PR=[p for p in PR if len(p['F'])]; yok and say('hiç görünmeyen parça atıldı:',*yok)
 def agr(W):
     n=len(W[0][1]); M=np.zeros((n,len(SR)),'f4')
     for k,w in W: M[:,SR.index(k)]+=w
@@ -78,7 +79,10 @@ def ao(P,Nr,uz=.38):
             h=HG.ray_cast(o,Vector(d),uz); w+=k; s+=k*(1. if h[0] is None else (h[3]/uz)**.8*.9)
         r[q]=s/max(w,1e-6)
     return r[inv.ravel()]
-AO=ao(V,N); say('köşe',len(V),'üçgen',len(F),'ao')
+AO=ao(V,N)
+for i,p in enumerate(PR): # kürk ve saç kökü: gömülü köşe kapkara kalmasın
+    if p['mp'].get('aomin'): s_,l_=p['uvn']; AO[s_:s_+l_]=np.maximum(np.nan_to_num(AO[s_:s_+l_]),p['mp']['aomin'])
+say('köşe',len(V),'üçgen',len(F),'ao')
 tri=np.full((R_,R_),-1,np.int32); bc=np.zeros((R_,R_,3),np.float32); Q=(U[F]*R_).astype(float)
 @njit(cache=True)
 def raster(Q,tri,bc,T):
