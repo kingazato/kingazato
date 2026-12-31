@@ -70,12 +70,26 @@ def toka(o,T,N,B,g,h,r=.004,dil=True): # dikdörtgen toka: g kayış boyunca, h 
     return birlestir(k)
 def percinler(P,N,r,n=8): return percin(np.asarray(P),np.asarray(N),r,n)
 
-def zarf(bv,bf,LMX,r0x,y0x,z0=.018,nv=50,nu=144,pay=.010,kalk=.020,dal=0.): # beden üstünden sarkan halka örtü: yukarıdan aşağı en geniş yarıçap
+def zarf(bv,bf,LMX,r0x,y0x,z0=.018,nv=50,nu=144,pay=.010,kalk=.020,dal=0.,Lt=None): # beden üstünden sarkan halka örtü: yukarıdan aşağı en geniş yarıçap
     from scipy.ndimage import gaussian_filter as gf2
-    th=np.linspace(0,TAU,nu,endpoint=False); vv=np.linspace(0,1,nv); an=np.minimum(th,TAU-th); L=np.interp(an,*LMX); r0,y0=np.interp(an,*r0x),np.interp(an,*y0x); GI=Isin([(bv,bf)]); ys=np.linspace(1.62,.90,145); RR=np.maximum(GI.r(th[None],ys[:,None],z0,0.,.10,.45)+pay,r0[None]); RR=np.maximum.accumulate(np.where(ys[:,None]>y0[None],r0[None],RR),0); RR=np.maximum.accumulate(gf2(RR,(1.5,3.),mode=('nearest','wrap')),0); R,Y=np.zeros((nv,nu)),np.zeros((nv,nu))
+    th=np.linspace(0,TAU,nu,endpoint=False); vv=np.linspace(0,1,nv); an=np.minimum(th,TAU-th); L=np.interp(an,*LMX) if Lt is None else np.interp(th,*Lt); r0,y0=np.interp(an,*r0x),np.interp(an,*y0x); GI=Isin([(bv,bf)]); ys=np.linspace(1.62,.90,145); RR=np.maximum(GI.r(th[None],ys[:,None],z0,0.,.10,.45)+pay,r0[None]); RR=np.maximum.accumulate(np.where(ys[:,None]>y0[None],r0[None],RR),0); RR=np.maximum.accumulate(gf2(RR,(1.5,3.),mode=('nearest','wrap')),0); R,Y=np.zeros((nv,nu)),np.zeros((nv,nu))
     for i in range(nu): k=ys<=y0[i]; rr=np.r_[r0[i],RR[k,i]]; yy=np.r_[y0[i],ys[k]]; s=np.r_[0,np.cumsum(np.hypot(np.diff(rr),np.diff(yy)))]; R[:,i]=np.interp(vv*L[i],s,rr); Y[:,i]=np.interp(vv*L[i],s,yy)
     Y+=kalk*np.clip(vv[:,None]*L[None]/.05,0,1); R+=dal*(sin(th*8+.6)+.6*sin(th*13+2.))[None]*vv[:,None]**.8; X=np.stack([R*sin(th),Y,z0+R*cos(th)],-1); g=np.arange(nv*nu).reshape(nv,nu); g=np.c_[g,g[:,:1]]; return X,np.stack([g[:-1,:-1].ravel(),g[:-1,1:].ravel(),g[1:,1:].ravel(),g[1:,:-1].ravel()],1),L
 def ayna(g): return (g[0]*[-1,1,1],g[1][:,::-1],*g[2:]) # sağa çevir
 def halkala(X): return np.concatenate([X,X[:,:1]],1)
 def disa(V,F): # yüzleri eksenden dışa bakacak biçimde çevir (çarpışma ağları)
     F=np.asarray(F); n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); c=V[F].mean(1); k=(n*c*[1,0,1]).sum(1)<0; F=F.copy(); F[k]=F[k][:,::-1]; return V,F
+
+def tutus(j,r=.0125): # kabza: dört parmağın kıvrımının ortasından geçen doğru. o orta, RD sütunları (yan, sırt, namlu); f önkol, h el yönü
+    WR,EL=j('wrist.L'),j('lowerarm01.L'); KN=(j('finger3-1.L')+j('finger4-1.L'))/2; f=nrm(WR-EL); h=nrm(KN-WR); ek=nrm(j('finger2-1.L')-j('finger5-1.L')); av=nrm(np.cross(ek,h)); av=av if av@(j('finger3-3.L')-KN)>0 else -av; C=[]
+    for i in (2,3,4,5): # parmağın avuç yanı: eklemlerin iç çemberi
+        q=np.array([j(f'finger{i}-1.L'),j(f'finger{i}-2.L'),j(f'finger{i}-3.L'),j(f'finger{i}-3.L_uc')]); n_=nrm(np.cross(q[1]-q[0],q[2]-q[1])); e1=nrm(q[1]-q[0]); e2=nrm(np.cross(n_,e1)); e2=e2 if e2@(q[2]-q[0])>0 else -e2; X=np.stack([(q-q[0])@e1,(q-q[0])@e2],1); A=np.c_[2*X,np.ones(4)]; c=np.linalg.lstsq(A,(X**2).sum(1),rcond=None)[0][:2]; C.append(q[0]+e1*c[0]+e2*c[1])
+    C=np.array(C); o=C.mean(0); b=np.linalg.svd(C-o)[2][0]; b=b if b@ek>0 else -b; b=nrm(b-av*(b@av)*.85); ub=nrm(np.cross(b,av)); ub=ub if ub@h>0 else -ub; RD=np.stack([np.cross(ub,b),ub,b],1); return dict(o=o,RD=RD,f=f,h=h,b0=ek,av=av,C=C)
+
+def bilek(ad,E,sap=22.): # paket.mjs için: düz bilek düzeltmesi. q eli önkol doğrultusuna getirir ve serçe yanına sap° yatırır; b namlu yönü (sol el, dünya)
+    import json; f,h=E['f'],E['h']; c=np.cross(h,f); g=np.degrees(np.arctan2(np.linalg.norm(c),h@f)); R=Rd(c,g) if g>.05 else np.eye(3); b=R@E['RD'][:,2]; ax=nrm(np.cross(b,f)); R=Rd(ax,sap)@R
+    w=np.sqrt(max(0,1+np.trace(R)))/2; q=[(R[2,1]-R[1,2])/(4*w),(R[0,2]-R[2,0])/(4*w),(R[1,0]-R[0,1])/(4*w),w]; os.makedirs(f"{os.environ['CIKTI']}/{ad}",exist_ok=True); json.dump(dict(f=f.tolist(),q=[float(x) for x in q],b=(R@E['RD'][:,2]).tolist()),open(f"{os.environ['CIKTI']}/{ad}/bilek.json",'w')); print('bilek: namlu-önkol',round(float(np.degrees(np.arccos(np.clip(R@E['RD'][:,2]@f,-1,1)))),1))
+def tel(o,d_,n_,boy,gen,sark,m=3,egr=0.): # yassı kürk teli: kök gömülü ve dar, ortası geniş, ucu sivri
+    d_=nrm(np.asarray(d_,float)); t=np.linspace(0,1,m+1)[:,None]; P=o+d_*boy*t+v3(0,-1,0)*sark*boy*t**2+n_*egr*t**1.7; T=nrm(np.gradient(P,axis=0)); S=nrm(np.cross(T,n_)+1e-9); w=gen*np.array([.35,1.,.74,0.])[:m+1,None]; V_=np.concatenate([P[:-1]-S[:-1]*w[:-1],P[:-1]+S[:-1]*w[:-1],P[-1:]]); F_=[]
+    for i in range(m-1): F_+=[[i,i+m,i+1],[i+m,i+m+1,i+1]]
+    F_.append([m-1,2*m-1,2*m]); tt=t[:,0]; return V_,np.array(F_),np.stack([np.r_[np.zeros(m),np.full(m,.18),.09],np.r_[tt[:-1],tt[:-1],1.]],1)

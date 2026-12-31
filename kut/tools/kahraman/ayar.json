@@ -40,6 +40,25 @@
     "p": 0.15,
     "b": 4
    }
+  },
+  "bilek": {
+   "hep": 55,
+   "TwinSlash": 85,
+   "LeftStab": 85
+  },
+  "kol": {
+   "Idle": [
+    0.62,
+    0.3,
+    1,
+    0.3
+   ],
+   "Inspect": [
+    0.5,
+    0.3,
+    1,
+    0.3
+   ]
   }
  },
  "yigit2": {
@@ -75,6 +94,113 @@
     "p": 0,
     "b": 5
    }
+  },
+  "bilek": {
+   "hep": 55,
+   "Slash": 85,
+   "Block": 70
+  },
+  "kol": {
+   "Idle": [
+    0.55,
+    0.28,
+    1,
+    0.35
+   ]
+  }
+ },
+ "ayca2": {
+  "src": "ayca",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Inspect",
+   "TwinSlash",
+   "LeftStab",
+   "RightStab"
+  ],
+  "ds": 1,
+  "glow": 1,
+  "matName": "KutKahraman",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "dalga": {
+   "Kuyruk.L": {
+    "x": 3,
+    "y": 1,
+    "z": 2,
+    "p": 0,
+    "b": 5
+   },
+   "Kuyruk.R": {
+    "x": 3,
+    "y": 1,
+    "z": 2,
+    "p": 0.3,
+    "b": 5
+   },
+   "Kusak": {
+    "x": 3,
+    "y": 2,
+    "z": 3,
+    "p": 0.15,
+    "b": 4
+   },
+   "Pelerin": {
+    "x": 1.5,
+    "y": 0.5,
+    "z": 1,
+    "p": 0,
+    "b": 5,
+    "s": 0.55
+   },
+   "PelerinOrta": {
+    "x": 2.5,
+    "y": 1,
+    "z": 1.5,
+    "p": 0.12,
+    "b": 6
+   },
+   "PelerinUc": {
+    "x": 4,
+    "y": 1.5,
+    "z": 2,
+    "p": 0.25,
+    "b": 7
+   },
+   "Orgu": {
+    "x": 2.5,
+    "y": 1,
+    "z": 2,
+    "p": 0.2,
+    "b": 2,
+    "s": 0.5
+   }
+  },
+  "bilek": {
+   "hep": 55,
+   "TwinSlash": 85,
+   "LeftStab": 85,
+   "RightStab": 85
+  },
+  "kol": {
+   "Idle": [
+    0.62,
+    0.26,
+    1,
+    0.3
+   ],
+   "Inspect": [
+    0.5,
+    0.26,
+    1,
+    0.3
+   ]
   }
  }
 }

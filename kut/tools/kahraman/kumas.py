@@ -43,6 +43,6 @@ def aktar(P,V,W,k=6): # yakın köşelerden ağırlık
 def disari(P,V,F,pay): # bedenin içine düşen noktayı dışarı iter
     N=vnor(V,F); d,i=cKDTree(V).query(P,k=4); w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); q=(V[i]*w[...,None]).sum(1); n=nrm((N[i]*w[...,None]).sum(1)); h=((P-q)*n).sum(1); return P+n*np.maximum(pay-h,0)[:,None]*(d[:,0]<.08)[:,None]
 def seyrek(V,F,n,*X): # sadeleştir; ek diziler en yakın köşeden
-    import fast_simplification; f=ucg(F).astype('i4'); a,b=fast_simplification.simplify(V.astype('f4'),f,target_count=n,agg=4); a=a.astype(float); _,i=cKDTree(V).query(a); return (a,b.astype(int),*[x[i] for x in X])
+    import fast_simplification; f=ucg(F).astype("i4"); a,b=fast_simplification.simplify(V.astype("f4"),f,target_count=n,agg=4) if n<len(f) else (V,f); a=a.astype(float); _,i=cKDTree(V).query(a); return (a,b.astype(int),*[x[i] for x in X])
 if __name__=='__main__':
     import sys, os, pickle; y=sys.argv[1]; V,F,p,c,kw=pickle.load(open(y+'.pkl','rb')); np.save(y+'.npy',sim(V,F,p,c,**kw)); os.remove(y+'.pkl')
