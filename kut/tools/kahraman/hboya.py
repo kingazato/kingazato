@@ -330,3 +330,26 @@ def olu_el(c): # solgun el: parmaklara doğru kararan deri, kabarık damar
     m=list(MAL['cilt'](c)); P=c['P']; X=np.stack([np.abs(P[:,0]),P[:,1],P[:,2]],1); t=(X-np.asarray(c['bil']))@np.asarray(c['yon']); f=fbm(P,40); k=sm(t+.035*(f-.5),.030,.125); m[0]=mix(m[0],mix(dolu(c['n'],'#120608'),hx('#3a1318'),f),k*.93); m[2]=m[2]-.12*k; return tuple(m)
 @mal
 def kiziliplik(c): P=c['P']; n=c['n']; f,g=fbm(P,20),np.abs(sin(P[:,1]*2600+P[:,0]*2600)); col=mix(dolu(n,'#3a0608'),hx('#a5181c'),np.clip(.15+.8*f+.25*(g-.5),0,1)); return col,(g-.5)*.0004,np.full(n,.82),np.zeros(n)
+@mal
+def postu(c): # kürkün altındaki deri ve kısa tüy: tel tel çizik, yer yer dökülmüş, yaralar [(yer,yarıçap)]
+    P=c['P']; n=c['n']; y_=np.asarray(c.get('yon',(0,-.5,-1.)),float); y_/=np.linalg.norm(y_); Q=P-(P@y_)[:,None]*y_*.90; t=gur(Q*230,1.)*.55+gur(Q*90+3,1.)*.45; f,g=fbm(P,7),fbm(P,40); k,r,u=hx(c.get('dip','#0a090b')),hx(c.get('renk','#221f24')),hx(c.get('uc','#4a4348')); col=mix(dolu(n,k),r,np.clip(.1+1.1*t+.5*(f-.5),0,1)); col=mix(col,u,np.clip((t-.62)*2.2,0,1)*(.3+.6*f)); h=t*.0022; pu=np.full(n,.82)
+    ds=sm(fbm(P+5,5.5)+.25*(g-.5),.60,.70)*c.get('uyuz',0.); de=mix(dolu(n,'#2a1c1c'),hx('#5b4240'),g); col=mix(col,de,ds*.8); h=h*(1-.7*ds); pu=mix_(pu,.55,ds)
+    for o,s in c.get('yara',()): d=np.linalg.norm((P-np.asarray(o))*np.array([1,1.,1.]),axis=1)/s+.7*(fbm(P,22)-.5); w=sm(d,1.,.72); e=np.exp(-((d-1.)/.16)**2); lif=gur(np.c_[P[:,1]*120,P[:,2]*30,P[:,0]*40],1.); col=mix(col,mix(dolu(n,'#2c0506'),hx('#8f2a22'),lif),w*.95); col=mix(col,hx('#160405'),e*.7); h=h-w*.0035+w*lif*.0016; pu=mix_(pu,.26,w)
+    col=mix(col,hx('#050405'),np.clip(.70-c['Ao'],0,1)*1.2); return col,h,pu,np.zeros(n)
+@mal
+def kurtbas(c): # kurt başı: cz=(yer,R,ölçek) yerel; agz ağız boşluğu (yer,R,yarıçaplar); kemik=1 ise sol yanakta et ve kemik açılır; cene=1 alt çene
+    o,R,s=c['cz']; q=(c['P']-np.asarray(o))@np.asarray(R)/s; P=c['P']; n=c['n']; x,y,z=q[:,0],q[:,1],q[:,2]; ax=np.abs(x); d_=np.stack([x,y-.01,z-.34],1); d_/=np.linalg.norm(d_,axis=1,keepdims=True)+1e-9; an=np.arctan2(y+.01,ax+1e-6); t=gur(np.c_[an*16,ax*60,z*14],1.)*.5+gur(np.c_[an*42,ax*140,z*30],1.)*.5; f,g=fbm(P,16),fbm(P,90); k,r,u=hx(c.get('dip','#0a090b')),hx(c.get('renk','#262228')),hx(c.get('uc','#5a5256')); col=mix(dolu(n,k),r,np.clip(.1+1.05*t+.6*(f-.5),0,1)); col=mix(col,u,np.clip((t-.55)*2.,0,1)*(.25+.55*f)); boz=sm(z,.10,.24)*sm(y,-.045,.0)*(1-sm(y,.035,.06)); col=mix(col,hx(c.get('boz','#77706e'))*(.5+.7*t)[:,None],boz*.60); h=t*.0022; pu=np.full(n,.78)
+    gc=np.exp(-(((ax-.050)/.026)**2+((y-.046)/.018)**2))*sm(z,.05,.08)*(0 if c.get('cene') else 1); col=mix(col,hx('#060405'),np.clip(gc*1.3,0,1)*.9)
+    bu=sm(z,.300,.312)*sm(y,-.022,-.012)*(0 if c.get('cene') else 1); bp,_=hucre(q,150,3); col=mix(col,mix(dolu(n,'#0b090a'),hx('#2c2527'),np.clip(bp*2,0,1)),bu); h=mix_(h,np.clip(bp,0,.3)*.003,bu); pu=mix_(pu,.24,bu)
+    ds=np.zeros(n)
+    if c.get('dudak') is not None: L=c['dudak']; ds=sm(np.abs(y-np.interp(z,L[0],L[1])),.0125,.006)*sm(z,.03,.07); col=mix(col,hx('#0d0708'),ds*.95); pu=mix_(pu,.30,ds)
+    for (p0,p1,w0) in c.get('pence',()): # pençe izi: iki ucu sivri yarık, içi et, kenarı kabuk
+        p0,p1=np.asarray(p0),np.asarray(p1); d=p1-p0; u=np.clip(((q-p0)@d)/(d@d),0,1); dd=np.linalg.norm(q-p0-u[:,None]*d,axis=1)/(w0*np.sqrt(np.clip(1.02-(2*u-1)**2,0,1)))+.45*(f-.5); w=sm(dd,1.,.75); e=np.exp(-((dd-1.15)/.30)**2); col=mix(col,hx('#1a0605'),e*.8); col=mix(col,mix(dolu(n,'#1c0404'),hx('#64201a'),g),w); h=mix_(h,-.0016,w); pu=mix_(pu,.30,w)
+    if c.get('agz') is not None:
+        a0,aR,ar=c['agz']; e=np.linalg.norm(((q-np.asarray(a0))@np.asarray(aR))/np.asarray(ar),axis=1); w=sm(e,1.12,1.03); kv=np.abs(np.mod(z/.016,1)-.5)*2; et=mix(dolu(n,'#2c070a'),hx('#8d4146'),.15+.9*g); et=mix(et,hx('#b56e6c'),sm(kv,.55,1.)*.4); et=mix(et,hx('#0c0203'),sm(z,.13,.06)); col=mix(col,et,w); h=mix_(h,(kv-.5)*.0012,w); pu=mix_(pu,.20,w)
+    col=mix(col,hx('#050304'),np.clip(.66-c['Ao'],0,1)*1.1); return col,h,pu,np.zeros(n)
+@mal
+def kurtgoz(c): # yuvarlak bebekli hayvan gözü. gz=[(yer,R,yarıçap)]; kor=1 olan sıradaki göz perdelidir
+    P=c['P']; n=c['n']; L=c['gz']; D=np.stack([np.linalg.norm(P-np.asarray(g[0]),axis=1) for g in L]); k=D.argmin(0); q=np.stack([(P-np.asarray(g[0]))@np.asarray(g[1])/g[2] for g in L])[k,np.arange(n)]; r=np.hypot(q[:,0],q[:,1]); t=np.arctan2(q[:,1],q[:,0]); f=gur(np.c_[t*4,r*2,0*r],6.); ir=c.get("ir",.70); col=mix(dolu(n,c.get("dis","#a02008")),hx(c.get("ic","#ffc060")),np.clip(1.10-r/ir*.95+.35*(f-.5),0,1)); col=mix(col,hx('#120605'),sm(r,ir-.06,ir+.04)); b=sm(r,.27,.21); col=mix(col,hx('#020101'),b); e=(1-b)*sm(r,ir,ir-.12)*(q[:,2]>0); em=col*(e*c.get('guc',1.5))[:,None]
+    if c.get('perde') is not None: w=(k==c['perde']); p=mix(dolu(n,'#8f8a82'),hx('#c9c6bd'),f); p=mix(p,hx('#5a2a26'),sm(np.abs(gur(np.c_[q[:,0]*3,q[:,1]*3,0*r],2.)-.5),.05,.0)*.5); p=mix(p,hx('#1a1210'),sm(r,.80,.95)); col=np.where(w[:,None],p,col); em=np.where(w[:,None],0,em)
+    return col,np.zeros(n),np.full(n,.09),np.zeros(n),em
