@@ -34,6 +34,7 @@ Kızıl Tuğbeyi, Pas Bey, Buz Karası, Yelbeğen'in Gölgesi, Yutpa ve Al Karı
 - Bütün boss dövüşlerinde kamera, bossun başını can çubuğunun altında tutuyor (önceden yalnız önderlerde ve son bölümlerin bosslarındaydı).
 - Uçar Han'ın, atlı Karaş Han'ın ve ejderhanın giriş sahnesinde kamera artık yüzlerini gösteriyor.
 - Gece, yeraltı ve alt bozkır gibi loş yerlerde düşmanlar kapkara kalmıyor; renkleri ve ayrıntısı seçiliyor.
+- Telefon ısınmasın diye yeni gövdelerin gölgesi sade üçgen listesiyle çiziliyor (3-10 kat az üçgen; gölgenin biçimi, okçunun yayı ve tuğlar korunuyor). Düşman uzaklaşırken sadeleşme de bir basamak daha yumuşak: 1 cm hassasiyetli yeni bir ara düzey var.
 - Ejderha ölünce boynu yere iniyor. Eskiden bütün gövde dikiliyordu.
 
 ## Kaldırılanlar

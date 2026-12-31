@@ -4,7 +4,7 @@ import SimplifyWorker from './simplify.worker.js?worker&inline';
 
 /**
  * Uzaklığa göre sadeleşen modeller ve hafif gölgeler (telefon ısısı için).
- *  - Gölge: gölge haritasında bir nokta ~5 cm'dir; her büyük parça oraya 2 cm (çoğaltılan ağaç ve taş 4 cm) hassasiyetle sadeleşmiş üçgen
+ *  - Gölge: gölge haritasında bir nokta ~5 cm'dir; her büyük parça oraya 2 cm (iskeletli gövde 1 cm, çoğaltılan ağaç ve taş 4 cm) hassasiyetle sadeleşmiş üçgen
  *    listesiyle çizilir. Görünen model değişmez.
  *  - Uzaklık: parça uzaklaştıkça hatası ekranda bir noktayı geçmeyen en sade listeye geçer.
  *  - Boy: ekranda birkaç noktadan küçük kalan tekil parça (100 m ötedeki kemer tokası) hiç çizilmez.
@@ -12,7 +12,7 @@ import SimplifyWorker from './simplify.worker.js?worker&inline';
  * Listeler ayrı iş parçacığında hazırlanır, oyunun karelerini bekletmez (tarayıcı izin vermezse ana parçacıkta,
  * karede en çok bir küçük parça). Hazır olana dek model olduğu gibi çizilir.
  */
-const ERR = [0.005, 0.02, 0.08, 0.35, 0.6], SKIN = 2, SHADOW = 0.02; // izin verilen sapma (metre)
+const ERR = [0.005, 0.01, 0.02, 0.08, 0.35, 0.6], SKIN = 3, SHADOW = 0.02; // izin verilen sapma (metre)
 const PIECE = 2000; // iş parçacığı yoksa oynarken bir karede işlenen en çok üçgen
 const V = new THREE.Vector3(), SP = new THREE.Sphere(), M = new THREE.Matrix4();
 
@@ -148,7 +148,7 @@ export class Lod {
     const L = this; let was = null, range = 0, G = null;
     o.onBeforeShadow = function (r, ob, cam, sc, geo) {
       const D = L.data(L.origin(geo)); G = null;
-      if (D.shadow === undefined) { if (!D.asked) { D.asked = true; const og = L.origin(geo); L.jobs.push({ geo: og, k: -1, scale: L.scaleOf(o), w: D.tri, bulk: o.isInstancedMesh ? 2 : 1 }); } return; }
+      if (D.shadow === undefined) { if (!D.asked) { D.asked = true; const og = L.origin(geo); L.jobs.push({ geo: og, k: -1, scale: L.scaleOf(o), w: D.tri, bulk: o.isInstancedMesh ? 2 : o.isSkinnedMesh ? 0.5 : 1 }); } return; }
       if (!D.shadow || (geo.index && geo.index.count <= D.shadow.count)) return;
       G = geo; was = geo.index; range = geo.drawRange.count; geo.index = D.shadow; geo.drawRange.count = Infinity;
     };
