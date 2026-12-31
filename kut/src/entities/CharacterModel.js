@@ -144,10 +144,10 @@ function gutLight(sh, gut) {
       totalEmissiveRadiance = mix(E, mix(ak, kapali, lid) * kutOp.y, gm);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .012, .016), diffuseColor.rgb * mix(vec3(.62, .56, .66), vec3(1.25, 1.15, 1.1), rib) * (1. - .55 * (web + sm) * in1), lid), gm * smoothstep(1.35, 1., gr)); } }`);
 }
-/** Loş yerde (gece, yeraltı, alt bozkır) düşmanın gövdesine en az ışık: gündüz payı sıfırdır, renkler değişmez. */
-const LOS = `{ float az=max(0.,LOSK-dot(irradiance+iblIrradiance,vec3(.3,.59,.11))), nv=saturate(dot(normal,normalize(vViewPosition)));
- outgoingLight+=pow(diffuseColor.rgb,vec3(.8))*vec3(.92,.98,1.08)*az*(.35+.65*nv); }
-#include <opaque_fragment>`.replace('LOSK', '2.0');
+/** Loş yerde (gece, yeraltı, alt bozkır) düşmanın gövdesine ortam ışığıyla orantılı dolgu: gündüz payı sıfırdır, renkler değişmez. */
+const LOS = `{ vec3 ort=irradiance+iblIrradiance; float az=1.-smoothstep(1.2,2.2,dot(ort,vec3(.3,.59,.11))), nv=saturate(dot(normal,normalize(vViewPosition)));
+ outgoingLight+=pow(diffuseColor.rgb,vec3(.8))*ort*az*.75*(.35+.65*nv); }
+#include <opaque_fragment>`;
 /** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
 export function bossMaterial(m, cm, tur = '') {
   const ek = tur ? '-' + tur + cm.heroKind : '';
