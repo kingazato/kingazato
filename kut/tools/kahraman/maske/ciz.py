@@ -43,7 +43,40 @@ def kartal():
     cok(m,[(.03,.76),(.11,.74),(.05,.69)],0); return m
 def yilan():
     m=tuval(); cizgi(m,[(.0,.10),(-.46,.34),(-.30,.72),(.10,.62),(.46,.30),(.40,-.18),(-.10,-.30),(-.56,-.52),(-.20,-.86),(.40,-.80),(.86,-.50)],[.09,.12,.13,.135,.14,.14,.13,.12,.10,.07,.006],sim=0); cok(m,[(-.10,.20),(.06,.26),(.20,.10),(.14,-.02),(-.06,.0)],sim=0); cok(m,[(.03,.16),(.10,.13),(.05,.09)],0,0); return m
-H=[ayi(),geyik(),teke(),kocboynuzu(),dallar(),boga(),alev(),ors(),kartal(),yilan()]; H=[cv2.resize(cv2.GaussianBlur(q,(0,0),1.6),(384,384),interpolation=cv2.INTER_AREA) for q in H]; cv2.imwrite(B+'/tamga.png',np.concatenate(H,1))
+def hilal():
+    m=tuval()
+    for i in range(24):
+        a=i/24*2*np.pi; r=.98 if i%2==0 else .86; q=.045 if i%2==0 else .03; cok(m,[(np.sin(a-q)*.74,np.cos(a-q)*.74),(np.sin(a)*r,np.cos(a)*r),(np.sin(a+q)*.74,np.cos(a+q)*.74)],sim=0)
+    dai(m,0,0,.68,.68,sim=0); dai(m,0,.17,.53,.53,0,0); dai(m,0,.10,.15,.15,sim=0); dai(m,0,.10,.075,.075,0,0); return m
+def pence():
+    m=tuval(); cok(m,[(0,.06),(.24,.02),(.44,-.22),(.52,-.52),(.36,-.72),(.16,-.62),(0,-.66)]); dai(m,.25,.36,.15,.22,d=8); dai(m,.64,.10,.14,.20,d=-24)
+    cok(m,[(.17,.62),(.33,.60),(.30,.98)]); cok(m,[(.62,.34),(.76,.26),(.92,.62)]); cizgi(m,[(.12,-.10),(.22,-.30),(.20,-.50)],[.006,.030,.006],0); return m
+def ikiz(): # iki yana bakan iki yüz: biri güler, biri ağlar
+    m=tuval(); cok(m,[(.05,.74),(.26,.80),(.46,.66),(.54,.44),(.50,.34),(.60,.20),(.78,.02),(.60,-.06),(.66,-.18),(.58,-.24),(.66,-.34),(.56,-.44),(.60,-.60),(.42,-.72),(.22,-.70),(.16,-.98),(.05,-.98)]); cok(m,[(.26,.30),(.40,.38),(.52,.26),(.40,.22)],0)
+    cizgi(m,[(.34,-.30),(.46,-.28),(.62,-.20)],[.006,.022,.016],0,0); cizgi(m,[(-.34,-.18),(-.46,-.24),(-.62,-.32)],[.006,.022,.016],0,0); cok(m,[(-.42,.18),(-.36,-.02),(-.42,-.08),(-.48,-.02)],0,0); cizgi(m,[(.30,.50),(.42,.56),(.52,.50)],[.004,.020,.006],0)
+    for x,h in ((0,.98),(.20,.94),(.40,.86)): cok(m,[(x-.05,.80-.20*x),(x,h),(x+.06,.78-.24*x)])
+    return m
+def tekgoz():
+    m=tuval(); cok(m,[(0,.46),(.34,.38),(.64,.18),(.96,-.02),(.64,-.24),(.34,-.40),(0,-.46)]); dai(m,0,0,.33,.33,0,0); dai(m,0,0,.25,.25,sim=0); cok(m,[(0,.22),(.05,0),(0,-.22)],0)
+    for a,r in ((0,.98),(.42,.92),(.84,.90)): cok(m,[(np.sin(a-.08)*.60,np.cos(a-.08)*.58),(np.sin(a)*r,np.cos(a)*r),(np.sin(a+.08)*.60,np.cos(a+.08)*.58)]); cok(m,[(np.sin(a-.06)*.62,-np.cos(a-.06)*.58),(np.sin(a)*(r-.12),-np.cos(a)*(r-.12)),(np.sin(a+.06)*.62,-np.cos(a+.06)*.58)])
+    return m
+def tug():
+    m=tuval(); cok(m,[(0,-.98),(.035,-.98),(.035,.50),(0,.50)]); dai(m,0,.72,.24,.24,sim=0); dai(m,0,.82,.21,.21,0,0); cok(m,[(0,.52),(.12,.44),(.12,.34),(0,.30)])
+    for x0,x1,x2,y in ((.05,.20,.16,-.62),(.09,.36,.34,-.50),(.12,.50,.58,-.30)): cizgi(m,[(x0,.34),(x1,.10),(x2,y)],[.030,.055,.005])
+    return m
+def kar():
+    m=tuval()
+    for i in range(6):
+        a=i*np.pi/3; R=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]]); g=lambda L:[tuple(R@np.array(q)) for q in L]; cok(m,g([(0,.10),(.05,.30),(.045,.80),(0,.98),(-.045,.80),(-.05,.30)]),sim=0)
+        for s in (1,-1): cok(m,g([(0,.42),(s*.26,.70),(s*.20,.74),(0,.54)]),sim=0); cok(m,g([(0,.66),(s*.17,.86),(s*.12,.90),(0,.76)]),sim=0)
+    dai(m,0,0,.17,.17,sim=0); dai(m,0,0,.08,.08,0,0); return m
+def disli(): # çark
+    m=tuval(); dai(m,0,0,.74,.74,sim=0)
+    for i in range(10): a=i/10*2*np.pi; c,s=np.cos(a),np.sin(a); cok(m,[(q*c+r*s,-q*s+r*c) for q,r in ((-.13,.66),(-.10,.98),(.10,.98),(.13,.66))],sim=0)
+    dai(m,0,0,.50,.50,0,0); dai(m,0,0,.24,.24,sim=0); dai(m,0,0,.11,.11,0,0)
+    for i in range(5): a=i/5*2*np.pi; c,s=np.cos(a),np.sin(a); cok(m,[(q*c+r*s,-q*s+r*c) for q,r in ((-.05,.18),(-.05,.56),(.05,.56),(.05,.18))],sim=0)
+    return m
+H=[ayi(),geyik(),teke(),kocboynuzu(),dallar(),boga(),alev(),ors(),kartal(),yilan(),hilal(),pence(),ikiz(),tekgoz(),tug(),kar(),disli()]; H=[cv2.resize(cv2.GaussianBlur(q,(0,0),1.6),(384,384),interpolation=cv2.INTER_AREA) for q in H]; cv2.imwrite(B+'/tamga.png',np.concatenate(H,1))
 if len(sys.argv)<2: sys.exit() # yazı tipi verilmezse yalnız tamgalar
 f=ImageFont.truetype(sys.argv[1],150); im=Image.new('L',(2400,220)); d=ImageDraw.Draw(im); x=30
 for w in ('𐱅𐰭𐰼𐰃','𐰴𐰆𐱃','𐰋𐰭𐰇','𐱅𐰇𐰼𐰚'): # tengri, kut, bengü, türk (sağdan sola yazılır)

@@ -20,7 +20,9 @@ for k,b in B.items(): # pelerin gibi asılı zincirler: üstü göğse bağlı, 
 adl=[b['name'] for b in P['bones']]; MA=np.stack([TR[k][0] for k in adl]); MB=np.stack([TR[k][1] for k in adl]); bl=json.load(open(O+'/bilek.json.ham')); oR=np.array(bl['o'])*[-1,1,1]
 for gr in P['gruplar']:
     v=np.fromfile(f'{O}/v_{gr}.bin.ham','f4').reshape(-1,3).astype(float); n=np.fromfile(f'{O}/n_{gr}.bin.ham','f4').reshape(-1,3).astype(float); j=np.fromfile(f'{O}/j_{gr}.bin','u1').reshape(-1,4); w=np.fromfile(f'{O}/w_{gr}.bin','f4').reshape(-1,4).astype(float); w/=w.sum(1,keepdims=True); A=np.einsum('ij,ijkl->ikl',w,MA[j]); b=np.einsum('ij,ijk->ik',w,MB[j])
-    if gr==1: s=g('silah',g('el')); A[:]=I*s; b[:]=uy('Hand.R',oR)-s*oR # silah: kabzadan ölçeklenir
+    if gr==1: # silah: kabzadan ölçeklenir
+        s=g('silah',g('el')); A[:]=I*s
+        for k,o in (('Hand.R',oR),('Hand.L',oR*[-1,1,1])): m=j[np.arange(len(j)),w.argmax(1)]==adl.index(k); b[m]=uy(k,o)-s*o
     v2=np.einsum('ikl,il->ik',A,v)+b; n2=np.einsum('ilk,il->ik',np.linalg.inv(A),n); n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-9); v2.astype('f4').tofile(f'{O}/v_{gr}.bin'); n2.astype('f4').tofile(f'{O}/n_{gr}.bin')
 for b in P['bones']: b['tail']=uy(b['name'],T[b['name']]).tolist(); b['head']=uy(b['name'],H[b['name']]).tolist()
 P['oran']=a or 1; json.dump(P,open(O+'/pack.json','w')); bl['o']=uy('Hand.L',np.array(bl['o'])).tolist(); bl['goz']=uy('Head',np.array(bl['goz'])).tolist(); json.dump(bl,open(O+'/bilek.json','w')); v=np.fromfile(f'{O}/v_0.bin','f4').reshape(-1,3); print(ad,'oran: boy',round(float(v[:,1].max()-v[:,1].min()),3),'omuz',round(float(B['UpperArm.L']['head'][0]*2),3))

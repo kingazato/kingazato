@@ -34,7 +34,10 @@ class Kisi:
     def wo(s,*a): return sum(s.W[:,s.KL.index(k)] for k in a)
     def bw(s,P,izin=None,k=8):
         w=aktar(P,s.V,s.W,k)
-        if izin: m=np.array([q in izin for q in s.KL]); w=w*m; w/=np.maximum(w.sum(1,keepdims=True),1e-6)
+        if izin: # izinli kemiği olmayan köşe en yakın komşusunun ağırlığını alır
+            m=np.array([q in izin for q in s.KL]); w=w*m; z=w.sum(1)<.05; P=np.asarray(P)
+            if z.any() and (~z).any(): w[z]=w[~z][cKDTree(P[~z]).query(P[z])[1]]
+            w/=np.maximum(w.sum(1,keepdims=True),1e-6)
         return [(q,w[:,i]) for i,q in enumerate(s.KL) if w[:,i].max()>.01]
     def fp(s,x,y,z): return v3(s.AN[0]-.006,0,s.AN[2]-.016)+s.fd*z+s.fs*x+v3(0,y,0) # ayak yerel → dünya
     def bmer(s,y): return v3(*[np.interp(y,[s.AN[1],s.KE[1],s.HP[1]],[s.AN[q],s.KE[q],s.HP[q]]) for q in range(3)])*v3(1,0,1)+v3(0,y,0)
