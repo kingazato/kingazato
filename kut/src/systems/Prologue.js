@@ -10,7 +10,7 @@ import { heightAt } from '../world/Terrain.js';
  */
 const A = ENEMY_TYPES.abasi;
 ENEMY_TYPES.basbug = {
-  ...A, name: 'Kül Başbuğu', model: MODELS.basbug, hp: 190, dmg: 9, scale: 1.62, radius: 1.05, range: 3.2, run: 4.4, speed: 1.7, aggro: 30, xp: 120, boss: true, slamRadius: 4.4, respawn: Infinity, fx: '#ff7a3a', memK: [0.6, 0.8],
+  ...A, name: 'Kül Başbuğu', top: 1.95, model: MODELS.basbug, hp: 190, dmg: 9, scale: 1.62, radius: 1.05, range: 3.2, run: 4.4, speed: 1.7, aggro: 30, xp: 120, boss: true, slamRadius: 4.4, respawn: Infinity, fx: '#ff7a3a', memK: [0.6, 0.8],
   pelerin: true,
   moves: {
     sweep: { anim: 'attack', windup: 0.85, strike: 0.2, recover: 0.4, mult: 0.9, range: 3.5, arc: 2.2, fx: { a0: 1.4, a1: -1.4, r: 1.9, w: 0.7, tilt: 0.1 } },

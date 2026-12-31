@@ -7,7 +7,7 @@ import { MODELS } from '../data/classes.js';
  * kulaklarına atılmış uzun bıyık, dizine inen çatal sakal, boynuzlu taç, yeşil demirden kılıç, kara samur pelerin. Gövdesi modeldedir (tools/kahraman/erlik2.py).
  */
 ENEMY_TYPES.erlik = {
-  name: 'Erlik Han', make: ENEMY_TYPES.abasi.make, model: MODELS.erlik, pelerin: true, hp: 1250, dmg: 27, speed: 1.7, run: 4.6, aggro: 40, range: 4.6,
+  name: 'Erlik Han', make: ENEMY_TYPES.abasi.make, model: MODELS.erlik, pelerin: true, top: 2.2, hp: 1250, dmg: 27, speed: 1.7, run: 4.6, aggro: 40, range: 4.6,
   windup: 0.9, strike: 0.24, recover: 1, xp: 700, radius: 1.3, scale: 2.05, blood: '#ff4a1a', respawn: 1e9, fx: '#7dffb8', boss: true,
   moves: {
     cut: { pose: 'cut', anim: 'attack', windup: 0.8, strike: 0.22, recover: 0.28, mult: 0.9, range: 5, arc: 2.5, lunge: 4, fx: { a0: -1.5, a1: 1.5, r: 2, w: 0.75, tilt: 0.1 } },

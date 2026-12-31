@@ -27,7 +27,7 @@ const B = { boss: true, respawn: Infinity, aggro: 34, windup: 0.8, strike: 0.22,
 
 ENEMY_TYPES.komurhan = {
   ...ENEMY_TYPES.kirici, ...B, name: 'Kömür Han', scale: 1.95, radius: 1.2, hp: 900, dmg: 24, speed: 1.6, run: 4.3, range: 4, xp: 520, fx: '#ff7a2a', blood: '#ff8a35', pool: '#ff6a1e', memK: [0.85, 0.95],
-  model: MODELS.komurhan, pelerin: false,
+  model: MODELS.komurhan, pelerin: false, top: 2.05,
   moves: {
     cut: cut({}), back: back({}), slam: slam(5.4),
     rush: { anim: 'thrust', windup: 0.95, strike: 0.5, recover: 0.9, mult: 1.1, range: 3, arc: 2.2, lunge: 14, armor: true, trail: '#ff7a2a' },
@@ -43,7 +43,7 @@ ENEMY_TYPES.komurhan = {
 };
 ENEMY_TYPES.temirhan = {
   ...ENEMY_TYPES.nobetci, ...B, name: 'Temir Han', scale: 1.85, radius: 1.1, hp: 860, dmg: 24, speed: 1.6, run: 4.2, range: 4, turn: undefined, xp: 560, fx: '#ffd08a', memK: [0.8, 0.95],
-  model: MODELS.temirhan, pelerin: true,
+  model: MODELS.temirhan, pelerin: true, top: 1.95,
   moves: {
     cut: cut({ anim: 'attack' }), back: back({}), slam: slam(5.6),
     bash: { anim: 'thrust', windup: 0.85, strike: 0.42, recover: 1.1, mult: 1.15, range: 2.8, arc: 2, lunge: 13, bash: true, armor: true, trail: '#8a7a5a' },
@@ -75,7 +75,7 @@ ENEMY_TYPES.ucarhan = {
   ],
 };
 ENEMY_TYPES.karasatli = {
-  ...ENEMY_TYPES.suvari, ...B, name: 'Karaş Han', make: () => makeAtli(makeEskiAtli, 'models/karas2.glb'), scale: 1.55, radius: 1.2, hp: 620, dmg: 25, range: 4.4, pack: 0, run: 10.5, turn: undefined, xp: 300, fx: '#a98bff', next: 'karashan',
+  ...ENEMY_TYPES.suvari, ...B, name: 'Karaş Han', make: () => makeAtli(makeEskiAtli, 'models/karas2.glb'), top: 2.65, scale: 1.55, radius: 1.2, hp: 620, dmg: 25, range: 4.4, pack: 0, run: 10.5, turn: undefined, xp: 300, fx: '#a98bff', next: 'karashan',
   moves: {
     thrust: cut({ windup: 0.6, arc: 1.2, range: 4.6, lunge: 3, mult: 0.85, fx: { a0: -0.12, a1: 0.12, r: 2.8, w: 1.5 } }),
     sweep: back({ windup: 0.7, arc: 2.7, range: 4.7, recover: 0.6 }),
@@ -91,7 +91,7 @@ ENEMY_TYPES.karasatli = {
 };
 ENEMY_TYPES.karashan = {
   ...ENEMY_TYPES.erlik, ...B, name: 'Karaş Han', scale: 1.62, radius: 1.1, hp: 980, dmg: 26, speed: 2, run: 5.4, range: 4, xp: 900, fx: '#b79cff', blood: '#7a4aff', memK: [0.8, 1],
-  model: MODELS.karashan, pelerin: true,
+  model: MODELS.karashan, pelerin: true, top: 2.2,
   moves: {
     cut: cut({ windup: 0.62, pose: 'cut' }), back: back({ windup: 0.36, pose: 'back' }), son: cut({ windup: 0.5, pose: 'cut', arc: 3, mult: 1, recover: 0.8 }),
     slam: slam(5.8, { pose: 'slam', jump: 0.3 }), genis: slam(8, { pose: 'slam', windup: 1.4, mult: 1.45 }),

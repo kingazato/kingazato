@@ -113,7 +113,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
     name: `Gulyabani`,
     boss: !0,
     pelerin: true,
-    model: MODELS.gulyabani, // V65: yeni gövdesi; make() yalnız yedek
+    top: 2.4, model: MODELS.gulyabani, // V65: yeni gövdesi; make() yalnız yedek
     make: dk.make,
     hp: 1130,
     scale: 1.91,
@@ -155,7 +155,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
     ...ENEMY_TYPES.engerek,
     name: `Şahmeran`,
     pelerin: true,
-    model: MODELS.sahmeran, // V65: yeni gövdesi (insan bedeni, yedi yılan, 13 kemikli kuyruk)
+    top: 2.0, model: MODELS.sahmeran, // V65: yeni gövdesi (insan bedeni, yedi yılan, 13 kemikli kuyruk)
     make: dk.make,
     boss: !0,
     hp: 1330,

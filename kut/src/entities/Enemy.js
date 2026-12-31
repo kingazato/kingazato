@@ -57,7 +57,7 @@ export const ENEMY_TYPES = {
     ],
   },
   tepegoz: {
-    name: 'Tepegöz', make: makeTepegoz, model: MODELS.tepegoz, pelerin: true,
+    name: 'Tepegöz', make: makeTepegoz, model: MODELS.tepegoz, pelerin: true, top: 2.15, // top: yüzün üstü, kamera başı can çubuğunun altında tutar
     hp: 1100, dmg: 28, speed: 1.4, run: 4.4, aggro: 24, range: 5.2,
     windup: 1.0, strike: 0.22, recover: 1.1, xp: 600, radius: 1.9, scale: 2.6, blood: '#7a2a1a', respawn: 180, fx: '#ff7a3a',
     boss: true, slamRadius: 7,
