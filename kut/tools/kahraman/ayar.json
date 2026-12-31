@@ -435,5 +435,273 @@
    "on": 0.3
   },
   "dalga": {}
+ },
+ "erlik2": {
+  "src": "../../../src/assets/models/erlik",
+  "clips": [
+   "Idle",
+   "Dur",
+   "Walk",
+   "Run",
+   "KesikSag",
+   "KesikSol",
+   "TepeDarbe",
+   "Buyu",
+   "Cagir",
+   "Hucum",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1.6,
+  "matName": "KutBoss",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55
+  },
+  "kol": {
+   "Idle": [
+    0.6,
+    0.35,
+    1,
+    0.35
+   ]
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0
+  },
+  "oran": {
+   "bas": 0.87,
+   "gx": 1.13,
+   "gy": 1.07,
+   "gz": 1.08,
+   "bel": 1.0,
+   "kol": 1.1,
+   "onkol": 1.13,
+   "kolb": 1.09,
+   "el": 1.2,
+   "bacakb": 1.22,
+   "ust": 1.02,
+   "alt": 1.04,
+   "ayak": 1.1,
+   "silah": 1.22
+  }
+ },
+ "basbug2": {
+  "src": "../../../src/assets/models/basbug",
+  "clips": [
+   "Idle",
+   "Dur",
+   "Walk",
+   "Run",
+   "KesikSag",
+   "KesikSol",
+   "TepeDarbe",
+   "Buyu",
+   "Cagir",
+   "Hucum",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1.8,
+  "matName": "KutBoss",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55
+  },
+  "kol": {
+   "Idle": [
+    0.6,
+    0.35,
+    1,
+    0.35
+   ]
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0
+  },
+  "oran": {
+   "bas": 0.86,
+   "gx": 1.18,
+   "gy": 1.06,
+   "gz": 1.13,
+   "bel": 1.06,
+   "kol": 1.16,
+   "onkol": 1.2,
+   "kolb": 1.07,
+   "el": 1.26,
+   "bacakb": 1.13,
+   "ust": 1.08,
+   "alt": 1.12,
+   "ayak": 1.16,
+   "silah": 1.2
+  }
+ },
+ "temir2": {
+  "src": "../../../src/assets/models/nobetci",
+  "clips": [
+   "Idle",
+   "Guard",
+   "Walk",
+   "Run",
+   "KesikSag",
+   "KesikSol",
+   "TepeDarbe",
+   "Hucum",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1.6,
+  "matName": "KutBoss",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55,
+   "Idle": 95
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0
+  },
+  "kolR": {
+   "Idle": [
+    0.95,
+    0.4,
+    -0.42,
+    0.82
+   ]
+  },
+  "yon": {
+   "Idle": [
+    0,
+    1,
+    0
+   ]
+  },
+  "egim": {
+   "Idle": 12
+  },
+  "kolL": {
+   "Idle": [
+    0.62,
+    0.3,
+    1,
+    0.35
+   ]
+  },
+  "oran": {
+   "bas": 0.86,
+   "gx": 1.17,
+   "gy": 1.05,
+   "gz": 1.12,
+   "bel": 1.03,
+   "kol": 1.14,
+   "onkol": 1.16,
+   "kolb": 1.07,
+   "el": 1.22,
+   "bacakb": 1.18,
+   "ust": 1.04,
+   "alt": 1.08,
+   "ayak": 1.12,
+   "silah": 1.12
+  }
+ },
+ "komur2": {
+  "src": "../../../src/assets/models/kirici",
+  "clips": [
+   "Idle",
+   "Dur",
+   "Walk",
+   "Run",
+   "KesikSag",
+   "KesikSol",
+   "TepeDarbe",
+   "Cagir",
+   "Hucum",
+   "Hit",
+   "Fall"
+  ],
+  "ds": 1,
+  "glow": 1.8,
+  "matName": "KutBoss",
+  "gruplar": {
+   "1": "Silah"
+  },
+  "q": 88,
+  "bilek": {
+   "hep": 55
+  },
+  "kol": {
+   "Idle": [
+    0.6,
+    0.35,
+    1,
+    0.35
+   ]
+  },
+  "parmak": {
+   "z": 0.115,
+   "g": 0.03,
+   "y": 0.02
+  },
+  "alt": {
+   "pant": 1.0,
+   "dizlik": 1.0
+  },
+  "oran": {
+   "bas": 0.84,
+   "gx": 1.26,
+   "gy": 1.09,
+   "gz": 1.22,
+   "bel": 1.1,
+   "kol": 1.26,
+   "onkol": 1.36,
+   "kolb": 1.12,
+   "el": 1.46,
+   "bacakb": 1.06,
+   "ust": 1.14,
+   "alt": 1.18,
+   "ayak": 1.24,
+   "silah": 1.28
+  },
+  "hunch": {
+   "Chest": [
+    7,
+    0,
+    0
+   ],
+   "Head": [
+    -6,
+    0,
+    0
+   ]
+  }
  }
 }

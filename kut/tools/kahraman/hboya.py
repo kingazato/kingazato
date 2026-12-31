@@ -1,6 +1,6 @@
 """İkinci takım malzemeler: çıplak ten, yaşlı yüz, savaş boyası, düğüm bordürü, tamgalı levha, ışıyan yazı, kilim, ahşap, kristal."""
 import numpy as np, os, cv2, malzeme as Z; from malzeme import *; from malzeme import mal, MAL; from scipy.ndimage import map_coordinates as mc
-TAU=2*np.pi; pi=np.pi; B_=os.path.dirname(os.path.abspath(__file__)); bz=lambda x,m,s:np.exp(-((x-m)/s)**2); _TM=cv2.imread(B_+'/maske/tamga.png',0).astype('f4')/255; _YZ=cv2.imread(B_+'/maske/yazi.png',0).astype('f4')/255; TAM=dict(ayi=0,geyik=1,teke=2,koc=3,dal=4)
+TAU=2*np.pi; pi=np.pi; B_=os.path.dirname(os.path.abspath(__file__)); bz=lambda x,m,s:np.exp(-((x-m)/s)**2); _TM=cv2.imread(B_+'/maske/tamga.png',0).astype('f4')/255; _YZ=cv2.imread(B_+'/maske/yazi.png',0).astype('f4')/255; TAM=dict(ayi=0,geyik=1,teke=2,koc=3,dal=4,boga=5,alev=6,ors=7,kartal=8,yilan=9)
 def tamga_(ad,x,y): # x,y -1..1 → pay
     k=TAM[ad]; q=np.where((np.abs(x)<1)&(np.abs(y)<1),1.,0.); return mc(_TM[:,k*384:(k+1)*384],[(1-np.clip(y,-1,1))*191.5,(np.clip(x,-1,1)+1)*191.5],order=1,mode='nearest')*q
 def yazi_(u,v): return mc(_YZ,[np.clip(v,0,1)*95,np.mod(u,_YZ.shape[1]/96.)*96],order=1,mode='wrap')*((v>0)&(v<1)) # u,v harf boyu biriminde
@@ -9,6 +9,12 @@ def dugum(x,p): # üç bükümlü düğüm bordürü: x -1..1 enine, p boyuna fa
     for k in range(3): f=p+k*TAU/3; d=np.abs(x-.60*sin(f))/np.sqrt(1+(.60*cos(f)*1.366)**2); z=sin(2*f); u=z>h; s=sm(d,.205,.150); g=sm(d,.30,.235); o=np.where(u,o*(1-g)*(1-s)+s,np.maximum(o,s*(1-0*g)*(o>.0)+s*(o<=0)*(h<-5))); h=np.where(u&(d<.30),z,h)
     return o,np.clip(.55+.45*h,0,1)*(o>0)
 METAL=lambda ad:MAL[ad]
+def catlak(c,m): # kızgın çatlak: cat=(çokluk 0..1, güç, ölçek); y0,y1 verilirse aşağıda çok. m (renk,yükselti,pürüz,metal[,ışık]) -> ışık eklenmiş
+    if not c.get('cat'): return m
+    y,gu,ol=c['cat'][:3]; P=c['P']+(fbm(c['P'],ol*.55)[:,None]-.5)*.55/ol; d,rn=hucre(P,ol,c.get('cts',5)); d2,_=hucre(P,ol*2.7,8); f=fbm(c['P'],ol*.22+1.5); g=fbm(c['P'],ol*2.); yk=y
+    if 'caty' in c: y0,y1=c['caty']; yk=y*sm(c['P'][:,1]+.10*(g-.5),y1,y0)
+    k=np.clip((yk+f-.80)*3.4,0,1); w=.030+.10*k; q=sm(d,w,w*.25)*k; q=np.maximum(q,sm(d2,.07,.015)*np.clip(k*1.6-.75,0,1)*.7); q=q*(.55+.45*g); ha=np.exp(-(d/.20)**2)*k*.32
+    r1,r2=[hx(z) for z in c.get('catr',('#d8300a','#ffc152'))]; L=mix(np.tile(r1,(c['n'],1)),r2,np.clip(q*1.5-.55,0,1)); is_=np.clip(q+ha*.55,0,1); E=L*(is_*gu)[:,None]; col=mix(m[0]*(1-.45*ha)[:,None],L,q); o=(col,m[1]-q*.0020-sm(d,.16,.0)*k*.0010,np.clip(m[2]+.2*q,0,.95),m[3]*(1-q)); return (*o,E+(m[4] if len(m)>4 else 0))
 def kakma(c,m,pay,tur='altin',al=.0014,parla=1.): ca,ha,ra,ma=METAL(tur)(c)[:4]; pay=np.clip(pay,0,1); C,h,r,me=m[:4]; return (mix(C,ca*parla,pay),h*(1-pay*.5)+pay*al+ha*pay,r*(1-pay)+ra*pay,me*(1-pay)+ma*pay)
 def koyult(m,pay,ren='#0f0c0a',al=.0005): return (mix(m[0],hx(ren),pay),m[1]-pay*al,np.clip(m[2]+pay*.12,0,.95),m[3]*(1-pay*.55))
 def susle(c,m):
@@ -24,8 +30,8 @@ def susle(c,m):
     for t,R in T: hl=c.get('hale',1.12); ic=sm(R,hl+.02,hl-.02) if hl else 0; m=koyult(m,ic*c.get('amk',.72),zm); pay=np.maximum(pay,t); pay=np.maximum(pay,bz(R,hl+.05,.045)**2 if hl else 0)
     if 'yz_' in c: d0,by=c['yz_']; t=yazi_(b/by,(a-d0)/by); ic=sm(a,d0-.003,d0-.002)*sm(a,d0+by+.003,d0+by+.002); m=koyult(m,ic*.5); isi=c.get('isi'); pay=np.maximum(pay,t*(0 if isi else 1)); em=t if isi else None
     m=kakma(c,m,pay,kt,c.get('al',.0014))
-    if em is not None: k=em*(.65+.5*fbm(c['P'],40)); L=mix(dolu(c['n'],c['isi'][0]),hx(c['isi'][1]),np.clip(k,0,1)); m=(mix(m[0],L,em),m[1]-em*.0012,m[2],m[3]*(1-em)); return (*m,L*(em*c.get('guc',1.))[:,None])
-    return m
+    if em is not None: k=em*(.65+.5*fbm(c['P'],40)); L=mix(dolu(c['n'],c['isi'][0]),hx(c['isi'][1]),np.clip(k,0,1)); m=(mix(m[0],L,em),m[1]-em*.0012,m[2],m[3]*(1-em)); return catlak(c,(*m,L*(em*c.get('guc',1.))[:,None]))
+    return catlak(c,m)
 @mal
 def zirhli(c): # süslü levha: taban = celik | kara | deri | bronz | pas | boya
     t=c.get('taban','celik'); import kboya as K
@@ -41,7 +47,7 @@ def cilt(c):
     ky=c.get('kil',.35); kt=gur(np.c_[a*9,b*14,0*a],6.)*.6+k*.4; km=(a>-5)*sm(b,.34,.44)*sm(np.abs(a),2.7,1.4)*ky; col=mix(col,hx('#1d1511'),np.clip(sm(kt,.60,.80)*km,0,1)*.55)
     for y0,x0,l,eg in c.get('yara',()): d=np.hypot((X[:,1]-y0-eg*(P[:,0]-x0)),0); q=np.exp(-(d/.0022)**2)*sm(np.abs(P[:,0]-x0),l,l*.8)*(P[:,2]>0); col=mix(col,base*[1.18,.88,.82]+.04,q*.8); h=h+q*.0008
     if 'boya' in c: p=np.clip(BOYA[c['boya']](c,X,f,g,k),0,1); br=hx(c.get('boyar','#7d1518')); as_=sm(f*.5+g*.5+k*.2,.36,.56); p=p*(.40+.60*as_); col=mix(col,mix(dolu(n,br*.62),br*1.12,g),p*.92); r=r+p*.14
-    ct,tt=__import__('kboya').govde(c,col) if 'toz' in c else (col,0); return ct,h,np.clip(r-.06*db-.05*(1-f),.3,.9),np.zeros(n)
+    ct,tt=__import__('kboya').govde(c,col) if 'toz' in c else (col,0); return catlak(c,(ct,h,np.clip(r-.06*db-.05*(1-f),.3,.9),np.zeros(n)))
 def _pence(x,y,n=3,ar=.34,w=.085): # üç pençe izi: -1..1 kutuda
     o=np.zeros_like(x)
     for i in range(n): cx=(i-(n-1)/2)*ar*2/2*1.6+.16*(1-y**2); d=np.abs(x-cx); o=np.maximum(o,sm(d,w*np.clip(1.15-np.abs(y-.1)**1.6,0,1),w*np.clip(.75-np.abs(y-.1)**1.6,0,1))*(np.abs(y)<1.05))
@@ -66,7 +72,7 @@ def yuz(c):
     br=hx(c.get('boyar','#7d1518')); as_=.45+.55*sm(f*.5+g*.5,.36,.56); p=np.zeros(n)
     if 'pence' in c: x0,y0,R=c['pence']; p=np.maximum(p,_pence((P[:,0]-x0)/R*.95+.35*(y-y0)/R,(y-y0)/R,3)*on)
     if 'bantboya' in c: y0,y1=c['bantboya']; p=np.maximum(p,sm(y+.006*(g-.5),y0,y0+.002)*sm(y+.006*(g-.5),y1,y1-.002)*on)
-    col=mix(col,mix(dolu(n,br*.62),br*1.1,g),p*as_*.88); return col,h,np.clip(r+p*.1,.3,.9),m
+    col=mix(col,mix(dolu(n,br*.62),br*1.1,g),p*as_*.88); return catlak(c,(col,h,np.clip(r+p*.1,.3,.9),m))
 @mal
 def bant(c): # yassı bant (kayış, kemer, kumaş şerit) üstünde düğüm ya da palmet; a kenara uzaklık, yari: yarı genişlik
     t=c.get('taban','kosele'); m=MAL[t](c)[:4]; a,b=c['a'],c['b']; Y=c['yari']; x=1-np.clip(a/Y,0,1); s=c.get('desen','dugum'); ic=sm(a,.0035,.0045)
@@ -105,4 +111,17 @@ def pelerin2(c): # a: enine (m, 0 orta), b: boyuna (m, 0 üst): yün pelerin, tu
     col=mix(dolu(n,r2),r1,.24+.95*f+.22*(g-.5)); col=mix(col,r1*1.4+.02,np.clip(c['Ao']-.70,0,1)*.6); col=col*(1+.10*ip)[:,None]; h=ip*.00028+(g-.5)*.0009; pu=np.full(n,.90); me=np.zeros(n)
     if c.get('amb'): e=np.clip(tamga_(c['amb'],a/c['am'],(c['ay']-b)/c['am'])*1.,0,1)*(.60+.40*sm(fbm(P,24),.32,.52)); col=mix(col,hx(c.get('iplik','#c79a58')),e*.72); h=h+e*.0005
     d=w-np.abs(a); s=sm(d,.044,.041)*sm(d,.010,.013); k=dugum(b/.0155,(d-.0265)/.0130); k=k[0] if isinstance(k,tuple) else k; pay=np.clip(s*np.clip(k,0,1)+np.exp(-((d-.0435)/.0016)**4)+np.exp(-((d-.0105)/.0016)**4),0,1); col=mix(col,r2*.5,s*.6); col=mix(col,hx(c.get('iplik','#c79a58')),pay*.88); h=h+pay*.0009; pu=pu-.30*pay; me=me+.35*pay
-    cm=sm(u+.10*(fbm(P,11)-.5),.72,1.04); col=mix(col,hx('#33241a'),cm*.62); col=mix(col,col*.55,np.clip(.72-c['Ao'],0,1)); return col,h,pu,me*(1-cm)
+    cm=sm(u+.10*(fbm(P,11)-.5),.72,1.04); col=mix(col,hx(c.get('camr','#33241a')),cm*.62); col=mix(col,col*.55,np.clip(.72-c['Ao'],0,1)); m=(col,h,pu,me*(1-cm))
+    if c.get('yan'): k=fbm(P,26)*.6+fbm(P,70)*.4; q=sm(u+.42*(k-.5),.93,1.0)*c['yan']; e=sm(k,.44,.62)*q; L=mix(dolu(n,'#b8240a'),hx('#ffb347'),np.clip(e*1.6-.7,0,1)); m=(mix(mix(col,hx('#0d0908'),q*.9),L,e*.9),h,pu,m[3]*(1-q),L*e[:,None])
+    return m
+@mal
+def kor(c): # kızgın taş/göz: ortası sarı, kenarı kızıl
+    n=c['n']; P=c['P']; f=fbm(P,c.get('fo',70)); r1,r2=[hx(q) for q in c.get('renkler',('#ff5a12','#ffd98a'))]; col=mix(dolu(n,r1),r2,np.clip(f*1.8-.5,0,1)); return col*.8,(f-.5)*.0008,np.full(n,.5),np.zeros(n),col*c.get('guc',1.)
+@mal
+def komur(c): # kömür: camsı kırık yüzler, aralarda kor
+    P=c['P']; n=c['n']; d,rn=hucre(P,c.get('ol',26.),3); f,g=fbm(P,30),fbm(P,120); col=mix(dolu(n,'#0c0b0c'),hx('#2c2a2e'),.2+.6*rn+.3*(f-.5)); col=mix(col,hx('#6d6a70'),np.clip(c['db']*5-.2,0,1)*.6); m=(col,(rn-.5)*.0030+(g-.5)*.0006-sm(d,.10,.0)*.0012,np.clip(.30+.35*rn+.2*(g-.5),.15,.9),np.full(n,.08)); return catlak(c,m)
+@mal
+def pullu(c): # pul zırh etek: lamel dokusu, uçta ve kenarda deri bordür. a enine (m), b boyuna (m); yari, boy; pul=(en,boy)
+    pw,ph=c.get('pul',(.024,.040)); q=dict(c); q['su'],q['sv']=1/pw,1/ph; m=MAL['lamel'](q)[:4]; d=np.minimum(c['yari']-np.abs(c['a']),c['boy']-c['b']) if 'yari' in c else np.full(c['n'],9.); e=c.get('brd',.020)
+    k=sm(d,e+.001,e); s=MAL['kosele']({**c,'a':d,'kenar':0,'renk':c.get('derir','#33221a'),'renk2':c.get('derir2','#110a06')})[:4]; m=tuple(mix(x,y,k) if x.ndim>1 else x*(1-k)+y*k for x,y in zip(m,s)); b=np.where(c['yari']-np.abs(c['a'])<c['boy']-c['b'],c['b'],c['a']) if 'yari' in c else c['b']
+    m=kakma(c,m,np.maximum(np.exp(-((d-e)/.0013)**4),np.exp(-((d-.0018)/.0015)**4)),c.get('kt','pirinc')); w=np.abs(np.mod(b/.018,1)-.5)*2; m=kakma(c,m,sm(np.abs((d-e*.52)/(e*.30)-(w*2-1)),.40,.22)*(np.abs(d-e*.52)<e*.34),c.get('kt','pirinc')); return catlak(c,m)
