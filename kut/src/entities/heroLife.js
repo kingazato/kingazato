@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { addFace, trimFaceParts } from './face.js';
 
 // Kahraman modellerine "canlılık" (Kut-Bozkir-V12): göz kırpma, nefes, yürüyüşte gövde salınımı,
 // vuruşta gövdenin işe katılması, saç/kumaş lifi yaylanması, baltayı/asayı tutan el düzeltmesi
@@ -141,9 +140,7 @@ export function patchHeroMaterial(m, name, cm) {
   if (cloth) m.roughness = 0.86;
   if (leather) m.roughness = 0.63;
   if (name === 'face') m.roughness = 0.73;
-  // Yiğit'in resimli dokularında kabartma yoktu: zırh pulu, kürk ve işlemeler rengin kendisinden kabarır
-  if (cm.heroKind === 'yigit' && (name === 'Kurt' || name === 'Bozkir') && m.map) { m.bumpMap = m.map; m.bumpScale = name === 'Kurt' ? 4 : 2; m.envMapIntensity = 1.5; }
-  const detail = name === 'KutDetail', yigit = cm.heroKind === 'yigit', yuz = yigit && name === 'Kurt';
+  const detail = name === 'KutDetail';
   const skin = cm.lifeProfile && ['face', 'Kurt', 'old'].includes(name) ? 1 : 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutSkin = { value: skin };
@@ -243,10 +240,7 @@ export function patchHeroMaterial(m, name, cm) {
               outgoingLight+=rim*(.045+.24*metalnessFactor)*vec3(.76,.86,1.)*min(1.,length(reflectedLight.indirectDiffuse)*5.+.19);
               #include <opaque_fragment>
             `);
-    if (yigit) heroLight(sh);
-    if (yuz) { addFace(sh, cm); sh.fragmentShader = sh.fragmentShader.replace('float localSkin=kutSkin*', 'float localSkin=(1.-kYz)*kutSkin*'); }
   };
-  if (yigit) m.customProgramCacheKey = () => (yuz ? 'kutyigityuz' : 'kutyigit');
 }
 
 /** Kahraman modeli mi? (model adı) Canlılık alanlarını kurar. */
@@ -262,7 +256,6 @@ export function initLife(cm, def) {
 /** KutDetail ağı: gölge atmaz, uzakta çizim aralığı kısaltılabilsin diye kendi geometri kabını alır. */
 export function prepareDetailMesh(cm, mesh) {
   mesh.castShadow = false;
-  if (cm.heroKind === 'yigit') { trimFaceParts(mesh); return; }
   const far = mesh.geometry.userData.kutFar;
   if (!far) return;
   cm.trimMesh = mesh; mesh.userData.noLod = true; // kendi uzak dizini var (trimRange)

@@ -9,8 +9,9 @@ import { SIDES, V, add3, alev, bicak, boynuz, haleYap, simsek, tuy, yazit } from
  */
 const { sin, cos, abs, min, max, PI } = Math, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 const cember = (c, r, n = 24, e = [1, 1]) => Array.from({ length: n + 1 }, (_, k) => { const a = (k / n) * 2 * PI; return [c[0] + r * e[0] * cos(a), c[1] + r * e[1] * sin(a), c[2]]; });
-/** Alın çemberi: b = { c: merkez, rx, rz } */
-const alin = (b, a, r = 0, dy = 0) => [b.c[0] + (b.rx + r) * sin(a), b.c[1] + dy, b.c[2] + (b.rz + r) * cos(a)];
+/** Alın çemberi: b = { c: merkez, rx, rz } ya da başlığın kendi çevresi { c, e: öne doğru eğim, r: önden arkaya 13 yarıçap } (tools/kahraman/tac.py) */
+const cevre = (b, a) => { const t = (abs(Math.atan2(sin(a), cos(a))) / PI) * 12, i = min(11, Math.floor(t)), f = t - i, q = f * f * (3 - 2 * f); return b.r[i] * (1 - q) + b.r[i + 1] * q; };
+const alin = (b, a, r = 0, dy = 0) => { if (!b.r) return [b.c[0] + (b.rx + r) * sin(a), b.c[1] + dy, b.c[2] + (b.rz + r) * cos(a)]; const q = cevre(b, a) + 0.004 + r; return [b.c[0] + q * sin(a), b.c[1] + dy + b.e * q * cos(a), b.c[2] + q * cos(a)]; };
 function cemberTac(f, b, renk, boy = 0.032) { f.m = 0.85; f.patch(renk, 40, 3, (u, v) => { const q = [[0, 0], [0.008, 0.18], [0.008, 0.8], [0, 1]][Math.round(v * 3)]; const p = alin(b, u * 2 * PI, q[0], (q[1] - 0.4) * boy); return [...p, 0.8 + 0.3 * v]; }); }
 /** Taç yaprakları: [açı, boy, en] · uca doğru dışa ve geriye yatar */
 function yapraklar(f, b, L, renk, kor, uc, yat = 0.012) {
@@ -46,17 +47,17 @@ function kanat(f, s, P, o) {
 /** Kanadın hafif soluması: kemiğe bağlı nesneyi göğüs ekseninde sallar */
 const solu = (s, g = 0.07) => (o, c) => { const taban = o.quaternion.clone(), q = new THREE.Quaternion(), e = new THREE.Vector3(0, 1, 0); c.canli((t) => { o.quaternion.copy(q.setFromAxisAngle(e, s * (g * sin(t * 1.5) - 0.04))).multiply(taban); }); };
 /** Silah ağının y ekseni boyunca çizgisi: taraf 0 orta, ±1 dış kenar */
-function cizgi(o, y0, y1, n, taraf = 0) {
+export function cizgi(o, y0, y1, n, taraf = 0) {
   const p = o.geometry.attributes.position, B = Array.from({ length: n }, () => [9, -9]);
   for (let i = 0; i < p.count; i++) { const k = Math.round(((p.getY(i) - y0) / (y1 - y0)) * (n - 1)); if (k >= 0 && k < n) { const x = p.getX(i); B[k][0] = min(B[k][0], x); B[k][1] = max(B[k][1], x); } }
   return B.map(([a, b], i) => (a > b ? null : [taraf ? (taraf > 0 ? b : a) : (a + b) / 2, y0 + ((y1 - y0) * i) / (n - 1), 0])).filter(Boolean);
 }
-const ortala = (o, L) => { for (const p of L) p[2] = 0; return L; };
+export const ortala = (o, L) => { for (const p of L) p[2] = 0; return L; };
 // Gölgelendirici parçaları
-const CATLAK = (e0, e1) => `float w=fwidth(n1.r), ince=(1.-smoothstep(.02,.075+w,n1.r))/(1.+w*2.5), sz=1.-smoothstep(.02,.42,n1.r), yer=smoothstep(${e0},${e1},n2.g);`;
+export const CATLAK = (e0, e1) => `float w=fwidth(n1.r), ince=(1.-smoothstep(.02,.075+w,n1.r))/(1.+w*2.5), sz=1.-smoothstep(.02,.42,n1.r), yer=smoothstep(${e0},${e1},n2.g);`;
 const YILDIZ = (k, sik) => `{ vec2 g=u1*${k}; float h=fract(sin(dot(floor(g),vec2(12.9,78.2)))*43758.5), q=length(fract(g)-.5-.28*vec2(cos(h*90.),sin(h*70.))); yld=smoothstep(.13,.0,q)*step(${sik},h)*(.35+.65*sin(tnT*(1.+h*2.)+h*90.)*sin(tnT*(1.+h*2.)+h*90.)); }`;
 /** Pelerin ucu: s < e ise dağılır, üstünde ışıklı kenar. */
-const UC = (e, a, b, k = 1) => `{ float s=uv.y+.22*(texture2D(tnD,vec2(uv.x*1.1,uv.y*.9-tnT*.1)).g-.5)+.07*(texture2D(tnD,vec2(uv.x*3.6,uv.y*2.2-tnT*.28)).b-.5); if(s<${e}) discard; float y=1.-smoothstep(${e},${e}+.14,s), q=1.-smoothstep(${e},${e}+.03,s); outgoingLight=outgoingLight*(1.-.6*y)+(${a}*(y*y*.9+q*1.1)+${b}*q*.9)*${k.toFixed(2)}; }`;
+export const UC = (e, a, b, k = 1) => `{ float s=uv.y+.22*(texture2D(tnD,vec2(uv.x*1.1,uv.y*.9-tnT*.1)).g-.5)+.07*(texture2D(tnD,vec2(uv.x*3.6,uv.y*2.2-tnT*.28)).b-.5); if(s<${e}) discard; float y=1.-smoothstep(${e},${e}+.14,s), q=1.-smoothstep(${e},${e}+.03,s); outgoingLight=outgoingLight*(1.-.6*y)+(${a}*(y*y*.9+q*1.1)+${b}*q*.9)*${k.toFixed(2)}; }`;
 
 // ================================================================ Alaz Han: ateş
 const AZ = { kor: [1, 0.17, 0.008], ak: [1, 0.6, 0.12] }, BAZALT = 0x211613, BAKIR = 0xb8622a, OD = 0xff6a10, BB = { c: [-0.005, 1.968, -0.016], rx: 0.127, rz: 0.134 };
@@ -107,17 +108,23 @@ const ALAZ = {
 /** Bilekte dışa bakan dikenler (kol eğik dururken). x,y: dirsek-bilek ortası */
 function kolDiken(s, x, y, renk = BAKIR, kor = OD, n = 3) { return (f) => { f.m = 0.75; for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5, p = [s * (x + 0.075 + t * 0.09), y - t * 0.17, 0.0]; bicak(f, renk, p, add3(p, [s * (0.115 - i * 0.012), 0.1, -0.02]), [s * 0.016, -0.012, 0], [s * 0.011, 0.024, 0], [0, 0, 0.007], 0.4, 0.9, kor); } }; }
 
+/** V62 gövdelerinde bilek bıçakları: önkolun (A dirsek, B bilek; dinlenmede) dış yanından dirseğe doğru yatar */
+export const kolBicak = (s, A, B, renk, kor, n = 3, boy = 1) => (f) => {
+  const u = [0, 1, 2].map((i) => B[i] - A[i]), L = Math.hypot(...u), d = u.map((x) => x / L), k = d[0], o = [1 - k * d[0], -k * d[1], -k * d[2]], ol = Math.hypot(...o), y = o.map((x) => x / ol), z = [d[1] * y[2] - d[2] * y[1], d[2] * y[0] - d[0] * y[2], d[0] * y[1] - d[1] * y[0]], S = (p) => [p[0] * s, p[1], p[2]];
+  f.m = 0.75; for (let i = 0; i < n; i++) { const p = add3(add3(A, u, 0.36 + 0.42 * (i / (n - 1))), y, 0.04), e = add3(add3(p, d, -0.1 * boy), y, (0.105 - i * 0.014) * boy); bicak(f, renk, S(p), S(e), S(y.map((x, j) => x * 0.014 + d[j] * 0.012)), S(d.map((x) => x * 0.022)), S(z.map((x) => x * 0.007)), 0.4, 0.9, kor); }
+};
+
 // ================================================================ Karaş Han: karanlık
-const KR = { kor: [0.36, 0.07, 1], ak: [0.78, 0.5, 1] }, GECE = 0x0f0b17, TUY = 0x17111f, GUMUS2 = 0x6c6286, MOR = 0x8a3cff, SB = { c: [0.021, 1.795, -0.028], rx: 0.094, rz: 0.108 };
+const KR = { kor: [0.36, 0.07, 1], ak: [0.78, 0.5, 1] }, GECE = 0x0f0b17, TUY = 0x17111f, GUMUS2 = 0x6c6286, MOR = 0x8a3cff, SB = { c: [0, 1.712, 0.05], e: 0.16, r: [0.198, 0.144, 0.117, 0.1, 0.09, 0.086, 0.086, 0.09, 0.094, 0.102, 0.118, 0.138, 0.146] };
 const KARAS = {
-  id: 'karas', name: 'Karaş Han', title: "Erlik'in Oğlu, Karanlığın Hanı", ad: 'krş', kumas: 'smoothstep(1.25,2.1,c.b/max(c.r,.004))',
-  goz: [[0.42, 0.08, 1], [1.05, 0.85, 1.3], [0.36, 0.07, 1]], korlar: { renk: [[0.05, 0.012, 0.13], [0.42, 0.14, 0.95]], boy: 1.9, hiz: 0.8, ort: 1.5, guc: 1 }, halka: { renk: [[0.55, 0.22, 1], [0.13, 0.02, 0.36]], kol: 3, ort: 0.8 },
+  id: 'karas', name: 'Karaş Han', title: "Erlik'in Oğlu, Karanlığın Hanı", ad: 'krş', kumas: 'smoothstep(1.25,2.1,c.b/max(c.r,.004))', pel: [0.32, 1.04], omuzK: 1.3,
+  goz: [[0.42, 0.08, 1], [0.85, 0.5, 1.3], [0.36, 0.07, 1]], korlar: { renk: [[0.05, 0.012, 0.13], [0.42, 0.14, 0.95]], boy: 1.9, hiz: 0.8, ort: 1.5, guc: 1 }, halka: { renk: [[0.55, 0.22, 1], [0.13, 0.02, 0.36]], kol: 3, ort: 0.8 },
   renk: (K, tip) => tip === 'pelerin' ? `c=mix(vec3(l)*vec3(.62,.5,.95),vec3(.012,.008,.022)*(.6+5.*l),gK);`
     : `vec3 ge=vec3(.006,.005,.011)+vec3(.055,.04,.1)*min(l,.3); c=mix(c,ge,gK); float dr=(1.-gK)*(1.-gN)*(1.-gM); c=mix(c,l*vec3(.36,.3,.48)*${K === 3 ? '.55' : '1.'},dr*.9); c=mix(c,l*vec3(.7,.62,1.05),gM*.85); c=mix(c,l*vec3(.55,.45,.8)${K === 3 ? '*.35' : ''},max(gN,yz)*${K === 3 ? '.9' : '.55'});`,
   isik: (K, tip) => `float du=texture2D(tnD,u1*.6+vec2(tnT*.012,-tnT*.02)).g, yld=0.; ${tip === 'pelerin' ? `u1=uv*vec2(1.,1.2); du=texture2D(tnD,uv*.8+vec2(0.,-tnT*.02)).g;` : ''} ${K === 3 ? YILDIZ('19.', '.86') : ''} outgoingLight*=${K === 3 ? '.8' : '.95'};
  outgoingLight+=${V([0.17, 0.03, 0.42])}*smoothstep(.55,.9,du)*${K === 3 ? '.16' : '.08'}*(1.-gM)+${V(KR.kor)}*fr*fr*${K === 3 ? '.5' : '.26'}+${V([0.75, 0.6, 1])}*yld*.9*(1.-gM);
  ${tip === 'govde' ? `${CATLAK('.5', '.66')} outgoingLight+=${V(KR.kor)}*ince*yer*nab*(1.-yz)*(1.-gK)*.75;` : ''}${tip === 'pelerin' ? UC(K === 3 ? '.26' : '.14', V([0.22, 0.03, 0.62]), V([0.6, 0.3, 1]), 0.8) : ''}`,
-  silah: { isik: (K) => `float bz=smoothstep(.15,.19,rp.y), d=texture2D(tnD,vec2(rp.x*3.,rp.y*1.6-tnT*.2)).g; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.16,.12,.26),bz*.94)+${V([0.34, 0.06, 0.95])}*bz*(.1+${K === 1 ? '.6' : '.8'}*smoothstep(.4,.72,d))*nab+${V([0.7, 0.45, 1])}*bz*fr*.7;` },
+  silah: { isik: (K) => `float bz=smoothstep(.065,.095,rp.y), d=texture2D(tnD,vec2(rp.x*3.,rp.y*1.6-tnT*.2)).g; outgoingLight=mix(outgoingLight,outgoingLight*vec3(.16,.12,.26),bz*.94)+${V([0.34, 0.06, 0.95])}*bz*(.1+${K === 1 ? '.6' : '.8'}*smoothstep(.4,.72,d))*nab+${V([0.7, 0.45, 1])}*bz*fr*.7;` },
   omuz(f, s, K) { // kuzgun tüyü omuzluk: üç sıra kara tüy
     const N = K === 3 ? 4 : 3; for (let r = N - 1; r >= 0; r--) for (let j = 0; j < 8; j++) { const a = -1.75 + (j / 7) * 3.5 + (r % 2) * 0.22, e = 0.95 - r * 0.34, R = 0.1, p = [s * (0.015 + R * cos(e) * cos(a)), 0.045 + R * sin(e), R * cos(e) * sin(a)], d = [s * cos(a) * 0.72, -0.62 - 0.1 * r, sin(a) * 0.72], L = 0.125 + 0.028 * r, t = [s * -sin(a), 0, cos(a)]; f.m = 0.4;
       bicak(f, r % 2 ? TUY : GECE, p, add3(p, d, L), [s * cos(a) * 0.028, 0.018, sin(a) * 0.028], t.map((x) => x * 0.026), [s * cos(a) * 0.004, 0.004, sin(a) * 0.004], r === N - 1 ? 0.55 : 0.88, 0.8, MOR); }
@@ -127,17 +134,17 @@ const KARAS = {
   parca: (K) => [
     ['Head', 'tac', (f) => { cemberTac(f, SB, GECE, 0.022); f.m = 0.8; f.tube(GUMUS2, Array.from({ length: 41 }, (_, k) => alin(SB, (k / 40) * 2 * PI, 0.009, -0.008)), 0.0028, 5, 60);
       yapraklar(f, SB, K === 3 ? [[0, 0.2, 0.019], [0.34, 0.14, 0.017], [0.7, 0.19, 0.018], [1.08, 0.12, 0.016], [1.5, 0.15, 0.016], [2.1, 0.1, 0.016]] : [[0, 0.115, 0.017], [0.36, 0.075, 0.015], [0.74, 0.1, 0.016], [1.15, 0.065, 0.014]], GECE, MOR, K === 3 ? 0.55 : 0.8, 0.045);
-      if (K === 3) for (const s of SIDES) boynuz(f, [[0.021 + s * 0.08, 1.8, -0.02], [0.021 + s * 0.17, 1.84, -0.05], [0.021 + s * 0.215, 1.95, -0.04], [0.021 + s * 0.165, 2.07, 0.03]], 0.028, 0.6, GECE, MOR); }],
+      if (K === 3) for (const s of SIDES) boynuz(f, [[s * 0.07, 1.735, 0.05], [s * 0.16, 1.77, 0.02], [s * 0.208, 1.88, 0.03], [s * 0.16, 2.0, 0.1]], 0.028, 0.6, GECE, MOR); }],
     ['Chest', 'ay', (f) => { // kara ay göğüslüğü
-      const c = [0.005, 1.4, 0.15]; f.m = 0.85; f.tube(GUMUS2, Array.from({ length: 17 }, (_, k) => { const a = PI * (0.92 + 1.16 * (k / 16)); return [c[0] + 0.062 * cos(a), c[1] + 0.062 * sin(a) + 0.02, c[2]]; }), (q) => 0.002 + 0.011 * sin(PI * q), 8, 30); f.m = 0.4; f.egg(GECE, c[0], c[1] + 0.022, c[2], 0.036, 0.036, 0.016, 0, 16, 8); f.m = 1; f.gem(MOR, c[0], c[1] + 0.022, c[2] + 0.014, 0.011, 0.019, 0.009);
+      const c = [0, 1.385, 0.17]; f.m = 0.85; f.tube(GUMUS2, Array.from({ length: 17 }, (_, k) => { const a = PI * (0.92 + 1.16 * (k / 16)); return [c[0] + 0.062 * cos(a), c[1] + 0.062 * sin(a) + 0.02, c[2]]; }), (q) => 0.002 + 0.011 * sin(PI * q), 8, 30); f.m = 0.4; f.egg(GECE, c[0], c[1] + 0.022, c[2], 0.036, 0.036, 0.016, 0, 16, 8); f.m = 1; f.gem(MOR, c[0], c[1] + 0.022, c[2] + 0.014, 0.011, 0.019, 0.009);
     }],
-    ...(K < 3 ? [] : [...SIDES.map((s) => ['Chest', 'kanat' + s, (f) => kanat(f, s, [[0.08, 1.36, -0.3], [0.3, 1.66, -0.4], [0.56, 1.9, -0.45], [0.86, 1.98, -0.48]], { renk: [GECE, TUY, 0x221a2e], kemik: 0x2a2338, uc: MOR, esik: 0.62, esik2: 0.8, sivri: true, ac: [-1.72, 0.34], n: 13, boy: 1.02 }), solu(s)]),
-      ['ForearmL', 'kolL', kolDiken(1, 0.3, 1.1, GECE, MOR)], ['ForearmR', 'kolR', kolDiken(-1, 0.3, 1.1, GECE, MOR)]]),
+    ...(K < 3 ? [] : [...SIDES.map((s) => ['Chest', 'kanat' + s, (f) => kanat(f, s, [[0.07, 1.34, -0.13], [0.29, 1.63, -0.3], [0.56, 1.87, -0.4], [0.86, 1.95, -0.45]], { renk: [GECE, TUY, 0x221a2e], kemik: 0x2a2338, uc: MOR, esik: 0.62, esik2: 0.8, sivri: true, ac: [-1.72, 0.34], n: 13, boy: 1.02 }), solu(s)]),
+      ...SIDES.map((s) => [s > 0 ? 'ForearmL' : 'ForearmR', 'kol' + s, kolBicak(s, [0.38, 1.245, 0.015], [0.513, 1.119, 0.202], GECE, MOR)])]),
   ],
   kur(c, K) {
-    for (const w of c.silahlar) { const L = ortala(w, cizgi(w, 0.17, 0.455, 9)); if (K === 3) { const a = L[L.length - 2], b = L[L.length - 1]; for (let i = 1; i < 5; i++) L.push([b[0] + (b[0] - a[0]) * i * 0.8, b[1] + 0.035 * i, 0]); } c.silaha(w, alev([L], c.U, K, { yonler: [X, Z], hw: [0, 0.062, 0.075, 0.09][K], uza: [0, 1, 0], renk: [[0.06, 0.012, 0.17], [0.55, 0.24, 1.1]], ort: 1.7 }));
-      c.silaha(w, yazit(cizgi(w, 0.19, 0.4, 7).reverse(), c.U, this.ad, { en: X, dik: Z, g: 0.017, k: 0.0125, n: 5, renk: [0.72, 0.42, 1] })); }
-    if (K === 3) c.tak('Chest', haleYap(c.U, this.ad, [0.01, 1.68, -0.5], 1.05, ` // tutulmuş güneş: kara teker, mor taç
+    for (const w of c.silahlar) { const L = ortala(w, cizgi(w, 0.085, 0.34, 9)); if (K === 3) { const a = L[L.length - 2], b = L[L.length - 1]; for (let i = 1; i < 5; i++) L.push([b[0] + (b[0] - a[0]) * i * 0.8, b[1] + 0.035 * i, 0]); } c.silaha(w, alev([L], c.U, K, { yonler: [X, Z], hw: [0, 0.062, 0.075, 0.09][K], uza: [0, 1, 0], renk: [[0.06, 0.012, 0.17], [0.55, 0.24, 1.1]], ort: 1.7 }));
+      c.silaha(w, yazit(cizgi(w, 0.1, 0.27, 7).reverse(), c.U, this.ad, { en: X, dik: Z, g: 0.0135, k: 0.0055, n: 5, renk: [0.72, 0.42, 1] })); }
+    if (K === 3) c.tak('Chest', haleYap(c.U, this.ad, [0, 1.66, -0.5], 1.05, ` // tutulmuş güneş: kara teker, mor taç
  float n=texture2D(tnD,vec2(a*2.,r*.35-tnT*.05)).g*.6+texture2D(tnD,vec2(a*6.,r*.9-tnT*.11)).b*.4; float kt=1.-smoothstep(.495,.505,r); o+=vec4(vec3(.004,.002,.01)*kt,kt);
  float dis=smoothstep(.495,.51,r), d=(r-.5)/(.1+.42*n*n); float tc=dis*exp(-max(d,0.)*2.4); o+=vec4(mix(vec3(.16,.02,.5),vec3(.78,.5,1.),smoothstep(.55,1.,tc))*tc*1.2,tc*.8);
  float el=smoothstep(.03,.0,abs(r-.5))*smoothstep(.55,1.,cos((a-.11)*6.28318)); o+=vec4(vec3(1.,.86,1.)*el*1.1,el); float y=(r-.36)/.105; if(y>0.&&y<1.){ float h=texture2D(uD,vec2(a-tnT*.01,y)).r; o.rgb+=vec3(.45,.17,1.)*h*.9; } float g=HAL(.35,.003); o.rgb+=vec3(.4,.15,.9)*g;`));
@@ -192,19 +199,19 @@ const ULGEN = {
 };
 
 // ================================================================ Ayzıt: ay ışığı
-const AZT = { ay: [0.72, 0.82, 1.1], pembe: [1, 0.55, 0.85] }, GUMUS = 0xd5dcec, INCI = 0xf2eef6, AYT = 0xc9b6ff, AB = { c: [0.021, 1.742, -0.028], rx: 0.086, rz: 0.106 };
+const AZT = { ay: [0.72, 0.82, 1.1], pembe: [1, 0.55, 0.85] }, GUMUS = 0xd5dcec, INCI = 0xf2eef6, AYT = 0xc9b6ff, AB = { c: [0, 1.7, 0.06], e: 0.16, r: [0.193, 0.164, 0.131, 0.11, 0.103, 0.101, 0.104, 0.106, 0.111, 0.117, 0.122, 0.126, 0.13] };
 const hilal = (f, renk, c, r, kal, ac = 0.78, yon = PI / 2, z = 0) => f.patch(renk, 12, 30, (u, v) => { const b = yon + PI + PI * ac * (2 * v - 1), k = sin(PI * v), w = kal * k ** 0.8 + 0.0006, t = u * 2 * PI, q = r - w * 0.55 + w * cos(t); return [c[0] + q * cos(b), c[1] + q * sin(b), c[2] + z + w * 0.42 * sin(t), 0.72 + 0.4 * k]; });
 const AYZIT = {
-  id: 'ayzit', name: 'Ayzıt', title: 'Güzellik, Ay ve Doğum Tanrıçası', ad: 'yZt', kumas: 'smoothstep(1.2,1.7,min(c.r,c.b)/max(c.g,.004))',
+  id: 'ayzit', name: 'Ayzıt', title: 'Güzellik, Ay ve Doğum Tanrıçası', ad: 'yZt', kumas: 'smoothstep(1.2,1.7,min(c.r,c.b)/max(c.g,.004))', pel: [0.29, 1.44], maskeli: true, omuzK: 1.15,
   goz: [[0.55, 0.7, 1.1], [1.2, 1.25, 1.4], [0.5, 0.62, 1.05]], korlar: { renk: [[0.55, 0.5, 1], [1, 0.97, 1]], boy: 1.05, hiz: 0.5, yildiz: 1, guc: 1.7 }, halka: { renk: [[0.75, 0.82, 1.1], [0.35, 0.3, 0.8]], kol: 3 }, metal: (m) => { m.roughness = 0.34; },
   renk: (K, tip) => tip === 'pelerin' ? `vec3 gc=mix(vec3(.5,.52,.72),vec3(.045,.04,.17),smoothstep(.0,.75,tnUV.y)); c=mix(vec3(l)*vec3(1.35,1.4,1.7),gc*(.45+8.*min(l,.07)),gK);`
-    : tip === 'maske' ? `c=mix(vec3(.66,.68,.84)*(.2+3.4*min(l,.24)),c,gA*.4); metalnessFactor=.35; roughnessFactor=.36;`
-      : `${tip === 'govde' ? `float pul=0.; { vec2 g=vec2(tnR.x+tnR.z*.8,tnR.y)*vec2(26.,24.); g.x+=.5*mod(floor(g.y),2.); vec2 q=fract(g)-vec2(.5,1.); float d=length(q*vec2(1.,.9)); pul=smoothstep(1.02,.96,tnR.y)*(1.-gK*.6); l=mix(l,(.05+.7*l)*(.45+.9*d)*mix(1.,.35,smoothstep(.55,.66,d)),pul); }` : ''} c=mix(c,vec3(.6,.57,.8)*(.2+7.*min(l,.11)),gK); float dr=(1.-gK)*(1.-gN)*(1.-gM)*(1.-gU); c=mix(c,vec3(.36,.37,.56)*(.16+4.6*min(l,.18)),dr*${K === 3 ? '.95' : '.75'}); c=mix(c,l*vec3(1.75,1.85,2.25)+.02,gM*.9); metalnessFactor*=1.-.25*gM;
- { float sac=smoothstep(1.36,1.44,tnR.y)*smoothstep(.17,.13,abs(tnR.x-.02))*smoothstep(.07,.03,l)*(1.-yz*.3); c=mix(c,vec3(.8,.83,1.)*(.12+11.*l),sac*${K === 3 ? '.95' : '.0'}); } c=mix(c,vec3(.86,.87,1.)*(.3+1.2*l),gU*smoothstep(.05,.1,l)*.9); ${tip === 'uzuv' ? 'c*=vec3(.62,.68,.95);' : ''}${tip === 'govde' ? 'c=mix(c,vec3(.62,.66,.86)*(.1+3.4*l),pul*.85); metalnessFactor=mix(metalnessFactor,.5,pul); roughnessFactor=mix(roughnessFactor,.55,pul);c=mix(c,vec3(.56,.55,.74)*(.25+1.1*l),smoothstep(.02,.12,gN)*(1.-smoothstep(.0,.2,yz))*smoothstep(1.62,1.58,tnR.y)*smoothstep(.2,.16,abs(tnR.x-.014)));' : ''}`,
+    : tip === 'maske' ? `float ince=smoothstep(.1,.26,min(c.g,c.b)), dud=smoothstep(.06,.2,c.r-c.b); c=mix(vec3(.74,.75,.9),vec3(.2,.1,.44),ince); c=mix(c,vec3(.7,.24,.42),dud); metalnessFactor=.25; roughnessFactor=mix(.3,.45,ince);` // ay beyazı maske, mor telkâri
+      : `c=mix(c,vec3(.43,.38,.74)*(.16+7.*min(l,.11)),gK); float dr=(1.-gK)*(1.-gN)*(1.-gM)*(1.-gU); c=mix(c,vec3(.36,.37,.56)*(.16+4.6*min(l,.18)),dr*${K === 3 ? '.95' : '.75'}); c=mix(c,l*vec3(1.75,1.85,2.25)+.02,gM*.9); metalnessFactor*=1.-.25*gM;
+ { float sac=smoothstep(1.1,1.2,tnR.y)*step(.07,tnR.z)*step(abs(tnR.x),.13)*smoothstep(.05,.02,l); c=mix(c,vec3(.8,.83,1.)*(.12+11.*l),sac*${K === 3 ? '.95' : '.45'}); } c=mix(c,vec3(.86,.87,1.)*(.3+1.2*l),gU*smoothstep(.05,.1,l)*.9);`,
   isik: (K, tip) => tip === 'pelerin' ? `float yld=0.; u1=uv*vec2(1.,1.3); ${YILDIZ('15.', '.72')} outgoingLight+=vec3(.85,.9,1.2)*yld*gK*1.1; ${UC(K === 3 ? '.16' : '.07', V([0.4, 0.42, 0.95]), V([1, 0.95, 1.1]), 0.75)}`
     : `float yld=0.; ${K === 3 ? YILDIZ('21.', '.9') : ''} vec3 ir=.5+.5*cos(6.28318*(fr*.8+rp.y*.55+vec3(0.,.3,.62))); outgoingLight+=(ir*vec3(.5,.32,.6)*.16*(1.-gN)+${V(AZT.ay)}*fr*${K === 3 ? '.34' : '.24'})*(1.-yz*.6)+diffuseColor.rgb*.05+vec3(.95,.95,1.2)*yld*.9*(1.-gN)*(1.-yz);
  { float bn=smoothstep(.93,1.,sin(rp.y*5.-tnT*1.1+rp.x*2.)); outgoingLight+=${V([0.4, 0.45, 0.8])}*bn*.22*(1.-gN); }`,
-  silah: { isik: (K) => `float bz=smoothstep(.15,.19,rp.y), d=texture2D(tnD,vec2(rp.x*3.,rp.y*1.2-tnT*.15)).g; outgoingLight+=mix(${V([0.3, 0.32, 0.95])},${V([1, 0.72, 1.05])},smoothstep(.4,.7,d))*bz*nab*${K === 1 ? '.42' : '.6'}+vec3(.9,.95,1.2)*bz*fr*.8;` },
+  silah: { isik: (K) => `float bz=smoothstep(.06,.1,rp.y), d=texture2D(tnD,vec2(rp.x*3.,rp.y*1.2-tnT*.15)).g; outgoingLight+=mix(${V([0.3, 0.32, 0.95])},${V([1, 0.72, 1.05])},smoothstep(.4,.7,d))*bz*nab*${K === 1 ? '.42' : '.6'}+vec3(.9,.95,1.2)*bz*fr*.8;` },
   omuz(f, s, K) { // gümüş tüyler ve üstünde hilal
     const N = K + 1; for (let r = N - 1; r >= 0; r--) for (let j = 0; j < 7; j++) { const a = -1.6 + (j / 6) * 3.2 + (r % 2) * 0.24, e = 1.0 - r * 0.33, R = 0.1, p = [s * (0.02 + R * cos(e) * cos(a)), 0.05 + R * sin(e), R * cos(e) * sin(a)], d = [s * cos(a) * 0.74, -0.6 - 0.1 * r, sin(a) * 0.74], t = [s * -sin(a), 0, cos(a)]; f.m = 0.66;
       tuy(f, [INCI, GUMUS, 0xc7c0e6, 0xb3a8dc][r], p, add3(p, d, 0.095 + 0.022 * r), [s * cos(a) * 0.022, 0.014, sin(a) * 0.022], t.map((x) => x * 0.03), [s * cos(a) * 0.004, 0.004, sin(a) * 0.004]); }
@@ -214,16 +221,16 @@ const AYZIT = {
     ['Head', 'tac', (f) => { cemberTac(f, AB, GUMUS, 0.016); const o = alin(AB, 0, 0.006, 0.0); f.m = 0.85; hilal(f, GUMUS, [o[0], o[1] + (K === 3 ? 0.1 : 0.062), o[2] - 0.012], K === 3 ? 0.09 : 0.055, K === 3 ? 0.022 : 0.015, 0.76); f.m = 1; f.gem(0xffd0f0, o[0], o[1] + (K === 3 ? 0.085 : 0.052), o[2] - 0.004, K === 3 ? 0.016 : 0.011, K === 3 ? 0.028 : 0.018, 0.01);
       f.m = 0.8; for (const s of SIDES) for (let i = 0; i < (K === 3 ? 5 : 3); i++) { const a = s * (0.55 + i * 0.3), p = alin(AB, a, 0.004), L = (K === 3 ? 0.13 : 0.075) - i * 0.012; tuy(f, i % 2 ? GUMUS : INCI, p, add3(p, [sin(a) * 0.045, L, -0.02 - i * 0.012]), [sin(a) * 0.02, 0, 0], [cos(a) * 0.013, 0, -sin(a) * 0.013], [sin(a) * 0.003, 0, cos(a) * 0.003]); }
       for (const s of SIDES) { const p = alin(AB, s * 1.25, 0.012, -0.01); f.m = 0.85; f.tube(GUMUS, [p, add3(p, [s * 0.004, -0.05, 0]), add3(p, [s * 0.002, -0.1, 0.004])], 0.0018, 5, 8); f.m = 1; f.gem(AYT, p[0] + s * 0.002, p[1] - 0.115, p[2] + 0.004, 0.007, 0.016, 0.007); } }],
-    ['Chest', 'gerdan', (f) => { // boynu ve göğsü örten gümüş gerdanlık zırh
-      const M = [0.014, 1.47]; f.m = 0.7; for (let r = 0; r < 7; r++) for (let j = -4; j <= 4; j++) { const q = j + (r % 2 ? 0.5 : 0), x = q * 0.03, y = 1.555 - r * 0.027 - 2.2 * x * x, z = 0.136 + r * 0.0072 - 1.3 * x * x; if (abs(x) > 0.05 + r * 0.013) continue;
-        tuy(f, r % 2 ? GUMUS : INCI, [M[0] + x * 0.92, y + 0.02, z - 0.006], [M[0] + x * 1.06, y - 0.03, z + 0.009], [0, 0, 0.008], [0.019, 0, -x * 0.05], [x * 0.02, 0.001, 0.0045]); }
-      f.m = 0.85; f.tube(GUMUS, Array.from({ length: 13 }, (_, k) => { const a = PI * (0.12 + 0.76 * (k / 12)); return [M[0] + 0.062 * cos(a) * 1.05, 1.574 - 0.012 * sin(a), 0.03 + 0.094 * sin(a)]; }), 0.0085, 7, 24); hilal(f, GUMUS, [M[0], M[1] - 0.025, 0.192], 0.042, 0.011, 0.76); f.m = 1; f.gem(0xffb8ea, M[0], M[1] - 0.029, 0.198, 0.013, 0.02, 0.01); }],
-    ...(K < 3 ? [] : [...SIDES.map((s) => ['Chest', 'kanat' + s, (f) => kanat(f, s, [[0.07, 1.34, -0.26], [0.26, 1.62, -0.34], [0.5, 1.86, -0.4], [0.8, 1.96, -0.43]], { renk: [0xdfe2f2, INCI, 0xffffff], kemik: GUMUS, uc: AYT, esik: 0.72, sap: 0xb9c0d8, m: 0.68, ac: [-1.75, 0.3], n: 13, boy: 0.98 }), solu(s, 0.09)])]),
+    ['Chest', 'gerdan', (f) => { // iğnenin çevresinde hilal, kürkün altında gümüş tüylerden gerdanlık
+      f.m = 0.7; for (let r = 3; r >= 0; r--) for (let j = r - 3; j <= 3 - r; j++) { const x = (j + (r % 2 ? 0.5 * (j < 0 ? 1 : -1) : 0)) * 0.03, y = 1.395 - r * 0.03 + 1.4 * x * x, z = 0.174 + r * 0.004 - 1.6 * x * x;
+        tuy(f, r % 2 ? GUMUS : INCI, [x * 0.94, y + 0.024, z - 0.004], [x * 1.05, y - 0.034, z + 0.01], [0, 0, 0.006], [0.0185, 0, -x * 0.05], [x * 0.02, 0.001, 0.0045]); }
+      f.m = 0.85; hilal(f, GUMUS, [0, 1.452, 0.158], 0.052, 0.012, 0.76); f.m = 1; f.gem(0xffb8ea, 0, 1.372, 0.194, 0.012, 0.019, 0.009); }],
+    ...(K < 3 ? [] : [...SIDES.map((s) => ['Chest', 'kanat' + s, (f) => kanat(f, s, [[0.06, 1.33, -0.15], [0.25, 1.6, -0.3], [0.5, 1.84, -0.38], [0.8, 1.94, -0.42]], { renk: [0xdfe2f2, INCI, 0xffffff], kemik: GUMUS, uc: AYT, esik: 0.72, sap: 0xb9c0d8, m: 0.68, ac: [-1.75, 0.3], n: 13, boy: 0.98 }), solu(s, 0.09)])]),
   ],
   kur(c, K) {
-    for (const w of c.silahlar) { const L = ortala(w, cizgi(w, 0.17, 0.43, 9)); if (K === 3) { const a = L[L.length - 2], b = L[L.length - 1]; for (let i = 1; i < 4; i++) L.push([b[0] + (b[0] - a[0]) * i * 0.8, b[1] + 0.032 * i, 0]); } c.silaha(w, alev([L], c.U, K, { yonler: [X, Z], hw: [0, 0.055, 0.065, 0.08][K], uza: [0, 1, 0], renk: [[0.22, 0.2, 0.75], [0.95, 0.85, 1.15]], ort: 0.6 }));
-      c.silaha(w, yazit(cizgi(w, 0.19, 0.38, 7).reverse(), c.U, this.ad, { en: X, dik: Z, g: 0.016, k: 0.0125, n: 5, renk: [0.85, 0.85, 1.15] })); }
-    if (K === 3) c.tak('Chest', haleYap(c.U, this.ad, [0.012, 1.68, -0.47], 0.98, ` // büyük hilal, ay yüzeyi ve yıldızlar
+    for (const w of c.silahlar) { const L = ortala(w, cizgi(w, 0.085, 0.35, 9)); if (K === 3) { const a = L[L.length - 2], b = L[L.length - 1]; for (let i = 1; i < 4; i++) L.push([b[0] + (b[0] - a[0]) * i * 0.8, b[1] + 0.032 * i, 0]); } c.silaha(w, alev([L], c.U, K, { yonler: [X, Z], hw: [0, 0.055, 0.065, 0.08][K], uza: [0, 1, 0], renk: [[0.22, 0.2, 0.75], [0.95, 0.85, 1.15]], ort: 0.6 }));
+      c.silaha(w, yazit(cizgi(w, 0.115, 0.28, 7).reverse(), c.U, this.ad, { en: X, dik: Z, g: 0.0135, k: 0.0055, n: 5, renk: [0.85, 0.85, 1.15] })); }
+    if (K === 3) c.tak('Chest', haleYap(c.U, this.ad, [0, 1.67, -0.47], 0.98, ` // büyük hilal, ay yüzeyi ve yıldızlar
  vec2 p=vP; float d1=length(p)-.8, d2=length(p-vec2(-.1,-.14))-.7, hl=smoothstep(w,-w,d1)*smoothstep(-w,w,d2); float yz=texture2D(tnD,p*.55).g*.6+texture2D(tnD,p*1.15+.3).g*.4; o+=vec4(mix(vec3(.55,.62,.9),vec3(1.,.98,1.1),smoothstep(.3,.7,yz))*hl*.88,hl*.95);
  float ic=exp(-max(d1,0.)*13.)*step(0.,d1)*.5+exp(-max(-d2,0.)*9.)*step(d2,0.)*.32; o+=vec4(vec3(.42,.44,.95)*ic,ic*.45); float g=HAL(.5,.003)+HAL(.36,.002); o+=vec4(vec3(.8,.85,1.1)*g,g)*.9; float y=(r-.375)/.115; if(y>0.&&y<1.){ float h=texture2D(uD,vec2(a+tnT*.01,y)).r; o+=vec4(vec3(.85,.78,1.1)*h,h); }
  vec2 q=p*9.; float h=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5); vec2 e=abs(fract(q)-.5); float ys=(1.-smoothstep(.0,.42,e.x+e.y))*(1.-smoothstep(.015,.07,min(e.x,e.y)))*step(.8,h)*step(r,.97)*step(0.,d2+.0+step(d2,0.))*(.3+.7*abs(sin(tnT*(.8+h)+h*40.)))*(1.-hl); o+=vec4(vec3(1.,.95,1.1)*ys*1.3,ys);`));

@@ -73,7 +73,9 @@
   },
   "alt": {
    "pant": 1.0,
-   "ic": 0.35
+   "ic": 0.35,
+   "kuyL": -1,
+   "kuyR": -1
   }
  },
  "yigit2": {
@@ -147,7 +149,8 @@
    "konc": 1.0,
    "altL": 0.3,
    "altR": 0.3,
-   "on": 0.3
+   "on": 0.3,
+   "pelerin": -1
   }
  },
  "ayca2": {
@@ -256,7 +259,9 @@
    "pant": 1.0,
    "baldirkayis": 1.0,
    "ignekin": 1.0,
-   "igneler": 1.0
+   "igneler": 1.0,
+   "pelerin": -1,
+   "pelerinbiye": -1
   }
  }
 }

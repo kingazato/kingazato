@@ -241,18 +241,6 @@ function kulBalta() {
   return g;
 }
 
-/** Adım 31 · Ayça'nın hilal hançeri: gümüş ay kabza, kıvrık çelik ağız, kabza taşı (tek ağ). */
-function ayHancer() {
-  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
-  f.m = 0.1; f.tube(0x2a1522, [[0, 0, 0], [0.004, 0.06, 0], [0, 0.125, 0]], (t) => 0.0145 + 0.002 * sin(t * 40), 10, 16);
-  f.m = 0.85; for (const y of [0.004, 0.062, 0.122]) f.ring(0xd9dde6, y, 0.017, 0.017, 0, 0.0035, 0, 12);
-  f.tube(0xdfe3ec, [[-0.062, 0.185, 0], [-0.058, 0.148, 0], [0, 0.128, 0], [0.058, 0.148, 0], [0.062, 0.185, 0]], (t) => 0.004 + 0.008 * sin(PI * t), 9, 20); // hilal siper
-  f.egg(0xdfe3ec, 0, -0.012, 0, 0.018, 0.018, 0.018, 0, 10, 7);
-  f.patch(0xc9d2e0, 14, 26, (u, v) => { const a = u * 2 * PI, c = cos(a), w = 0.024 * (v > 0.55 ? 1 - ((v - 0.55) / 0.45) ** 1.7 * 0.985 : 1) * (1 + 0.15 * sin(v * PI)); return [w * c + 0.06 * v * v - 0.012 * sin(PI * v), 0.135 + 0.3 * v, 0.0055 * sin(a) * (1 - 0.5 * v), 0.62 + 0.4 * abs(c), abs(c) > 0.8 ? 0xf4f7ff : 0x9aa6bb]; });
-  f.m = 1; f.gem(0xff86c0, 0, 0.142, 0.012, 0.009, 0.013, 0.006); f.gem(0xff86c0, 0, 0.142, -0.012, 0.009, 0.013, 0.006);
-  f.mesh(g); return g;
-}
-
 /** Adım 31 · Demir'in dağ çekici: örs biçimli iki yüzlü baş, bakır çerçeve, turkuaz tamga, deri sarımlı sap (tek ağ). */
 function dagCekic() {
   const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, max, PI } = Math;
@@ -312,19 +300,6 @@ function kurtBalta() {
   f.mesh(g); void abs; return g;
 }
 
-/** Adım 32 · Suikastçı'nın kurt dişi hançeri: kararmış çelik, ağzı parlak, tırnak biçimli arka diş (tek ağ). */
-function kurtHancer() {
-  const g = new THREE.Group(), f = new Forge(), { sin, cos, abs, PI } = Math;
-  f.m = 0.05; f.tube(0x1b1a1e, [[0, 0, 0], [0.005, 0.06, 0], [0, 0.125, 0]], (t) => 0.0145 + 0.0022 * sin(t * 46), 10, 18);
-  f.m = 0.8; for (const y of [0.002, 0.124]) f.ring(0xa9804a, y, 0.0175, 0.0175, 0, 0.0038, 0, 12);
-  f.tube(0x8c6a3e, [[-0.05, 0.118, 0], [-0.024, 0.136, 0], [0, 0.132, 0], [0.03, 0.14, 0], [0.056, 0.168, 0]], (t) => 0.004 + 0.007 * sin(PI * t), 8, 16);
-  f.egg(0xa9804a, 0, -0.014, 0, 0.017, 0.02, 0.017, 0, 10, 7);
-  f.patch(0x59626e, 14, 26, (u, v) => { const a = u * 2 * PI, c = cos(a), w = 0.025 * (v > 0.5 ? 1 - ((v - 0.5) / 0.5) ** 1.8 * 0.985 : 1); return [w * c - 0.03 * sin(PI * v * 0.8) + 0.075 * v * v, 0.135 + 0.33 * v, 0.006 * sin(a) * (1 - 0.5 * v), 0.6 + 0.4 * abs(c), c > 0.55 ? 0xe3e9f0 : 0x444c57]; });
-  f.tube(0x59626e, [[-0.03, 0.2, 0], [-0.052, 0.222, 0], [-0.058, 0.252, 0]], (t) => 0.007 * (1 - t) + 0.0006, 6, 6);
-  f.m = 1; for (const z of [-1, 1]) f.gem(0x4fd9c8, 0, 0.134, z * 0.011, 0.007, 0.01, 0.006);
-  f.mesh(g); return g;
-}
-
 /** Adım 32 · Kam asası: burgulu ardıç dalı, geyik boynuzu çatal, içinde ışıyan gök taşı, şerit, tüy ve çıngırak (tek ağ). */
 function kamAsasi() {
   const g = new THREE.Group(), f = new Forge(), { sin, cos, PI } = Math;
@@ -345,4 +320,4 @@ function kamAsasi() {
   f.mesh(g); return g;
 }
 
-export const WEAPON_BUILDERS = { kurtBalta, kurtHancer, kamAsasi, korKilic, korKalkan, ayHancer, dagCekic, staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };
+export const WEAPON_BUILDERS = { kurtBalta, kamAsasi, korKilic, korKalkan, dagCekic, staff, drum, kilic, kalkan, balta, hancer, gurz: () => gurz(), erlikKilic, kozHancer, kulBalta, kulGurz: () => gurz(0x2b2422, 0xb5521c, 0x7d7069) };

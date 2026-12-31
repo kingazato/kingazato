@@ -1,13 +1,12 @@
 import { forgedMaterial } from '../world/forge.js';
 import { indexed } from '../world/weld.js';
 import { addFace, faceReady } from './face.js';
-import { addMask, maskUrl } from './mask.js';
 import { addFur } from './fur.js';
 import { applyCombat } from './combatPose.js';
 import { applyGesture } from './gestures.js';
 import { gaitPhase, gaitPose, initGait } from './gait.js';
 import { holdWeapon, initHands } from './hands.js';
-import { aimFeet, initFeet } from './feet.js';
+import { aimFeet } from './feet.js';
 import { applyActs, initFlask } from './acts.js';
 import { duzBilek, govdeMetal, govdeYuz, initGovde, initGovdeAyak, kumasSal } from './govde.js';
 import * as THREE from 'three';
@@ -67,7 +66,7 @@ const HERO = /\/(yigit|barbar|suikast|saman|ayca|demir)\.glb$/;
 /** Bağlantı koparsa iki kez daha dener. */
 async function fetchPart(url) {
   if (!PARTS[url]) throw new Error('Model yok: ' + url);
-  if (!HERO.test(url) && url !== maskUrl) await gate;
+  if (!HERO.test(url)) await gate;
   for (let n = 0; ; n++) {
     try { const m = await PARTS[url](); openGate(); return m; } catch (err) { if (n >= 2) throw err; await pause(1200 * (n + 1)); }
   }
@@ -253,10 +252,10 @@ async function clipsFor(def, gltf) {
 export class CharacterModel {
   /** def: sınıf tanımı (classes.js). look: { main, accent } renkleri. */
   static async create(def, look, tier = 1, god = 0) {
-    const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url), def.model.mask && loadGltf(maskUrl).catch(() => {})]);
+    const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url)]);
     const clips = await clipsFor(def, gltf);
     const cm = new CharacterModel(gltf, def, clips);
-    if (cm.kaynak) initGovde(cm, () => { const m = cm.kaynak.clone(); m.name = 'KutSilah'; cm.mats.push(bossMaterial(m, cm, 'silah')); return m; }); // V62: silah ayrılır, bilek ve kumaş kemikleri tanınır
+    if (cm.kaynak) initGovde(cm, (ad) => { const m = cm.kaynak.clone(); m.name = ad; cm.mats.push(bossMaterial(m, cm, 'silah')); return m; }); // V62: silah ayrılır, bilek ve kumaş kemikleri tanınır
     cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
     // Süs ('brass') malzemeleri kademeye göre: bronz → gümüş → altın
@@ -265,8 +264,7 @@ export class CharacterModel {
     if (trim && cm.metalTrim) { const c = new THREE.Color(trim); cm.metalTrim.value.set(c.r, c.g, c.b, tier === 3 ? 0.62 : 0.5); }
     await cm.attachWeapons(def.weapons || []);
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
-    if (def.model.mask) await addMask(cm);
-    if (!cm.govde) initHands(cm); initGait(cm); if (cm.govde) initGovdeAyak(cm); else initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
+    if (!cm.govde) initHands(cm); initGait(cm); if (cm.govde) initGovdeAyak(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
     if (!cm.govde) addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)

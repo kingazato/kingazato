@@ -2,13 +2,11 @@ import * as THREE from 'three';
 import { Forge, forgedMaterial, partCache } from '../world/forge.js';
 import { HAND_DATA } from '../data/hands.js';
 import { solve } from './gait.js';
-import { aimElbows, initElbows } from './elbows.js';
-import { CUFF_END, aimWrists, bendWrists, initWrists, slimWrist } from './wrists.js';
 
 /**
  * Silahı kavrayan eller. Kahraman gövdelerindeki açık ya da bozuk eller bilekte kapatılır; yerine parmakları sapı saran
  * eller (tools/eller/uret.py) takılır ve silah avucun tam ortasına alınır. İki elli silahta sol el her karede sapa uzanır.
- * Yiğit'in kendi parmakları vardır; ona yalnız kalkanın avuçtan geçen tutamağı eklenir.
+ * Barbar, Demir ve Şaman içindir; Yiğit, Suikastçı ve Ayça'nın elleri V62'den beri gövdenin kendisindedir (govde.js).
  *
  * cut: gövdenin eli bilekten bu kadar ileride kesilir (m) · slide: sapın elin geldiği yeri (silah boyunca, + = uç)
  * two: sol elin sağ elden uzaklığı [en az, tercih, en çok] · cuff: bileklik { r0 kol ucu, r1 bilek, a, b boy, süs }
@@ -17,8 +15,6 @@ const CFG = {
   barbar: { cut: 0.0, slide: -0.17, two: [0.2, 0.3, 0.34], cuff: { r0: 0.062, r1: 0.041, a: -0.075, b: 0.03, main: 0x3b2417, trim: 0x9a7a4a } },
   demir: { cut: 0.0, slide: -0.2, two: [0.2, 0.31, 0.36], cuff: { r0: 0.058, r1: 0.041, a: -0.07, b: 0.03, main: 0x4a3422, trim: 0xb98a4a } },
   saman: { cut: 0.02, slide: -0.12, cuff: { r0: 0.066, r1: 0.044, a: -0.03, b: 0.035, main: 0x8d8478, trim: 0x5d3a24, fur: 1, lim: 0.088 } },
-  suikast: { cut: 0.0, slide: 0.0, cuff: { r0: 0.048, r1: 0.034, a: -0.076, b: 0.03, main: 0x33241c, trim: 0x9a7a48 } },
-  ayca: { cut: -0.01, slide: 0.01, cuff: { r0: 0.043, r1: 0.0335, a: -0.075, b: 0.028, main: 0x3d2a4c, trim: 0xa88a5a } },
 };
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -33,7 +29,6 @@ function handGeo(id) {
     for (let j = 0; j < 3; j++) { P[i * 3 + j] = (p[i * 3 + j] / 32767) * d.q; N[i * 3 + j] = n[i * 3 + j] / 127; }
     col.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace); C.set([col.r, col.g, col.b, 0.05], i * 4);
   }
-  slimWrist(id, P, d.w);
   g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(raw(d.i)), 1)); g.computeBoundingSphere();
@@ -76,24 +71,15 @@ const part = (key, fn) => { let g = partCache.get(key); if (!g) { const f = new 
 
 /** CharacterModel.create'ten, silahlar takıldıktan sonra (gövde dinlenme duruşunda). */
 export function initHands(cm) {
-  const id = cm.heroKind, c = CFG[id]; if (!c && id !== 'yigit') return;
+  const id = cm.heroKind, c = CFG[id]; if (!c) return;
   let body = null; const B = {};
-  cm.model.traverse((o) => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh && o.material.name === (c ? 'KutBoss' : 'Bozkir')) body = o; });
+  cm.model.traverse((o) => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh && o.material.name === 'KutBoss') body = o; });
   if (!body || !B.HandL || !B.HandR) return;
   cm.model.updateMatrixWorld(true);
   const mat = forgedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, side: 2, roughness: 0.58 })); mat.name = 'KutForged'; cm.mats.push(mat);
   const add = (geo, bone, m) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(bone.matrixWorld).invert().multiply(m); bone.add(o); return o; };
-  if (!c) { // Yiğit: kalkanın avuçtan geçen tutamağı (bağlanma duruşunda, sol el +X'te)
-    const i = body.skeleton.bones.indexOf(B.HandL); if (i < 0) return;
-    const g = part('eller|kalkan', (f) => {
-      f.m = 0.05; f.tube(0x5a2a1a, [[0.782, 1.55, -0.098], [0.782, 1.49, -0.094], [0.781, 1.434, -0.072], [0.78, 1.425, -0.04], [0.78, 1.425, 0.04], [0.781, 1.434, 0.072], [0.782, 1.49, 0.094], [0.782, 1.55, 0.098]], (t) => 0.0125 + 0.0035 * Math.sin(Math.PI * t) + 0.0012 * Math.sin(t * 130), 9, 60);
-      f.m = 0.85; for (const s of [-1, 1]) f.ring(0xd9a83e, 1.545, 0.021, 0.021, s * 0.098, 0.006, 0.782, 14);
-    });
-    const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.matrix.copy(body.skeleton.boneInverses[i]); B.HandL.add(o); return;
-  }
-  const elbow = initElbows(cm, id, body, B, add, part, (f, L) => cuff(f, { ...c.cuff, a: c.cuff.a + L, b: CUFF_END + L }));
   cutHands(body, c.cut, c.cuff);
-  const H = (cm.hands = { cfg: c, k: 0, s: 0, elbow });
+  const H = (cm.hands = { cfg: c, k: 0, s: 0 });
   for (const s of ['R', 'L']) {
     const hand = B['Hand' + s], fore = B['Forearm' + s], holder = (cm.weaponHolders || []).find((h) => h.parent === hand);
     const at = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld), F = at.clone().sub(V.setFromMatrixPosition(fore.matrixWorld)).normalize();
@@ -114,9 +100,8 @@ export function initHands(cm) {
     }
     (H.fs ||= {})[s] = F.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()); // düz bilek yönü, kemik uzayında
     const cu = c.cuff, side = V.crossVectors(F, W.set(0, 0, 1)).normalize().clone();
-    if (!elbow) add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
+    add(part('eller|bilek|' + id, (f) => cuff(f, cu)), fore, new THREE.Matrix4().makeBasis(side, F, new THREE.Vector3().crossVectors(side, F)).setPosition(at));
   }
-  H.wrist = initWrists(cm, id, B, H.o, HAND_DATA[id].w);
 }
 
 const O = new THREE.Vector3(), Y = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(), C = new THREE.Vector3();
@@ -144,9 +129,7 @@ function twist(cm, u, f, a) {
 /** Her karede en son: iki elli silahta sol el sapı tutar. Selam, içme, binek, ölüm ve göğe çağrıda sap bırakılır. */
 export function holdWeapon(cm, dt) {
   const H = cm.hands; if (!H || !cm.bones?.UpperArmL) return;
-  if (H.wrist) bendWrists(cm, H.wrist, dt); else if (!cm.pose) { cm.posed ??= []; softWrist(cm, cm.bones); }
-  if (H.elbow) aimElbows(cm, H.elbow);
-  if (H.wrist) aimWrists(H.wrist);
+  if (!cm.pose) { cm.posed ??= []; softWrist(cm, cm.bones); }
   if (!H.hold) return;
   const b = cm.bones, h = cm.weaponHolders?.[0]; if (!h || !b?.UpperArmL) return;
   const free = cm.pose || cm.gesture || cm.drink || cm.fall || cm.freeHand || cm.oneShot?.hold;

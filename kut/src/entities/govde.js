@@ -8,12 +8,9 @@ import { GOVDE } from '../data/govde.js';
  * önkolun doğrultusunda kalır; namluyu istenen yere önkol ekseninde dönme götürür, bilek yana kırılmaz, (3) etek, kuşak,
  * pelerin ve örgü hıza yaylanarak uyar, binekte sağrıya serilir, (4) göz kırpma, (5) tabanın yere basması için ayak ölçüleri.
  */
-const { min, max, abs, sin, cos, atan2, PI } = Math, SIDES = ['L', 'R'];
+const { min, abs, sin, atan2, PI } = Math, SIDES = ['L', 'R'];
 const V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp;
-const step = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ayna = (v, s) => new THREE.Vector3(v[0] * s, v[1], v[2]);
-/** Bu modelin gövdesi yeni mi? (malzeme adından) */
-export const yeniMi = (gltf) => { let r = false; gltf.scene.traverse((o) => { if (o.material?.name === 'KutKahraman') r = true; }); return r; };
 
 /**
  * Yaylanan kumaş kemikleri, kökten uca. k: hızın etkisi, y: yana açılma, a: en çok (öne, arkaya) dönme, s: yay, d: sönüm, f: dururken salınım.
@@ -60,7 +57,7 @@ function bol(o, P, tut) {
   return L;
 }
 
-/** CharacterModel.create'ten, gövde dinlenme duruşundayken. malzeme(m, tür): gölgelendirici eki takılmış yeni malzeme. */
+/** CharacterModel.create'ten, gövde dinlenme duruşundayken. malzeme(ad): gölgelendirici eki takılmış yeni silah malzemesi. */
 export function initGovde(cm, malzeme) {
   const D = GOVDE[cm.heroKind], G = (cm.govde = { D, s: {}, kumas: [], t: 0, hip: null, v: new THREE.Vector3() }), B = {}, atilan = []; let body = null;
   cm.root.updateWorldMatrix(true, true); const inv = cm.model.matrixWorld.clone().invert(), yerel = (b) => new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld);
@@ -73,9 +70,9 @@ export function initGovde(cm, malzeme) {
     if (/^(Kilic|Silah|Kalkan)/.test(o.name)) atilan.push(o); else if (!body || o.geometry.index.count > body.geometry.index.count) body = o;
   });
   G.body = body; const P0 = din(body).elements; cm.din.value.set(P0[12], P0[13], P0[14], P0[0]);
-  let sm = null; // silahların ortak malzemesi
+  const SM = {}; // kılıç ve hançerin, kalkanın malzemesi
   for (const o of atilan) {
-    if (!sm) sm = malzeme(o.material, 'KutSilah');
+    const sm = (SM[/^Kalkan/.test(o.name)] ??= malzeme(/^Kalkan/.test(o.name) ? 'KutKalkan' : 'KutSilah'));
     for (const q of bol(o, din(o), tut)) {
       const h = new THREE.Group(), m = new THREE.Mesh(q.g, sm); m.castShadow = m.receiveShadow = true; m.name = o.name; h.add(m); h.userData.shield = /^Kalkan/.test(o.name);
       M.copy(q.H).decompose(h.position, h.quaternion, h.scale); const b = B[q.kemik]; h.updateMatrix(); h.applyMatrix4(yerel(b).invert()); b.add(h); (cm.weaponHolders ||= []).push(h);
@@ -172,13 +169,13 @@ const ISIK = () => THREE.ShaderChunk.lights_fragment_begin.replace('directionalL
 export function govdeYuz(sh, cm) {
   const D = GOVDE[cm.heroKind], ay = cm.heroKind === 'ayca';
   sh.uniforms.kutDin = cm.din; sh.uniforms.kutKapak = cm.lids; sh.uniforms.kutGoz3 = { value: new THREE.Vector3(...D.goz) }; sh.uniforms.kutTen = { value: new THREE.Vector2(...D.ten) };
-  sh.vertexShader = 'uniform vec4 kutDin; varying vec3 vDn; varying float vOn; attribute float _alt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDn=position*kutDin.w+kutDin.xyz; vOn=normal.z;')
+  sh.vertexShader = 'uniform vec4 kutDin; varying vec3 vDn; varying vec2 vOn; attribute float _alt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDn=position*kutDin.w+kutDin.xyz; vOn=vec2(normal.z,step(.7,_alt));')
     // Giysinin altındaki pantolon derinlikte 7 cm geride sayılır: diz kalkınca ya da eyerde eteğin içinden çıkmaz (yeri ve boyu değişmez)
-    .replace('#include <project_vertex>', '#include <project_vertex>\n if(_alt>.01){ vec4 kp=projectionMatrix*vec4(mvPosition.xyz*(1.+_alt*.07/max(length(mvPosition.xyz),.3)),1.); gl_Position.z=kp.z/kp.w*gl_Position.w; }');
+    .replace('#include <project_vertex>', '#include <project_vertex>\n if(_alt>.01&&_alt<.7){ vec4 kp=projectionMatrix*vec4(mvPosition.xyz*(1.+_alt*.14/max(length(mvPosition.xyz),.3)),1.); gl_Position.z=kp.z/kp.w*gl_Position.w; }');
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', ISIK()); // core/shaders.js'in yaması ISIK'ta kalır
-  sh.fragmentShader = `uniform float kutKapak; uniform vec3 kutGoz3; uniform vec2 kutTen; varying vec3 vDn; varying float vOn; float kYz=0., kGoz=0., kBas=0., kGo=1.;
+  sh.fragmentShader = `uniform float kutKapak; uniform vec3 kutGoz3; uniform vec2 kutTen; varying vec3 vDn; varying vec2 vOn; float kYz=0., kGoz=0., kBas=0., kGo=1.;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
- { vec2 q=vec2(abs(vDn.x),vDn.y)-kutGoz3.xy; float on=step(kutGoz3.z-.012,vDn.z)*smoothstep(.0,.2,vOn), yb=on*(1.-smoothstep(.85,1.,length((vDn.xy-vec2(0.,kutGoz3.y-.028))/vec2(.078,.098))));
+ { vec2 q=vec2(abs(vDn.x),vDn.y)-kutGoz3.xy; float on=step(kutGoz3.z-.012,vDn.z)*smoothstep(.0,.2,vOn.x), yb=on*(1.-smoothstep(.85,1.,length((vDn.xy-vec2(0.,kutGoz3.y-.028))/vec2(.078,.098))));
   kBas=yb; kYz=yb${ay ? '*(1.-smoothstep(.75,1.,length(q/vec2(.021,.0115))))' : ''}; kGo=mix(1.,${{ suikast: 'mix(.22,.86,smoothstep(.030,-.075,q.y))', yigit: 'mix(.45,1.,smoothstep(.030,-.012,q.y))', ayca: 'mix(.35,1.,smoothstep(.055,-.045,q.y))' }[cm.heroKind]},yb);
   vec2 e=q/vec2(.0150,.0072); kGoz=on*(1.-smoothstep(.72,1.02,dot(e,e)));
   if(kutKapak>.02&&on>0.){ float ic=1.-smoothstep(.95,1.35,e.x*e.x+e.y*e.y*.6), k=mix(1.75,-.62+.35*e.x*e.x,kutKapak), al=e.y-k; // kapak yukarıdan iner; rengi gözün altındaki ten
