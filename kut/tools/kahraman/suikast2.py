@@ -158,7 +158,7 @@ if __name__=='__main__':
     for t in np.linspace(0,1,41)[:-1]: a_=t*TAU; z=.070+.125*cos(a_); x=(.0475+.0085*np.clip((z-.02)/.12,0,1)-.010*np.exp(-((z-.045)/.030)**2))*sin(a_); tb.append(fp(x,0,z*1.0+.002))
     tb=np.array(tb+[tb[0]]); u_=np.stack([tb*[1,0,1]+v3(0,y,0)+(tb-tb[:-1].mean(0))*k_ for y,k_ in ((.004,-.99),(.001,.0),(.006,.035),(.018,.045),(.021,.0))]); M.ekle('taban',izgara(u_,np.stack(np.broadcast_arrays(np.full((5,1),.02),np.linspace(0,.6,41)[None]),-1)),'kosele','Foot.L',ikiz=True,aci=45,kenar=0,renk='#2a1a12',renk2='#0d0806',toz=(0,.1),tozg=.6)
     # --- hançerler (fotoğraf için, ayrı ağ)
-    E_=tutus(j); GP,RD=E_['o'],E_['RD']; bilek('suikast2',E_)
+    E_=tutus(j); GP,RD=E_['o'],E_['RD']; bilek('suikast2',E_,goz=EY)
     n_b=22; tb_=np.linspace(0,1,n_b); eg=lambda t:.050*t**2; gn=lambda t:.0165+.004*sin(np.clip(t*1.15,0,1)*pi)-.0195*np.clip((t-.62)/.38,0,1)**1.7; pr=np.array([(0,-1),(.6,-.35),(1.,.30),(.35,1.),(-.35,1.),(-1.,.30),(-.6,-.35),(0,-1)]); X=np.stack([np.stack([pr[:,0]*.0042*(1-.6*q),eg(q)*-1+pr[:,1]*max(gn(q),.0012),np.full(8,.062+.285*q)],1) for q in tb_]); g=izgara(X,np.stack(np.broadcast_arrays(np.linspace(0,1,8)[None],tb_[:,None]),-1)); M.ekle('hancer',tasi(g,RD,GP),'namlu','Hand.L',ikiz=True,grup=1,aci=30,kes=False,yog=1.2)
     M.ekle('hancersap',tasi(birlestir([tup([(0,0,-.062),(0,.002,0),(0,0,.050)],[.0125,.0140,.0125],8,8),]),RD,GP),'kosele','Hand.L',ikiz=True,grup=1,kes=False,kenar=0,**KAHK); M.ekle('hancerbalcak',tasi(birlestir([boynuz([(0,.040,.066),(0,.022,.056),(0,0,.054),(0,-.024,.056),(0,-.046,.070)],[.004,.0075,.0105,.0075,.004],8,12),tasi(torna([(.013,-.014),(.0165,-.006),(.012,.004),(.0001,.010)],10),don(-90),(0,0,-.066))]),RD,GP),'pirinc','Hand.L',ikiz=True,grup=1,kes=False)
     M.kaydet()

@@ -3,6 +3,7 @@ set -o pipefail
 # yap.sh <ad>: kur (kumaş hesabı saklanır), pişir (DOKU 2048), paketle -> $CIKTI/<ad>/<ad>.glb
 cd "$(dirname "$0")"; K="$PWD"; export EKBOYA=$K/kboya DOKU=${DOKU:-2048}
 [ "$2" = pisir ] || { $PY $1.py > $CIKTI/$1-kur.log 2>&1 || { tail -5 $CIKTI/$1-kur.log; exit 1; }; tail -1 $CIKTI/$1-kur.log; }
+export ALT="$(node -p "JSON.stringify(JSON.parse(fs.readFileSync('ayar.json'))['$1'].alt||{})")"
 $PY ../onder/pisir.py $1 2>&1 | grep -v "Warning\|color_man\|^$" | tail -${SATIR:-6} || exit 1
-J="$(node -p "JSON.stringify(JSON.parse(fs.readFileSync('ayar.json'))['$1'])")"; SRC=$K/../../src/assets/models/$(node -p "JSON.parse(process.argv[1]).src" "$J").glb
+J="$(node -p "JSON.stringify(JSON.parse(fs.readFileSync('ayar.json'))['$1'])")"; SRC=$K/kaynak/$(node -p "JSON.parse(process.argv[1]).src" "$J").glb
 sed "s#\.\./model-uretim/poz\.mjs#$K/../model-uretim/poz.mjs#" ../onder/paket.mjs > "$NMD/_kah_$1.mjs"; cd "$NMD" && node _kah_$1.mjs $1 "$SRC" "$CIKTI/$1/$1.glb" "$J" 2>&1 | grep -v prune

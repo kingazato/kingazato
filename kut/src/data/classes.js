@@ -73,11 +73,12 @@ export const MODELS = {
   kaplan: { url: 'models/kaplan.glb', scale: 1.42, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Alert' } }, // V61: yaralı kaplan
   // Adım 32: Barbar, Suikastçı ve Şaman'ın yeni gövdeleri (hareketler eski modellerinden aktarıldı)
   barbar: { ...armorModel('barbar', 2.05, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }), gear: heroGear('barbar', { Chest: [0, 1.36, 0.2], Head: [-0.008, 1.942, 0.103], pelerin: { y: 1.55, z: -0.325, w0: 0.27, w1: 0.5, len: 1.15, cut: 0.12, r: 0.25, back: 0.245, top: '#5a4632', bottom: '#2b2119', trim: ['#7a5a3a', '#cfd6e2', '#f0b850'] }, omuz: [[-0.36, 1.6, 0, 0.1], [0.36, 1.6, 0, 0.1]] }, 0xff5a3a, 0x4a3a2c) },
-  suikast: { ...armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }), gear: heroGear('suikast', { Chest: [0, 1.42, 0.14], Head: [0.021, 1.772, 0.078], pelerin: { y: 1.43, z: -0.24, w0: 0.19, w1: 0.44, len: 1.1, cut: 0.2, r: 0.18, back: 0.18, top: '#17545c', bottom: '#0b2a33', trim: ['#7a5f3c', '#cfd6e2', '#f0b850'] }, omuz: [[-0.24, 1.46, 0, 0.075], [0.24, 1.46, 0, 0.075]] }, 0x4fe6d2, 0x1f4a52) },
-  yigit: ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true),
+  // V62: Yiğit, Suikastçı ve Ayça'nın yeni gövdeleri (tools/kahraman). Silah, pelerin ve maske modelin içindedir (entities/govde.js)
+  suikast: armorModel('suikast', 1.86, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
+  yigit: { ...ownModel('yigit', 1.97, { attack: 'Slash', jab: 'ShieldBash', thrust: 'Thrust', heavy: 'Thrust', cast: 'Roar' }, true), scale: 1 },
   saman: { ...ownModel('saman', 1.95, { cast: 'Invoke', attack: 'Invoke', heavy: 'Invoke' }, true), gear: heroGear('saman', { Chest: [0, 1.36, 0.17], Head: [0.03, 1.725, 0.084], pelerin: { y: 1.33, z: -0.29, w0: 0.24, w1: 0.44, len: 0.98, cut: 0.14, r: 0.25, back: 0.25, top: '#28636a', bottom: '#12282f', trim: ['#8a6a42', '#cfd6e2', '#f0c25a'] }, omuz: [[-0.24, 1.46, 0, 0.075], [0.24, 1.46, 0, 0.075]] }, 0x7fdcff, 0x35564f) },
   // Adım 31: Ayça ve Demir'in kendi gövdeleri (hareketleri Suikastçı ve Barbar'dan aktarıldı)
-  ayca: { mask: true, ...armorModel('ayca', 1.8, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }), gear: heroGear('ayca', { Chest: [0.012, 1.475, 0.125], Head: [0.018, 1.738, 0.0735], pelerin: { y: 1.53, z: -0.2, w0: 0.17, w1: 0.42, len: 1.12, cut: 0.16, r: 0.17, back: 0.175, top: '#5b3a63', bottom: '#2a1a33', trim: ['#8d8f9c', '#d5dbe8', '#f0c25a'] }, omuz: [[-0.19, 1.31, 0, 0.066], [0.2, 1.31, 0, 0.066]] }, 0xff86c0, 0x4a2150) },
+  ayca: armorModel('ayca', 1.8, { attack: 'TwinSlash', jab: 'LeftStab', thrust: 'RightStab', heavy: 'TwinSlash', cast: 'Vanish' }),
   demir: { ...armorModel('demir', 2.1, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }), gear: heroGear('demir', { Chest: [0.03, 1.35, 0.2], Head: [0.04, 1.99, 0.104], pelerin: { y: 1.75, z: -0.29, w0: 0.27, w1: 0.54, len: 1.3, cut: 0.08, r: 0.26, back: 0.255, top: '#37527f', bottom: '#18233f', trim: ['#9a6b3a', '#cfd8e4', '#efb94e'] }, omuz: [[-0.3, 1.74, 0, 0.16], [0.29, 1.74, 0, 0.16]] }, 0x5ff2dc, 0x3d4a57) },
   okcu: ownModel('okcu', 1.92, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   nobetci: ownModel('nobetci', 1.95, { attack: 'KesikSag', jab: 'KesikSol', thrust: 'Hucum', heavy: 'TepeDarbe', cast: 'TepeDarbe', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
@@ -196,7 +197,7 @@ export const CLASSES = {
       { name: 'Ölüm Girdabı', anim: 'attack', dur: 0.72, hitStart: 0.2, hitEnd: 0.5, hits: 3, mult: 0.78, range: 3.0, arc: Math.PI * 2, sta: 12, kb: 6, lunge: 2,
         yaw: [0, Math.PI * 4], finisher: true, fx: { a0: 0, a1: Math.PI * 2, r: 2.1, w: 0.8, dur: 0.3, reveal: 0.1 } },
     ],
-    weapons: ['R', 'L'].map((hand) => ({ build: 'kurtHancer', hand, length: 0.47, grip: 0.14, handleX: 0, aim: [0, -0.25, 1], edge: [0, 1, 0], at: [0, -0.07, 0.02] })),
+    weapons: [], // hançerler modelin kendi parçası (govde.js)
     skill: { type: 'dash', name: 'Gölge Adımı', short: 'Gölge', desc: 'Gölge gibi ileri süzülür, değdiği herkese vurur; bu sırada dokunulmazdır.',
       cost: 30, cooldown: 5, radius: 2.4, mult: 2.6, kb: 4, dur: 0.6, fireAt: 0.12, range: 9, color: '#9a7ac8', anim: 'attack' },
     look: { main: '#1f1f24', accent: '#7a1f1f' },
@@ -242,7 +243,7 @@ export const CLASSES = {
     desc: 'Hilal biçiminde yedi hançer fırlatır. Uzaktan zehirler, yakında çift bıçak kullanır.',
     stats: { ...S.stats, hp: 92, kut: 93, crit: 0.19, speed: 7.3, dmg: 11 },
     model: MODELS.ayca,
-    weapons: ['R', 'L'].map((hand) => ({ build: 'ayHancer', hand, length: 0.45, grip: 0.14, handleX: 0, aim: [0, -0.25, 1], edge: [0, 1, 0], at: [0, -0.07, 0.02] })),
+    weapons: [], // hançerler modelin kendi parçası (govde.js)
     skill: {
       ...S.extra[1], unlock: 1, name: 'Hilal Yağmuru', short: 'Hilal', desc: 'Yedi hançeri yay biçiminde fırlatır. Zehir dört saniye sürer.',
       count: 7, spread: 0.125, mult: 0.73, range: 21, cost: 26, cooldown: 6, color: '#ff91c2',

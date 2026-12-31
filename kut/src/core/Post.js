@@ -30,14 +30,15 @@ const lightMat = (taps, rays) => mat({ tDepth: S(), uFull: V2(), uCam: { value: 
     if (d < .99999 && z < 75.) {
       vec3 p = at(vUv), a = at(vUv + vec2(uPix.x, 0.)), b = at(vUv - vec2(uPix.x, 0.)), c = at(vUv + vec2(0., uPix.y)), e = at(vUv - vec2(0., uPix.y));
       vec3 dx = abs(a.z - p.z) < abs(p.z - b.z) ? a - p : p - b, dy = abs(c.z - p.z) < abs(p.z - e.z) ? c - p : p - e, N = normalize(cross(dx, dy));
-      float R = .95, r = clamp(uRad * R / z, 3., 64.), sum = 0.;
+      float R = .95, r = clamp(uRad * R / z, 3., 64.), sum = 0.; R = mix(min(R, r * z / uRad), R, smoothstep(2.4, 4.6, z)); // V62: yüz kadar yakında örnek alanı küçülür, burun ve başlık leke bırakmaz
+      float ku = R * R / .9025;
       for (int i = 0; i < ${taps}; i++) {
         float k = (float(i) + n2) / ${taps}., g = k * 10.68 + n * 6.2832;
         vec3 v = at(vUv + vec2(cos(g), sin(g)) * k * r * uPix) - p;
         float vv = dot(v, v), f = max(R * R - vv, 0.);
-        sum += f * f * f * max(dot(v, N) - .03 - .0022 * z, 0.) / (.012 + vv);
+        sum += f * f * f * max(dot(v, N) - .03 * ku - .0022 * z, 0.) / (.012 * ku + vv);
       }
-      ao = max(0., 1. - sum * 3.2 / (${taps}. * R * R * R * R * R * R));
+      ao = max(0., 1. - sum * 3.2 * (R / .95) / (${taps}. * R * R * R * R * R * R));
       ao = mix(ao, 1., smoothstep(38., 75., z));
     }
     if (uSun.z > .001) {

@@ -119,12 +119,13 @@ yaz('color',kucult(C)); n_=kucult(nt); n_/=np.linalg.norm(n_,axis=-1,keepdims=Tr
 if EM.max()>.01: yaz('emit',kucult(EM))
 elif os.path.exists(O+'/emit.png'): os.remove(O+'/emit.png')
 # ağ: ikizler aynı dokuyu paylaşır; grup başına ayrı ağ
-gr=sorted({p['grup'] for p in PR}); GV={g:[[],[],[],[],[],[],0] for g in gr}; ayR=np.array([SR.index(esR(k)) if esR(k) in SR else i for i,k in enumerate(SR)],'u1')
+gr=sorted({p['grup'] for p in PR}); ALTP=json.loads(os.environ.get('ALT') or '{}'); GV={g:[[],[],[],[],[],[],0,[]] for g in gr}; ayR=np.array([SR.index(esR(k)) if esR(k) in SR else i for i,k in enumerate(SR)],'u1')
 for i,p in enumerate(PR):
     s,l=p['uvn']; f=F[PI==i]-s; X=GV[p['grup']]
     for m in ([1,-1] if p['ikiz'] else [1]):
-        X[0].append(V[s:s+l]*(AYNA if m<0 else 1)); X[1].append(N[s:s+l]*(AYNA if m<0 else 1)); X[2].append(U[s:s+l]); X[3].append(J[s:s+l] if m>0 else ayR[J[s:s+l]]); X[4].append(W[s:s+l]); X[5].append((f if m>0 else f[:,::-1])+X[6]); X[6]+=l
+        X[0].append(V[s:s+l]*(AYNA if m<0 else 1)); X[1].append(N[s:s+l]*(AYNA if m<0 else 1)); X[2].append(U[s:s+l]); X[3].append(J[s:s+l] if m>0 else ayR[J[s:s+l]]); X[4].append(W[s:s+l]); a_=ALTP.get(p['ad'],0); X[7].append((255*a_*np.clip((V[s:s+l,1]-.47)/.09,0,1)).astype('u1') if a_ else np.zeros(l,'u1')); X[5].append((f if m>0 else f[:,::-1])+X[6]); X[6]+=l
 for g in gr:
     X=GV[g]
     for k,ar,ty in zip(('v','n','uv','j','w','i'),X[:6],('f4','f4','f4','u1','f4','u4')): np.concatenate(ar).astype(ty).tofile(f'{O}/{k}_{g}.bin')
+    if ALTP: np.concatenate(X[7]).tofile(f'{O}/a_{g}.bin') # alt katman: giysinin altındaki parça, derinlikte geriye itilir (oyunda etek delinmez)
 json.dump({'tex':T,'gruplar':gr,'bones':[{'name':k,'parent':SR.index(u) if u else -1,'head':h.tolist(),'tail':t.tolist()} for k,u,h,t in K]},open(O+'/pack.json','w')); say('bitti: üçgen',sum(len(np.concatenate(GV[g][5])) for g in gr),'kemik',len(K))

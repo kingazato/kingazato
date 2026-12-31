@@ -9,6 +9,7 @@ import { gaitPhase, gaitPose, initGait } from './gait.js';
 import { holdWeapon, initHands } from './hands.js';
 import { aimFeet, initFeet } from './feet.js';
 import { applyActs, initFlask } from './acts.js';
+import { duzBilek, govdeMetal, govdeYuz, initGovde, initGovdeAyak, kumasSal } from './govde.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -166,9 +167,10 @@ function gutLight(sh, gut) {
       totalEmissiveRadiance = mix(E, mix(ak, kapali, lid) * kutOp.y, gm);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .012, .016), diffuseColor.rgb * mix(vec3(.62, .56, .66), vec3(1.25, 1.15, 1.1), rib) * (1. - .55 * (web + sm) * in1), lid), gm * smoothstep(1.35, 1., gr)); } }`);
 }
-function bossMaterial(m, cm) {
-  const hero = HERO.test(cm.def.model.url);
-  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
+/** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
+function bossMaterial(m, cm, tur = '') {
+  const hero = !tur && HERO.test(cm.def.model.url), ek = tur ? '-' + tur + cm.heroKind : '';
+  const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = tur === 'silah' ? { value: new THREE.Vector4(1, 1, 1, 0) } : (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.kutFlash = flash; sh.uniforms.kutGlow = glow; sh.uniforms.kutRim = rim; sh.uniforms.kutTrim = trim;
@@ -177,10 +179,10 @@ function bossMaterial(m, cm) {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
-    if (hero) { heroLight(sh); addFace(sh, cm); }
+    if (hero) { heroLight(sh); addFace(sh, cm); } else if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
     if (cm.gut) gutLight(sh, cm.gut);
   };
-  m.customProgramCacheKey = () => (hero ? 'kuthero' : cm.gut ? 'kutgut' : 'kutboss');
+  m.customProgramCacheKey = () => (hero ? 'kuthero' : cm.gut ? 'kutgut' : 'kutboss' + ek);
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
@@ -254,6 +256,7 @@ export class CharacterModel {
     const [gltf] = await Promise.all([loadGltf(def.model.url), faceReady(def.model.url), def.model.mask && loadGltf(maskUrl).catch(() => {})]);
     const clips = await clipsFor(def, gltf);
     const cm = new CharacterModel(gltf, def, clips);
+    if (cm.kaynak) initGovde(cm, () => { const m = cm.kaynak.clone(); m.name = 'KutSilah'; cm.mats.push(bossMaterial(m, cm, 'silah')); return m; }); // V62: silah ayrılır, bilek ve kumaş kemikleri tanınır
     cm.attachOutfit(def.outfit, tier);
     cm.applyLook(look);
     // Süs ('brass') malzemeleri kademeye göre: bronz → gümüş → altın
@@ -263,9 +266,9 @@ export class CharacterModel {
     await cm.attachWeapons(def.weapons || []);
     def.model.gear?.(cm, tier); // Adım 31: Ayça ve Demir'in kademe zırhı (heroGear.js)
     if (def.model.mask) await addMask(cm);
-    initHands(cm); initGait(cm); initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
+    if (!cm.govde) initHands(cm); initGait(cm); if (cm.govde) initGovdeAyak(cm); else initFeet(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
-    addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
+    if (!cm.govde) addFur(cm, 'low', (m, fn, key) => { m.envMapIntensity = 1.1; m.onBeforeCompile = (sh) => { fn(sh); heroLight(sh); }; m.customProgramCacheKey = () => key; });
     if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     return cm;
   }
@@ -350,6 +353,7 @@ export class CharacterModel {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
         if (src.name === 'KutBoss') this.mats.push(bossMaterial(m, this));
+        else if (src.name === 'KutKahraman') { this.din = { value: new THREE.Vector4() }; this.kaynak = src; this.mats.push(bossMaterial(m, this, 'govde')); }
         else if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
         if (src.name === 'SteppeIron') { forgedMaterial(m); this.giantTrim = o; } // V23: Tepegöz'ün dövme süsleri
         seen.set(src, m);
@@ -713,7 +717,8 @@ export class CharacterModel {
     if (applyActs(this, dt)); else if ((this.jolt || this.strike || this.guard || this.guardK || this.tuck) && !this.pose && !this.gesture) applyCombat(this, dt);
     // Binekte (pose) sol el dizgini tutar (reins.js), iki elle kavrama uygulanmaz
     if (this.grip && !this.pose && !this.gesture && !this.oneShot?.hold) { this.root.updateWorldMatrix(true, true); this.grip.apply(); }
-    holdWeapon(this, dt); if (this.feet) aimFeet(this);
+    if (this.govde) duzBilek(this, dt); else holdWeapon(this, dt); if (this.feet) aimFeet(this);
+    if (this.govde) kumasSal(this, dt);
     if (this.swings && dt > 0) this.updateSwings(Math.min(dt, 0.05));
     if (this.spinners) for (const o of this.spinners) o.rotation.y += o.userData.spin * dt;
     this.after?.(dt); this.cape?.update(dt); this.fur?.update(dt); this.god?.update(dt);
