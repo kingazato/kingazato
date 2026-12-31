@@ -2650,7 +2650,7 @@
   }
  },
  "buzkarasi2": {
-  "src": "../../../src/assets/models/abasi2",
+  "src": "abasi2",
   "clips": [
    "Idle",
    "Guard",
@@ -2688,7 +2688,7 @@
   "q": 88
  },
  "yelbegen2": {
-  "src": "../../../src/assets/models/albasti2",
+  "src": "albasti2",
   "clips": [
    "Idle",
    "Walk",
@@ -2811,7 +2811,7 @@
   "q": 88
  },
  "yutpa2": {
-  "src": "../../../src/assets/models/abasi2",
+  "src": "abasi2",
   "clips": [
    "Idle",
    "Guard",
@@ -3018,7 +3018,7 @@
   "q": 88
  },
  "alkarisi2": {
-  "src": "../../../src/assets/models/albasti2",
+  "src": "albasti2",
   "clips": [
    "Idle",
    "Walk",
@@ -3337,7 +3337,7 @@
   }
  },
  "abasi3": {
-  "src": "../../../src/assets/models/abasi2",
+  "src": "abasi2",
   "clips": [
    "Idle",
    "Guard",
@@ -3387,7 +3387,7 @@
   }
  },
  "albasti3": {
-  "src": "../../../src/assets/models/albasti2",
+  "src": "albasti2",
   "clips": [
    "Idle",
    "Walk",
@@ -3454,7 +3454,7 @@
   "q": 88
  },
  "golge2": {
-  "src": "../../../src/assets/models/albasti2",
+  "src": "albasti2",
   "clips": [
    "Idle",
    "Walk",

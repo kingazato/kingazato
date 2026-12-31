@@ -1,8 +1,8 @@
 import { TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
-import { equipBow } from './bow.js';
 import { MODELS } from '../data/classes.js';
 import { rigged, loft, tuft, hash } from './steppeFoes.js';
+import { giydir, iskelet } from './hayvanGovde.js';
 
 /**
  * Bozkırın vurkaççıları:
@@ -187,8 +187,14 @@ function buildBird(f, on) {
   }
 }
 
-export function makeBird() {
-  const { root, B } = rigged('karakus', BIRD, buildBird, 2, 2); root.userData.B = B;
+/** Kodla yapılan kuş: Alp Kara Kuş (Flight.js) ve Uçar Han; yeni gövde inmezse yedek. */
+export function makeBird() { const { root, B } = rigged('karakus', BIRD, buildBird, 2, 2); return ucur(root, B); }
+/** V64: hazır gövdeli kuş, aynı iskelet ve aynı uçuş. */
+const KUS_ES = { Body: 'body', Neck: 'neck', Head: 'head', Jaw: 'jaw', Tail: 'tail', Wing1L: 'wl', Wing2L: 'wl2', Wing3L: 'wl3', Wing1R: 'wr', Wing2R: 'wr2', Wing3R: 'wr3', LegL: 'lg', LegR: 'rg' };
+export const makeKus = (url, isik = 1) => () => { const { root, B } = iskelet(BIRD); giydir(root, url, B, KUS_ES, { isik, yaricap: 2.6, merkez: [0, 1.6, 0], yedek: makeBird }); return ucur(root, B); };
+
+function ucur(root, B) {
+  root.userData.B = B;
   let h = 1.75, dive = 0, fold = 0, T = 0;
   root.userData.act = (ph, sp, w, hit, e) => {
     const st = e?.state, m = e?.move, dv = m?.dive ? 1 : 0, sc = e?.scale || 1;
@@ -219,7 +225,7 @@ export function makeBird() {
 // ------------------------------------------------------------------ tanımlar
 Object.assign(ENEMY_TYPES, {
   okcu: {
-    name: 'Kara Okçu', make: makeArcher, model: MODELS.okcu, equip: (cm) => equipBow(cm), hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
+    name: 'Kara Okçu', make: makeArcher, model: MODELS.okcu2, pelerin: true, hp: 62, dmg: 14, speed: 1.9, run: 4.8, aggro: 24, range: 19, keep: [9, 17], noBlink: true,
     windup: 1, strike: 0.2, recover: 0.8, xp: 60, radius: 0.55, scale: 1.06, blood: '#7a1f1a', respawn: 50, fx: '#ffcf8a', voice: 'grunt',
     moves: {
       shot: { anim: 'attack', windup: 1.05, strike: 0.2, recover: 0.55, mult: 1, bolt: { n: 1, speed: 25, size: 0.12, homing: 0, arrow: true } },
@@ -233,7 +239,7 @@ Object.assign(ENEMY_TYPES, {
     ],
   },
   karakus: {
-    name: 'Karakuş', make: makeBird, model: null, hp: 44, dmg: 13, speed: 3, run: 7.4, aggro: 22, range: 2.4, pack: 20, skirmish: 1.6,
+    name: 'Karakuş', make: makeKus('models/karakus2.glb', 1.5), model: null, hp: 44, dmg: 13, speed: 3, run: 7.4, aggro: 22, range: 2.4, pack: 20, skirmish: 1.6,
     windup: 0.6, strike: 0.4, recover: 1, xp: 48, radius: 0.6, scale: 1.05, blood: '#3a2f55', respawn: 50, fx: '#ff7a4a', voice: 'shriek',
     moves: {
       peck: { windup: 0.42, strike: 0.2, recover: 0.4, mult: 0.7, range: 2.3, arc: 1.6, lunge: 4, dive: true, fx: { a0: -0.4, a1: 0.4, r: 1.1, w: 0.4, tilt: 1.4 } },

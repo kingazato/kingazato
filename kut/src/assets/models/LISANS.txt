@@ -20,7 +20,7 @@ erlik.glb, basbug.glb, gulyabani.glb, sahmeran.glb, kor.glb, kirici.glb, abasi2.
             - Yürüme, koşma, darbe alma, düşme hareketleri: bu klasördeki eski abasi.glb iskeletinden uyarlandı (oyun sahibinin modeli).
               Boss saldırı hareketleri elle yazıldı (tools/model-uretim/poz.mjs).
             - Şahmeran'ın yılan gövdesi ve pul dokusu: bütünüyle kodla üretildi (yilan.py).
-abasi.glb, albasti.glb silinmedi; oyunda artık abasi2 ve albasti2 kullanılıyor.
+abasi.glb, albasti.glb silinmedi; oyunda V64'ten beri abasi3 ve albasti3 kullanılıyor (abasi2 ve albasti2 V64'te kaldırıldı).
 
 ADIM 31 (bu proje için üretildi, hazır model kullanılmadı):
 ayca.glb, demir.glb, okcu.glb, nobetci.glb
@@ -48,3 +48,8 @@ barbar.glb, saman.glb, demir.glb (yeni gövdeler; silahları gövde dosyasının
             - Beden ve yüz biçiminin temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, doku, tamga: tools/kahraman/.
             - Balta ve çekiçteki Göktürk harfleri: Noto Sans Old Turkic, SIL OFL 1.1 (resme basıldı, yazı tipi pakete girmez).
             - Hareketler aynı adlı eski dosyalardan (tools/kahraman/kaynak, pakete girmez).
+V64 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ görseli kullanılmadı):
+abasi3, albasti3, boru2, karakam2, nobetci2, okcu2, atli2, karaat2, karakus2, kor2, kirici2, golge2, engerek2, demirkus2 (.glb: normal düşmanların yeni gövdeleri)
+            - İnsan biçimli olanların beden temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, kürk, tüy, doku, tamga: tools/kahraman/. Oyun boyuna indiren: tools/kahraman/oyunluk.mjs.
+            - İnsan biçimlilerin yürüme, koşma, düşme hareketleri eski düşman ve kahraman dosyalarından uyarlandı (kökleri oyun sahibinin modelleri).
+              Kurt, kuş, yılan ve atın hareketi oyunun içinde kodla hesaplanır.

@@ -1,4 +1,5 @@
 import { makeEngerek } from '../world/scales.js';
+import { makeYilan } from './hayvanGovde.js';
 import * as THREE from 'three';
 import { ENEMY_TYPES } from './Enemy.js';
 import { MODELS } from '../data/classes.js';
@@ -73,8 +74,9 @@ let dk = ENEMY_TYPES.abasi;
   fx: `#ff7940`,
   blood: `#e76b29`,
   respawn: 1e8,
-  model: MODELS.kor,
-  weapons: [{ build: `kozHancer`, hand: `R`, length: 0.62, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [-0.01, -0.09, 0.02] }, { build: `kozHancer`, hand: `L`, length: 0.62, grip: 0.13, handleX: 0, aim: [0, -0.25, 1], at: [0.01, -0.09, 0.02] }],
+  model: MODELS.kor2,
+  pelerin: true,
+  weapons: [],
   patterns: [
     {
       name: `Köz Atılımı`,
@@ -96,8 +98,7 @@ let dk = ENEMY_TYPES.abasi;
     run: 4.2,
     xp: 130,
     range: 3,
-    model: MODELS.kirici,
-    weapons: [{ build: `kulBalta`, hand: `R`, length: 1.35, grip: 0.22, handleX: 0, aim: [0, -0.2, 1], at: [-0.01, -0.13, 0.03] }],
+    model: MODELS.kirici2,
     moves: {
       ...dk.moves,
       crush: {
@@ -144,317 +145,21 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
 ((ENEMY_TYPES.golge = {
   ...dk,
   name: `Mezar Gölgesi`,
-  make: function () {
-    let e = new THREE.Group(),
-      t = pivot(e, 0, 1.19, 0),
-      n = pivot(t, 0, 0.64, 0.075),
-      r = pivot(t, 0, 0, 0),
-      i = [];
-    (forgedPart(r, `Shroud`, (e) => {
-      for (let t = 0; t < 2; t++)
-        e.patch(_O, 84, 14, (e, n) => {
-          let r = e * TAU + 0.36 * n + t * 0.31,
-            i = 0.23 + 0.2 * n + 0.02 * t + 0.044 * cos(14 * r + 3 * n),
-            a = 0.94 + 0.14 * sin(9 * r) + 0.09 * cos(14 * r) - t * 0.29;
-          return [
-            i * sin(r),
-            0.04 - n * a,
-            i * 0.77 * cos(r) - 0.29 * n * n,
-            0.68 + 0.33 * cos(14 * r + 3 * n),
-            n === 1 ? 3515317 : t ? vO : _O,
-            n === 1 ? 0.99 : 0.1,
-          ];
-        });
-      for (let t = 0; t < 10; t++) {
-        let n = (TAU * t) / 10;
-        e.patch(
-          gO,
-          6,
-          10,
-          (e, t) => {
-            let r = n + (e - 0.5) * (0.83 - 0.38 * t) + 0.36 * t,
-              i = 0.24 + 0.34 * t + 0.028 * cos(7 * e);
-            return [
-              sin(r) * i,
-              -t * (0.76 + 0.25 * cos(5 * n) + 0.13 * sin(7 * n) - 0.37 * Math.abs(e - 0.5)),
-              cos(r) * i * 0.81 - 0.29 * t * t,
-              0.6 + 0.38 * sin(PI * e),
-              t === 1 ? SO : e === 0 ? yO : _O,
-            ];
-          },
-          !1,
-        );
-      }
-    }),
-      forgedPart(t, `Burial mail`, (e) => {
-        (e.form(hO, [
-          [-0.16, 0.29, 0.2],
-          [0, 0.216, 0.15],
-          [0.23, 0.26, 0.178],
-          [0.46, 0.39, 0.22],
-          [0.58, 0.344, 0.18],
-          [0.65, 0.14, 0.12],
-        ]),
-          (e.m = 0.68));
-        for (let t = 0; t < 3; t++) e.ring(t === 1 ? gO : yO, 0.041 * t, 0.25, 0.181, 0, 0.022);
-        for (let t of pO) {
-          for (let n = 0; n < 5; n++) {
-            let r = 0.545 - n * 0.073,
-              i = 0.359 - 0.024 * n,
-              a = 0.218 - n * 0.009,
-              o = [
-                [t * 0.02, r - 0.127, a],
-                [t * i * 0.49, r - 0.089, a],
-                [t * i * 0.9, r - 0.042, a * 0.65],
-                [t * i, r, -0.093],
-              ];
-            (e.tube(n % 2 ? SO : gO, o, 0.046, 9, 10),
-              e.fine(() =>
-                e.tube(
-                  n % 2 ? yO : bO,
-                  o.map(([e, t, n]) => [e, t - 0.029, n + 0.036]),
-                  0.007,
-                  5,
-                ),
-              ));
-          }
-          (e.tube(
-            yO,
-            [
-              [0, 0.4, 0.24],
-              [t * 0.22, 0.55, 0.198],
-              [t * 0.37, 0.6, 0],
-              [0, 0.6, -0.18],
-            ],
-            0.027,
-          ),
-            e.fine(() => {
-              for (let n = 1; n < 11; n++) {
-                let r = n / 11;
-                e.egg(
-                  n % 3 ? bO : SO,
-                  t * 0.32 * r,
-                  0.036 - 0.19 * sin(r * PI) - r * 0.065,
-                  0.214 - 0.14 * r * r,
-                  0.016,
-                  0.026,
-                  0.018,
-                  0,
-                  7,
-                  4,
-                );
-              }
-            }));
-        }
-        (e.gem(yO, 0, 0.434, 0.256, 0.118, 0.171, 0.051),
-          e.gem(bO, 0, 0, 0.21, 0.072, 0.119, 0.04),
-          (e.m = 1),
-          e.gem(CO, 0, 0.43, 0.292, 0.062, 0.109, 0.033),
-          e.gem(CO, 0, 0, 0.24, 0.034, 0.059, 0.02));
-      }),
-      forgedPart(n, `Keeper mask`, (e) => {
-        (e.form(
-          vO,
-          [
-            [-0.1, 0.244, 0.19, -0.039],
-            [0.093, 0.231, 0.216, -0.024],
-            [0.25, 0.208, 0.201, -0.04],
-            [0.341, 0.145, 0.162, -0.076],
-            [0.42, 0.063, 0.083, -0.137],
-            [0.47, 0.002, 0.002, -0.22],
-          ],
-          28,
-          (e, t, n) => ((e[3] = 0.73 + 0.27 * cos(t * 12 + n)), e),
-        ),
-          e.egg(hO, 0, 0.116, 0.122, 0.186, 0.232, 0.131, 0, 22, 14),
-          (e.m = 0.57));
-        for (let t of pO) {
-          let n = [
-            [t * 0.24, -0.16, 0.165],
-            [t * 0.193, 0.138, 0.175],
-            [t * 0.144, 0.27, 0.172],
-            [0, 0.376, 0.107],
-          ];
-          (e.tube(_O, n, 0.047, 10, 14),
-            e.tube(
-              yO,
-              n.map(([e, t, n]) => [e, t, n + 0.044]),
-              0.012,
-            ),
-            e.tube(
-              SO,
-              [
-                [0, 0.178, 0.252],
-                [t * 0.088, 0.219, 0.223],
-                [t * 0.176, 0.258, 0.188],
-                [t * 0.236, 0.39, 0.089],
-              ],
-              mO(0.038),
-            ),
-            e.tube(
-              yO,
-              [
-                [t * 0.151, 0.125, 0.205],
-                [t * 0.12, 0.078, 0.24],
-                [t * 0.079, 0.046, 0.246],
-                [t * 0.056, -0.076, 0.219],
-              ],
-              mO(0.034),
-            ),
-            e.egg(hO, t * 0.078, 0.132, 0.231, 0.078, 0.054, 0.025, t * 0.28),
-            (e.m = 1),
-            e.egg(CO, t * 0.08, 0.133, 0.257, 0.049, 0.014, 0.012, t * 0.32, 14, 6),
-            (e.m = 0.65),
-            e.fine(() => {
-              for (let n = 0; n < 4; n++)
-                e.gem(xO, t * (0.012 + 0.021 * n), 0.015, 0.26 - n * 0.006, 0.013, 0.083 - n * 0.009, 0.017);
-            }),
-            e.tube(
-              bO,
-              [
-                [t * 0.15, 0.245, 0.216],
-                [t * 0.07, 0.276, 0.219],
-                [0, 0.346, 0.189],
-              ],
-              0.009,
-            ));
-        }
-        (e.gem(yO, 0, 0.227, 0.237, 0.057, 0.123, 0.03),
-          e.gem(SO, 0, 0.098, 0.26, 0.035, 0.079, 0.032),
-          (e.m = 1),
-          e.gem(CO, 0, 0.244, 0.263, 0.02, 0.04, 0.016));
-      }));
-    for (let e of pO) {
-      let n = pivot(t, e * 0.4, 0.495, 0);
-      (i.push(n),
-        forgedPart(n, `Claw` + e, (t) => {
-          (t.tube(
-            _O,
-            [
-              [0, 0, 0],
-              [e * 0.19, -0.34, 0],
-              [e * 0.234, -0.55, 0.131],
-              [e * 0.213, -0.702, 0.302],
-            ],
-            (e) => 0.12 - 0.038 * e,
-            13,
-            14,
-          ),
-            (t.m = 0.62));
-          for (let n = 0; n < 3; n++) {
-            let r = -0.084 * n,
-              i = e * 0.05 * n;
-            (t.form(
-              n === 0 ? SO : gO,
-              [
-                [r - 0.043, 0.199, 0.213, 0, 0.7, i],
-                [r + 0.027, 0.191, 0.197, 0, 1, i],
-                [r + 0.135, 0.107, 0.118, 0, 1, i],
-                [r + 0.16, 0.01, 0.01, 0, 1, i],
-              ],
-              16,
-            ),
-              t.ring(yO, r - 0.036, 0.199, 0.213, 0, 0.012, i, 16));
-          }
-          for (let n = -1; n <= 1; n++)
-            t.tube(
-              n ? SO : yO,
-              [
-                [e * 0.044, 0.066, 0.12 * n],
-                [e * 0.155, 0.15, 0.14 * n],
-                [e * (0.216 - 0.034 * n * n), 0.327 - 0.08 * n * n, 0.16 * n - 0.06],
-              ],
-              mO(0.062),
-              8,
-            );
-          (t.tube(
-            gO,
-            [
-              [e * 0.219, -0.367, 0.051],
-              [e * 0.234, -0.543, 0.148],
-              [e * 0.215, -0.677, 0.283],
-            ],
-            (e) => 0.134 - 0.047 * e,
-            12,
-          ),
-            t.tube(
-              SO,
-              [
-                [e * 0.32, -0.447, 0.119],
-                [e * 0.403, -0.377, 0.02],
-                [e * 0.464, -0.23, -0.172],
-              ],
-              mO(0.053),
-            ),
-            t.egg(hO, e * 0.205, -0.743, 0.343, 0.102, 0.126, 0.093));
-          for (let n = -2; n <= 2; n++) {
-            let r = e * (0.21 + 0.042 * n);
-            (t.tube(
-              xO,
-              [
-                [r, -0.744, 0.375],
-                [r + e * 0.017 * n, -0.836, 0.459],
-                [r, -0.967 + 0.02 * n * n, 0.531],
-                [r - e * 0.044, -1.026 + 0.031 * n * n, 0.652],
-              ],
-              mO(0.026),
-              8,
-              10,
-            ),
-              t.fine(() => t.gem(bO, r, -0.781, 0.438, 0.019, 0.04, 0.018)));
-          }
-          (t.fine(() => {
-            for (let n = 0; n < 6; n++) {
-              let r = n / 5;
-              t.gem(
-                n % 2 ? yO : bO,
-                e * (0.236 - 0.025 * r),
-                -0.416 - r * 0.201,
-                0.207 + r * 0.15,
-                0.041,
-                0.045,
-                0.014,
-              );
-            }
-          }),
-            (t.m = 1),
-            t.gem(CO, e * 0.055, -0.081, 0.21, 0.033, 0.083, 0.018));
-        }));
-    }
-    return (
-      (e.userData.act = (e, a, o, s = 0) => {
-        ((t.position.y = 1.19 + 0.054 * sin(e * 3) + 0.105 * o - 0.15 * s),
-          (t.rotation.x = 0.065 + 0.019 * a - 0.18 * o + 0.46 * s),
-          (t.position.z = 0.38 * s),
-          (n.rotation.x = -t.rotation.x + 0.07 * cos(e * 2)),
-          (n.rotation.y = 0.15 * sin(e * 2)),
-          (r.rotation.x = 0.13 * sin(2 * e) + a * 0.047),
-          (r.rotation.y = 0.16 * sin(e * 2)),
-          i.forEach((t, n) => {
-            let r = pO[n];
-            ((t.rotation.z = r * (0.09 * sin(3 * e) + 0.84 * o - 0.93 * s)),
-              (t.rotation.x = -0.04 + r * 0.13 * cos(e * 3) - 0.53 * o - 1.14 * s),
-              (t.rotation.y = -r * 0.44 * s));
-          }));
-      }),
-      e.userData.act(0, 0, 0),
-      e
-    );
-  },
-  model: null,
+  model: MODELS.golge2, // V64
   hp: 150,
   run: 5.5,
   dmg: 14,
   xp: 92,
   aggro: 14,
   respawn: 1e8,
+  pelerin: true,
   moves: { ...dk.moves, stalk: pk },
   patterns: [gk, { name: `Soğuk Pençe`, moves: [`claw1`, `claw2`], w: 2 }],
 }),
   (ENEMY_TYPES.engerek = {
     ...dk,
     name: `Zümrüt Engerek`,
-    make: makeEngerek, // Adım 31: gerçekçi pullu gövde (world/scales.js)
+    make: () => makeYilan(makeEngerek), // V64: kendi gövdesi (engerek2.glb); eski pullu gövde (world/scales.js) yedektir
     model: null,
     hp: 145,
     dmg: 12,
@@ -470,6 +175,7 @@ let gk = { name: `Pusu`, moves: [`stalk`], min: 4, max: 12, cd: 5, w: 3 };
     ...ENEMY_TYPES.golge,
     name: `Gulyabani`,
     boss: !0,
+    pelerin: false,
     model: MODELS.gulyabani, // Adım 30: kendi iskeletli modeli; make() yalnız yedek
     make: function () {
       let e = new THREE.Group(),

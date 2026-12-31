@@ -349,12 +349,12 @@ Object.assign(ENEMY_TYPES, {
     ],
   },
   karakam: {
-    name: 'Kara Kam', make: makeKam, model: null, hp: 78, dmg: 13, speed: 2.2, run: 4.6, aggro: 21, range: 15, keep: [7.5, 14],
+    name: 'Kara Kam', make: makeKam, model: MODELS.karakam2, pelerin: true, hp: 78, dmg: 13, speed: 2.2, run: 4.6, aggro: 21, range: 15, keep: [7.5, 14],
     windup: 0.8, strike: 0.3, recover: 0.9, xp: 70, radius: 0.6, scale: 1.1, blood: '#6a2f86', respawn: 55, fx: '#b04bff', voice: 'chant',
     moves: {
-      bolt: { windup: 0.75, strike: 0.25, recover: 0.7, mult: 1, bolt: { n: 1, speed: 11, size: 0.2, homing: 1.6 } },
-      fan: { windup: 0.95, strike: 0.3, recover: 1.1, mult: 0.8, bolt: { n: 3, spread: 0.3, speed: 10, size: 0.16, homing: 0 } },
-      heal: { windup: 1.5, strike: 0.3, recover: 0.8, mult: 0, heal: 0.35 },
+      bolt: { anim: 'attack', windup: 0.75, strike: 0.25, recover: 0.7, mult: 1, bolt: { n: 1, speed: 11, size: 0.2, homing: 1.6 } },
+      fan: { anim: 'heavy', windup: 0.95, strike: 0.3, recover: 1.1, mult: 0.8, bolt: { n: 3, spread: 0.3, speed: 10, size: 0.16, homing: 0 } },
+      heal: { anim: 'cast', windup: 1.5, strike: 0.3, recover: 0.8, mult: 0, heal: 0.35 },
     },
     patterns: [
       { name: 'Kara Ateş', moves: ['bolt', 'bolt'], w: 3, cd: 2.2 },
@@ -363,9 +363,7 @@ Object.assign(ENEMY_TYPES, {
     ],
   },
   nobetci: {
-    name: 'Demir Nöbetçi', make: makeGuard, model: MODELS.nobetci,
-    weapons: [{ build: 'korKilic', hand: 'R', length: 1.22, grip: 0.1, handleX: 0, aim: [-0.1, -0.2, 1], edge: [0, 1, 0], at: [0, -0.07, 0.03] },
-      { build: 'korKalkan', shield: true, hand: 'L', length: 0.86, aim: [-0.4, 0.85, 0], edge: [0.25, 0.12, -0.88], at: [0.09, 0.02, 0.05] }],
+    name: 'Demir Nöbetçi', make: makeGuard, model: MODELS.nobetci2, pelerin: true,
     hp: 120, dmg: 16, speed: 1.6, run: 3.7, aggro: 15, range: 2.6, guard: true, turn: 3,
     windup: 0.7, strike: 0.2, recover: 0.9, xp: 80, radius: 0.65, scale: 1.13, blood: '#ff8a35', respawn: 55, fx: '#ffb46a', voice: 'grunt',
     moves: {

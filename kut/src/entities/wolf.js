@@ -3,11 +3,13 @@ import bin from '../assets/kurt/kurt.bin?inline';
 import tex from '../assets/kurt/kurt.webp?inline';
 import { heightAt } from '../world/Terrain.js';
 import { LEAF_MATS } from '../world/foliage.js';
+import { giydir } from './hayvanGovde.js';
 
 /**
  * V56 · Kara Börü. Gövdesi gerçek kurt oranlarında tek parça bir ağdır (tools/kurt: hacimlerin yumuşak birleşimi, kürk yönünde
  * boyanmış doku); boyun, göğüs, yele ve kuyrukta ucu ayrılan kürk tutamları durur. Hepsi tek SkinnedMesh, tek çizimdir.
  * Bacakları hesaplanır: basan pati yerinde kalır, arazinin eğimine oturur; hızlanınca adım yürüyüşten dörtnala geçer.
+ * V64: düşman Kara Börü yeni gövdesini giyer (boru2.glb, aynı iskelet); eski ağ ruh kurtlarında (landProps.js ghost) kalır.
  */
 const { sin, cos, PI, max, min, abs, atan2, sqrt, acos } = Math, TAU = PI * 2;
 const BONES = [
@@ -18,6 +20,10 @@ const BONES = [
   ['br', 2, -0.1, -0.02, -0.26], ['br2', 19, -0.03, -0.315, 0.125], ['br3', 20, 0.01, -0.26, -0.32], ['br4', 21, 0, -0.24, 0.055],
   ['tail', 2, 0, 0.08, -0.42], ['tail2', 23, 0, -0.2, -0.19], ['tail3', 24, 0, -0.2, -0.065],
 ];
+
+/** Yeni gövdenin kemik adları -> buradakiler */
+const ES = { Body: 'body', Chest: 'chest', Rump: 'rump', Neck: 'neck', Head: 'head', Jaw: 'jaw', Ears: 'ears', Tail1: 'tail', Tail2: 'tail2', Tail3: 'tail3' };
+for (const [a, b] of [['On', 'f'], ['Ark', 'b']]) for (const s of ['L', 'R']) for (let i = 1; i < 5; i++) ES[a + i + s] = b + s.toLowerCase() + (i > 1 ? i : '');
 
 let G = null, map = null;
 /** Yakın ve uzak ağ; bare: kürk kartları olmadan yalnız gövde (ruh kurtlar). */
@@ -82,12 +88,19 @@ const wrap = (a) => atan2(sin(a), cos(a)), mix = (a, b, k) => a + (b - a) * k, s
 // Yürüyüş: sol arka, sol ön, sağ arka, sağ ön; dörtnal: arka çift, ön çift
 const WALK = [0.25, 0.75, 0, 0.5], RUN = [0.52, 0.66, 0.0, 0.12];
 
-export function makeWolf() {
-  const g = geometry(), root = new THREE.Group(), B = {}, list = [];
+export function makeWolf(eskiMi = false) {
+  const root = new THREE.Group(), B = {}, list = [];
   for (const [name, p, x, y, z] of BONES) { const b = new THREE.Bone(); b.position.set(x, y, z); (p >= 0 ? list[p] : root).add(b); list.push(b); B[name] = b; }
-  const mesh = new THREE.SkinnedMesh(g.near, furMaterial()); root.add(mesh); root.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list), new THREE.Matrix4());
-  mesh.boundingSphere = g.near.boundingSphere; mesh.castShadow = mesh.receiveShadow = true;
-  let bare = false; mesh.switchDistance = (d) => { mesh.geometry = bare ? (d ? g.bareFar : g.bareNear) : d ? g.far : g.near; }; mesh.userData.bare = () => { bare = true; mesh.geometry = g.bareNear; };
+  root.updateMatrixWorld(true);
+  /** Eski ağ: ruh kurtlarda (yalnız gövde) ve yeni gövde inmezse */
+  const eski = (bare) => {
+    const g = geometry(), mesh = new THREE.SkinnedMesh(bare ? g.bareNear : g.near, furMaterial()); mesh.bind(new THREE.Skeleton(list, list.map((b) => new THREE.Matrix4().makeTranslation(...yer(b).negate()))), new THREE.Matrix4());
+    mesh.boundingSphere = g.near.boundingSphere; mesh.castShadow = mesh.receiveShadow = true; mesh.switchDistance = (d) => { mesh.geometry = bare ? (d ? g.bareFar : g.bareNear) : d ? g.far : g.near; }; return mesh;
+  };
+  const yer = (b) => { const v = new THREE.Vector3(); for (let i = list.indexOf(b); i >= 0; i = BONES[i][1]) v.add(new THREE.Vector3(BONES[i][2], BONES[i][3], BONES[i][4])); return v; }; // dinlenme yeri
+  if (eskiMi) root.add(eski(false)); // Gök Yeleli (storyPeople.js): zincirsiz, oksuz bozkurt
+  const giy = eskiMi ? {} : giydir(root, 'models/boru2.glb', B, ES, { isik: 1.7, yaricap: 1.7, merkez: [0, 0.72, 0.1], yedek: () => { const g = new THREE.Group(); g.add(eski(false)); g.userData.act = root.userData.act; return g; } });
+  root.userData.bare = () => { giy.iptal = true; giy.mesh?.removeFromParent(); root.add(eski(true)); };
   const S = { leap: 0, run: 0, stalk: 0, look: 0, snarl: 0, tx: 0, tv: 0, yaw: 0, y: [0, 0, 0, 0], pit: 0, at: 0, seed: Math.random() * 9 }, M = root.matrixWorld.elements;
 
   root.userData.act = (ph, sp, w, hit, e) => {

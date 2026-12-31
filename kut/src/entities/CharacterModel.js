@@ -164,7 +164,7 @@ function gutLight(sh, gut) {
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .012, .016), diffuseColor.rgb * mix(vec3(.62, .56, .66), vec3(1.25, 1.15, 1.1), rib) * (1. - .55 * (web + sm) * in1), lid), gm * smoothstep(1.35, 1., gr)); } }`);
 }
 /** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
-function bossMaterial(m, cm, tur = '') {
+export function bossMaterial(m, cm, tur = '') {
   const ek = tur ? '-' + tur + cm.heroKind : '';
   const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = tur === 'silah' ? { value: new THREE.Vector4(1, 1, 1, 0) } : (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;

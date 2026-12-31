@@ -4,7 +4,7 @@ import { Forge, forgedMaterial } from '../world/forge.js';
 /** Adım 31: Kara Okçu'nun kompozit yayı. Kiriş ve ok gerçekten sağ elle geriye çekilir, bırakınca düzleşir. */
 let geo = null;
 const TIP = [-0.1, 0.62];
-function bowGeo() {
+export function bowGeo() {
   if (geo) return geo;
   const stave = new Forge(), arrow = new Forge(), { abs, sin, cos, PI, min } = Math;
   stave.m = 0.1;

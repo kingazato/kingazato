@@ -79,7 +79,7 @@ export const MODELS = {
   demir: armorModel('demir', 2.07, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),
   okcu: ownModel('okcu', 1.92, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   nobetci: ownModel('nobetci', 1.95, { attack: 'KesikSag', jab: 'KesikSol', thrust: 'Hucum', heavy: 'TepeDarbe', cast: 'TepeDarbe', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
-  // Eski Abası ve Albastı modelleri dosyada durur ama oyuna paketlenmez (yerlerine abasi2 / albasti2)
+  // İlk Abası ve Albastı modelleri dosyada durur ama oyuna paketlenmez (yerlerine abasi3 / albasti3)
   abasi: ownModel('abasi', 2.05, { attack: 'RootSlam', heavy: 'RootSlam' }),
   albasti: ownModel('albasti', 1.95, { cast: 'Wail' }),
   // Adım 30: kendi gövdesi ve kendi boss animasyonları olan modeller
@@ -89,8 +89,16 @@ export const MODELS = {
   sahmeran: bossModel('sahmeran', 2.2, { cast: 'Buyu', attack: 'SahPence', jab: 'KesikSol', thrust: 'SahPence', heavy: 'SahCagir', intro: 'SahCagir', death: 'Yikil' }),
   kor: ownModel('kor', 1.88, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
   kirici: bossModel('kirici', 2.12, { cast: 'Cagir' }),
-  abasi2: ownModel('abasi2', 2.05, { attack: 'TepeDarbe', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'TepeDarbe', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }),
-  albasti2: ownModel('albasti2', 1.98, { idle: 'Dur', combatIdle: 'Dur', attack: 'PenceSag', jab: 'PenceSag', thrust: 'PenceSol', heavy: 'Hucum', cast: 'Cagir', sprint: 'Run', dodge: 'Hucum', drink: 'Dur' }),
+  // V64: normal düşmanların yeni gövdeleri (tools/kahraman; silah modelin içindedir). Ölçüleri metredir (scale), boy ayıklama küresi içindir.
+  // Yukarıdaki eski okcu, nobetci, kor ve kirici gövdelerini Badış Han, Temir Han ve Kömür Han kullanır
+  okcu2: { ...ownModel('okcu2', 2.1, { attack: 'YayGer', jab: 'YayGer', thrust: 'YayGer', heavy: 'YayGer', cast: 'YayGer', sprint: 'Run', dodge: 'Run', drink: 'Idle' }), scale: 1 },
+  nobetci2: { ...ownModel('nobetci2', 2.1, SAVURAN), scale: 1 },
+  kor2: { ...ownModel('kor2', 2.1, { attack: 'KesikSag', jab: 'KesikSag', thrust: 'KesikSol', heavy: 'TwinSlash', cast: 'Cagir', sprint: 'Run', dodge: 'Run', drink: 'Idle' }), scale: 0.97 },
+  kirici2: { ...bossModel('kirici2', 2.2, { cast: 'Cagir' }), scale: 1.04 },
+  abasi3: { ...ownModel('abasi3', 2.2, PENCELI), scale: 0.98 },
+  albasti3: { ...ownModel('albasti3', 2, SUZULEN), scale: 1.02 },
+  karakam2: { ...ownModel('karakam2', 2.2, { attack: 'Invoke', jab: 'Punch', thrust: 'Punch', heavy: 'Roar', cast: 'Invoke', sprint: 'Run', drink: 'Idle' }), scale: 1 },
+  golge2: { ...ownModel('golge2', 2, SUZULEN), scale: 1.1 },
   // Göğün altı önderi (V57.1, tools/onder): boylar modelin kendi ölçüsüdür (tuğ, baca ve boynuz dahil)
   tugbeyi: ownModel('tugbeyi', 2.58, { ...SAVURAN, cast: 'TepeDarbe' }),
   pasbey: ownModel('pasbey', 2.14, { ...SAVURAN, cast: 'TepeDarbe' }),

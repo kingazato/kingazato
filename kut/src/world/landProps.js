@@ -139,6 +139,7 @@ const ghostMat = (color, map) => {
   return m;
 };
 export function ghost(root, color = '#ffffff') {
-  root.traverse((o) => { if (o.isMesh) { o.userData.bare?.(); o.material = ghostMat(color, o.material.map); o.onBeforeRender = () => { ghostClock.value = performance.now() / 1000 % 600; }; o.castShadow = o.receiveShadow = false; } });
+  const soy = []; root.traverse((o) => { if (o.userData.bare) soy.push(o); }); for (const o of soy) o.userData.bare();
+  root.traverse((o) => { if (o.isMesh) { o.material = ghostMat(color, o.material.map); o.onBeforeRender = () => { ghostClock.value = performance.now() / 1000 % 600; }; o.castShadow = o.receiveShadow = false; } });
 }
 

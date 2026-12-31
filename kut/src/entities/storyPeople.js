@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeAyse, makeForgedNpc, makeCoban, makeKapici, makeKazan, makeTemur } from './person.js';
 import { ENEMY_TYPES } from './Enemy.js';
+import { makeWolf } from './wolf.js';
 import { makeKiyan, makeNukuz, makeBorte } from './valleyPeople.js';
 import { makeAyAta, makeGunAna, makeKaraKazan } from './skyPeople.js';
 import { LOW_MAKE, LOW_SCALE, LOW_NAME } from './lowPeople.js';
@@ -61,7 +62,7 @@ export function makeTemirKisi() {
 }
 
 /** Gök Yeleli: bozkurt; kürkü göğe çalar. */
-const makeGokBoru = () => { const w = ENEMY_TYPES.boru.make(); w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.95, 1.35, 1.9)); } }); return w; };
+const makeGokBoru = () => { const w = makeWolf(true); w.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.95, 1.35, 1.9)); } }); return w; };
 const MAKE = { ...LOW_MAKE, ...BEAST_MAKE, ayata: makeAyAta, gunana: makeGunAna, karakazan: makeKaraKazan, gokboru: makeGokBoru, kiyan: makeKiyan, nukuz: makeNukuz, borte: makeBorte, toyun: makeKapici, ayse: makeAyse, boru: () => ENEMY_TYPES.boru.make(), temur: makeTemur, kazan: makeKazan, kerey: makeKerey, alaca: makeAlaca, temir: makeTemirKisi, coban: () => makeCoban(0), oba: () => makeCoban(1), hood: () => ENEMY_TYPES.karakam.make(), atli: () => ENEMY_TYPES.suvari.make() };
 const SCALE = { ...LOW_SCALE, ...BEAST_SCALE, ayata: 1.16, gunana: 1.16, temir: 1.28, hood: 1.02, atli: 1, alaca: 0.9, kerey: 1.04, boru: 1.3, gokboru: 1.55, borte: 0.76, nukuz: 1.04 };
 

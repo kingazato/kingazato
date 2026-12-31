@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ENEMY_TYPES } from './Enemy.js';
-import { makeBird } from './skirmishers.js';
+import { makeKus } from './skirmishers.js';
 import { makeDragon } from './dragon.js';
 import { peg } from '../world/lowProps.js';
 import { MODELS } from '../data/classes.js';
@@ -14,9 +14,8 @@ import './sons.js';
 const TAU = Math.PI * 2, { sin, min } = Math, A = ENEMY_TYPES.demiraga, B = ENEMY_TYPES.karakus, slam = (R, o) => ({ anim: 'heavy', windup: 1.15, strike: 0.22, recover: 1.1, mult: 1.3, range: R, arc: TAU, wave: R, ring: R, ...o });
 const makePeg = () => { const r = new THREE.Group(), p = peg(); r.add(p); r.userData.act = (ph, sp, w, hit, e) => { const k = e ? min(1, (e.game.time - (e.lastHitT ?? -9)) * 4) : 1; p.rotation.z = 0.16 * (1 - k) * sin(ph * 40); }; return r; };
 ENEMY_TYPES.zincirkazik = { ...ENEMY_TYPES.karatug, name: 'Zincir Kazığı', make: makePeg, hp: 34, dmg: 0, aggro: 0, range: 0, xp: 8, radius: 0.5, scale: 1, moves: {}, patterns: [], fx: '#ffd28a', blood: '#8a8f98', respawn: Infinity, quiet: true };
-let steel = null;
-/** Demir kuş: aynı iskelet, çelik tüy. */
-export const makeIron = () => { const b = makeBird(); b.traverse((o) => { if (!o.isMesh) return; const m = o.material; if (steel) { o.material = steel; return; } steel = m.clone(); steel.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey?.(); steel.customProgramCacheKey = () => key + '-demir'; const old = steel.onBeforeCompile; steel.onBeforeCompile = (sh, r) => { old?.(sh, r); sh.fragmentShader = sh.fragmentShader.replace('float roughnessFactor=clamp(', 'float demir = 1. - smoothstep(.10, .22, diffuseColor.r - diffuseColor.b); { float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17, .21, .26) * clamp(.30 + l * 7., 0., 1.05), demir); if (vViewPosition.z < 3.4 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > smoothstep(1.4, 3.4, vViewPosition.z)) discard; }\n float roughnessFactor=clamp(').replace('float metalnessFactor=min(.85,metal*.85);', 'float metalnessFactor=min(.85,metal*.85); metalnessFactor = mix(metalnessFactor, .72, demir); roughnessFactor = mix(roughnessFactor, .46 + .20 * grain.g, demir);'); }; o.material = steel; }); return b; };
+/** Demir kuş: aynı iskelet, dövme çelik tüylü kendi gövdesi (V64). */
+export const makeIron = makeKus('models/demirkus2.glb');
 ENEMY_TYPES.demirkus = { ...B, name: 'Demir Kuş', make: makeIron, hp: 58, dmg: 14, scale: 1.28, xp: 60, blood: '#cfd8e0', fx: '#ffb870', respawn: Infinity };
 
 ENEMY_TYPES.coyun = {

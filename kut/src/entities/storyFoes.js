@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ENEMY_TYPES } from './Enemy.js';
 import { BEASTS } from '../data/bestiary.js';
 import { BOSS_LORE } from '../systems/BossFight.js';
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, MODELS } from '../data/classes.js';
+import { equipBow } from './bow.js';
 import { trialType } from './godFoes.js';
 import './sons.js';
 
@@ -19,10 +20,9 @@ const slam = (R, o) => ({ anim: 'heavy', windup: 1.1, strike: 0.22, recover: 1.1
 const B = { boss: true, respawn: Infinity, aggro: 36, windup: 0.8, strike: 0.22, recover: 0.9 };
 const arrow = (o, b) => ({ anim: 'attack', windup: 0.85, strike: 0.2, recover: 0.4, mult: 0.55, bolt: { n: 3, spread: 0.16, speed: 21, size: 0.14, homing: 0, arrow: true, ...b }, ...o });
 
-const bow = ENEMY_TYPES.okcu.equip;
 ENEMY_TYPES.badishan = {
   ...ENEMY_TYPES.okcu, ...B, name: 'Badış Han', scale: 1.75, radius: 1, hp: 820, dmg: 24, speed: 2.1, run: 5.6, range: 21, keep: [7, 16], noBlink: false, xp: 760, fx: '#ffb86a', blood: '#a8481f', memK: [0.85, 0.95],
-  equip: (cm) => { bow(cm); tint('#b08a72')(cm); },
+  model: MODELS.okcu, pelerin: false, equip: (cm) => { equipBow(cm); tint('#b08a72')(cm); },
   moves: {
     ok: arrow({}), hizli: arrow({ windup: 0.5, recover: 0.3, mult: 0.5 }, { n: 1, speed: 26 }), yelpaze: arrow({ windup: 1.05, recover: 0.8 }, { n: 9, spread: 0.13, speed: 18 }),
     yagmur: { anim: 'attack', windup: 1, strike: 0.2, recover: 0.7, mult: 0.9, rock: { n: 5, radius: 2.1, time: 1.1, spread: 5 } },

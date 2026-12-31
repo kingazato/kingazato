@@ -4,6 +4,8 @@ import { heightAt } from '../world/Terrain.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
 import { makeBogac } from '../entities/person.js';
+import { CharacterModel } from '../entities/CharacterModel.js';
+import { tut } from '../entities/dusmanTutus.js';
 
 /**
  * Uzun yan görevler: birbirinden farklı hedefler ve sonucu kalıcı seçimler.
@@ -345,8 +347,11 @@ export class Sagas {
   buildAltar() {
     const g = this.game, a = this.altar;
     if (!this.karaca) {
-      const body = ENEMY_TYPES.karakam.make(), mesh = new THREE.Group();
-      mesh.add(body); mesh.scale.setScalar(1.05);
+      const body = new THREE.Group(), mesh = new THREE.Group(), def = ENEMY_TYPES.karakam, K = { cm: null }; body.userData.act = () => {}; mesh.add(body);
+      CharacterModel.create(def).then(async (cm) => { // V64: ayindeki kam da Kara Kam'ın yeni gövdesidir
+        await CharacterModel.warm(cm, g); tut(cm, { game: g }); mesh.add(cm.root); K.cm = cm; let t0 = 0;
+        body.userData.act = (t, v, w) => { const ayin = w > 0; cm.play(ayin ? 'cast' : 'combatIdle', 0.4, 0.8); cm.tutus.st = ayin ? 'windup' : 'idle'; cm.update(Math.min(0.05, Math.max(0, t - t0))); t0 = t; };
+      }).catch(() => { const o = def.make(); mesh.add(o); body.userData.act = o.userData.act; }); mesh.scale.setScalar(1.05);
       const p = this.clear(a.x - 2.6, a.z - 1.4, 0.8);
       mesh.position.copy(p); g.scene.add(mesh);
       this.karaca = { mesh, body, t: 0, fake: { move: { heal: 1 }, state: 'idle' } };

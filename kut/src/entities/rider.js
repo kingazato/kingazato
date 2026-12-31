@@ -2,11 +2,12 @@ import { TAU } from '../world/forge.js';
 import { ENEMY_TYPES } from './Enemy.js';
 import { BEASTS } from '../data/bestiary.js';
 import { rigged, loft, tuft, hash } from './steppeFoes.js';
+import { makeAtli } from './karaatli.js';
 
 /**
  * Kara Atlı: Erlik'in mızraklı süvarisi. Uzaktan hücuma kalkar, geçip gider, geniş bir yay çizip geri döner.
  * Hücumundan yana kaçınca sırtı açık kalır; dibine girersen atını şaha kaldırıp yeri sarsar.
- * At ve binici tek iskeletli ağdır (düşman başına tek çizim).
+ * Gövdesi karaatli.js'tedir (V64); buradaki tek ağlı eski gövde Karaş Han'ın atlı hâlinde ve yedek olarak kalır.
  */
 const { sin, cos, PI, max, min, abs } = Math;
 const COAT = 0x211d26, COAT2 = 0x322b38, MANE = 0x121017, EMBER = 0xff5a1c, HOOF = 0x15110f, IRON = 0x5f656f, IRON2 = 0x40444d;
@@ -136,7 +137,7 @@ function build(f, on) {
   for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; tuft(f, i % 2 ? 0x8a1f1a : 0x3a0f10, 0.02 * sin(a), -0.27 + 0.02 * cos(a), 1.46, 0.06 * sin(a), -0.1 + 0.05 * cos(a), -0.24, 0.02, 0x1c0a0b); }
 }
 
-function make() {
+export function makeEskiAtli() {
   const { root, B } = rigged('suvari', BONES, build, 3, 3);
   let c = 0, rear = 0;
   root.userData.act = (ph, sp, w, hit, e) => {
@@ -172,7 +173,7 @@ function make() {
 }
 
 ENEMY_TYPES.suvari = {
-  name: 'Kara Atlı', make, model: null, hp: 135, dmg: 17, speed: 2.8, run: 10, aggro: 27, range: 3.2, pack: 26, skirmish: 1.9, wheel: 5, turn: 2.6, fall: 'side',
+  name: 'Kara Atlı', make: () => makeAtli(makeEskiAtli), model: null, hp: 135, dmg: 17, speed: 2.8, run: 10, aggro: 27, range: 3.2, pack: 26, skirmish: 1.9, wheel: 5, turn: 2.6, fall: 'side',
   windup: 0.7, strike: 0.2, recover: 0.6, xp: 105, radius: 0.85, scale: 1.02, blood: '#6a1f1a', respawn: 60, fx: '#ff8a4a', voice: 'neigh',
   moves: {
     thrust: { windup: 0.6, strike: 0.2, recover: 0.45, mult: 0.85, range: 3.4, arc: 1.1, lunge: 3, fx: { a0: -0.12, a1: 0.12, r: 2.6, w: 1.4 } },

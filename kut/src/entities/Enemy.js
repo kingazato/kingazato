@@ -10,6 +10,7 @@ import { MODELS } from '../data/classes.js';
 import { dressBoss } from '../world/bossLooks.js';
 import { jolt } from './combatPose.js';
 import { startFall } from './acts.js';
+import { tut } from './dusmanTutus.js';
 import { driveStrike, strikeFor } from './strikes.js';
 import { effAtk } from '../systems/Threat.js';
 
@@ -24,7 +25,7 @@ import { effAtk } from '../systems/Threat.js';
 const TAU = Math.PI * 2;
 export const ENEMY_TYPES = {
   abasi: {
-    name: 'Abası', make: makeAbasi, model: MODELS.abasi2, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
+    name: 'Abası', make: makeAbasi, model: MODELS.abasi3, hp: 70, dmg: 11, speed: 1.8, run: 5.0, aggro: 15, range: 2.3,
     windup: 0.6, strike: 0.15, recover: 0.75, xp: 35, radius: 0.6, scale: 1, blood: '#5a1f6e', respawn: 40, fx: '#c04aff',
     moves: {
       claw1: { anim: 'jab', windup: 0.5, strike: 0.14, recover: 0.22, mult: 0.7, range: 2.3, arc: 1.3, lunge: 3, fx: { a0: -0.7, a1: 0.7, tilt: 0.9 } },
@@ -39,7 +40,7 @@ export const ENEMY_TYPES = {
     ],
   },
   albasti: {
-    name: 'Albastı', make: makeAlbasti, model: MODELS.albasti2, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
+    name: 'Albastı', make: makeAlbasti, model: MODELS.albasti3, hp: 55, dmg: 10, speed: 2.0, run: 6.6, aggro: 19, range: 2.2,
     windup: 0.42, strike: 0.12, recover: 0.6, xp: 45, radius: 0.55, scale: 1, blood: '#4fbf7a', respawn: 40, fx: '#7dffb0',
     moves: {
       slash1: { anim: 'attack', windup: 0.4, strike: 0.12, recover: 0.12, mult: 0.6, range: 2.2, arc: 1.5, lunge: 4, fx: { a0: -1.2, a1: 1.2, tilt: -0.8 } },
@@ -125,7 +126,8 @@ export class Enemy {
     this.mesh.rotation.order = 'YXZ'; // darbe eğilmesi ve devrilme baktığı yöne göre
     this.parts = this.body.userData.parts;
     // V23: dövme gövdeli düşmanlar (Gölge, Gulyabani, Engerek, Şahmeran) kendi malzemelerini taşır
-    if (this.body.userData.act) { this.mats = []; this.body.traverse((o) => { if (o.isMesh) this.mats.push(o.material); }); }
+    if (this.body.userData.mats) this.mats = this.body.userData.mats; // V64: hazır gövde inince dolar (hayvanGovde.js)
+    else if (this.body.userData.act) { this.mats = []; this.body.traverse((o) => { if (o.isMesh) this.mats.push(o.material); }); }
     else this.mats = uniqueMaterials(this.body);
     if (!this.def.model) this.look = dressBoss(this); // iskeletli bossunki model yüklenince takılır
     game.scene.add(this.mesh);
@@ -135,6 +137,7 @@ export class Enemy {
         await CharacterModel.warm(cm, game);
         if (this.pooled && this.def.hero) return cm.dispose(); // model gelmeden sınav bitti
         this.body.removeFromParent(); this.body.traverse((o) => o.geometry?.dispose());
+        if (cm.model.userData.yay || cm.model.userData.asa || this.def.pelerin) tut(cm, this); // V64: gerilen yay, dik asa, savrulan pelerin (dusmanTutus.js)
         this.def.equip?.(cm, this); // Adım 31: gerilen yay gibi modele bağlı donanım (model sahneye konmadan, yalın ölçüde)
         this.cm = cm;
         this.body = cm.root;
