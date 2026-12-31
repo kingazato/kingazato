@@ -264,3 +264,32 @@ def ejderbas(c): # ejder başı. cz=(yer,R,ölçek), cene=1 alt çene (yerel eks
 @mal
 def yaprakaltin(c): # sonbahar yaprağı: orta damar, yan damarlar. a enine 0..1, b boy
     n=c['n']; a,b=c['a'],c['b']; f=fbm(c['P'],6); v=np.abs(np.mod(b*38+np.abs(a-.5)*3,1)-.5)*2; col=mix(dolu(n,c.get('dip','#5a2f0e')),hx(c.get('renk','#b9832a')),np.clip(.2+1.1*f,0,1)); col=mix(col,hx('#e9c566'),(sm(np.abs(a-.5),.05,.02)+.4*sm(v,.8,1.))*.6); return col,-sm(np.abs(a-.5),.06,.02)*.002,np.full(n,.62),np.zeros(n),col*.10
+# ---------------------------------------------------------------- bölge önderleri
+def _isli(ad,ko=.88): # yanık, isli, kan pası demir: kenarı sıyrık çelik
+    def f(c):
+        m=MAL[ad]({**c,'asin':c.get('asin',1.)*.6}); P=c['P']; n=c['n']; f1,g=fbm(P,3.4),fbm(P,40); w=asinma(c,1.5); col=m[0]*np.array([ko*1.04,ko*.80,ko*.70]); col=mix(col,mix(dolu(n,'#0c0a0a'),hx('#1f1a19'),g),sm(f1+.25*(g-.5),.46,.68)*.78); ak=sm(fbm(P*np.array([1,.14,1])+7,26),.57,.68)*sm(f1,.62,.45); col=mix(col,hx('#3c0f08'),ak*.55); col=mix(col,hx('#8d8782'),np.clip(w-.30,0,1)*.80); col=mix(col,hx('#060505'),np.clip(.72-c['Ao'],0,1)*1.2)
+        return (col,m[1],np.clip(m[2]*.92,.2,.95),np.clip(m[3]+.25*np.clip(w-.3,0,1)*2,.05,.95))+tuple(m[4:])
+    return f
+MAL['kpas']=_isli('pas'); MAL['kkazan']=_isli('kazan'); MAL['kbaca']=_isli('baca'); MAL['kcekic']=_isli('cekic',.75)
+@mal
+def mum(c): # akmış bal mumu: üstü alevden ışır; b boy payı 0..1
+    P=c['P']; n=c['n']; b=np.clip(c['b'],0,1); f=fbm(P*np.array([1,.3,1]),60); col=mix(dolu(n,'#6d5a3c'),hx('#cdb68a'),np.clip(.25+.6*b+.4*(f-.5),0,1)); u=sm(b,.62,1.); return col,(f-.5)*.0016,np.full(n,.42),np.zeros(n),hx('#d8782a')[None]*(u*.40)[:,None]
+@mal
+def buzkara2(c): # donmuş kara kaya: iri yüzler, derin yarıklar, yukarı bakan yerde kırağı, yarık dibinde soğuk ışık
+    P=c['P']; n=c['n']; N=c['N']; W=P+.030*(fbm(P,9)[:,None]-.5); ck,hr=hucre(W,8.5,3); c2,h2=hucre(W,27,5); f,g,k=fbm(P,12),fbm(P,60),fbm(P,240); d=c.get('dil'); agiz=d[:,2] if np.ndim(d)>1 and d.shape[1]>2 else 0*f; db=np.clip(c['db']*4,-.5,1)
+    col=mix(dolu(n,'#080b10'),hx('#27313d'),np.clip(.05+.75*f+.35*(h2-.5)+.2*(k-.5),0,1)); col=mix(col,hx('#6d8798'),np.clip(db,0,1)*.45); y2=sm(c2,.10,.0); col=mix(col,hx('#04060a'),y2*.7)
+    kir=sm(N[:,1]*.9+.70*(g-.5)+.55*(f-.5),.42,.78); ci=sm(g*.5+k*.5+np.clip(db,0,1)*.2,.60,.72)*.5; kr=np.clip(kir+ci*sm(f,.4,.6),0,1); col=mix(col,mix(dolu(n,'#9dbccd'),hx('#eef8fd'),k),kr*.82)
+    s=np.exp(-(ck/(.010+.035*sm(fbm(P,3.),.42,.62)))**2)*sm(f+fbm(P,2.6)*.8,.80,1.06); col=mix(col,hx('#03050a'),np.clip(agiz+np.clip(.66-c['Ao'],0,1)*1.1,0,1)); e=dolu(n,'#0f5fc0')*(s*.70)[:,None]+hx('#a8e6ff')*(s**4*.50)[:,None]; e=e*((1-agiz)*(1-.7*kr))[:,None]
+    return col,(g-.5)*.0034+(k-.5)*.0011-s*.0045-y2*.0022+kr*.0014,np.clip(.50-.20*(1-kr)*(g>.5)+.30*kr,.2,.92),np.full(n,.04),np.clip(e,0,1)
+@mal
+def buz2(c): # berrak eski buz: içi lacivert, kenarı ak, içinde kırık yüzler ve hava kabarcığı. b: 0 kök, 1 uç
+    P=c['P']; n=c['n']; b=np.clip(c['b'] if not c.get('acik') else .55+0*c['b'],0,1); f,g=fbm(P,15),fbm(P*np.array([1,.25,1]),110); ck,h=hucre(P+.02*(fbm(P,14)[:,None]-.5),17,9); i=np.exp(-(ck/.030)**2)*sm(f,.42,.58); w=np.clip(c['db']*2.4,0,1)
+    col=mix(dolu(n,'#0c2740'),hx('#5f9fc2'),np.clip(.02+.70*b+.60*(f-.5)+.35*(h-.5),0,1)); col=mix(col,hx('#cfe9f5'),np.clip(sm(b,.72,1.02)*.55+w*.40+sm(g,.62,.78)*.35,0,1)); col=mix(col,hx('#ffffff'),i*.45); kb=sm(hucre(P,75,2)[0],.10,.05)*sm(fbm(P,9),.5,.62); col=mix(col,hx('#e8f6fd'),kb*.4)
+    e=hx('#1d74c4')[None]*(.05+.20*(1-b)**2*sm(f,.35,.6))[:,None]; return col,(g-.5)*.0014-i*.0012,np.clip(.10+.40*sm(g,.55,.75)+.15*i,.07,.65),np.full(n,.02),e
+@mal
+def golge2(c): # katılaşmış karanlık: ince pullu kara deri, kabaran damar; duman ışığı yalnız yarık diplerinde
+    P=c['P']; n=c['n']; Q=P+.010*(fbm(P,24)[:,None]-.5); d,r=hucre(Q*np.array([1,1.25,1]),58,3); d2,_=hucre(Q,21,7); f,g=fbm(P,7),fbm(P,75); dl=c.get('dil'); ic=dl[:,1] if np.ndim(dl)>1 and dl.shape[1]>1 else 0*f; db=np.clip(c['db']*3.5,-.4,1); de=sm(d,.11,.0); d3=sm(d2,.055,.0)
+    col=mix(dolu(n,'#08070d'),hx('#2a2440'),np.clip(.02+.70*f+.35*(r-.5)+.25*np.clip(d,0,.35),0,1)); col=mix(col,hx('#7a6fa0'),np.clip(db,0,1)*.42); col=mix(col,hx('#030206'),np.clip(de*.6+np.clip(.66-c['Ao'],0,1)*1.1+ic,0,1)); w=np.clip(1-np.abs(fbm(P*np.array([1,.55,1])+fbm(P,3.)[:,None]*.35,7.5,4)-.5)*15,0,1)**2*sm(f,.50,.70); e=(dolu(n,'#3a1f9c')*(w*.55)[:,None]+hx('#b49aff')*(w**3*.40)[:,None])*(1-ic)[:,None]
+    return col,np.clip(d,0,.34)*.0040+(g-.5)*.0014-d3*.0016-w*.0014,np.clip(.42+.25*(g-.5)+.25*de,.22,.92),np.full(n,.05),e
+@mal
+def golgedil(c): P=c['P']; n=c['n']; f=fbm(P,30); col=mix(dolu(n,'#2b1450'),hx('#7a4fd0'),f); return col,(fbm(P,90)-.5)*.001,np.full(n,.30),np.zeros(n),mix(dolu(n,'#4a1f9a'),hx('#b48cff'),f)*.45 # mor ışıyan ejder dili
