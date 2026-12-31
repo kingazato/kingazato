@@ -4,8 +4,9 @@ sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path
 def isin(V, F, o, d):
     a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; e1, e2 = b - a, c - a; p = np.cross(d, e2); k = (e1 * p).sum(1); ok = abs(k) > 1e-12; k = np.where(ok, k, 1)
     s = o - a; u = (s * p).sum(1) / k; q = np.cross(s, e1); v = (q @ d) / k; t = (e2 * q).sum(1) / k; m = ok & (u >= -1e-4) & (v >= -1e-4) & (u + v <= 1.0001) & (t > 0); return t[m].max() if m.any() else np.nan
-for ad, y, z, egim in [('suikast2', 1.712, .05, .16), ('ayca2', 1.70, .06, .16)]:
-    D = pickle.load(open(f"{os.environ['CIKTI']}/{ad}.pkl", 'rb')); P = [p for p in D['PR'] if p['ad'] in ('baslik', 'baslikbiye', 'tepedikis')]
+BASLIK = ('baslik', 'baslikbiye', 'tepedikis')
+for ad, y, z, egim, parca in [('suikast2', 1.712, .05, .16, BASLIK), ('ayca2', 1.70, .06, .16, BASLIK), ('barbar2', 1.768, .045, .15, ('alinbag', 'alintasc', 'sac')), ('saman2', 1.752, .04, .12, ('bork', 'tac', 'tactasc')), ('demir2', 1.738, .05, .06, ('migfer', 'migferserit', 'migferkusak'))]:
+    D = pickle.load(open(f"{os.environ['CIKTI']}/{ad}.pkl", 'rb')); P = [p for p in D['PR'] if p['ad'] in parca]
     R = []
     for i in range(13):
         a = np.pi * i / 12; r = []

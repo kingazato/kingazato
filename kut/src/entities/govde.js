@@ -102,7 +102,7 @@ export function initGovde(cm, malzeme) {
     e.o = V.copy(ayna(D.o, k)).applyMatrix4(cm.model.matrixWorld).sub(W.setFromMatrixPosition(hand.matrixWorld)).divideScalar(cm.root.getWorldScale(P).x).applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()).invert()).clone(); // el uzayında avuç
   }
   if (IKI[cm.heroKind]) G.iki = { L: IKI[cm.heroKind], k: 0, s: IKI[cm.heroKind][1], bin: 0 };
-  for (const [ad, c] of Object.entries(KUMAS[cm.heroKind])) { const b = B[ad]; if (b) G.kumas.push({ b, c, x: 0, z: 0, vx: 0, vz: 0, ph: G.kumas.length * 1.7 }); }
+  for (const [ad, c] of Object.entries(KUMAS[cm.heroKind])) { const b = B[ad]; if (b) G.kumas.push({ b, c, r0: b.quaternion.clone(), x: 0, z: 0, vx: 0, vz: 0, ph: G.kumas.length * 1.7 }); }
   return G;
 }
 
@@ -205,13 +205,20 @@ export function kumasSal(cm, dt) {
   if (!G.hip) G.hip = V.clone();
   if (dt > 0) { W.subVectors(V, G.hip).divideScalar(dt); G.hip.copy(V); if (W.lengthSq() > 900) W.set(0, 0, 0); cm.root.getWorldQuaternion(QF).invert(); W.applyQuaternion(QF); G.v.lerp(W, min(1, dt * 11)); }
   G.t += h; const bin = (G.bin = damp(G.bin || 0, cm.pose ? 1 : 0, 9, h)), v = G.v, hiz = min(3, v.length() * 0.4); cm.root.getWorldQuaternion(QF);
+  // Yatarken ve yuvarlanırken gövde yatıktır: pelerin havada dikilmez, sırta iner
+  let yat = 0; if (G.bones.Hips) { W.setFromMatrixPosition(G.bones.Hips.matrixWorld); W.subVectors(V, W).normalize(); yat = 1 - THREE.MathUtils.smoothstep(W.y, 0.2, 0.65); }
   for (const c of G.kumas) {
     const C = c.c, sal = C.f * sin(G.t * 2.3 + c.ph) * (1 + hiz) + C.f * 0.6 * hiz * sin(G.t * 9.1 + c.ph * 2);
     const tx = clamp(v.z * C.k - v.y * C.k * 0.5 + sal, C.a[0], C.a[1]) * (1 - 0.6 * bin), tz = clamp(-v.x * C.k * C.y + sal * 0.5, -0.4, 0.4) * (1 - 0.7 * bin);
     for (let i = 0; i < 2; i++) { const d = h / 2; c.vx += ((tx - c.x) * C.s - c.vx * C.d) * d; c.vz += ((tz - c.z) * C.s - c.vz * C.d) * d; c.x += c.vx * d; c.z += c.vz * d; }
     const b = c.b; b.parent.updateWorldMatrix(false, false); b.parent.getWorldQuaternion(QP);
     cm.posed.push([b, b.quaternion.clone()]);
-    QA.setFromEuler(E.set(c.x + C.at[0] * bin, 0, c.z + C.at[1] * bin)); // karakter uzayında: x + olunca aşağı sarkan uç geriye kalkar
+    if (yat > 0) { // sırtın kıvrımını izler: ucu kalçaya doğru döner
+      b.quaternion.slerp(c.r0, yat); const u = b.children.find((q) => q.isBone);
+      if (/^Cape/.test(b.name) && u) { b.updateWorldMatrix(false, false); Y.setFromMatrixPosition(b.matrixWorld); u.updateWorldMatrix(false, false); X.setFromMatrixPosition(u.matrixWorld).sub(Y).normalize(); Y.copy(W).negate();
+        QA.setFromUnitVectors(X, Y); QH.identity().slerp(QA, yat * 0.9); b.quaternion.premultiply(QA.copy(QP).invert().multiply(QH).multiply(QP)); }
+    }
+    QA.setFromEuler(E.set((c.x + C.at[0] * bin) * (1 - yat), 0, (c.z + C.at[1] * bin) * (1 - yat))); // karakter uzayında: x + olunca aşağı sarkan uç geriye kalkar
     QA.premultiply(QF).multiply(QH.copy(QF).invert()); b.quaternion.premultiply(QH.copy(QP).invert().multiply(QA).multiply(QP)); b.updateWorldMatrix(false, true);
   }
 }

@@ -44,7 +44,9 @@ for p in PR:
     if p['sdf'] is None: # kalın levhanın bedene bakan karanlık iç yüzü: görünmez, uzak hâlde (core/Lod.js) dışa taşıp siyah leke yapıyordu; dış yüz iki yanlı çizildiği için yeri boş kalmaz
         fn=nrm(np.cross(p['V'][p['F'][:,1]]-p['V'][p['F'][:,0]],p['V'][p['F'][:,2]]-p['V'][p['F'][:,0]]))
         for i in np.where(az)[0]:
-            h=HT.ray_cast(Vector(c[i]-fn[i]*.0004),Vector(-fn[i]),.010); ic[i]=h[0] is not None and h[2]!=-1 and abs(np.dot(h[1],fn[i]))>.6 and abs(h[3])>.0005
+            h=HT.ray_cast(Vector(c[i]-fn[i]*.0004),Vector(-fn[i]),.010)
+            if h[0] is None or abs(np.dot(h[1],fn[i]))<.6 or h[3]<.0005: continue
+            o=Vector(np.array(h[0])-fn[i]*.003); ic[i]=sum(d@-fn[i]>.08 and HT.ray_cast(o,Vector(d),4.)[0] is None for d in D)>=3+2*g[i,0] # öbür yüz dışarıyı çok daha iyi görüyorsa bu yüz içtir (üstü örtülü dış yüz değil)
     g=(g[:,0]>0)|((g[:,1]>0)&(p['sdf'] is None))
     for _ in range(2): vm=np.zeros(w.max()+1,bool); vm[w[p['F'][g]].ravel()]=1; g=vm[w[p['F']]].any(1)
     icn+=(g&ic).sum(); g&=~ic
