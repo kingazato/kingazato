@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
-import { makeCoban } from '../entities/person.js';
+import { makeCoban } from '../entities/kisi.js';
 import { sealRing } from '../world/monuments.js';
 import { Field } from './Field.js';
 
@@ -293,6 +293,7 @@ export class Trials extends Field {
   /** Çobanın duruşu: korkunca çömelir, yoksa soluk alır. */
   pose(c, fear, dt) {
     const q = c.m.userData.parts, k = (c.f = (c.f || 0) + ((fear ? 1 : 0) - (c.f || 0)) * Math.min(1, dt * 5)); c.t += dt;
+    const K = c.m.userData.kisi; if (K && !K.yedek) { c.m.position.y = c.c.y; K.update(dt, { korku: fear ? 1 : 0 }); return; }
     if (!q) return;
     c.m.position.y = c.c.y - 0.2 * k; q.body.rotation.x = 0.05 + 0.3 * k + 0.012 * Math.sin(c.t * 1.8);
     q.armR.rotation.x = -0.15 - 1.5 * k; q.armL.rotation.x = -0.2 - 1.4 * k; q.headPivot.rotation.x = 0.25 * k;

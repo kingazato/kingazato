@@ -3,7 +3,7 @@ import { softBeam } from '../world/beam.js';
 import { heightAt } from '../world/Terrain.js';
 import { Enemy, ENEMY_TYPES } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
-import { makeBogac } from '../entities/person.js';
+import { makeBogac } from '../entities/kisi.js';
 import { CharacterModel } from '../entities/CharacterModel.js';
 import { tut } from '../entities/dusmanTutus.js';
 
@@ -264,10 +264,11 @@ export class Sagas {
     if (d > 60) T.pos.copy(this.clear(P.pos.x - Math.sin(P.facing) * 6, P.pos.z - Math.cos(P.facing) * 6, 0.8)); // yolda takılırsa yetişsin
     T.pos.y = heightAt(T.pos.x, T.pos.z);
     T.t += dt * (0.8 + T.v * 1.1);
-    const p = T.mesh.userData.parts, s = Math.sin(T.t * 3.6), k = Math.min(1, T.v / 3);
-    T.mesh.position.copy(T.pos); T.mesh.position.y += Math.abs(s) * 0.05 * k - (danger ? 0.18 : 0);
+    const K = T.mesh.userData.kisi, el = K && !K.yedek, p = T.mesh.userData.parts, s = Math.sin(T.t * 3.6), k = Math.min(1, T.v / 3);
+    T.mesh.position.copy(T.pos); if (!el) T.mesh.position.y += Math.abs(s) * 0.05 * k - (danger ? 0.18 : 0);
     T.mesh.rotation.y += Math.atan2(Math.sin(T.face - T.mesh.rotation.y), Math.cos(T.face - T.mesh.rotation.y)) * Math.min(1, dt * 6);
-    p.armR.rotation.x = -0.15 + s * 0.5 * k - (danger ? 1.6 : 0); p.armL.rotation.x = -0.35 - s * 0.35 * k - (danger ? 1.5 : 0); p.body.rotation.z = s * 0.045 * k; p.body.rotation.x = danger ? 0.35 : 0.06 + 0.05 * k; p.headPivot.rotation.x = danger ? 0.3 : 0;
+    if (el) K.update(dt, { v: T.v, korku: danger ? 1 : 0, uzak: d });
+    else if (p) { p.armR.rotation.x = -0.15 + s * 0.5 * k - (danger ? 1.6 : 0); p.armL.rotation.x = -0.35 - s * 0.35 * k - (danger ? 1.5 : 0); p.body.rotation.z = s * 0.045 * k; p.body.rotation.x = danger ? 0.35 : 0.06 + 0.05 * k; p.headPivot.rotation.x = danger ? 0.3 : 0; }
     if (d > 24 && !danger) { this.warnT = (this.warnT || 0) - dt; if (this.warnT <= 0) { this.warnT = 5; g.ui.toast('Boğaç geride kaldı, onu bekle', 'warn', 2); } }
     // Yol yarılanınca ikinci pusu
     if (!this.ambushed && Math.hypot(T.pos.x, T.pos.z) < 40 && d < 20) {

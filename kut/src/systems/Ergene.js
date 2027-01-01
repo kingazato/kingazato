@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NPC } from '../entities/NPC.js';
-import { makeKiyan, makeNukuz, makeBorte } from '../entities/valleyPeople.js';
+import { makeKiyan, makeNukuz, makeBorte } from '../entities/kisi.js';
 import { person, walk } from '../entities/storyPeople.js';
 import { heightAt, ergeneWorld as W, ERGENE } from '../world/Terrain.js';
 import { loadGltf } from '../entities/CharacterModel.js';

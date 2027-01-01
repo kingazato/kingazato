@@ -105,3 +105,25 @@ export function beastTier(m, U, D, K) {
   yontuBoya(m, U, { id: `kademe${D.id}${m.name}`, kafa, renk: boyaKodu({ ic: kosum ? 'deri' : 'post', post: H.kurk, kil: H.yele, metal: H.metal, deri: H.kosum, tas: isikRengi, k: kosum ? [0, 0.7, 1][K] : [0, H.k1 || 0.4, 0.92][K] }), isik }, K, m.name);
   m.needsUpdate = true;
 }
+
+// ---------------------------------------------------------------- V66: yeni gövdeler (KutBinek)
+/**
+ * Yeni bineklerin rengi kaplamasındadır; `_kos` köşe işareti postu (0), koşumu (1), göz ve tırnağı (2) ayırır. Don verilirse (sürüdeki atlar,
+ * evrimin ilk iki kademesi) renk, parlaklığı korunarak donun paletine döner. don: { id, post, deri, metal: [koyu, açık, kazanç], k: [post, koşum], isik, kor, kg }
+ */
+export function binekDonu(sh, don) {
+  if (!don) return; const c = (q) => `mix(${V(q[0])},${V(q[1])},clamp(bl*${say(q[2])},0.,1.15))`;
+  sh.vertexShader = 'attribute float _kos; varying float vKos; varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKos=_kos; vBk=normalize(objectNormal);');
+  sh.fragmentShader = 'varying float vKos; varying vec3 vBk;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ { float bl=pow(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.8), post=1.-smoothstep(.1,.4,vKos), kosum=(1.-smoothstep(.1,.4,abs(vKos-1.))), met=smoothstep(.3,.65,metalnessFactor); vec3 r=mix(${c(don.post)},mix(${c(don.deri)},${c(don.metal)},met),kosum);
+  diffuseColor.rgb=mix(diffuseColor.rgb,r,post*${say(don.k[0])}+kosum*${say(don.k[1])}); float el=dot(totalEmissiveRadiance,vec3(.34)); totalEmissiveRadiance=mix(totalEmissiveRadiance,${V(don.isik)}*el*1.4,${say(don.ki ?? 1)});
+  ${don.kor ? `{ float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),3.); totalEmissiveRadiance+=${V(don.kor)}*fr*${say(don.kg)}*post; }` : ''} }`);
+}
+/** Obadaki sürünün donları (buildSteed) */
+export const DONLAR = {
+  bozkir: { id: 'bozkir', post: [[0.020, 0.007, 0.004], [0.30, 0.095, 0.036], 3.2], deri: [[0.05, 0.02, 0.01], [0.3, 0.12, 0.05], 3], metal: ALTIN, k: [0.95, 0.35], isik: [0.2, 0.75, 1] },
+  akyel: { id: 'akyel', post: [[0.10, 0.10, 0.11], [0.92, 0.90, 0.86], 3.4], deri: [[0.01, 0.02, 0.05], [0.05, 0.11, 0.3], 3], metal: ALTIN, k: [0.92, 0.75], isik: [0.2, 0.9, 1] },
+  karayele: { id: 'karayele', post: [[0.003, 0.003, 0.004], [0.040, 0.037, 0.044], 3], deri: [[0.06, 0.008, 0.006], [0.34, 0.045, 0.03], 3], metal: ALTIN, k: [0.95, 0.3], isik: [1, 0.5, 0.1] },
+};
+/** Evrimin 1. ve 2. kademesinin donu (godMountKits.js'teki `hayvan` paletinden). */
+export function kademeDonu(D, K) { const H = D.hayvan, q = (p, g) => [p[0], p[1], g]; return { id: `kad${D.id}${K}`, post: q(H.kurk, 3), deri: q(H.kosum, 2.8), metal: q(H.metal, 1.5), k: [[0, H.k1 || 0.4, 0.9][K], [0, 0.35, 0.8][K]], isik: new THREE.Color(H.isik).toArray(), kor: H.kor, kg: [0, 0.22, 0.5][K] }; }

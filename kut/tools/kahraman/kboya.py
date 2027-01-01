@@ -2,17 +2,20 @@
 import numpy as np, malzeme as Z; from malzeme import *; from malzeme import mal, MAL
 TAU=2*np.pi; pi=np.pi
 bz=lambda x,m,s:np.exp(-((x-m)/s)**2)
+def pano_(c): # a enine (0 orta), b boyuna ölçüden kenar uzaklığı: köşede şerit düzgün döner
+    x=c['yari']-np.abs(c['a']); y=c['boy']-c['b']; return {**c,'pano':None,'a':np.minimum(x,y),'b':np.where(x<y,c['b'],c['a']+.7)}
 def govde(c,col): # yerden yukarı toz, eteğe doğru kir
     P=c['P']; y0,y1=c.get('toz',(.0,.55)); t=np.clip(sm(P[:,1],y1,y0)*(.35+.9*fbm(P,14)),0,1)*c.get('tozg',.5); return mix(col,hx(c.get('tozr','#6b5a45')),t),t
 @mal
 def dokuma(c):
     """kalın yün/keten: şayak dokusu, solma, kenar şeridi. bant=(d0,d1,tür) tür: 'pirinc' işleme ya da '#renk' kumaş; dikis: d"""
+    if c.get('pano'): c=pano_(c)
     P,n,a,b=c['P'],c['n'],c['a'],c['b']; f,g,k=fbm(P,6),fbm(P,52),fbm(P*np.array([1,.35,1]),150); r1,r2=hx(c['renk']),hx(c['renk2']); col=mix(np.tile(r2,(n,1)),r1,np.clip(.22+.95*f+.35*(g-.5),0,1)); w=np.clip(c['db']*4.2+(g-.5)*.8,0,1); col=mix(col,r1*1.45+.03,w*.55); col=mix(col,r2*.6,np.clip(.55-c['Ao'],0,1)*.9)
     q=P[:,0]*c.get('ip',1.)+P[:,2]; tw=sin((q+P[:,1])*1500)*.5+sin((q-P[:,1])*760)*.5; h=tw*.00016+(k-.5)*.0009+(g-.5)*.0007; col=col*(1+.05*tw+.10*(k-.5))[:,None]; r=.88-.10*g-.05*w; m=np.zeros(n)
     if 'dikis' in c: d=c['dikis']; s=bz(a,d,.0016)*sm(np.abs(np.mod(b/.011,1)-.5),.12,.2); h=h-bz(a,d,.004)*.0012+s*.0016; col=mix(col,hx(c.get('iplik','#a58a5c')),s*.75)
     if 'bant' in c:
         d0,d1,t=c['bant'][:3]; e=(d1-d0); ic=sm(a,d0,d0+.0012)*sm(a,d1+.0012,d1); x=(a-(d0+d1)/2)/(e/2); u=np.mod(b/(e*1.5),1)-.5; mo=np.clip(bz(np.abs(u)*2+np.abs(x)*.9,.62,.13)+sm(np.hypot(u*1.5,x*.6),.20,.12)+bz(np.abs(x),.94,.10)+bz(np.abs(np.abs(u)-.5)*3+np.abs(x),.28,.16),0,1); ta=hx(c.get('bantr','#1a1512')); col=mix(col,mix(dolu(n,ta),ta*1.8,g),ic); h=h+ic*.0007
-        if t in ('pirinc','gumus'): C_,H_,R_,M_=MAL[t](c); mo=mo*ic*(.65+.5*g).clip(0,1); col=mix(col,C_,mo); h=h+mo*.0011; r=r*(1-mo)+(R_+.10)*mo; m=M_*mo*.85
+        if t[0]!='#': C_,H_,R_,M_=MAL[t](c); mo=mo*ic*(.65+.5*g).clip(0,1); col=mix(col,C_,mo); h=h+mo*.0011; r=r*(1-mo)+(R_+.10)*mo; m=M_*mo*.85
         else: col=mix(col,mix(dolu(n,t),hx(t)*1.5,g),mo*ic); h=h+mo*ic*.0008
     if 'pul' in c: # kapitone: baklava dikiş
         s_=c['pul']; u,v=(P[:,0]+P[:,1])/s_,(P[:,0]-P[:,1])/s_; du=np.minimum(np.abs(np.mod(u,1)-.5),np.abs(np.mod(v,1)-.5)); du=.5-np.maximum(np.abs(np.mod(u,1)-.5),np.abs(np.mod(v,1)-.5)); h=h+np.clip(du*6,0,1)**.6*.0028; col=col*(.62+.38*np.clip(du*9,0,1))[:,None]
@@ -24,7 +27,7 @@ def karacelik(c): return Z._metal(c,'#1a1d23','#474d58','#aab2be',.38,1.1)
 @mal
 def kosele(c):
     """işlenmiş deri: gözenek, kırışık, aşınmış sırt, kenar boyası ve saraç dikişi"""
-    P,n,a,b=c['P'],c['n'],c['a'],c['b']; f,g,k=fbm(P,11),fbm(P,85),fbm(P,300); r1,r2=hx(c['renk']),hx(c.get('renk2','#1a0f0a')); col=mix(np.tile(r2,(n,1)),r1,np.clip(.25+.9*f+.3*(g-.5),0,1)); w=np.clip(c['db']*4.6*c.get('asin',1.)+(g-.52)*1.0,0,1); col=mix(col,r1*1.9+.045,w*.60); kr=np.abs(gur(P*np.array([1,1.9,1]),110)-.5)*2; ck=sm(kr,.16,.0)*sm(fbm(P,9),.42,.62); col=mix(col,r2*.8,ck*.30); h=(k-.5)*.0006+(g-.5)*.0009-ck*.0006; r=.56+.20*(g-.5)-.14*w+.12*ck; m=np.zeros(n)
+    P,n,a,b=c['P'],c['n'],c['a'],c['b']; f,g,k=fbm(P,11),fbm(P,85),fbm(P,300); r1,r2=hx(c.get('renk','#4a3020')),hx(c.get('renk2','#1a0f0a')); col=mix(np.tile(r2,(n,1)),r1,np.clip(.25+.9*f+.3*(g-.5),0,1)); w=np.clip(c['db']*4.6*c.get('asin',1.)+(g-.52)*1.0,0,1); col=mix(col,r1*1.9+.045,w*.60); kr=np.abs(gur(P*np.array([1,1.9,1]),110)-.5)*2; ck=sm(kr,.16,.0)*sm(fbm(P,9),.42,.62); col=mix(col,r2*.8,ck*.30); h=(k-.5)*.0006+(g-.5)*.0009-ck*.0006; r=.56+.20*(g-.5)-.14*w+.12*ck; m=np.zeros(n)
     col=mix(col,r2*.6,np.clip(.70-c['Ao'],0,1)*1.1)
     if c.get('kenar',1): e=sm(a,.0032,.0006); col=mix(col,r2*.55,e*.7); h=h-e*.0010
     if 'dikis' in c: d=c['dikis']; s=bz(a,d,.0013)*sm(np.abs(np.mod(b/.0085,1)-.5),.10,.18); h=h-bz(a,d,.0032)*.0010+s*.0015; col=mix(col,hx(c.get('iplik','#b89a6c')),s*.85)
@@ -157,3 +160,4 @@ def yaprakderi(c): # etek yaprağı: kenar dikişi, kabartma orta damar ve yan d
 
 import hboya # ikinci takım malzemeler
 import bboya # binek malzemeleri
+import halkboya # oba halkının kumaşları

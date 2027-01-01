@@ -10,11 +10,16 @@ const OZEL = {
   okcu2: { kiris: true },
   badis2: { kiris: true },
   karakam2: { asa: true },
+  // V66 binekler. gem: dizginin bağlandığı halka (duruşta, m; soldaki), eyerZ: eyerin sırt boyunca kayması
+  bozat2: { binek: { gem: [0.072, 1.702, 1.323] } }, tulpar2: { binek: { gem: [0.068, 1.713, 1.327] } }, akgeyik2: { binek: { gem: [0.057, 1.722, 1.089] } },
+  bozayi2: { binek: { gem: [0.102, 1.169, 1.326] } }, gokdiken2: { binek: { gem: [0.102, 1.169, 1.326] } }, tengrik2: { binek: { gem: [0.052, 1.112, 0.719], eyerZ: -0.1 } },
 };
 const X = { err: 0.003, color: 1024, normal: 1024, orm: 512, q: 84, birlik: true, ...OZEL[ad], ...JSON.parse(J) }, O = `${process.env.CIKTI}/${ad}`, D = await io.read(`${O}/${ad}.glb`), R = D.getRoot(); let a0 = 0, a1 = 0; await D.transform(dequantize());
 const ek = {}, AG = R.listNodes().filter((n) => n.getMesh() && n.getSkin()).map((nd) => {
   const p = nd.getMesh().listPrimitives()[0], sk = nd.getSkin(), jn = sk.listJoints(), ib = sk.getInverseBindMatrices().getElement(0, []), b0 = [0, 0, 0]; for (let q = jn[0]; q?.getTranslation; q = q.getParentNode()) q.getTranslation().forEach((v, k) => { b0[k] += v; });
-  return { nd, p, sk, jn, m: [ib[0], ib[12] + b0[0], ib[13] + b0[1], ib[14] + b0[2]] }; // köşe -> metre (duruş): x*m[0] + kayma
+  let m = [ib[0], ib[12] + b0[0], ib[13] + b0[1], ib[14] + b0[2]];
+  if (Math.abs(ib[1]) + Math.abs(ib[2]) + Math.abs(ib[6]) > 1e-4 * Math.abs(ib[0]) || ib[0] < 0) { const W = jn[0].getWorldMatrix(), C = (i) => [0, 1, 2].map((r) => W[r] * ib[i * 4] + W[4 + r] * ib[i * 4 + 1] + W[8 + r] * ib[i * 4 + 2] + (i === 3 ? W[12 + r] : 0)); m = [C(0)[0], ...C(3)]; if (Math.hypot(C(0)[1], C(0)[2]) > 1e-3 * m[0]) throw new Error('kemik duruşu'); } // binek: kök kemik dönüktür
+  return { nd, p, sk, jn, m }; // köşe -> metre (duruş): x*m[0] + kayma
 });
 const metre = (A, i) => { const e = A.p.getAttribute('POSITION').getElement(i, []); return [0, 1, 2].map((k) => e[k] * A.m[0] + A.m[k + 1]); };
 /** Birbirine değmeyen parçalar (aynı yerdeki köşeler bir sayılır). */
@@ -41,6 +46,12 @@ if (X.asa) { // sopanın en uzun parçası: iki ucu Hand.R uzayında
   const A = AG.find((q) => q.nd.getName() === 'Silah'), boy = (q) => Math.hypot(...[0, 1, 2].map((d) => q.b[d] - q.a[d])), q = parcala(A).sort((a, b) => boy(b) - boy(a))[0], K = kemikte(A, 'Hand.R'), t = avuc(A, 'R'), P = [...q.v].map((i) => K.kose(kose(A, i)));
   const uz = (p, r) => Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]), u1 = P.reduce((m, p) => (uz(p, t) > uz(m, t) ? p : m)), u2 = P.reduce((m, p) => (uz(p, u1) > uz(m, u1) ? p : m)); ek.asa = { alt: u1, ust: u2, tut: t }; console.log(ad, JSON.stringify(ek.asa)); // uzun kol aşağıdadır
 }
+if (X.binek) { const K = kemikte(AG[0], 'Head'), [x, y, z] = X.binek.gem; ek.binek = { gem: [K.metre([-x, y, z - 0.03]), K.metre([x, y, z - 0.03])], eyerZ: X.binek.eyerZ || 0 }; }
+if (X.kisi) { // V66 oba halkı ve hikâye kişileri: göz, dudak çizgisi ve göz altındaki tenin kaplama yeri (govde.js kisiYuz)
+  const g = JSON.parse(fs.readFileSync(`${O}/bilek.json`)).goz, A = AG[0], U = A.p.getAttribute('TEXCOORD_0'), h = [g[0], g[1] - 0.036, g[2] + 0.014]; let en = 9, ten = [0, 0];
+  for (let i = 0, n = U.getCount(); i < n; i++) { const m = metre(A, i), d = Math.hypot(m[0] - h[0], m[1] - h[1], (m[2] - h[2]) * 0.6); if (d < en) { en = d; ten = U.getElement(i, []); } }
+  ek.yuz = { goz: g.map((v) => +v.toFixed(4)), agiz: [+(g[1] - 0.0755).toFixed(4), +(g[2] + 0.026).toFixed(4)], ten: ten.map((v) => +v.toFixed(4)) }; console.log(ad, JSON.stringify(ek.yuz), 'ten', en.toFixed(4));
+}
 if (X.birlik && AG.length > 1) { // silah gövdenin ağına katılır
   const A = AG[0]; for (const B of AG.splice(1)) {
     const n0 = A.p.getAttribute('POSITION').getCount(), P = B.p.getAttribute('POSITION'), n = P.getCount(), e = [], s = B.m[0] / A.m[0], T = Float32Array.from(P.getArray()); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) T[i * 3 + k] = T[i * 3 + k] * s + (B.m[k + 1] - A.m[k + 1]) / A.m[0]; P.setArray(T);
@@ -59,7 +70,7 @@ for (const { p, m } of AG) {
   p.getIndices().setArray(k > 65535 ? r : Uint16Array.from(r));
 }
 for (const t of R.listTextures()) { const f = t.getName(), sz = X[f] || (f === 'emit' ? X.orm : 512); if (fs.existsSync(`${O}/${f}.png`)) t.setMimeType('image/webp').setImage(new Uint8Array(await sharp(`${O}/${f}.png`).resize(sz, sz, { kernel: 'lanczos3' }).webp({ quality: f === 'normal' ? X.q - 4 : f === 'color' ? X.q : X.q - 6, effort: 6 }).toBuffer())); }
-for (const m of R.listMaterials()) m.setName('KutBoss'); // oyunun boss gölgelendiricisi (CharacterModel.bossMaterial)
+for (const m of R.listMaterials()) m.setName(X.kisi ? 'KutKisi' : X.binek ? 'KutBinek' : 'KutBoss'); // oyunun boss gölgelendiricisi (CharacterModel.bossMaterial)
 R.listScenes()[0].setExtras(ek);
 for (const x of R.listExtensionsUsed()) if (/meshopt/i.test(x.extensionName)) x.dispose();
 await D.transform(prune({ keepLeaves: true, keepAttributes: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); await io.write(out, D);

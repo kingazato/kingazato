@@ -68,6 +68,9 @@ export const MODELS = {
   horse: beast('bozat'),
   deer: beast('akgeyik'),
   bear: beast('bozayi'),
+  // V66: altı kahramanın yeni binekleri (tools/kahraman). Eskileri evrimin son biçimine iskelet verir, ayrıca yabani geyiklerde ve hayvan oyuncularında kullanılır
+  bozat2: beast('bozat2'), bozayi2: beast('bozayi2'), akgeyik2: beast('akgeyik2'), tulpar2: beast('tulpar2'), gokdiken2: beast('gokdiken2'),
+  tengrik2: { url: 'models/tengrik2.glb', scale: 1.2066, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Howl' } },
   kaplan: { url: 'models/kaplan.glb', scale: 1.42, clips: { idle: 'Idle', walk: 'Walk', run: 'Trot', sprint: 'Run', cast: 'Alert' } }, // V61: yaralı kaplan
   // V62 ve V63: altı kahramanın yeni gövdeleri (tools/kahraman). Silah, pelerin, kürk ve maske modelin içindedir (entities/govde.js)
   barbar: armorModel('barbar', 2.02, { attack: 'AxeDrop', jab: 'AxeSweep', thrust: 'AxeSweep', heavy: 'GroundSplit', cast: 'Fury' }),

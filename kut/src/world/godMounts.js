@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadGltf } from '../entities/CharacterModel.js';
 import { heroLight } from '../entities/heroLife.js';
 import { V, catlak, halka, korlar } from '../entities/godTools.js';
-import { beastTier, ortuDoku, yontuBoya } from './beastSkin.js';
+import { beastTier, kademeDonu, ortuDoku, yontuBoya } from './beastSkin.js';
 import { Forge, forgedMaterial, partCache } from './forge.js';
 import { BINEKLER, kanatTak } from './godMountKits.js';
 
@@ -43,7 +43,8 @@ export async function applyGodMount(mount, cls, K) {
     if (Y.Ortu) { const [map, em] = ortuDoku(D), q = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: new THREE.Color(D.ortu.isik), emissiveIntensity: 0.55, roughness: 0.86, side: THREE.DoubleSide }); q.onBeforeCompile = heroLight; q.customProgramCacheKey = () => 'binekortu'; giy(Y.Ortu, q, 'Ortu').castShadow = false; }
     if (Y.Kanat) { const w = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }); yontuBoya(w, U, { ...D, id: D.id + 'K', isik: D.kanatIsik, kabart: '' }, K); cm.mats.push(w); own.push({ userData: {}, geometry: { dispose() {} }, material: w }); kanatTak(c, D.kanat, Y.Kanat.geo, w, Y.Kanat.kok, D.cirp || { ac: [-0.1, 0.12], geri: -0.35 }); }
     cm.root.scale.setScalar(D.boy || 1); mount.eyerEk = (D.eyer || 0) * (D.boy || 1); cm.enableCulling();
-  } else for (const o of taban) beastTier(o.material, U, D, K);
+  } else if (cm.model.userData.binek) { cm.don = kademeDonu(D, K); for (const o of taban) o.material.needsUpdate = true; } // V66: yeni gövde kendi kaplamasıyla kalır, donu döner
+  else for (const o of taban) beastTier(o.material, U, D, K);
   // 1. ve 2. kademenin dövme parçaları: [kemik, anahtar, işlev, sonra?]
   const L = (K < 3 && D.parca?.(K, c)) || [];
   if (L.length) {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Enemy } from '../entities/Enemy.js';
 import { NPC } from '../entities/NPC.js';
-import { makeKapici } from '../entities/person.js';
+import { makeKapici } from '../entities/kisi.js';
 import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { rng, daySeed, dayKey } from './duel.js';
 import { POWERS, POWER_IDS } from './Powers.js';

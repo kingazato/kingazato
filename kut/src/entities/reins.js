@@ -22,7 +22,7 @@ const INV = new THREE.Matrix4(), QP = new THREE.Quaternion(), QT = new THREE.Qua
 /** Sol elin yeri: eyere göre [yan, yukarı, ileri] (m). Geniş gövdelilerde biraz daha dışarıda. */
 const HAND = { yigit: [0.17, 0.3, 0.4], barbar: [0.2, 0.33, 0.44], suikast: [0.13, 0.3, 0.37], saman: [0.16, 0.31, 0.38], ayca: [0.12, 0.3, 0.36], demir: [0.2, 0.34, 0.46] };
 /** Kayışın boyundan açıklığı (m): kürklü geniş boyunlarda daha dışarıdan geçer. */
-const WIDE = { BozAyi: 0.27, Tengrik: 0.19 };
+const WIDE = { BozAyi: 0.27, Tengrik: 0.19, bozayi2: 0.3, gokdiken2: 0.3, tengrik2: 0.21, bozat2: 0.15, tulpar2: 0.15, akgeyik2: 0.15 };
 
 function turn(bone, from, to) {
   bone.parent.getWorldQuaternion(QP).invert();
@@ -67,8 +67,8 @@ export class Reins {
   /** Ağızlık: en son takılan koşum (tanrı bineğinde dış örtü) ve baş kemiği. */
   bit() {
     if (this.tack && this.god === this.m.god) return this.tack;
-    this.god = this.m.god; this.tack = null; this.m.cm?.model.traverse((o) => { if (o.isSkinnedMesh && o.geometry.userData.rein) this.tack = o; });
-    if (this.tack) { this.head = this.tack.skeleton.bones.findIndex((b) => b.name === 'Head'); this.seatZ = this.tack.geometry.userData.seatZ || 0; this.wide = WIDE[this.tack.name.split('_')[0]] ?? 0.125; }
+    this.god = this.m.god; this.tack = null; const Y = (this.yeni = this.m.cm?.model.userData.binek); this.m.cm?.model.traverse((o) => { if (o.isSkinnedMesh && (Y || o.geometry.userData.rein)) this.tack = o; }); // V66: yeni gövdede gem halkasının yeri modelin içinde (baş kemiğinin uzayında)
+    if (this.tack) { this.head = this.tack.skeleton.bones.findIndex((b) => b.name === 'Head'); this.seatZ = Y ? Y.eyerZ : this.tack.geometry.userData.seatZ || 0; this.wide = WIDE[this.tack.name.split('_')[0]] ?? 0.125; }
     return this.tack && this.head >= 0 ? this.tack : null;
   }
 
@@ -106,9 +106,9 @@ export class Reins {
     // Avuç: bilekten kol yönünde birkaç santim ileri
     const has = this.arm(cm, w); if (has) { cm.bones.HandL.getWorldPosition(H); cm.bones.ForearmL.getWorldPosition(E); Z.subVectors(H, E).normalize().multiplyScalar(0.075).add(H).applyMatrix4(INV); } else Z.set(P[0], seat + P[1], P[2]);
     Z.lerp(V.set(0.02, seat + 0.12, 0.5), 1 - w);
-    const [x, y, z] = tack.geometry.userData.rein, p = this.pts;
+    const [x, y, z] = this.yeni ? [0, 0, 0] : tack.geometry.userData.rein, p = this.pts;
     for (let side = 0; side < 2; side++) {
-      const t = side ? 1 : -1; A.set(x * t, y, z - 0.03).applyMatrix4(sk.boneInverses[this.head]).applyMatrix4(bone.matrixWorld).applyMatrix4(INV);
+      const t = side ? 1 : -1; (this.yeni ? A.fromArray(this.yeni.gem[side]) : A.set(x * t, y, z - 0.03).applyMatrix4(sk.boneInverses[this.head])).applyMatrix4(bone.matrixWorld).applyMatrix4(INV);
       for (let i = 0; i < SEG; i++) {
         const k = i / (SEG - 1), o = 4 * k * (1 - k), out = Math.sin(Math.PI * Math.min(1, k * 1.25)) * this.wide, px = A.x + (Z.x + 0.012 * t - A.x) * k + t * out, py = A.y + (Z.y - A.y) * k - o * (0.115 - 0.06 * s + 0.011 * Math.sin(this.t * 5.3 - k * 3) + this.dip), pz = A.z + (Z.z - A.z) * k, r = i === 1 || i === 2 ? 0.017 : i > SEG - 3 ? 0.013 : 0.0115;
         for (let q = 0; q < RING; q++) p.setXYZ((side * SEG + i) * RING + q, px + r * CX[q], py + r * CY[q], pz);

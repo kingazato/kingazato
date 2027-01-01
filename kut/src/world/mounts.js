@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CharacterModel } from '../entities/CharacterModel.js';
 import { MODELS } from '../data/classes.js';
 import { applyGodMount, yontu } from './godMounts.js';
-import { beastSkin, yontuBoya } from './beastSkin.js';
+import { beastSkin, DONLAR, yontuBoya } from './beastSkin.js';
 
 // Binekler: her sınıfın kendi hayvanı. Kodla yapılmış dört ayaklı gövde + yürüyüş/dörtnala döngüsü.
 // Ölçüler metre; hayvan +Z yönüne bakar, ayakları y=0'da.
@@ -39,6 +39,9 @@ MOUNTS.ayca = { ...MOUNTS.yigit, name: 'Ay Tulparı', speed: 13.4, sprint: 18,
   spirit: 'tulpar' };
 MOUNTS.demir = { ...MOUNTS.barbar, name: 'Gök Diken', speed: 11.8, sprint: 15.6,
   spirit: 'diken' };
+
+/** V66 · Yeni gövdeler: kaplaması ve koşumu modelin içinde, iskeleti ve klipleri eskisiyle aynı. Evrimin 3. kademesi (tanrı hayvanı) eski iskelete giydirilir. */
+for (const [k, v] of Object.entries({ yigit: 'bozat2', barbar: 'bozayi2', suikast: 'tengrik2', saman: 'akgeyik2', ayca: 'tulpar2', demir: 'gokdiken2' })) MOUNTS[k].govde = v;
 
 /** V23 · Obadaki at sürüsü: her sınıf eğitim menüsünden bunlardan birini binek seçebilir. */
 export const STEEDS = { bozkir: 'Bozkır', akyel: 'Ak Yel', karayele: 'Kara Yele' };
@@ -95,6 +98,19 @@ function spiritDecor(root, D, god, U, own) {
   };
 }
 
+/** V66 · Ay Tulparı'nın kemikli kanadı: dururken geriye toplanır, koşarken açılıp çırpar; uç kemikler kökü gecikmeyle izler. */
+function kanatCirp(cm) {
+  const B = []; for (const s of ['L', 'R']) for (const i of [1, 2, 3]) { const b = cm.model.getObjectByName(`Kanat${i}${s}`) || cm.model.getObjectByName(`Kanat${i}.${s}`); if (b) B.push({ b, i, t: s === 'L' ? 1 : -1, q: b.quaternion.clone(), e: new THREE.Euler(0, 0, 0, 'YXZ') }); }
+  const q = new THREE.Quaternion(); let ph = 0, h = 0;
+  return (dt, speed) => {
+    h += (Math.min(1, speed / 14) - h) * Math.min(1, dt * 4); ph += dt * (1.3 + 5 * h);
+    for (const k of B) {
+      const v = Math.sin(ph - (k.i - 1) * 0.55), a = [0.42, 0.20, 0.10][k.i - 1], c = [0.03 + 0.34 * h, 0.03 + 0.22 * h, 0.02 + 0.16 * h][k.i - 1], g = [0.55, 0.30, 0.12][k.i - 1] * (1 - h);
+      k.e.set(0, k.t * g, k.t * (a * (1 - 0.35 * h) + v * c)); k.b.quaternion.copy(k.q).multiply(q.setFromEuler(k.e));
+    }
+  };
+}
+
 /** Dostluk 10: her bineğin omzunda beliren ışık kanatlar (Tulpar'ın mirası). Sıçrayışta açılır. */
 export function lightWings(mount) {
   const g = new THREE.Group(), geo = wingGeometry();
@@ -117,8 +133,8 @@ export function buildSteed(cls, steed) {
   root.add(body);
   const def = { ...MOUNTS.yigit, speed: own.speed, sprint: own.sprint, name: STEEDS[steed] };
   const m = { root, body, def, horse: steed, saddleY: 1.6, update: () => {} };
-  m.ready = CharacterModel.create({ model: MODELS.horse }).then((cm) => {
-    m.cm = cm; const U = beastSkin(cm, 'horse', steed);
+  m.ready = CharacterModel.create({ model: MODELS.bozat2 }).then((cm) => {
+    m.cm = cm; cm.don = DONLAR[steed];
     root.add(cm.root);
     const saddle = cm.model.getObjectByName('Saddle'), tail = cm.model.getObjectByName('Tail1'), ruff = cm.model.getObjectByName('Ruff');
     const qt = new THREE.Quaternion(), qr = new THREE.Quaternion();
@@ -127,7 +143,7 @@ export function buildSteed(cls, steed) {
       cm.play(speed < 0.3 ? 'idle' : speed < 5 ? 'walk' : speed < (def.speed + def.sprint) * 0.5 ? 'run' : 'sprint', 0.16);
       if (stored) { tail.quaternion.copy(qt); ruff.quaternion.copy(qr); }
       cm.update(dt);
-      t += dt; U.tnT.value = t % 600; U.tnH.value += (Math.min(1, speed / 16) - U.tnH.value) * Math.min(1, dt * 4);
+      t += dt;
       if (tail && ruff) { // kuyruk ve yele salınımı animasyonun üstüne eklenir
         qt.copy(tail.quaternion); qr.copy(ruff.quaternion); stored = true;
         tail.rotateY(0.13 * Math.sin(t * 3.1) + 0.19 * Math.sin(t * 1.15) ** 9);
@@ -354,13 +370,14 @@ export function buildMount(cls, steed = '', god = 0) {
   }
 
   const mount = { root, def: D, saddleY, update, body };
-  const beast = D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind];
+  const yeni = god < 3 && MODELS[D.govde], beast = yeni || (D.kind === 'wolf' ? MODELS.tengrik : MODELS[D.kind]);
   if (beast) {
     mount.ready = CharacterModel.create({ model: beast }).then(async (cm) => {
-      mount.cm = cm; skinU = beastSkin(cm, D.kind, D.spirit);
+      mount.cm = cm; if (!yeni) skinU = beastSkin(cm, D.kind, D.spirit);
       if (god) await applyGodMount(mount, cls, god).catch((e) => console.warn('Evrim bineği yüklenemedi', e));
       model = cm;
-      if (D.spirit && god < 3) { const own = []; decor = spiritDecor(root, D, god, skinU, own); const sil = cm.dispose.bind(cm); cm.dispose = () => { sil(); for (const o of own) o.dispose(); }; }
+      if (yeni) { if (D.spirit === 'tulpar') decor = kanatCirp(cm); }
+      else if (D.spirit && god < 3) { const own = []; decor = spiritDecor(root, D, god, skinU, own); const sil = cm.dispose.bind(cm); cm.dispose = () => { sil(); for (const o of own) o.dispose(); }; }
       back = cm.model.getObjectByName('Saddle') || cm.model.getObjectByName('Back');
       mount.cm = cm;
       body.visible = false;

@@ -81,6 +81,7 @@ def yuz(c):
     if 'kul' in c: col=kulle(c,col)
     br=hx(c.get('boyar','#7d1518')); as_=.45+.55*sm(f*.5+g*.5,.36,.56); p=np.zeros(n)
     if 'pence' in c: x0,y0,R=c['pence']; p=np.maximum(p,_pence((P[:,0]-x0)/R*.95+.35*(y-y0)/R,(y-y0)/R,3)*on)
+    if 'surme' in c: d=np.hypot((x-gx)/.0195,(y-gy)/.0088); ku=np.hypot((x-gx-.019)/.012,(y-gy-.003-.35*(x-gx-.019))/.0032); p=np.maximum(p,c['surme']*np.maximum(sm(d,1.55,1.02),sm(ku,1.,.5))*on)
     if 'bantboya' in c: y0,y1=c['bantboya']; p=np.maximum(p,sm(y+.006*(g-.5),y0,y0+.002)*sm(y+.006*(g-.5),y1,y1-.002)*on)
     col=mix(col,mix(dolu(n,br*.62),br*1.1,g),p*as_*.88); return catlak(c,(col,h,np.clip(r+p*.1,.3,.9),m))
 @mal

@@ -5,7 +5,7 @@ import { heightAt, PLACES, WORLD } from '../world/Terrain.js';
 import { rng, daySeed, dayKey, killScore, waveScore } from './duel.js';
 import { openDuelEntry, openResult } from '../ui/Sheet.js';
 import { Memories } from './Memories.js';
-import { makeKazan } from '../entities/person.js';
+import { makeKazan } from '../entities/kisi.js';
 
 /**
  * Tekrar oynanabilir içerik:

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeBasat, makeAyse } from '../entities/person.js';
+import { makeBasat, makeAyse } from '../entities/kisi.js';
 import { heightAt, PLACES } from '../world/Terrain.js';
 import { NPC } from '../entities/NPC.js';
 import { Sagas, SAGA_DEFS } from './Sagas.js';

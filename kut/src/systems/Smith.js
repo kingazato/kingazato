@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NPC } from '../entities/NPC.js';
-import { makeTemur } from '../entities/person.js';
+import { makeTemur } from '../entities/kisi.js';
 import { heightAt } from '../world/Terrain.js';
 
 /** Demirci Temür ve örsü: eşya güçlendirir, istenmeyen eşyayı demire çevirir (Karakter penceresi, Demirci sekmesi). */

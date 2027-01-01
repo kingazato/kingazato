@@ -4,7 +4,7 @@ import { applyGesture } from './gestures.js';
 import { gaitPhase, gaitPose, initGait } from './gait.js';
 import { aimFeet } from './feet.js';
 import { applyActs, initFlask } from './acts.js';
-import { duzBilek, govdeMetal, govdeYuz, initGovde, initGovdeAyak, kumasSal } from './govde.js';
+import { duzBilek, govdeMetal, govdeYuz, kisiYuz, initGovde, initGovdeAyak, kumasSal } from './govde.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -13,6 +13,7 @@ import { OUTFITS, OUTFIT_REF_SCALE } from '../world/outfits.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { retargetClips } from './retarget.js';
 import { applyGod } from './godForm.js';
+import { binekDonu } from '../world/beastSkin.js';
 import { initLife, patchHeroMaterial, updateLife, heroLight } from './heroLife.js';
 
 const mergedCache = new Map(); // kıyafet|kademe|boy -> birleşmiş ağlar (paylaşılır)
@@ -150,7 +151,7 @@ const LOS = `{ vec3 ort=irradiance+iblIrradiance; float az=1.-smoothstep(1.2,2.2
 #include <opaque_fragment>`;
 /** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
 export function bossMaterial(m, cm, tur = '') {
-  const ek = tur ? '-' + tur + cm.heroKind : '';
+  const ek = tur === 'kisi' || tur === 'binek' ? '-' + tur : tur ? '-' + tur + cm.heroKind : '';
   const flash = { value: new THREE.Color(0, 0, 0) }, glow = (cm.bossGlow ||= { value: 1 }), rim = (cm.bossRim ||= { value: cm.heroKind === 'ayca' ? new THREE.Color(0.012, 0.012, 0.014) : new THREE.Color(0.05, 0.06, 0.08) }), trim = tur === 'silah' ? { value: new THREE.Vector4(1, 1, 1, 0) } : (cm.metalTrim ||= { value: new THREE.Vector4(1, 1, 1, 0) });
   m.envMapIntensity = 1.1;
   m.onBeforeCompile = (sh) => {
@@ -160,11 +161,13 @@ export function bossMaterial(m, cm, tur = '') {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
-    if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
+    if (tur === 'binek') { binekDonu(sh, cm.don); sh.fragmentShader = 'float kBas=0.;\n' + sh.fragmentShader; heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
+    else if (tur === 'kisi') { kisiYuz(sh, cm); heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
+    else if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
     else sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); // düşman loş yerde silüete dönmez
     if (cm.gut) gutLight(sh, cm.gut);
   };
-  m.customProgramCacheKey = () => (cm.gut ? 'kutgut' : 'kutboss' + ek);
+  m.customProgramCacheKey = () => (cm.gut ? 'kutgut' : 'kutboss' + ek + (cm.don?.id || ''));
   return { dispose: () => m.dispose(), emissive: new THREE.Color(), set emissiveIntensity(v) { flash.value.copy(this.emissive).multiplyScalar(v); }, get emissiveIntensity() { return 0; }, color: m.color, userData: m.userData };
 }
 
@@ -329,6 +332,11 @@ export class CharacterModel {
         const m = src.clone();
         // Kendiliğinden parlayan malzemeler (göz, rün) vuruş parlamasına katılmaz
         if (src.name === 'KutBoss') this.mats.push(bossMaterial(m, this));
+        else if (src.name === 'KutKisi') { // V66: oba halkı ve hikâye kişileri (entities/kisi.js); yüz ölçüleri modelin içindedir
+          const P0 = (model.updateMatrixWorld(true), o.skeleton.bones[0].matrixWorld.clone().multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix).elements);
+          this.din = { value: new THREE.Vector4(P0[12], P0[13], P0[14], P0[0]) }; this.yuzD = gltf.scene.userData.yuz; this.lids = { value: 0 }; this.agizK = { value: 0 }; this.mats.push(bossMaterial(m, this, 'kisi'));
+        }
+        else if (src.name === 'KutBinek') this.mats.push(bossMaterial(m, this, 'binek')); // V66: yeni binekler (world/mounts.js); don: cm.don
         else if (src.name === 'KutKahraman') { this.din = { value: new THREE.Vector4() }; this.kaynak = src; this.mats.push(bossMaterial(m, this, 'govde')); }
         else if (m.isMeshStandardMaterial) { patchHeroMaterial(m, src.name, this); if (m.emissive.getHex() === 0) this.mats.push(m); }
         seen.set(src, m);

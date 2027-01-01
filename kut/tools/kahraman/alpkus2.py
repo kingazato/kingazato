@@ -1,0 +1,23 @@
+"""Alp Kara Kuş, yeni görünüş denemesi: dünya ağacının tepesinde yuva yapan, sırtında yolcu taşıyan dev kuş. Kara kahve telekler, uçları tunç ve bal rengi yansıyan kat kat yele, altın sarısı gaga ve ayaklar, alnında oymalı tunç levha,
+boynunda ışıyan kehribarlı kalın boyunluk, göğsünde hayat ağacı levhası, bacağında bilezikler ve adak çaputları. Renkler eskisi gibi kara kahve, bal, altın. Özgün tasarım; simge hayat ağacı."""
+from kuslar import *; import bboya
+GOV=dict(dip='#0a0705',renk='#2a1c12',uc='#8a5a2a',uy=.52,uk=.75); YEL=dict(dip='#120b07',renk='#4a2f1a',uc='#c88a3a',uy=.48,uk=.85)
+K=Kus('alpkus2',95,dict(ana=dict(dip='#080605',renk='#1c130d',uc='#6a4420',uy=.72,uk=.8),ortu=dict(dip='#0c0806',renk='#2e1f14',uc='#8e5e2c',uy=.58,uk=.75),alt=dict(dip='#140d08',renk='#4a3422',uc='#a87a44',uy=.6,uk=.6),govde=GOV,yuz=dict(renk='#5a3c22',koyu='#1a0f08')),('gagam',dict(renk='#b8822e',uc='#3a2410',mum='#d8a23c')),(dict(renk='#b0823a',koyu='#3a2410'),'boynuzsu',dict(dip='#0c0806',renk='#2a1e16',uc='#8a7048',boyu=.2)),yr=.06,iri=1.10); M=K.M; rs=K.rs
+TUN=dict(taban='bronz',renk='#8a5a28',kt='altin'); KEH=dict(renkler=('#e07a14','#fff0b0'))
+K.gozler('#ffcf5a','#7a3a08',.9); K.yele(130,.27,YEL,gen=.024); K.yele(70,.18,dict(dip='#1a0f08',renk='#7a4c22',uc='#f0bc5c',uy=.45,uk=.9),z=(.44,.57),gen=.018); K.tepelik(9,.24,dict(dip='#1a0f08',renk='#6a421e',uc='#f0bc5c',uy=.5,uk=.9))
+# --- alın levhası: gaga dibinden tepeye uzanan oymalı tunç, kenarı kıvrık, ortada kehribar
+b=K.p('bas'); V,F=yumusat(b['V'],b['F'],4),b['F']; N=vnor(V,F); v,f,_=kes(V+N*.010,F,(V[:,1]>.24)&(V[:,2]>.44)); v,f=bol(v,f); v=yumusat(v,f,3); v,f=dilimle(v,f,np.minimum(.030+.020*np.clip((v[:,2]-.50)/.10,-1,1)*-1-np.abs(v[:,0]),np.minimum(v[:,1]-.285,np.minimum(.640-v[:,2],v[:,2]-.475)))); hn=vnor(v,f); a_,b_=seyrek(v,f,420); M.ekle('alin',kalin((a_,b_,kenaroz(a_,b_)),.005),'zirhli','Head',aci=70,hi=(v,hn),yog=2.,kes=False,kb=(.002,.006),dg=(.010,.022),**TUN); [M.ekle('alinb',biye(v[h],.0038,80,6,True,yum=2),'altin','Head',aci=180,yog=1.4,kes=False) for h in halkalar(f)[:1]]; p=V[np.argmax(V[:,1]+.3*V[:,2])]; M.ekle('alintas',kure(tuple(p+v3(0,.014,.012)),(.0125,.0100,.0165),12,8),'kor','Head',kes=False,aci=180,yog=1.6,guc=1.2,**KEH)
+# --- kalın boyunluk ve göğüs levhası
+def halka_(ad,c,R,rx,ry,kal,kemik,mat='bronz',n=52,**k): a=np.linspace(0,TAU,n+1); P=np.stack([sin(a)*rx,cos(a)*ry,0*a],1)@np.asarray(R).T+c; M.ekle(ad,tup(P,[kal],9,None,kapak=False),mat,kemik,kes=False,aci=180,yog=1.5,**k)
+c=v3(0,.080,.335); R=don(-38); W=[('Neck',.55),('Body',.45)]; halka_('boyun0',c,R,.205,.190,.0185,W); [halka_('boyun%d'%i,c+R@v3(0,0,z),R,.200,.185,.0085,W,'altin') for i,z in ((1,.026),(2,-.026))]; L=[];T_=[]
+for i in range(9): a=pi+(i-4)*.34; q=c+R@v3(sin(a)*.205,cos(a)*.190,.0); n_=nrm(R@v3(sin(a),cos(a),.55)); L.append(tasi(torna([(.001,-.004),(.026,-.004),(.029,.004),(.024,.010),(.019,.008),(.001,.006)],18),yoneR(n_,(0,1,0))@don(90),q+n_*.014)); T_.append(tasi(kure((0,0,0),(.0165,.0165,.0105),12,8),yoneR(n_,(0,1,0)),q+n_*.024))
+M.ekle('boyunyuva',birlestir(L),'altin',W,kes=False,aci=50,yog=1.4); M.ekle('boyunkor',birlestir(T_),'kor',W,kes=False,aci=180,yog=1.4,guc=1.1,**KEH)
+gogusluk(K,'gogus0',.070,lambda v,yo:np.minimum(yo(v,(0,-.50,.90))-.84-.06*np.clip(np.abs(v[:,0])/.15-.3,0,1)**2,.26-np.abs(v[:,0]*1.6)),'zirhli',760,('altin',.0070),1.6,kb=(.004,.014),dg=(.022,.046),am=('dal',0,-.085,.085),hale=1.10,al=.0026,cat=(.08,1.0,18.),catr=('#e07a14','#ffe8a0'),**TUN)
+# --- bacak: tunç bilezikler ve adak çaputları
+CAP=(dict(renk='#b0382a',renk2='#3c0e08'),dict(renk='#e4d6b4',renk2='#8a7850'),dict(renk='#3c7a86',renk2='#10282e'))
+for s_,e in ((1,'L'),(-1,'R')):
+    a_,b_=v3(s_*.135,-.36,-.095),v3(s_*.140,-.620,-.020); d=nrm(b_-a_); R=yoneR(d)
+    for j,(t,k) in enumerate(((.20,1.),(.30,.92),(.74,.92))): M.ekle('bacakh%s%d'%(e,j),tasi(torna([(.038,-.014),(.049,-.014),(.053,0),(.049,.014),(.038,.014)],18),R@don(90),a_*(1-t)+b_*t,s=(k,1,k)),'bronz' if j!=1 else 'altin','Foot.'+e,kes=False,aci=50,yog=1.3)
+    o=a_*.58+b_*.42; M.ekle('caputbag'+e,birlestir([tasi(halka3(.040,.011,16,.25),R@don(90)@don(4),o+d*z) for z in (-.010,.010)]),'dokuma','Foot.'+e,kes=False,aci=180,yog=1.1,**CAP[0])
+    for k in range(3): q=(k-1)*.9+(0 if s_>0 else pi)+pi/2*s_*0; e_=v3(sin(q)*.6+s_*.5,0,-cos(q)*.5-.3); e_=nrm(e_); b0=.17+.05*k; P=egri(np.array([o+e_*.040,o+e_*.075+v3(0,-.03,-.01),o+e_*.085+v3(0,-.10,-.035),o+e_*.075+v3(0,-b0,-.075)]),14)[0]; N0=np.tile(e_,(14,1)); M.ekle('caput%s%d'%(e,k),serit(P,N0,nrm(np.cross(N0,np.gradient(P,axis=0))),.030,.0030),'dokuma','Foot.'+e,kes=False,aci=180,yog=1.,**CAP[k])
+K.bitir((0,0,0),(0,.95,.45))

@@ -50,6 +50,7 @@ export class NPC {
     this.name = name;
     this.anim = anim; // 'drum' (kam), 'guard' (dik duruş, el kılıçta), 'calm' (sakin, konuşurken el hareketi)
     this.mesh = make();
+    this.kisi = this.mesh.userData.kisi; // V66: iskeletli kişi (entities/kisi.js)
     this.parts = this.mesh.userData.parts;
     if (!this.mesh.userData.forged) mergeParts(this.mesh, this.parts); // dövme kam zaten birleşik
     this.markerY = this.mesh.userData.forged ? 2.64 : 3.2;
@@ -80,8 +81,9 @@ export class NPC {
     const target = d < 8 ? Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) : this.baseFacing;
     this.facing = dampAngle(this.facing, target, 3, dt);
     this.mesh.rotation.y = this.facing;
-    const p = this.parts;
-    if (this.mesh.userData.forged && this.anim === 'drum') { // V23: konuşurken davulu bırakıp başını sallar
+    const p = this.parts || (this.parts = this.mesh.userData.parts);
+    if (this.kisi && !p) this.kisi.update(dt, { say: this.game.talk?.of(this) ?? -1, davul: this.anim === 'drum' && !this.game.ui?.dialogOpen, uzak: d });
+    else if (this.mesh.userData.forged && this.anim === 'drum') { // V23: konuşurken davulu bırakıp başını sallar
       const say = this.game.talk?.of(this) ?? -1, talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 + 0.3 * Math.max(0, say) * Math.sin(this.t * 2.3) : Math.max(0, Math.sin(this.t * 4.2));
       p.armR.rotation.x = damp(p.armR.rotation.x, -0.58 - beat * 0.48, 12, dt);
       p.armL.rotation.x = -0.55;

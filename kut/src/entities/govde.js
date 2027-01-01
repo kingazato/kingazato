@@ -242,7 +242,7 @@ const ISIK = () => THREE.ShaderChunk.lights_fragment_begin.replace('directionalL
  * yakın gölge atanları (kendi başlığını) saymaz; başlığın gölgesi alından çeneye yumuşak bir geçişle verilir (kGo). Ağaç ve yapı gölgesi yine düşer.
  */
 export function govdeYuz(sh, cm) {
-  const D = GOVDE[cm.heroKind], ay = cm.heroKind === 'ayca';
+  const D = cm.yuzD || GOVDE[cm.heroKind], ay = cm.heroKind === 'ayca';
   sh.uniforms.kutDin = cm.din; sh.uniforms.kutKapak = cm.lids; sh.uniforms.kutGoz3 = { value: new THREE.Vector3(...D.goz) }; sh.uniforms.kutTen = { value: new THREE.Vector2(...D.ten) };
   sh.vertexShader = 'uniform vec4 kutDin; varying vec3 vDn; varying vec2 vOn; attribute float _alt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDn=position*kutDin.w+kutDin.xyz; vOn=vec2(normal.z,step(.7,_alt));')
     // Giysinin altındaki pantolon derinlikte 7 cm geride sayılır: diz kalkınca ya da eyerde eteğin içinden çıkmaz (yeri ve boyu değişmez)
@@ -251,10 +251,23 @@ export function govdeYuz(sh, cm) {
   sh.fragmentShader = `uniform float kutKapak; uniform vec3 kutGoz3; uniform vec2 kutTen; varying vec3 vDn; varying vec2 vOn; float kYz=0., kGoz=0., kBas=0., kGo=1.;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { vec2 q=vec2(abs(vDn.x),vDn.y)-kutGoz3.xy; float on=step(kutGoz3.z-.012,vDn.z)*smoothstep(.0,.2,vOn.x), yb=on*(1.-smoothstep(.85,1.,length((vDn.xy-vec2(0.,kutGoz3.y-.028))/vec2(.078,.098))));
-  kBas=yb; kYz=yb${ay ? '*(1.-smoothstep(.75,1.,length(q/vec2(.021,.0115))))' : ''}; kGo=mix(1.,${{ suikast: 'mix(.22,.86,smoothstep(.030,-.075,q.y))', yigit: 'mix(.45,1.,smoothstep(.030,-.012,q.y))', ayca: 'mix(.35,1.,smoothstep(.055,-.045,q.y))', barbar: 'mix(.7,1.,smoothstep(.03,-.012,q.y))', saman: 'mix(.55,1.,smoothstep(.03,-.012,q.y))', demir: 'mix(.45,1.,smoothstep(.030,-.012,q.y))' }[cm.heroKind]},yb);
+  kBas=yb; kYz=yb${ay ? '*(1.-smoothstep(.75,1.,length(q/vec2(.021,.0115))))' : ''}; kGo=mix(1.,${{ suikast: 'mix(.22,.86,smoothstep(.030,-.075,q.y))', yigit: 'mix(.45,1.,smoothstep(.030,-.012,q.y))', ayca: 'mix(.35,1.,smoothstep(.055,-.045,q.y))', barbar: 'mix(.7,1.,smoothstep(.03,-.012,q.y))', saman: 'mix(.55,1.,smoothstep(.03,-.012,q.y))', demir: 'mix(.45,1.,smoothstep(.030,-.012,q.y))' }[cm.heroKind] || 'mix(.6,1.,smoothstep(.035,-.010,q.y))'},yb);
   vec2 e=q/vec2(.0150,.0072); kGoz=on*(1.-smoothstep(.72,1.02,dot(e,e)));
   if(kutKapak>.02&&on>0.){ float ic=1.-smoothstep(.95,1.35,e.x*e.x+e.y*e.y*.6), k=mix(1.75,-.62+.35*e.x*e.x,kutKapak), al=e.y-k; // kapak yukarıdan iner; rengi gözün altındaki ten
    vec3 t=textureLod(map,kutTen,3.).rgb*(.74+.14*smoothstep(1.4,.2,abs(e.y-.3))); float a=ic*max(smoothstep(-.14,.14,al),smoothstep(.85,.95,kutKapak));
    t*=1.-.8*(1.-smoothstep(.10,.42,abs(al)))*smoothstep(1.12,.8,abs(e.x)); diffuseColor.rgb=mix(diffuseColor.rgb,t,a); kGoz*=1.-a; }
  }`);
+}
+
+/**
+ * V66 · Oba halkı ve hikâye kişileri (KutKisi): yüz ışığı ve göz kırpma kahramanlarınkiyle aynıdır; konuşurken alt çene (sakalıyla birlikte)
+ * kulak hizasından açılır, dudakların arası koyulaşır. kutAgiz: dudak çizgisinin yüksekliği, önü ve açıklık (0-1).
+ */
+export function kisiYuz(sh, cm) {
+  govdeYuz(sh, cm); const A = cm.yuzD.agiz; sh.uniforms.kutAgiz = { value: new THREE.Vector2(A[0], A[1]) }; sh.uniforms.kutAgizK = cm.agizK;
+  sh.vertexShader = 'uniform vec2 kutAgiz; uniform float kutAgizK;\n' + sh.vertexShader.replace('attribute float _alt;', '').replace(', step(.7,_alt)', ',0.').replace('step(.7,_alt)', '0.').replace(/\n if\(_alt>[^\n]*/, '').replace('vDn=position*kutDin.w+kutDin.xyz;', `vDn=position*kutDin.w+kutDin.xyz;
+ if(kutAgizK>.01){ vec3 cq=vDn; float ck=smoothstep(kutAgiz.x+.003,kutAgiz.x-.010,cq.y)*smoothstep(kutAgiz.x-.135,kutAgiz.x-.065,cq.y)*(1.-smoothstep(.050,.078,abs(cq.x)))*smoothstep(kutAgiz.y-.105,kutAgiz.y-.050,cq.z), ca=.15*kutAgizK, cs=sin(ca), cc=cos(ca); vec2 cp=vec2(cq.y-kutAgiz.x-.037,cq.z-kutAgiz.y+.120);
+  transformed+=vec3(0.,cp.x*cc-cp.y*cs-cp.x,cp.x*cs+cp.y*cc-cp.y)*ck/kutDin.w; }`);
+  sh.fragmentShader = 'uniform vec2 kutAgiz; uniform float kutAgizK;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `if(kutAgizK>.01&&vDn.z>kutAgiz.y-.03&&vDn.z<kutAgiz.y+.016){ vec2 mq=vec2(vDn.x/(.0235-.004*kutAgizK),(vDn.y-kutAgiz.x+.0035)/(.0022+.0042*kutAgizK)); float mk=(1.-smoothstep(.55,1.05,dot(mq,mq)))*smoothstep(.01,.22,kutAgizK); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.008,.007),mk*.93); }
+#include <roughnessmap_fragment>`);
 }

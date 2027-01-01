@@ -60,7 +60,7 @@ import { WorldEvents } from '../systems/Events.js';
 import { Music } from './Music.js';
 import { TalkView } from '../systems/TalkView.js';
 import { Speech } from './Speech.js';
-import { makeKam as makeForgedKam } from '../entities/person.js';
+import { kisiBekci, makeKam as makeForgedKam } from '../entities/kisi.js';
 import { NPC } from '../entities/NPC.js';
 import { EnemyPool } from '../entities/pool.js';
 import { Raven } from '../entities/Raven.js';
@@ -676,7 +676,7 @@ export class Game {
       if (this.state !== 'title') this.player.update(dt);
       const deep = this.passage.deep; // mağaranın derininde bozkır bekler
       if (!deep) { this.updateEnemies(dt); this.separate(); }
-      for (const n of this.npcs) { n.update(dt); n.setMarker(this.markOf(n.id)); }
+      for (const n of this.npcs) { n.update(dt); n.setMarker(this.markOf(n.id)); } kisiBekci(dt);
       this.safe('silah izi', () => this.trails.update(dt));
       this.projectiles.update(dt);
       this.loot.update(dt);
