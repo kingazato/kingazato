@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { heightAt, WORLD } from '../world/Terrain.js';
-import { buildRaven } from './ravenBody.js';
+import { buildRaven, yeniKuzgun } from './ravenBody.js';
 
 /**
  * Kuzgun: Kam Bögü'nün haberci kuşu. Oyunu durdurmaz, hiçbir şeye engel olmaz.
@@ -14,7 +14,7 @@ export class Raven {
     const B = (this.B = buildRaven()), root = B.root; this.foldK = 0; this.amp = 1;
     root.scale.setScalar(1.6); root.rotation.order = 'YXZ'; // önce yön, sonra yunuslama ve yatış
     game.scene.add(root);
-    this.root = root;
+    this.root = root; this.Y = yeniKuzgun(B); this.agiz = 0;
 
     this.pos = new THREE.Vector3(0, 12, 0);
     this.vel = new THREE.Vector3();
@@ -47,7 +47,7 @@ export class Raven {
     if (caw) this.caw();
   }
 
-  caw() { if (!this.away) this.game.sfx.caw?.(); }
+  caw() { if (this.away) return; this.game.sfx.caw?.(); this.agiz = 1; }
 
   enemyNear(r) {
     const P = this.game.player.pos;
@@ -105,7 +105,7 @@ export class Raven {
         const f = g.player.facing;
         const px = P.x + Math.sin(f - 2.2) * 1.8, pz = P.z + Math.cos(f - 2.2) * 1.8;
         if (heightAt(px, pz) > WORLD.water + 0.1) {
-          this.perchAt.set(px, heightAt(px, pz) + 0.265, pz);
+          this.perchAt.set(px, heightAt(px, pz) + (this.Y.hazir ? this.Y.ayak * 1.6 - 0.01 : 0.265), pz);
           this.mode = 'perch';
         }
       }
@@ -196,6 +196,8 @@ export class Raven {
     });
     const spread = near ? 1.5 : landing ? 0.62 : 1 + 0.35 * Math.min(1, Math.abs(r.rotation.z)); // kuyruk: konarken ve dönerken yelpaze gibi açılır
     B.tail.scale.x += (spread - B.tail.scale.x) * ease; B.tail.rotation.set(near ? 0.5 : landing ? 0.12 : 0.05 * Math.cos(f) * A, 0, -r.rotation.z * 0.35);
+
+    if (this.Y.hazir) { this.agiz = Math.max(0, this.agiz - dt * 1.6); this.Y.uygula(Math.sin(Math.min(1, this.agiz) * 9.4) ** 2 * (this.agiz > 0 ? 1 : 0)); }
 
     // Arada bir uzaktan gaklar (yalnız oyunda, sık değil)
     if (g.state === 'play') {

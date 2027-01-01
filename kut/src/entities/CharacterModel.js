@@ -149,6 +149,10 @@ function gutLight(sh, gut) {
 const LOS = `{ vec3 ort=irradiance+iblIrradiance; float az=1.-smoothstep(1.2,2.2,dot(ort,vec3(.3,.59,.11))), nv=saturate(dot(normal,normalize(vViewPosition)));
  outgoingLight+=pow(diffuseColor.rgb,vec3(.8))*ort*az*.75*(.35+.65*nv); }
 #include <opaque_fragment>`;
+/** Kişilerin teni ve ak kumaşı öğle güneşinde beyaza yanmasın: açık renkler yumuşakça kısılır, koyular aynı kalır. */
+const ACIK = `{ float pl=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb*=mix(1.,.72,smoothstep(.30,.80,pl)); }`;
+const PARLAK = `#include <map_fragment>
+ { float pl=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb*=mix(1.,.70,smoothstep(.26,.72,pl))*mix(vec3(1.),vec3(.98,.86,.75),smoothstep(.10,.24,1.-diffuseColor.b/max(diffuseColor.r,.01))*smoothstep(.12,.34,pl)); }`;
 /** tur: 'govde' ve 'silah' V62'nin yeni kahraman gövdeleridir (govde.js); silahın metali kademeyle renk değiştirmez. */
 export function bossMaterial(m, cm, tur = '') {
   const ek = tur === 'kisi' || tur === 'binek' ? '-' + tur : tur ? '-' + tur + cm.heroKind : '';
@@ -161,8 +165,8 @@ export function bossMaterial(m, cm, tur = '') {
  // Adım 31: kahraman zırhının metali kademeyle gümüşe ve altına döner
  diffuseColor.rgb=mix(diffuseColor.rgb,(.12+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11)))*kutTrim.rgb,kutTrim.a*smoothstep(.3,.65,metalnessFactor));
  { float kf=1.-saturate(dot(normalize(vViewPosition),normal)); totalEmissiveRadiance+=kutRim*kf*kf*kf+kutFlash*(.05+1.25*kf*kf*kf); }`);
-    if (tur === 'binek') { binekDonu(sh, cm.don); sh.fragmentShader = 'float kBas=0.;\n' + sh.fragmentShader; heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
-    else if (tur === 'kisi') { kisiYuz(sh, cm); heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
+    if (tur === 'binek') { binekDonu(sh, cm.don); sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance*=kutGlow;', 'totalEmissiveRadiance*=kutGlow;\n' + ACIK); sh.fragmentShader = 'float kBas=0.;\n' + sh.fragmentShader; heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
+    else if (tur === 'kisi') { kisiYuz(sh, cm); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', PARLAK); heroLight(sh); govdeMetal(sh, false, true); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); }
     else if (tur) { heroLight(sh); govdeMetal(sh, cm.heroKind === 'ayca', tur === 'govde'); if (tur === 'govde') govdeYuz(sh, cm); }
     else sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', LOS); // düşman loş yerde silüete dönmez
     if (cm.gut) gutLight(sh, cm.gut);

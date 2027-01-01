@@ -12,19 +12,26 @@ const K = (dosya, ek) => ({ url: `models/${dosya}.glb`, height: 2.1, scale: 1, f
 /** Gövdesi hazır kişiler. hale: başın ardındaki ışık (skyPeople.js) başın yeni yerine taşınır */
 export const KISILER = {
   kam: K('bogu2'), basat: K('basat2'), ayse: K('ayseana2'), kazan: K('kazan2'), temur: K('temur2'), toyun: K('toyun2'), bogac: K('bogac2'), coban: K('coban2'), oba: K('obali2'),
-  kerey: K('kerey2'), alaca: K('alaca2'), kiyan: K('kiyan2'), nukuz: K('nukuz2'), borte: K('borte2'), ayata: K('ayata2'), gunana: K('gunana2'),
-  temir: K('temir2', { silahsiz: true }), hood: K('karakam2'), // düşman gövdeleri: silahını bırakmış Temir Han, kukuletalı yolcu
-  celmoguz: K('celmoguz2'), kosan: K('kosan2'), duyan: K('duyan2'), goren: K('goren2'), golyutan: K('golyutan2'), kokdoo: K('kokdoo2'), kulayim: K('kulayim2'),
+  kerey: K('kerey2'), alaca: K('alaca2'), kiyan: K('kiyan2', { asa: 'L' }), nukuz: K('nukuz2'), borte: K('borte2'), ayata: K('ayata2', { asa: 'L' }), gunana: K('gunana2'),
+  temir: K('temir2', { silahsiz: true }), hood: K('karakam2', { asa: 'R' }), // düşman gövdeleri: silahını bırakmış Temir Han, kukuletalı yolcu
+  celmoguz: K('celmoguz2', { asa: 'L' }), kosan: K('kosan2'), duyan: K('duyan2'), goren: K('goren2'), golyutan: K('golyutan2'), kokdoo: K('kokdoo2'), kulayim: K('kulayim2'),
 };
 const ADIM = { walk: 1.5, run: 4.4 }; // kliplerin doğal hızı (m/sn)
 const canli = new Set(); // ekrandan çekilen hikâye kişisinin dokuları ekran kartından silinir (bekci)
+
+/** Asası olan kişi yürürken, koşarken ve konuşurken asayı dik tutar: o kolun hareketi yerine duruştaki hâli kullanılır. */
+const asali = new Map(), KOL = /^(Shoulder|Clavicle|UpperArm|Forearm|Yen|Hand|Thumb|Index|Middle|Ring|Pinky|Finger|Parmak|Bas)/;
+function asaKlip(klip, dur, yan) {
+  let y = asali.get(klip); if (y) return y; const kol = (t) => { const ad = t.name.split('.')[0]; return KOL.test(ad) && ad.endsWith(yan); };
+  y = new THREE.AnimationClip(klip.name + 'Asa', klip.duration, [...klip.tracks.filter((t) => !kol(t)), ...dur.tracks.filter(kol).map((t) => new t.constructor(t.name, [0], t.values.slice(0, t.getValueSize())))]); asali.set(klip, y); return y;
+}
 
 class Kisi {
   constructor(root, ad, eski) {
     this.root = root; this.ad = ad; this.cm = null; this.yedek = null; this.t = random() * 9; this.kirp = 2 + random() * 3; this.bekle = 0; this.sonra = []; this.soz = 0; this.agizK = 0;
     this.ready = CharacterModel.create({ model: KISILER[ad] }).then((cm) => {
       if (this.iptal) { cm.dispose(); return null; }
-      this.cm = cm; if (KISILER[ad].silahsiz) silahsiz(cm); const A = cm.actions; this.hal = [['idle', A.idle], ['walk', A.walk], ['run', A.run], ['cast', A.cast], ['drink', A.drink], ['hit', A.hit]].filter((x) => x[1]).map(([ad2, a]) => { a.reset().setLoop(THREE.LoopRepeat, Infinity).play(); a.time = random() * a.getClip().duration; return { ad: ad2, a, w: ad2 === 'idle' ? 1 : 0 }; });
+      this.cm = cm; if (KISILER[ad].silahsiz) silahsiz(cm); const A = cm.actions, asa = KISILER[ad].asa; if (asa) for (const k of ['walk', 'run', 'cast', 'hit']) if (A[k]) A[k] = cm.mixer.clipAction(asaKlip(A[k].getClip(), A.idle.getClip(), asa)); this.hal = [['idle', A.idle], ['walk', A.walk], ['run', A.run], ['cast', A.cast], ['drink', A.drink], ['hit', A.hit]].filter((x) => x[1]).map(([ad2, a]) => { a.reset().setLoop(THREE.LoopRepeat, Infinity).play(); a.time = random() * a.getClip().duration; return { ad: ad2, a, w: ad2 === 'idle' ? 1 : 0 }; });
       this.goster(0); cm.mixer.update(0); root.add(cm.root); cm.root.traverse((o) => { if (o.isMesh) o.kutTam = this.tam; }); canli.add(this);
       for (const f of this.sonra.splice(0)) f(); return cm;
     }).catch((e) => { console.warn(ad + ' yüklenemedi, kod gövdesi kullanılacak', e); if (this.iptal) return null; this.yedek = eski(); root.add(this.yedek); root.userData.parts = this.yedek.userData.parts; root.userData.hold = this.yedek.userData.hold; for (const f of this.sonra.splice(0)) f(); return null; });
@@ -54,8 +61,22 @@ class Kisi {
   bosalt() { this.bos = true; this.cm?.root.traverse((o) => { if (!o.isMesh) return; for (const q of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) o.material[q]?.dispose(); o.geometry.dispose(); }); }
 }
 const V = new THREE.Vector3();
-/** Silah üçgenleri dizinin sonundadır (oyunluk.mjs `silah`): dizin orada kesilir, köşeler paylaşılır. */
-function silahsiz(cm) { cm.model.traverse((o) => { const n = o.isSkinnedMesh && o.geometry.userData.silah; if (!n) return; const g = new THREE.BufferGeometry(), e = o.geometry; for (const k in e.attributes) g.setAttribute(k, e.attributes[k]); g.setIndex(new THREE.BufferAttribute(e.index.array.slice(0, n), 1)); g.boundingSphere = e.boundingSphere; o.geometry = g; }); }
+/** Silahını bırakmış kişi: yalnız sağ ele bağlı ve avuçtan 22 cm öteye uzanan parçalar (kargı, tuğ) diziden çıkar; köşeler ve dokular boss gövdesiyle ortaktır. */
+function silahsiz(cm) {
+  cm.model.traverse((o) => {
+    if (!o.isSkinnedMesh) return; const g = o.geometry, el = o.skeleton.bones.findIndex((b) => /^Hand\.?R$/.test(b.name)); if (el < 0) return;
+    let I = g.userData.silahsiz;
+    if (!I) {
+      const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, ix = g.index.array, n = P.count, M = o.skeleton.boneInverses[el], kok = new Int32Array(n).fill(-1), uz = new Float32Array(n), yer = new Map(), v = new THREE.Vector3(), bul = (a) => { while (kok[a] !== a) a = kok[a] = kok[kok[a]]; return a; };
+      for (let a = 0; a < n; a++) { let w = 0; for (let k = 0; k < 4; k++) if (J.getComponent(a, k) === el) w += W.getComponent(a, k); if (w < 0.97) continue; v.fromBufferAttribute(P, a); const ad = `${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`, b = yer.get(ad); kok[a] = b ?? a; if (b === undefined) yer.set(ad, a); uz[a] = v.applyMatrix4(M).length(); }
+      const bag = (a, b) => { a = bul(a); b = bul(b); if (a !== b) { kok[b] = a; uz[a] = max(uz[a], uz[b]); } }, el3 = (i) => kok[ix[i]] >= 0 && kok[ix[i + 1]] >= 0 && kok[ix[i + 2]] >= 0;
+      for (let i = 0; i < ix.length; i += 3) if (el3(i)) { bag(ix[i], ix[i + 1]); bag(ix[i], ix[i + 2]); }
+      const L = []; for (let i = 0; i < ix.length; i += 3) if (!el3(i) || uz[bul(ix[i])] < 0.22) L.push(ix[i], ix[i + 1], ix[i + 2]);
+      I = g.userData.silahsiz = new THREE.BufferAttribute(new ix.constructor(L), 1);
+    }
+    const y = new THREE.BufferGeometry(); for (const k in g.attributes) y.setAttribute(k, g.attributes[k]); y.setIndex(I); y.boundingSphere = g.boundingSphere; y.boundingBox = g.boundingBox; o.geometry = y;
+  });
+}
 
 /** Kişinin kökü: NPC.js, storyPeople.js ve TalkView.js `userData.kisi` üzerinden sürer. eski: kod gövdesini kuran işlev. */
 export function makeKisi(ad, eski) { const root = new THREE.Group(); root.userData.forged = true; root.userData.kisi = new Kisi(root, ad, eski); return root; }

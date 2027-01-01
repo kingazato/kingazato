@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../world/Terrain.js';
 import { LOW } from '../world/lowland.js';
-import { makeBird } from '../entities/skirmishers.js';
+import { makeKus } from '../entities/skirmishers.js';
 import { rockMaterial } from '../world/rock.js';
 import { Forge } from '../world/forge.js';
 import { fbm, valueNoise, mulberry32 } from '../util/noise.js';
@@ -15,13 +15,8 @@ import { flare, flareK } from '../world/moonProps.js';
  */
 const { sin, cos, PI, max, min, abs, floor, hypot, exp, atan2 } = Math, TAU = PI * 2, lerp = THREE.MathUtils.lerp, ss = THREE.MathUtils.smoothstep, V = new THREE.Vector3(), W = new THREE.Vector3();
 const EGIM = -1.12, R = 15.5, SEG = 62, N = 4, H = 640, SPD = 10.5; // kuyunun yarıçapı, dilim boyu, dilim sayısı, toplam yükseklik, hız (m/sn)
-let steelless = null;
-/** Alp Kara Kuş: demir kuşların iskeleti, koyu kahve tüy, altın boyun, boynuz gaga. */
-function giant() {
-  const b = makeBird(); b.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; if (!steelless) { const m = o.material; steelless = m.clone(); const old = m.onBeforeCompile, key = m.customProgramCacheKey?.(); steelless.onBeforeCompile = (sh, r) => { old?.(sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace('float roughnessFactor=clamp(', '{ vec3 q = vColor.rgb; float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), kz = smoothstep(.06, .16, q.r - q.b) * (1. - step(.8, q.r)), mv = smoothstep(.03, .07, q.b - q.r); vec3 t = mix(vec3(.011, .009, .009), vec3(.13, .085, .05), clamp(l * 11., 0., 1.)); t = mix(t, vec3(.40, .22, .07) * (.35 + 9. * l), mv * .85); t = mix(t, vec3(.82, .50, .13) * (.45 + 5. * l), kz); if (q.r < .8) diffuseColor.rgb = metal < .5 ? t : vec3(.52, .37, .16) * (.4 + 1.4 * l); }\n float roughnessFactor=clamp(').replace('float metalnessFactor=min(.85,metal*.85);', 'float metalnessFactor=min(.3,metal*.3);'); }; steelless.customProgramCacheKey = () => key + '-karakus61'; } o.material = steelless; });
-  b.scale.setScalar(5.4); return b;
-}
+/** Alp Kara Kuş (V66: kendi gövdesi, tools/kahraman/alpkus2.py; iskeleti ve uçuşu öbür kuşlarınkiyle aynı). */
+function giant() { const b = makeKus('models/alpkus2.glb', 1.2)(); b.scale.setScalar(5.4); return b; }
 /** Bir kuyu dilimi: içe bakan, tabakalı, çatlak kaya. Üst ve alt kenarları uçta aynı gürültüyü okur, dikiş görünmez. */
 function tube(mat, s) {
   const A = 72, Y = 46, P = [], C = [], I = [], per = SEG, n3 = (a, y, f, sd) => { const t = y / per, k = ss(t, 0.82, 1); const q = (yy) => valueNoise(sin(a) * f + 20 + yy * 0.16 * f, cos(a) * f + 20 - yy * 0.09 * f, sd); return lerp(q(y), q(y - per), k); };

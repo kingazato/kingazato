@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { giydir, iskelet } from './hayvanGovde.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
@@ -144,4 +145,27 @@ export function buildRaven() {
   for (const s of [1, -1]) { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(s * 0.062, 0.044, 0.05); b.position.set(s * WRIST.x, WRIST.y, WRIST.z); a.add(mesh(s > 0 ? gi : mirror(gi), F), b); b.add(mesh(s > 0 ? go : mirror(go), F)); wings.push([a, b]); root.add(a); }
   const fold = mesh(folded(), F); fold.visible = false; root.add(mesh(body(), F), neck, tl, legs, fold);
   return { root, neck, tail: tl, legs, wings, fold };
+}
+
+// ---------------------------------------------------------------- V66: yeni gövde (tools/kahraman/kuzgun2.py)
+/** Kemikler: yırtıcı kuş iskeleti ve kapalı kanat. Ölçü kendi biriminde; `OLCU` ile oyundaki boya iner. */
+const KUZ = [
+  ['body', -1, 0, 0, 0], ['neck', 0, 0, 0.1, 0.34], ['head', 1, 0, 0.13, 0.17], ['jaw', 2, 0, -0.03, 0.05], ['tail', 0, 0, 0, -0.4],
+  ['wl', 0, 0.13, 0.1, 0.12], ['wl2', 5, 0.55, 0, 0], ['wl3', 6, 0.6, 0, 0], ['wr', 0, -0.13, 0.1, 0.12], ['wr2', 8, -0.55, 0, 0], ['wr3', 9, -0.6, 0, 0], ['lg', 0, 0.09, -0.17, -0.1], ['rg', 0, -0.09, -0.17, -0.1], ['kapali', 0, 0.12, 0.1, 0.1],
+];
+const KUZ_ES = { Body: 'body', Neck: 'neck', Head: 'head', Jaw: 'jaw', Tail: 'tail', Wing1L: 'wl', Wing2L: 'wl2', Wing3L: 'wl3', Wing1R: 'wr', Wing2R: 'wr2', Wing3R: 'wr3', LegL: 'lg', LegR: 'rg', Kapali: 'kapali' };
+export const OLCU = 0.44;
+/**
+ * Raven.js duruşu eski gövdenin düğümlerine (R: buildRaven'ın döndürdüğü) yazar; yeni gövdenin kemikleri her karede onları izler.
+ * Gövde inene dek eski gövde görünür. Dönen nesne: { hazir, uygula(ağız), ayak: kökten ayak ucuna (m, ölçeksiz) }
+ */
+export function yeniKuzgun(R) {
+  const { root, B } = iskelet(KUZ), K = { hazir: false, ayak: 0.64 * OLCU, B }, eski = []; R.root.traverse((o) => { if (o.isMesh) eski.push(o); }); root.scale.setScalar(OLCU); root.visible = false; R.root.add(root);
+  giydir(root, 'models/kuzgun2.glb', B, KUZ_ES, { yaricap: 1.9, merkez: [0, 0, 0], isik: 1.25, hazir: () => { K.hazir = true; root.visible = true; for (const o of eski) { o.removeFromParent(); o.geometry.dispose(); } } });
+  K.uygula = (agiz = 0) => {
+    const n = R.neck.rotation, [[a, b], [c, d]] = R.wings, kapali = R.fold.visible; B.neck.rotation.set(n.x * 0.55, n.y * 0.4, 0); B.head.rotation.set(n.x * 0.45, n.y * 0.6, 0); B.jaw.rotation.x = 0.04 + 0.5 * agiz;
+    for (const [s, q, r, w1, w2, w3] of [[1, a, b, B.wl, B.wl2, B.wl3], [-1, c, d, B.wr, B.wr2, B.wr3]]) { w1.scale.setScalar(kapali ? 0.001 : 1); w1.rotation.copy(q.rotation); w2.rotation.set(0, r.rotation.y * 0.55 + s * 0.06, r.rotation.z * 0.6); w3.rotation.set(0, r.rotation.y * 0.6 + s * 0.05, r.rotation.z * 0.65); }
+    B.kapali.scale.setScalar(kapali ? 1 : 0.001); B.tail.rotation.copy(R.tail.rotation); B.tail.scale.x = R.tail.scale.x; const u = Math.max(0, R.legs.rotation.x); B.lg.rotation.x = B.rg.rotation.x = R.legs.rotation.x * (1 + 0.12 * u); if (B.FootL) B.FootL.rotation.x = B.FootR.rotation.x = 0.45 * u; // uçarken pençe kuyruğun altına toplanır
+  };
+  return K;
 }
