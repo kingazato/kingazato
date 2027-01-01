@@ -36,7 +36,7 @@ import { Land } from '../systems/Land.js';
 import { Gods } from '../systems/Gods.js';
 import { landProp } from '../world/landProps.js';
 import { Lore } from '../systems/Lore.js';
-import { prefetchParts } from '../entities/CharacterModel.js';
+import { CharacterModel, prefetchParts } from '../entities/CharacterModel.js';
 import { Smith } from '../systems/Smith.js';
 import '../entities/erlik.js'; // Erlik Han
 import '../entities/skirmishers.js'; // Kara Okçu, Karakuş
@@ -215,7 +215,7 @@ export class Game {
     this.talk = new TalkView(this); // konuşma kadrajı, konuşan ağız
     this.passage = new Passage(this);
     // Kalan modeller oyun açıldıktan sonra sırayla iner (veri tasarrufu açıksa yalnız gerektikçe)
-    if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozat', 'tengrik']), 6000);
+    if (!this.testMode && !navigator.connection?.saveData) setTimeout(() => prefetchParts(['yigit', 'barbar', 'suikast', 'saman', 'bozat2', 'tengrik2']), 6000);
     this.ui.showTitle(hasSave(), () => this.openSelect(), () => this.start(false), () => openTransfer(this, true));
     if (resume?.go && hasSave()) this.start(false);
     if (this.testMode) {
@@ -246,7 +246,7 @@ export class Game {
   enemyName(type) { return ENEMY_TYPES[type].name; }
 
   setQuality(level, announce = true) {
-    this.quality = level;
+    this.quality = CharacterModel.kalite = level;
     this.renderer.setQuality(level, this.world.sun);
     const q = this.renderer.q;
     this.world.setShadowQuality(q.shadow, q.shadowExt, q.shadowSoft);

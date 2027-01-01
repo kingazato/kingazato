@@ -83,9 +83,11 @@ export function dropGltf(url) {
   p.then((G) => G.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) { v.dispose(); v.source?.data?.close?.(); } o.material.dispose(); })).catch(() => {});
 }
 
+/** Hikâyenin ilerisinde gereken modeller arka planda indirilmez; sırası gelince yüklenir (mobil veri ve bellek). */
+const GEC = /\/(bugra|evren|barak|maral|kisrak|okuz|bozat|bozayi|akgeyik|tengrik|kaplan|(tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi|demiraga|yutan|golge|coyun|ejder|demirkus|alpkus|ucar|kerey|alaca|kiyan|nukuz|borte|ayata|gunana|celmoguz|kosan|duyan|goren|golyutan|kokdoo|kulayim)2)\.glb$/;
 /** Oyun akarken kalan modelleri sırayla önbelleğe alır: sınıf, binek ya da boss ilk kez görününce beklenmez. */
 export async function prefetchParts(order = []) {
-  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !/\/(bugra|evren|barak|maral|kisrak|okuz|tugbeyi|pasbey|buzkarasi|yelbegen|yutpa|alkarisi|demiraga|yutan)\.glb$/.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
+  const all = [...new Set([...order.map((id) => `models/${id}.glb`), ...Object.keys(PARTS)])].filter((u) => PARTS[u] && !cache.has(u) && !GEC.test(u)); // evrim binekleri ve gök önderleri yalnız gerekince iner
   for (const u of all) { try { await PARTS[u](); } catch { return; } await pause(250); }
 }
 
@@ -254,6 +256,7 @@ export class CharacterModel {
     if (trim && cm.metalTrim) { const c = new THREE.Color(trim); cm.metalTrim.value.set(c.r, c.g, c.b, tier === 3 ? 0.62 : 0.5); }
     initGait(cm); if (cm.govde) initGovdeAyak(cm); initFlask(cm); // Adım 35: bacak ölçüleri, kımız tulumu
     cm.enableCulling();
+    { const k = CharacterModel.kalite, kisi = !!cm.agizK, binek = !!gltf.scene.userData.binek; if ((kisi || binek) && k === 'low') cm.halveTextures(); else if (kisi && k === 'mid') cm.halveTextures(false); } // V66: obada dokuz kişi yan yanadır
     if (god) applyGod(cm, god); // tanrıya evrilme (godForm.js)
     return cm;
   }
@@ -271,12 +274,12 @@ export class CharacterModel {
     } catch (err) { console.warn('Gölgelendirici ön derleme atlandı:', err); }
   }
 
-  /** Düşük profil: boss dokuları ekran kartına yarı boyda gider (dörtte bir bellek). Doku başına bir kez, ilk çizimden önce. */
-  halveTextures() {
+  /** Düşük profil: boss, binek ve kişi dokuları ekran kartına yarı boyda gider (dörtte bir bellek; renk=false: renk dokusu tam kalır). Doku başına bir kez, ilk çizimden önce. */
+  halveTextures(renk = true) {
     this.model.traverse((o) => {
       const m = o.isSkinnedMesh && o.material;
       if (!m) return;
-      for (const t of new Set([m.map, m.normalMap, m.roughnessMap, m.emissiveMap])) {
+      for (const t of new Set([renk && m.map, m.normalMap, m.roughnessMap, m.emissiveMap])) {
         if (!t?.image || t.userData.half || t.image.width < 512) continue;
         const c = document.createElement('canvas');
         c.width = t.image.width >> 1; c.height = t.image.height >> 1;

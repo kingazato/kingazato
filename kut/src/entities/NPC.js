@@ -82,7 +82,7 @@ export class NPC {
     this.facing = dampAngle(this.facing, target, 3, dt);
     this.mesh.rotation.y = this.facing;
     const p = this.parts || (this.parts = this.mesh.userData.parts);
-    if (this.kisi && !p) this.kisi.update(dt, { say: this.game.talk?.of(this) ?? -1, davul: this.anim === 'drum' && !this.game.ui?.dialogOpen, uzak: d });
+    if (this.kisi && !p) this.kisi.update(dt, { say: this.game.talk?.of(this) ?? -1, davul: this.anim === 'drum' && !this.game.ui?.dialogOpen, uzak: Math.min(d, this.game.camera?.position.distanceTo(this.pos) ?? d) });
     else if (this.mesh.userData.forged && this.anim === 'drum') { // V23: konuşurken davulu bırakıp başını sallar
       const say = this.game.talk?.of(this) ?? -1, talk = this.game.ui?.dialogOpen, beat = talk ? 0.34 + 0.3 * Math.max(0, say) * Math.sin(this.t * 2.3) : Math.max(0, Math.sin(this.t * 4.2));
       p.armR.rotation.x = damp(p.armR.rotation.x, -0.58 - beat * 0.48, 12, dt);

@@ -28,7 +28,7 @@ function asaKlip(klip, dur, yan) {
 
 class Kisi {
   constructor(root, ad, eski) {
-    this.root = root; this.ad = ad; this.cm = null; this.yedek = null; this.t = random() * 9; this.kirp = 2 + random() * 3; this.bekle = 0; this.sonra = []; this.soz = 0; this.agizK = 0;
+    this.root = root; this.ad = ad; this.cm = null; this.yedek = null; this.t = random() * 9; this.kirp = 2 + random() * 3; this.bekle = 0; this.sonra = []; this.soz = 0; this.agizK = 0; this.gizli = false; this.esik = 108 + random() * 18;
     this.ready = CharacterModel.create({ model: KISILER[ad] }).then((cm) => {
       if (this.iptal) { cm.dispose(); return null; }
       this.cm = cm; if (KISILER[ad].silahsiz) silahsiz(cm); const A = cm.actions, asa = KISILER[ad].asa; if (asa) for (const k of ['walk', 'run', 'cast', 'hit']) if (A[k]) A[k] = cm.mixer.clipAction(asaKlip(A[k].getClip(), A.idle.getClip(), asa)); this.hal = [['idle', A.idle], ['walk', A.walk], ['run', A.run], ['cast', A.cast], ['drink', A.drink], ['hit', A.hit]].filter((x) => x[1]).map(([ad2, a]) => { a.reset().setLoop(THREE.LoopRepeat, Infinity).play(); a.time = random() * a.getClip().duration; return { ad: ad2, a, w: ad2 === 'idle' ? 1 : 0 }; });
@@ -44,7 +44,11 @@ class Kisi {
    * Uzaktaki kişinin duruşu seyrek güncellenir.
    */
   update(dt, { v = 0, say = -1, davul = false, korku = 0, uzak = 0 } = {}) {
-    const cm = this.cm; if (!cm) return; this.t += dt; this.bekle += dt; if (this.bos) { this.bos = false; this.disari = 0; canli.add(this); }
+    const cm = this.cm; if (!cm) return;
+    // Çok uzaktaki kişi (ekranda on nokta) çizilmez; 8 sn sonra dokuları da bellekten çıkar. Eşik kişiden kişiye değişir: dönerken hepsi aynı anda yüklenmez
+    const gizli = uzak > this.esik + (this.gizli ? 0 : 8); if (gizli !== this.gizli) { this.gizli = gizli; this.uzakT = 0; cm.root.visible = !gizli; }
+    if (gizli) { if (!this.bos && (this.uzakT += dt) > 8) this.bosalt(); return; }
+    this.t += dt; this.bekle += dt; if (this.bos) { this.bos = false; this.disari = 0; canli.add(this); }
     if (uzak > 16 && this.bekle < (uzak > 45 ? 0.16 : 0.05)) return; const d = min(this.bekle, 0.2); this.bekle = 0;
     const boy = this.root.getWorldScale(V).y || 1, hiz = v / boy, kos = hiz > 2.7, hedef = { walk: hiz > 0.25 && !kos ? min(1, hiz / 0.7) : 0, run: kos ? 1 : 0, cast: say >= 0 ? 0.45 + 0.55 * min(1, say) : 0, drink: davul && say < 0 ? 1 : 0, hit: korku };
     if (hedef.hit > 0.5) hedef.cast = 0; if (hiz > 0.25) { hedef.cast *= 0.35; hedef.drink = 0; }

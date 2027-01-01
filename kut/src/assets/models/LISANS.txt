@@ -59,3 +59,10 @@ tugbeyi2, pasbey2, buzkarasi2, yelbegen2, yutpa2, alkarisi2 (.glb: bölge önder
             - İnsan biçimli olanların beden temeli: MakeHuman, CC0 1.0. Giysi, zırh, silah, kürk, doku, tamga: tools/kahraman/.
             - Hareketler eski aynı adlı boss dosyalarından uyarlandı (kökleri oyun sahibinin modelleri). Eski dosyalar tools/kahraman/kaynak klasöründe, pakete girmez.
               Uçar Han, Karaş Han'ın atı ve Ağacın Ejderhası'nın hareketi oyunun içinde kodla hesaplanır.
+V66 (bu proje için kodla yontuldu ve boyandı; fotoğraf ya da yapay zekâ görseli kullanılmadı):
+bozat2, bozayi2, tengrik2, akgeyik2, tulpar2, gokdiken2 (.glb: binekler), kuzgun2, alpkus2 (.glb: kuzgun ve Alp Kara Kuş)
+bogu2, kazan2, basat2, ayseana2, temur2, toyun2, bogac2, coban2, obali2 (.glb: oba halkı)
+alaca2, kerey2, kiyan2, nukuz2, borte2, ayata2, gunana2, celmoguz2, kosan2, duyan2, goren2, golyutan2, kokdoo2, kulayim2 (.glb: hikâye kişileri)
+            - İnsanların beden ve yüz temeli: MakeHuman, CC0 1.0. Hayvan ve kuş gövdeleri dış kaynaksız. Giysi, koşum, zırh, kürk, tüy, doku, tamga: tools/kahraman/.
+            - Bineklerin iskeleti ve yürüyüşü eski aynı adlı dosyalardan (kökleri oyun sahibinin modelleri). İnsanların hareketleri kahraman dosyalarından uyarlandı.
+              Kuzgunun, Alp Kara Kuş'un ve kanatların hareketi oyunun içinde kodla hesaplanır.
