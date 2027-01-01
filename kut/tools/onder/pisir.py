@@ -69,6 +69,7 @@ for i,p in enumerate(PR):
     v,f,a,n_,vi=normalle(p['V'],p['F'],p['A'],p['aci'])
     if p['sdf'] is not None and not p['mp'].get('ham'): HM=p['sdf'][0]; e=.003; m_=nrm(np.stack([arac._nokta(v+np.eye(3)[q]*e,HM)-arac._nokta(v-np.eye(3)[q]*e,HM) for q in range(3)],1)); n_=np.where((m_*n_).sum(1,keepdims=True)>.3,m_,n_)
     if p.get('hi') is not None: p['ha']=cKDTree(p['hi'][0]); n_=ince(p,v,n_)
+    if p['mp'].get('nor') is not None: n_=nrm(np.asarray(p['mp']['nor'],float)[vi]) # kürk ve yele: tel gövdenin yüzü gibi aydınlanır
     p.update(v=v,f=f,a=a,n=n_,db=disb(v,f,n_)); p['j'],p['w']=agr([(k,np.asarray(w)[vi]) for k,w in p['W']]); at.add_mesh(((v+[i*3,0,0])*p['yog']).astype('f4'),f.astype('u4'),n_.astype('f4'))
 co=xatlas.ChartOptions(); co.max_iterations=2; co.max_cost=3.0; po=xatlas.PackOptions(); po.resolution=T; po.padding=3; po.bilinear=True; po.bruteForce=False; at.generate(co,po); say('uv',at.width,at.height,'doluluk',round(float(np.ravel(at.utilization)[0]),2),'sayfa',at.atlas_count)
 Vv=[];Ff=[];Uu=[];Nn=[];Aa=[];Dd=[];Jj=[];Ww=[];PI=[];AYR=[];n=0

@@ -156,3 +156,4 @@ def yaprakderi(c): # etek yaprağı: kenar dikişi, kabartma orta damar ve yan d
     a,b=c['a'],c['b']; v=np.clip(b/c['boy'],0,1); w=c['en']*np.interp(v,[0,.35,.72,.90,1.],[.66,.96,1.,.62,.02]); d=np.minimum(w-np.abs(a),(c['boy']-b)*.62); q=dict(c); q['a']=np.maximum(d,0); q['b']=b*1.15; q.pop('oyma',None); C,h,r,m=MAL['kosele'](q); ic=sm(d,.019,.022); da=np.exp(-(a/.0016)**2)*sm(v,.93,.86); s_=.034; y=b/s_-np.abs(a)/s_*1.05; i=np.abs(np.mod(y,1)-.5); yan=np.exp(-((i-.0)/.055)**2)*sm(np.abs(a),.001,.004); kiv=np.exp(-((np.hypot(np.abs(a)-c['en']*.50,(np.mod(b/s_-.52,1)-.5)*s_)-.0052)/.0011)**2); e=np.clip(np.maximum.reduce([da,yan*.9,kiv*0]),0,1)*ic; C=mix(C,hx(c['renk'])*1.75+.03,e*.45); C=mix(C,hx(c['renk2'])*.8,np.exp(-((np.abs(i)-.13)/.06)**2)*ic*.25*sm(np.abs(a),.001,.004)); return C,h+e*.0017,np.clip(r-e*.10,.2,.95),m
 
 import hboya # ikinci takım malzemeler
+import bboya # binek malzemeleri

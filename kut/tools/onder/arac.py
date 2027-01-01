@@ -99,7 +99,7 @@ class Heykel:
         V,F,_,_=marching_cubes(D,0.,spacing=(h,)*3); V=V+lo; N=s.egim(V[:400]); fn=np.zeros_like(V); a=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])
         for j in range(3): np.add.at(fn,F[:,j],a)
         if (nrm(fn[:400])*N).sum(1).mean()<0: F=F[:,::-1]
-        V,F=fast_simplification.simplify(V.astype('f4'),F.astype('i4'),target_count=n,agg=3); return V.astype(float),F.astype(int)
+        V,F=fast_simplification.simplify(V.astype('f4'),F.astype('i4'),target_count=min(n,len(F)-2),agg=3); return V.astype(float),F.astype(int)
     def agirlik(s,V,t=.022): g=_grup(np.asarray(V,float),s.M,4,len(s.K)); w=np.exp(-(g-g.min(1,keepdims=True))/t); w/=w.sum(1,keepdims=True); return [(k,w[:,i]) for i,k in enumerate(s.K)]
 # ---------------------------------------------------------------- model
 esR=lambda k:k[:-2]+('.R' if k.endswith('.L') else '.L') if k[-2:] in('.L','.R') else k
